@@ -814,6 +814,11 @@ body.sc-emerg #c-recs .ch{border-bottom-color:rgba(224,26,60,.35)}
 .emg-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;flex:0 0 auto;
   margin-top:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);
   border-radius:12px;overflow:hidden}
+/* v446: the 3-column rule above sits later in this sheet than the max-width:900px override
+   near the top, so it won on source order and the facts stayed 3-up on a phone - every value
+   ellipsised to two or three characters ("סוג קריאת S..."). Restated here, after it. */
+@media(max-width:900px){.emg-facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.emg-facts{grid-template-columns:minmax(0,1fr)}}
 .ef-i{display:flex;align-items:baseline;justify-content:space-between;gap:12px;
   padding:12px 14px;background:#121a2b}
 .ef-k{font-size:12px;color:#8793ad;font-weight:700;white-space:nowrap}
@@ -881,7 +886,11 @@ body.sc-emerg #analysis-pill,body.sc-emerg #recsback{display:none!important}
 @media(max-width:700px){#sc-report{align-items:flex-start;padding:12px}.sc-state .sc-tag{display:none}}
 @media(max-width:1100px){
   .sc-state{position:sticky;top:0;z-index:1100;flex-wrap:wrap;row-gap:4px}
-  body.sc-emerg .cmd-grid,body.sc-after .cmd-grid{grid-template-areas:"recs" "map" "feed" "net" "crime" "prof" "graph" "donut" "rank"}
+  /* v446: the open-emergency grid above sets a 4-column template with !important, so this
+     stacking rule lost at every width and the board was unreadable on a phone - cards
+     overlapping, event facts truncated to one letter. Columns and rows are !important up
+     there too, so all three have to be reset here or the areas have no tracks to sit in. */
+  body.sc-emerg .cmd-grid,body.sc-after .cmd-grid{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:none!important;grid-template-areas:"recs" "map" "feed" "net" "crime" "prof" "graph" "donut" "rank"!important}
   .scg-go,.scg-alt,.sc-jump{min-height:44px}
 }
 @media (prefers-reduced-motion:reduce){
