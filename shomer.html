@@ -13783,7 +13783,10 @@ function fbSetupConnState(){ /* no-op: connection state comes from the SSE strea
 /* Presence cadence + load-shedding constants (v71 launch-hardening).
    PRESENCE_MS: publish interval, raised 25s→40s → ~38% fewer presence writes/user,
      a direct ~38% cut in global fan-out + RTDB egress under the current listener.
-   PSTALE: tolerate ~3 missed beats before dropping a peer.
+   PSTALE: tolerate 2 missed beats before dropping a peer (140s / 40s beat = 3 chances,
+   so the 3rd consecutive miss drops them). This comment said ~3 and was wrong even then;
+   a stale note here is part of why the 80s regression in v443 went unnoticed, so keep the
+   arithmetic written out and re-do it if PRESENCE_MS or the hidden gate ever move.
    PRES_MARKER_CAP: max presence markers rendered - protects the map/DOM in a dense area
      (or under the O(N²) global fan-out) that would otherwise create thousands of pins.
    PRES_DEBOUNCE_MS: coalesce the presence re-scan so a burst of stream events is processed
@@ -16487,7 +16490,8 @@ function fbApplyPeerPresence(all){
       var pr=all[p.partnerUid];
       if(pr && typeof pr.rk==='number' && p.rk!==pr.rk){ p.rk=pr.rk; var _cr=(SS.circleMembers||[]).find(function(x){ return x.pairId===p.id || (x.partnerUid&&x.partnerUid===p.partnerUid); }); if(_cr){ _cr.rk=pr.rk; } changed=true; try{ renderCircles(); }catch(e){} }
       if(pr && pr.lat!=null && pr.lng!=null){
-        // fresh presence (< 2 min) = live; else keep last known but not "live"
+        // fresh presence = live; else keep last known but not "live". The window is
+        // GD_FRESH (90s), not the "< 2 min" this line used to claim.
         var fresh=(now-(pr.ts||0))<GD_FRESH;   /* v273: matches GD_FRESH */
         if(p.lat!==pr.lat||p.lng!==pr.lng||p.live!==fresh){ changed=true; }
         p.lat=pr.lat; p.lng=pr.lng; p.ts=(pr.ts||now); p.live=fresh; p.pending=false;
