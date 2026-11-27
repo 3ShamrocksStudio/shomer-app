@@ -11866,8 +11866,17 @@ function guardianInit(){
  window.addEventListener('storage',e=>{ if(e.key===GD_RELAY&&e.newValue){ try{ gdHandle(JSON.parse(e.newValue)); }catch(_){} } });
  g.pairs.forEach((p,i)=>{ if(!p.color)p.color=GD_PALETTE[i%GD_PALETTE.length];
  if(!p.pending&&p.simLat==null){ p.simLat=TLV[0]+(Math.random()-.5)*.02; p.simLng=TLV[1]+(Math.random()-.5)*.02; } });
- if(!gdLiveTimer) gdLiveTimer=setInterval(gdLiveSweep,3000);
- if(!gdSimTimer) gdSimTimer =setInterval(gdSimWalk,2500);
+ gdTimersStart();
+ /* v443: and stop them whenever the app isn't on screen. A backgrounded PWA -
+    and the Capacitor WebView, which stays alive - kept both timers running with
+    the screen off, redrawing a map nobody was looking at. */
+ if(!gdVisHook){ gdVisHook=true; try{ document.addEventListener('visibilitychange',function(){
+   if(document.visibilityState==='visible'){ gdTimersStart();
+     /* force the sweep's redraw rather than waiting out its 30s cadence - the
+        markers are as stale as the time spent away, and the user is looking now */
+     try{ gdLiveSweep._drew=0; gdLiveSweep(); }catch(e){} }
+   else gdTimersStop();
+ }); }catch(e){} }
  gdRenderMarkers();
  gdSend({type:'hello'}); gdBroadcast();
 }
@@ -11909,17 +11918,51 @@ function gdHandle(msg){
  }
 }
 /* Expire stale live status; keep my outgoing position warm; walk markers. */
+/* ── v443 · battery ────────────────────────────────────────────────────────
+   These two timers used to be started in guardianInit and never stopped, so
+   for the whole life of the app - foreground, background, screen off - one
+   fired every 3s and the other every 2.5s, and each ended in a full Leaflet
+   marker re-render. Roughly 40 marker passes a minute, forever, plus a
+   synchronous localStorage write every 3s from gdBroadcast, for a map nobody
+   was looking at. That is the drain the testers reported.
+
+   Presence is deliberately NOT touched: fbPublishPresence runs on its own
+   40s timer with its own hidden-tab heartbeat, so guardians still see the
+   user exactly as before. Nothing here changes what anyone else can see. */
+var gdVisHook=false;
+function gdHasDemo(){ try{ return gdState().pairs.some(function(p){ return p.demo && !p.pending; }); }catch(e){ return false; } }
+function gdTimersStart(){
+ if(document.visibilityState==='hidden') return;
+ if(!gdLiveTimer) gdLiveTimer=setInterval(gdLiveSweep,3000);
+ /* nothing to animate unless a demo pair exists - see gdSimWalk */
+ if(!gdSimTimer && gdHasDemo()) gdSimTimer=setInterval(gdSimWalk,2500);
+}
+function gdTimersStop(){
+ if(gdLiveTimer){ clearInterval(gdLiveTimer); gdLiveTimer=null; }
+ if(gdSimTimer){ clearInterval(gdSimTimer); gdSimTimer=null; }
+}
+
 function gdLiveSweep(){
  const now=Date.now(); let changed=false;
  gdState().pairs.forEach(p=>{ if(p.live&&now-(p.ts||0)>GD_FRESH){ p.live=false; changed=true; } });
- if(userLat!=null) gdBroadcast(); // keep peers seeing us as live
- gdRenderMarkers();
+ /* Was every 3s. The geo watch already broadcasts on every real position
+    change, so this is only a keep-alive for same-device tabs - and GD_FRESH is
+    90s, so 30s is ample. */
+ if(userLat!=null && (now-(gdLiveSweep._cast||0))>30000){ gdLiveSweep._cast=now; gdBroadcast(); }
+ /* Was unconditional. A peer's position already redraws when it arrives; the
+    sweep only has to redraw when a pair actually went stale, plus a slow pass
+    so the age on a faded pin stays honest. */
+ if(changed || (now-(gdLiveSweep._drew||0))>30000){ gdLiveSweep._drew=now; gdRenderMarkers(); }
  if(changed) gdRenderList();
 }
 function gdSimWalk(){
  let any=false;
  gdState().pairs.forEach(p=>{
  if(p.pending) return;
+ /* v443: gdPos() returns a simulated point only for a demo pair, so every
+    other pair was being walked 24 times a minute to produce coordinates that
+    are never drawn - and each pass then re-rendered the whole marker layer. */
+ if(!p.demo) return;
  if(p.live&&Date.now()-(p.ts||0)<GD_FRESH) return; // real live data wins - don't simulate
  if(p.simLat==null){ p.simLat=TLV[0]+(Math.random()-.5)*.02; p.simLng=TLV[1]+(Math.random()-.5)*.02; }
  p.simLat+=(Math.random()-.5)*.0011; p.simLng+=(Math.random()-.5)*.0011; any=true;
@@ -11966,8 +12009,11 @@ function gdUpdateMarker(p){
  if(mapLayers.SHOMER[p.id]){ mapLayers.SHOMER[p.id].setLatLng(ll); mapLayers.SHOMER[p.id].setIcon(guardianIcon(p,live)); }
  else mapLayers.SHOMER[p.id]=window.L.marker(ll,{icon:guardianIcon(p,live),zIndexOffset:live?760:680,alt:p.name||'SHOMER'}).addTo(MAP);
 }
-/* v273: re-draw every 30s so a pin that stopped updating visibly ages (fades + shows its time) */
-try{ setInterval(function(){ try{ gdRenderMarkers(); }catch(e){} },30000); }catch(e){}
+/* v273: re-draw every 30s so a pin that stopped updating visibly ages (fades + shows its time).
+   v443: folded into gdLiveSweep, which now does this on the same 30s cadence. Kept as its own
+   standing timer it ran with the screen off too, which is exactly the drain being removed —
+   and ageing a pin nobody can see buys nothing. gdLiveSweep redraws on the visibility hook,
+   so a pin is current the moment the app is back on screen. */
 function gdRenderMarkers(){ if(!MAP)return; gdState().pairs.forEach(gdUpdateMarker);
  // drop markers for removed pairs
  Object.keys(mapLayers.SHOMER).forEach(id=>{ if(!gdPairById(id)){ MAP.removeLayer(mapLayers.SHOMER[id]); delete mapLayers.SHOMER[id]; } }); }
@@ -13018,7 +13064,7 @@ try{ hydrateIcons(document); }catch(e){}
 /* Loaded-build version - shown in the diagnostic panel so a phone can prove
    whether it's on the latest build or a STALE cached one. Keep in lock-step
    with sw.js SW_VERSION on every deploy. */
-var APP_VER='v442';
+var APP_VER='v443';
 var FB={ready:false,uid:null,db:null,_presTimer:null,connected:false,listening:false,pushState:'default',near:0,swVer:'?',
   authState:'connecting',sdkLoaded:false,persist:'',permErr:null,err:null,wsProbe:'',csp:''};
 /* Always log connection diagnostics to the console so the real failure can be SEEN in Chrome. */
