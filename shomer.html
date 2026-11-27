@@ -11195,14 +11195,28 @@ function startCircleSim(){
  seedCirclesIfEmpty();
  if(mapCircleId==null) mapCircleId=(SS.circles[0]||{}).id||null;
  renderCircleMarkers();
- circleSimTimer=setInterval(()=>{
+ circleSimStart();
+ /* v443: this is the same bug that was draining the battery on the guardian layer,
+    740 lines away and on the same map: a 2.5s interval started once and never
+    stopped, writing setLatLng on every visible circle member with the screen off.
+    Same treatment - it only runs while the app is actually on screen. */
+ if(!circleSimVisHook){ circleSimVisHook=true; try{ document.addEventListener('visibilitychange',function(){
+   if(document.visibilityState==='visible'){ circleSimStart(); try{ circleSimTick(); }catch(e){} }
+   else if(circleSimTimer){ clearInterval(circleSimTimer); circleSimTimer=null; }
+ }); }catch(e){} }
+}
+var circleSimVisHook=false;
+function circleSimStart(){
+ if(circleSimTimer || document.visibilityState==='hidden') return;
+ circleSimTimer=setInterval(circleSimTick,2500);
+}
+function circleSimTick(){
  /* v293: positions are REAL only (from the live presence feed) - the old demo jitter moved real people's pins at random */
  if(mapCircleId!=null){
  const want=visibleMembers(mapCircleId);
  want.forEach(m=>{const mk=mapLayers.circle[m.id];if(mk)mk.setLatLng([m.lat,m.lng]);});
  }
  try{ checkGeoReminders(); }catch(e){}
- },2500);
 }
 
 /* ── MY SHOMER: geofence ARRIVAL REMINDER - "tell me when X reaches a place". Consent-paired
@@ -11872,9 +11886,10 @@ function guardianInit(){
     the screen off, redrawing a map nobody was looking at. */
  if(!gdVisHook){ gdVisHook=true; try{ document.addEventListener('visibilitychange',function(){
    if(document.visibilityState==='visible'){ gdTimersStart();
-     /* force the sweep's redraw rather than waiting out its 30s cadence - the
-        markers are as stale as the time spent away, and the user is looking now */
-     try{ gdLiveSweep._drew=0; gdLiveSweep(); }catch(e){} }
+     /* force the sweep's redraw AND its keep-alive broadcast rather than waiting out
+        their 30s cadences - the markers are as stale as the time spent away, peer tabs
+        on this device have heard nothing since, and the user is looking now */
+     try{ gdLiveSweep._drew=0; gdLiveSweep._cast=0; gdLiveSweep(); }catch(e){} }
    else gdTimersStop();
  }); }catch(e){} }
  gdRenderMarkers();
@@ -11944,6 +11959,9 @@ function gdTimersStop(){
 
 function gdLiveSweep(){
  const now=Date.now(); let changed=false;
+ /* gdTimersStart only looks for a demo pair at the moment it runs, so one created
+    later would never animate. Cheap to re-check here rather than leave that trap. */
+ if(!gdSimTimer && gdHasDemo()) gdTimersStart();
  gdState().pairs.forEach(p=>{ if(p.live&&now-(p.ts||0)>GD_FRESH){ p.live=false; changed=true; } });
  /* Was every 3s. The geo watch already broadcasts on every real position
     change, so this is only a keep-alive for same-device tabs - and GD_FRESH is
@@ -13136,7 +13154,10 @@ function renderFbStatus(){
   el.classList.remove('connected','connecting','offline'); el.classList.add(state);
   el.classList.remove('fb-hide');
   el.classList.toggle('fb-grace', state==='connecting' && grace);
-  if(!FB._pillTick){ FB._pillTick=setInterval(function(){ try{ if(!(FB.connected&&FB._authReady)||navigator.onLine===false||FB._downSince) renderFbStatus(); }catch(e){} }, 2000); }
+  /* v443: this fires only while disconnected - which is exactly the backgrounded,
+     screen-off state - so a phone that lost signal in a pocket was rebuilding the
+     status pill every 2s indefinitely. Nobody can see a pill on a dark screen. */
+  if(!FB._pillTick){ FB._pillTick=setInterval(function(){ try{ if(document.visibilityState!=='visible') return; if(!(FB.connected&&FB._authReady)||navigator.onLine===false||FB._downSince) renderFbStatus(); }catch(e){} }, 2000); }
   if(txt)txt.textContent=msg;
   updateDiagPanel();
 }
@@ -13850,7 +13871,13 @@ function fbPublishPresence(){
   // PWAs spend most of their life backgrounded). Peers drop us after PSTALE; we republish
   // instantly on foreground (visibilitychange hook). SOS + closed-app push are unaffected.
   /* v272: keep a slow heartbeat while hidden (screen off / app in background) so guardians still see me; the browser may still freeze us after a few minutes */
-  if(typeof document!=='undefined' && document.visibilityState==='hidden' && FB._presAt && (Date.now()-FB._presAt)<60000) return;
+  /* v443: this gate was 60000, which only worked because gdLiveSweep was poking this
+     function every 3s and kept clearing it on time. With that timer now stopped while
+     hidden, the only caller left is the PRESENCE_MS (40s) timer - and 40s < 60s meant
+     every other tick was swallowed, so a stationary backgrounded user beat every 80s
+     instead of 60s. Against PSTALE (140s) that turned "two missed beats before your
+     guardians drop you" into one. Held just under PRESENCE_MS so every tick lands. */
+  if(typeof document!=='undefined' && document.visibilityState==='hidden' && FB._presAt && (Date.now()-FB._presAt)<35000) return;
   // coarse (~1km) location for privacy; precise location only for SOS / opt-in responder positions
   if(!FB._authReady) return;   // pre-sign-in writes go to the wrong key and are rejected anyway
   /* Unknown location or ghost mode → heartbeat WITHOUT coordinates (readers skip entries with
@@ -16923,7 +16950,10 @@ function updMountBadge(){
 try{
   if(document.readyState!=='loading'){ updMountBadge(); } else document.addEventListener('DOMContentLoaded',updMountBadge);
   setTimeout(function(){ window._updBoot=true; updCheck(); },800);
-  setInterval(updCheck, UPD_POLL_MS);
+  /* v443: this woke the radio for version.json every 60s with the screen off, and a
+     radio wake costs far more than the work it carries. The visibilitychange hook on
+     the next line already re-checks the moment the app is back, so nothing is lost. */
+  setInterval(function(){ if(document.visibilityState==='visible') updCheck(); }, UPD_POLL_MS);
   document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible') updCheck(); });
 }catch(e){}
 /* ══════════════════════════════════════════════════════════════════════════
