@@ -63,6 +63,7 @@ Gold gradient (CTA / title): `linear-gradient(135deg,#C09020 0%,#E0A828 60%,#F5C
 ## Typography
 - UI: `'Inter','Heebo',system-ui,sans-serif` (`--font-main`)
 - Hebrew: `'Heebo','Inter',system-ui,sans-serif` (`--font-heb`)
+- Command (B2B dashboard, shomer-command/): Hebrew font is `'Alef'` (`--font`), numbers `'Inter','Alef'` (`--num`); keep Alef for all Command screens and Command marketing.
 
 ## Radius / elevation
 Radii: 4 / 8 / 12 / 16 / 24 px (`--r4px … --r24`). Elevation: `--e1 … --e4` (soft, dark,
