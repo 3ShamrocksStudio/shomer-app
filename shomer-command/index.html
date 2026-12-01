@@ -452,7 +452,8 @@ body.emg .c-map{animation:emgIn .22s cubic-bezier(.2,.8,.3,1)}
 .pf-f ul{margin:0;padding-inline-start:18px;color:#cdd6e8;font-size:13px;line-height:1.6}
 .pf-goals{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}.pf-goals label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#9fb0c8}.pf-goals input{width:90px;background:#101826;border:1px solid #2a3450;color:#eef2f8;border-radius:8px;padding:7px 9px;font:700 14px var(--font)}.pf-goals button,.pf-foot button{background:#faac22;color:#23170a;border:0;border-radius:9px;padding:9px 13px;font:800 13px var(--font);cursor:pointer}
 .pf-foot{display:flex;align-items:center;gap:12px;margin-top:12px;font-size:12px;color:#7f8aa3;flex-wrap:wrap}.pf-empty{padding:18px 4px;color:#9fb0c8;font-size:14px}
-@media (max-width:640px){.pf-kpis,.pf-two{grid-template-columns:1fr}.tb-l{display:none}#drill-bar{top:8px;flex-wrap:wrap;gap:6px 10px;font-size:12px;padding:8px 10px}#drill-bar span{display:none}}
+#perf-ov .pf-card{max-height:calc(100vh - 32px);overflow-y:auto;overscroll-behavior:contain}
+@media (max-width:640px){#demo-banner{top:auto!important;bottom:76px!important}.tbtn#perf-btn,.tbtn#drill-btn{color:#eef2f8;font-size:16px}.pf-kpis,.pf-two{grid-template-columns:1fr}.tb-l{display:none}#drill-bar{top:8px;flex-wrap:wrap;gap:6px 10px;font-size:12px;padding:8px 10px}#drill-bar span{display:none}}
 .evid-chk{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#cdd6e8;margin-top:11px;cursor:pointer}
 .evid-chk input{width:18px!important;height:18px!important;min-width:18px;max-width:18px;flex:0 0 18px;margin:0;padding:0;accent-color:#E0A828;transform:none}
 .evid-err{color:#ff8a8f;font-size:12px;margin-top:6px;min-height:0}
@@ -1897,7 +1898,8 @@ function incidentReport(id){
     var addrEl=document.getElementById('resp-addr'), addr=addrEl?(addrEl.textContent||'').split('בהדגמה')[0].replace('📍','').trim():'';
     var log=(o._log||[]).slice(), ll=(+e.lat).toFixed(5)+', '+(+e.lng).toFixed(5);
     var org=(typeof CLIENT!=='undefined'&&CLIENT&&CLIENT.org)?CLIENT.org:'';
-    var css='@page{size:A4;margin:14mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{font-family:Alef,Heebo,Arial,sans-serif;color:#1a2232;margin:0;background:#fff;line-height:1.6;font-size:13px}.wrap{max-width:780px;margin:0 auto;padding:26px}.hd{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #faac22;padding-bottom:12px}.brand{font-size:20px;font-weight:700;color:#0c1b39}h1{font-size:22px;margin:16px 0 4px;color:#0c1b39}h2{font-size:14px;color:#0c1b39;margin:18px 0 6px;border-bottom:1px solid #e3e7ef;padding-bottom:4px}table{width:100%;border-collapse:collapse}td{padding:6px 8px;border-bottom:1px solid #eef1f6;vertical-align:top}td:first-child{width:150px;color:#6a7488;font-weight:700}ol{margin:0;padding-inline-start:20px}li{margin:3px 0}.badge{display:inline-block;font-size:11px;font-weight:700;color:#8a5a00;background:#fff3d6;border:1px solid #efd08a;border-radius:6px;padding:4px 10px;margin:8px 0}.sig{margin-top:26px;display:flex;gap:30px}.sig div{flex:1;border-top:1px solid #9aa3b5;padding-top:6px;font-size:11px;color:#6a7488}.ft{margin-top:24px;border-top:2px solid #0c1b39;padding-top:8px;font-size:10px;color:#6a7488;display:flex;justify-content:space-between}.noprint{position:fixed;top:12px;left:12px;background:#0c1b39;color:#faac22;border:none;border-radius:9px;padding:10px 18px;font:700 14px Alef,sans-serif;cursor:pointer}@media print{.noprint{display:none}.wrap{padding:0}}';
+    var css='@page{size:A4;margin:14mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{font-family:Alef,Heebo,Arial,sans-serif;color:#1a2232;margin:0;background:#fff;line-height:1.6;font-size:13px}.wrap{max-width:780px;margin:0 auto;padding:26px}.hd{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #faac22;padding-bottom:12px}.brand{font-size:20px;font-weight:700;color:#0c1b39}h1{font-size:22px;margin:16px 0 4px;color:#0c1b39}h2{font-size:14px;color:#0c1b39;margin:18px 0 6px;border-bottom:1px solid #e3e7ef;padding-bottom:4px}table{width:100%;border-collapse:collapse}td{padding:6px 8px;border-bottom:1px solid #eef1f6;vertical-align:top}td:first-child{width:150px;color:#6a7488;font-weight:700}ol{margin:0;padding-inline-start:20px}li{margin:3px 0}.badge{display:inline-block;font-size:11px;font-weight:700;color:#8a5a00;background:#fff3d6;border:1px solid #efd08a;border-radius:6px;padding:4px 10px;margin:8px 0}.sig{margin-top:26px;display:flex;gap:30px}.sig div{flex:1;border-top:1px solid #9aa3b5;padding-top:6px;font-size:11px;color:#6a7488}.ft{margin-top:24px;border-top:2px solid #0c1b39;padding-top:8px;font-size:10px;color:#6a7488;display:flex;justify-content:space-between}.noprint{display:block;margin:0 0 14px auto;background:#0c1b39;color:#faac22;border:none;border-radius:9px;padding:10px 18px;font:700 14px Alef,sans-serif;cursor:pointer}@media print{.noprint{display:none}.wrap{padding:0}}';
+    log.unshift(ilFull(e.ts||Date.now())+' — התקבלה קריאה: '+((o.m&&o.m.t)||'אירוע'));
     var rows=[['סוג האירוע',(o.m&&o.m.t)||''],['מועד',ilFull(e.ts||Date.now())],['מיקום',(addr&&!/מאתר/.test(addr)?addr+' · ':'')+ll],['רשות',org],['בסיס חוקי להעברה',h.basis||'לא נבחר'],['נמען מורשה',h.rec||'לא נבחר']];
     var html='<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>דוח אירוע · SH✡MER Command</title><style>'+css+'</style></head><body><div class="wrap">'
      +'<button class="noprint" onclick="window.print()">⬇ שמירה / הדפסה כ-PDF</button>'
@@ -1907,10 +1909,11 @@ function incidentReport(id){
      +'<h2>יומן האירוע (לפי סדר הזמנים)</h2>'+(log.length?'<ol>'+log.map(function(x){return '<li>'+ESC(x)+'</li>';}).join('')+'</ol>':'<p>לא נרשמו פעולות.</p>')
      +'<h2>ראיות</h2><p>'+(demo?'תמונת זירה ועדות טקסט שהגיש אזרח, בהסכמה לשיתוף (דוגמה).':'ראיות שצורפו בהסכמה מופיעות ברשומת האירוע.')+'</p>'
      +'<div class="sig"><div>שם המוקדן/ית וחתימה</div><div>תאריך העברה לגורם המורשה</div></div>'
-     +'<div class="ft"><span>SH✡MER Command · 3Shamrocks Studio</span><span>לשימוש הרשות בלבד</span></div></div></body></html>';
+     +'<div class="ft"><span>SH✡MER Command · © 2026 3Shamrocks Studio (Dave Markovich). All rights reserved.</span><span>לשימוש הרשות בלבד</span></div></div></body></html>';
     var w=window.open('','_blank'); if(!w){ var er=document.getElementById('evid-err'); if(er) er.textContent='הדפדפן חסם חלון חדש. אפשרו חלונות קופצים ונסו שוב.'; return; }
     w.document.open(); w.document.write(html); w.document.close();
     respLog(id,'דוח האירוע נפתח לשמירה כ-PDF');
+    try{ _scMark(id,'file'); }catch(e){}
   }catch(err){ try{console.error(err);}catch(_){} }
 }
 function respReinforce(id){
@@ -3164,7 +3167,7 @@ function _drillOn(){ try{ return sessionStorage.getItem(DRILL_KEY)==='1'; }catch
 function _scMark(id,k){
  var o=_liveEvents&&_liveEvents[id]; if(!o) return;
  var cur=_scStore[id]||(_scStore[id]={at:{}}); cur.at=cur.at||{};
- if(!cur.ts) cur.ts=(o.e&&o.e.ts)||Date.now(); if(!cur.type) cur.type=(o.m&&o.m.t)||'אירוע';
+ if(!cur.ts) cur.ts=(o.e&&o.e.ts)||Date.now(); if(!cur.type) cur.type=String((o.m&&o.m.t)||'אירוע').split(' · ')[0];
  if(cur.drill==null) cur.drill=_drillOn();
  if(k==='contact'&&!cur.at.locate) cur.at.locate=Date.now();
  if(!cur.at[k]) cur.at[k]=Date.now();
@@ -3190,7 +3193,7 @@ function _perfSample(){
 function _perfRows(){
  var demo=_scDemo(), rows=[];
  if(demo) rows=_perfSample();
- Object.keys(_scStore||{}).forEach(function(id){ var c=_scStore[id]; if(c&&c.ts&&c.at&&c.at.ack) rows.push({ts:c.ts,type:c.type||'אירוע',drill:!!c.drill,at:c.at}); });
+ Object.keys(_scStore||{}).forEach(function(id){ var c=_scStore[id]; if(c&&c.ts&&c.at&&c.at.ack) rows.push({ts:c.ts,type:String(c.type||'אירוע').split(' · ')[0],drill:!!c.drill,at:c.at}); });
  return rows;
 }
 function _med(a){ if(!a.length) return null; a=a.slice().sort(function(x,y){return x-y;}); var m=Math.floor(a.length/2); return a.length%2?a[m]:(a[m-1]+a[m])/2; }
@@ -3212,14 +3215,14 @@ function openPerf(mode){
  wk.forEach(function(x,i){ var h=x.m?x.m/mx*(H-pb-16):0, cx=pl+i*bw, ok=x.m!=null&&x.m<=T.contact;
   svg+='<g><title>שבוע מ-'+x.lbl+': חציון שיגור '+_fm(x.m)+' · '+x.n+' אירועים</title>'+(h?'<rect x="'+(cx+bw*.18)+'" y="'+(H-pb-h)+'" width="'+(bw*.64)+'" height="'+h+'" rx="3" fill="'+(ok?'#5fdca2':'#faac22')+'"/>':'')
    +'<text x="'+(cx+bw/2)+'" y="'+(H-pb-h-4)+'" text-anchor="middle" fill="#eef2f8" font-size="11">'+(x.m!=null?(Math.round(x.m*10)/10):'')+'</text><text x="'+(cx+bw/2)+'" y="'+(H-8)+'" text-anchor="middle" fill="#a3b1cc" font-size="10">'+x.lbl+'</text></g>'; });
- var ty=H-pb-T.contact/mx*(H-pb-16); svg+='<line x1="0" x2="'+W+'" y1="'+ty+'" y2="'+ty+'" stroke="#5fdca2" stroke-dasharray="4 4"/><text x="4" y="'+(ty-4)+'" text-anchor="start" fill="#5fdca2" font-size="10">יעד '+T.contact+' דק׳</text>';
+ var ty=H-pb-T.contact/mx*(H-pb-16); svg+='<line x1="0" x2="'+W+'" y1="'+ty+'" y2="'+ty+'" stroke="#5fdca2" stroke-dasharray="4 4"/>';
  /* hour of day */
  var bands=[['06–12',6,12],['12–18',12,18],['18–22',18,22],['22–06',22,30]], bandRows=bands.map(function(b){ var v=rows.filter(function(r){ var h=new Date(r.ts).getHours(); if(h<6) h+=24; return h>=b[1]&&h<b[2]; }).map(function(r){return _mins(r,'contact');}).filter(function(x){return x!=null;}); return {t:b[0],m:_med(v),n:v.length}; });
  var types={}; rows.forEach(function(r){ (types[r.type]=types[r.type]||[]).push(r); });
  var typeRows=Object.keys(types).map(function(t){ var L=types[t]; return {t:t,n:L.length,a:_med(L.map(function(r){return _mins(r,'ack');}).filter(function(x){return x!=null;})),c:_med(L.map(function(r){return _mins(r,'resolve');}).filter(function(x){return x!=null;}))}; }).sort(function(a,b){return b.n-a.n;});
  /* findings in plain words */
- var F=[]; var first=wk.slice(0,4).map(function(x){return x.m;}).filter(function(x){return x!=null;}), last=wk.slice(4).map(function(x){return x.m;}).filter(function(x){return x!=null;});
- if(first.length&&last.length){ var a1=_med(first), a2=_med(last), ch=Math.round((a2-a1)/a1*100); F.push(ch<0?('זמן השיגור התקצר ב-'+Math.abs(ch)+'% בחודש האחרון לעומת החודש שלפניו.'):('זמן השיגור התארך ב-'+ch+'% בחודש האחרון. כדאי לבדוק מה השתנה.')); }
+ var F=[];
+ if(prev.contact&&med.contact!=null){ var ch=Math.round((med.contact-prev.contact)/prev.contact*100); F.push(ch<0?('זמן השיגור התקצר ב-'+Math.abs(ch)+'% בחודש האחרון לעומת החודש שלפניו.'):('זמן השיגור התארך ב-'+ch+'% בחודש האחרון. כדאי לבדוק מה השתנה.')); }
  var slow=bandRows.filter(function(b){return b.m!=null;}).sort(function(a,b){return b.m-a.m;})[0]; if(slow) F.push('הכי איטי: בין '+slow.t+' (חציון שיגור '+_fm(slow.m)+'). שם כדאי לחזק כוננות.');
  var sl=typeRows.filter(function(x){return x.c!=null;}).sort(function(a,b){return b.c-a.c;})[0]; if(sl) F.push('סוג האירוע שלוקח הכי הרבה זמן לסגור: '+sl.t+' ('+_fm(sl.c)+').');
  function kpi(k,l){ var p=prev[k], m=med[k], ch=(p&&m!=null)?Math.round((m-p)/p*100):null;
@@ -3229,7 +3232,7 @@ function openPerf(mode){
   +'<div class="acct-sub">'+(demo?'<span class="ex-tag" style="margin:0 0 0 6px">דוגמה</span>היסטוריית דוגמה של 8 שבועות, כדי להראות מה הפיילוט מודד. ':'')+'כל אירוע נמדד מרגע הדיווח: אישור קבלה, שיגור וסגירה. '+(mode==='drill'?'רק אירועים שטופלו במצב תרגיל.':'תרגילים לא נכללים כאן.')+'</div>'
   +'<div class="pf-tabs"><button class="'+(mode==='real'?'on':'')+'" onclick="openPerf(\'real\')">אירועים אמיתיים</button><button class="'+(mode==='drill'?'on':'')+'" onclick="openPerf(\'drill\')">תרגילים</button></div>'
   +(rows.length?('<div class="pf-kpis">'+kpi('ack','אישור קבלה · 30 יום')+kpi('contact','עד שיגור · 30 יום')+kpi('resolve','עד סגירה · 30 יום')+'</div>'
-  +'<div class="pf-sec"><b>זמן עד שיגור, לפי שבוע</b><svg viewBox="0 0 '+W+' '+H+'" width="100%" style="display:block;direction:ltr">'+svg+'</svg></div>'
+  +'<div class="pf-sec"><b>זמן עד שיגור, לפי שבוע <span style="font-weight:400;color:#5fdca2">· הקו המקווקו = היעד ('+T.contact+' דק׳)</span></b><svg viewBox="0 0 '+W+' '+H+'" width="100%" style="display:block;direction:ltr">'+svg+'</svg></div>'
   +'<div class="pf-two"><div class="pf-sec"><b>לפי שעה ביום</b>'+bandRows.map(function(b){return '<div class="pf-row"><span>'+b.t+'</span><span>'+_fm(b.m)+'</span><small>'+b.n+' אירועים</small></div>';}).join('')+'</div>'
   +'<div class="pf-sec"><b>לפי סוג אירוע</b>'+typeRows.map(function(x){return '<div class="pf-row"><span>'+ESC(x.t)+'</span><span>'+_fm(x.c)+'</span><small>'+x.n+' אירועים · אישור '+_fm(x.a)+'</small></div>';}).join('')+'</div></div>'
   +(F.length?'<div class="pf-sec pf-f"><b>מה רואים בנתונים</b><ul>'+F.map(function(x){return '<li>'+ESC(x)+'</li>';}).join('')+'</ul></div>':''))
