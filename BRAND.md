@@ -7,6 +7,9 @@ off-palette colours.
 
 ## Logo — use as-is
 - File: `SHOMER_logo_big.png` (metallic sheriff-star badge; gold **Star of David** as the "O").
+- Dark grounds: the badge as-is (`Brand/PNG/SHOMER_badge_on-navy.png` is the badge on `#0A1628`).
+- Light grounds (letters, slides, emails): `Brand/PNG/SHOMER_flat-light_on-white.png` / `_transparent.png`, from the original vector wordmark (`Brand/SVG/SHOMER_FLAT-LIGHT.svg`, also `.APP` version) recoloured to navy `#0A1628` + gold `#E0A828`. Not redrawn.
+- One gold everywhere: `#E0A828` for accents and the ✡; orange `#FC9918` is retired. `brand.css` (Sora, `#0e1d3a`) was retired 1 Dec 2026; nothing linked it.
 - Background image: `SHOMER-bg.jpg` (textured navy hero ground).
 - **Never regenerate, redraw, recolour, or replace the logo.** Studio mark: `3shamrocks.png`.
 
@@ -63,7 +66,9 @@ Gold gradient (CTA / title): `linear-gradient(135deg,#C09020 0%,#E0A828 60%,#F5C
 ## Typography
 - UI: `'Inter','Heebo',system-ui,sans-serif` (`--font-main`)
 - Hebrew: `'Heebo','Inter',system-ui,sans-serif` (`--font-heb`)
-- Command (B2B dashboard, shomer-command/): Hebrew font is `'Alef'` (`--font`), numbers `'Inter','Alef'` (`--num`); keep Alef for all Command screens and Command marketing.
+- Headlines (site, Command marketing, one-pagers, reels): `'Frank Ruhl Libre'` 700/900. Headlines only.
+- Command public pages (landing, checkout, terms, welcome, demo tour; 3shamrocks.com/shomer-command/): Heebo for all interface text, Frank Ruhl Libre for h1/h2 and the wordmark (Dave approved, 1 Dec 2026).
+- Command dashboard (shomer-command/index.html) still runs on `'Alef'` (`--font`) until its own type pass; do not add new Alef anywhere else.
 
 ## Radius / elevation
 Radii: 4 / 8 / 12 / 16 / 24 px (`--r4px … --r24`). Elevation: `--e1 … --e4` (soft, dark,
