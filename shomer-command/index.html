@@ -441,7 +441,14 @@ body.emg .c-map{animation:emgIn .22s cubic-bezier(.2,.8,.3,1)}
 .evid-ok{color:#6ee7a8;font-weight:800}
 .evid-form{padding:4px 0}.evid-cap{font-size:11px;color:#8a93a6;margin-bottom:5px}
 .evid-sel{width:100%;background:#101826;border:1px solid #2a3450;color:#eef1f7;border-radius:9px;padding:9px;font-family:inherit;font-size:12.5px}
-.evid-chk{display:flex;align-items:center;gap:8px;font-size:11.5px;color:#cdd6e8;margin-top:11px;cursor:pointer}
+.evid-chk{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#cdd6e8;margin-top:11px;cursor:pointer}
+.evid-chk input{width:18px!important;height:18px!important;min-width:18px;max-width:18px;flex:0 0 18px;margin:0;padding:0;accent-color:#E0A828;transform:none}
+.evid-err{color:#ff8a8f;font-size:12px;margin-top:6px;min-height:0}
+.evid-done{padding:10px 2px}.evid-done>b{color:#8fe0b0;font-size:14px}
+.evid-next{margin-top:12px;background:rgba(255,255,255,.03);border:1px solid #2a3450;border-radius:10px;padding:10px 12px;font-size:12.5px;color:#cdd6e8}
+.evid-next b{color:#f0c75a}.evid-next ol{margin:6px 0 0;padding-inline-start:18px}.evid-next li{margin:3px 0}
+.rstep-why{font-size:12px;line-height:1.5;color:#9fb0c8;margin:8px 0 2px}.rstep-why.rw-top{margin:0 0 10px;color:#c9d4e6}
+.rfin-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:10001;background:#133a24;color:#bff0d2;border:1px solid #2e7d4f;border-radius:12px;padding:12px 18px;font-weight:700;font-size:14px;box-shadow:0 20px 50px -16px rgba(0,0,0,.7);max-width:92vw;text-align:center}
 </style>
 <style id="brand2-css">
 .brand{display:flex;align-items:center;gap:9px}
@@ -1498,6 +1505,7 @@ function respFinish(id){
     try{ _alarmId=null; _alarmSilenced=false; }catch(e){}
     try{ _respClearProgress(id); _respOpenId=null; }catch(e){}
     try{ boardRefresh(); }catch(e){}
+    try{ var _t=document.createElement('div'); _t.className='rfin-toast'; _t.setAttribute('role','status'); _t.textContent='✓ האירוע נסגר ונשמר ב"אירועים קודמים". הדוח שהפקתם נשאר אצלכם כ-PDF.'; document.body.appendChild(_t); setTimeout(function(){ _t.remove(); },6000); }catch(e){}
     try{ var st=document.getElementById('live-strip'); if(st){ st.classList.add('attended'); st.style.display='none'; } }catch(e){}
     try{ document.body.classList.remove('sc-emerg'); }catch(e){}
     try{ stopAlarm(); }catch(e){}
@@ -1716,8 +1724,9 @@ function openResponse(id){
 
    /* ── STEP 1 · WHERE ─────────────────────────────── */
    +'  <div class="rstep on" id="rstep1"><div class="rstep-h" onclick="respStep(1)"><span class="rstep-n">1</span>אימות מקום וקריאה לשירותי חירום</div>'
-   +'    <div class="rstep-b">'
-   +'      <div class="rloc-btns"><button class="rlb rlb-p" onclick="flyToLive('+lat+','+lng+',\''+id+'\')">זום לרחוב</button><button class="rlb" onclick="respShareLoc('+lat+','+lng+',\''+id+'\')">שתף מיקום</button></div>'
+   +'    <div class="rstep-b"><div class="rstep-why rw-top">מוודאים איפה בדיוק האירוע, מתקשרים לשירותי החירום אם צריך, ושולחים את המיקום למי שיוצא.</div>'
+   +'      <div class="rloc-btns"><button class="rlb rlb-p" onclick="flyToLive('+lat+','+lng+',\''+id+'\')">זום לרחוב</button><button class="rlb" onclick="respWaLoc('+lat+','+lng+',\''+id+'\')">שליחת המיקום בוואטסאפ</button></div>'
+   +'      <div class="rstep-why">"שליחת המיקום" פותחת וואטסאפ עם הכתובת וקישור למפה, מוכנים לשליחה לקבוצת הכוננות או לשומר שבדרך.</div>'
    +'      '+natBtns
    +'      <div class="rsec-hint" style="margin:9px 0 0">אין שיגור אוטומטי — ההעברה לשירותי החירום ידנית.</div>'
    /* v426: this was a full-width primary CTA sitting directly under "שתף מיקום אירוע", so two
@@ -1729,7 +1738,7 @@ function openResponse(id){
 
    /* ── STEP 2 · DISPATCH ──────────────────────────── */
    +'  <div class="rstep" id="rstep2"><div class="rstep-h" onclick="respStep(2)"><span class="rstep-n">2</span>שיגור לכוחות<span class="rstep-v" id="resp-rv">1.5 ק"מ</span></div>'
-   +'    <div class="rstep-b">'
+   +'    <div class="rstep-b"><div class="rstep-why rw-top">מחליטים מי יוצא לאירוע ומסמנים את זה. כך כולם יודעים מי בדרך.</div>'
    +'      <div class="rsec-hint">1 · טווח ההתראה — מסומן על המפה בעיגול מקווקו:</div>'
    +'      <input class="resp-slider" type="range" min="0.2" max="5" step="0.1" value="1.5" oninput="respSetRadius(this.value)" onchange="respFitRadius()"><div class="resp-reach" id="resp-reach"></div>'
    +'      <div class="rsec-hint" style="margin-top:11px">2 · למי לשגר:</div>'
@@ -1748,14 +1757,14 @@ function openResponse(id){
 
    /* ── STEP 3 · TRACK ─────────────────────────────── */
    +'  <div class="rstep" id="rstep3"><div class="rstep-h" onclick="respStep(3)"><span class="rstep-n">3</span>מעקב אירוע<span class="rstep-v">מתועד</span></div>'
-   +'    <div class="rstep-b">'
+   +'    <div class="rstep-b"><div class="rstep-why rw-top">כל פעולה שעשיתם נרשמת כאן אוטומטית, עם השעה. זה יומן האירוע.</div>'
    +'      <div class="resp-log" id="resp-log"><div>• '+hh+' — אותר ע״י רשת שומרים</div></div>'
    +'      <button class="resp-send" style="margin-top:10px;background:#15202f;border:1px solid #2a3450;color:#cdd6e8" onclick="respStep(4)">סיום טיפול ←</button>'
    +'    </div></div>'
 
    /* ── STEP 4 · CLOSE ─────────────────────────────── */
-   +'  <div class="rstep" id="rstep4"><div class="rstep-h" onclick="respStep(4)"><span class="rstep-n">4</span>סגירה והעברה חוקית</div>'
-   +'    <div class="rstep-b">'
+   +'  <div class="rstep" id="rstep4"><div class="rstep-h" onclick="respStep(4)"><span class="rstep-n">4</span>סגירה ודוח אירוע</div>'
+   +'    <div class="rstep-b"><div class="rstep-why rw-top">מפיקים דוח אירוע מסודר (PDF) להעברה לגורם המורשה, וסוגרים את האירוע.</div>'
    +'      <div id="resp-evid">'+_evidenceHtml(o,id)+'</div>'
    +'      <div class="resp-nat" style="margin-top:9px">העברת ראיות לאכיפה ('+(isIntl(curC())?'רשויות האכיפה המקומיות':'משטרה 100 / פרקליטות')+') מתבצעת ידנית ע״י הרשות, עם בסיס חוקי ותיעוד מלא. <span style="color:#f0c75a">אין שיגור אוטומטי.</span> העברה לגורמי ביטחון לאומי — בערוצים משפטיים פורמליים בלבד, לא דרך כלי זה.</div>'
    +'    </div></div>'
@@ -1774,9 +1783,9 @@ function openResponse(id){
 function _evidenceHtml(o,id){
   var demo=o&&o.demo;
   var items=demo?[{i:"📷",t:"תמונת זירה",meta:"הוגשה ע״י אזרח · הסכמה לשיתוף ✓"},{i:"📝",t:"עדות טקסט",meta:"הוגשה ע״י אזרח · הסכמה לשיתוף ✓"}]:[];
-  if(!items.length){ return '<div class="rost-empty" style="padding:12px 4px">אין ראיות שהוגשו לאירוע זה.<br><span style="color:#6d7893">ראיות שאזרחים מצרפים (בהסכמה) יופיעו כאן.</span></div>'; }
+  if(!items.length){ return '<div class="rost-empty" style="padding:12px 4px">אין ראיות שהוגשו לאירוע זה.<br><span style="color:#6d7893">ראיות שאזרחים מצרפים (בהסכמה) יופיעו כאן.</span></div><button class="resp-send" style="margin-top:10px;color:#fff" onclick="incidentReport(\''+id+'\')">📄 פתיחת דוח האירוע (PDF)</button>'; }
   var list=items.map(function(it){return '<div class="evid-item"><span class="evid-ic">'+it.i+'</span><div class="evid-tx"><b>'+it.t+'</b><span>'+it.meta+'</span></div><span class="evid-ok">✓</span></div>';}).join("");
-  return list+'<button class="resp-send" style="margin-top:10px;color:#fff" onclick="evidenceHandoff(\''+id+'\')">⚖️ הכנת חבילת העברה חוקית</button>'+(demo?'<div style="font-size:10.5px;color:#6d7893;margin-top:6px;text-align:center">נתוני הדגמה</div>':"");
+  return list+'<button class="resp-send" style="margin-top:10px;color:#fff" onclick="evidenceHandoff(\''+id+'\')">📄 הכנת דוח אירוע להעברה</button>'+(demo?'<div style="font-size:10.5px;color:#6d7893;margin-top:6px;text-align:center">נתוני הדגמה</div>':"");
 }
 function evidenceHandoff(id){
   var box=document.getElementById("resp-evid"); if(!box)return;
@@ -1785,17 +1794,21 @@ function evidenceHandoff(id){
    +'<select id="evid-basis" class="evid-sel"><option value="מניעת/חקירת עבירה">מניעת/חקירת עבירה'+(isIntl(curC())?' · לפי הדין המקומי':' · חוק הגנת הפרטיות')+'</option><option value="בקשת משטרה רשמית">בקשת משטרה רשמית</option><option value="סכנה מיידית לחיי אדם">סכנה מיידית לחיי אדם</option></select>'
    +'<div class="evid-cap" style="margin-top:9px">נמען מורשה</div>'
    +'<select id="evid-rec" class="evid-sel">'+(isIntl(curC())?'<option value="משטרה מקומית">משטרה מקומית</option><option value="רשות אכיפה מוסמכת">רשות אכיפה מוסמכת</option>':'<option value="משטרת ישראל (100)">משטרת ישראל (100)</option><option value="פרקליטות">פרקליטות</option>')+'</select>'
-   +'<label class="evid-chk"><input type="checkbox" id="evid-consent"> אני מאשר/ת שההעברה חוקית, מתועדת ומבוססת-בסיס</label>'
-   +'<div class="resp-two" style="margin-top:10px"><div class="resp-esc" style="background:#101826;border-color:#2a3450;color:#cdd6e8" onclick="openResponse(\''+id+'\')">ביטול</div><div class="resp-bc" style="background:#133a24;border-color:#2e7d4f;color:#8fe0b0" onclick="evidenceConfirm(\''+id+'\')">✓ הכן חבילה</div></div>'
+   +'<label class="evid-chk"><input type="checkbox" id="evid-consent"><span>אני מאשר/ת שההעברה חוקית ומבוססת על הבסיס שנבחר</span></label><div class="evid-err" id="evid-err" role="alert"></div>'
+   +'<div class="resp-two" style="margin-top:10px"><div class="resp-esc" style="background:#101826;border-color:#2a3450;color:#cdd6e8" onclick="openResponse(\''+id+'\')">ביטול</div><div class="resp-bc" style="background:#133a24;border-color:#2e7d4f;color:#8fe0b0" onclick="evidenceConfirm(\''+id+'\')">✓ הפקת הדוח</div></div>'
    +'</div>';
 }
 function evidenceConfirm(id){
   var basis=(document.getElementById("evid-basis")||{}).value||"";
   var rec=(document.getElementById("evid-rec")||{}).value||"";
   var ok=(document.getElementById("evid-consent")||{}).checked;
-  if(!ok){ try{ alert("יש לאשר שההעברה חוקית ומתועדת"); }catch(e){} return; }
-  try{ respLog(id,"חבילת ראיות הוכנה · בסיס: "+basis+" · נמען: "+rec+" · ממתין להעברה מאושרת ע״י הרשות"); }catch(e){}
-  var box=document.getElementById("resp-evid"); if(box){ box.innerHTML='<div class="rost-empty" style="padding:14px 4px;color:#8fe0b0">✓ חבילת ההעברה הוכנה ותועדה ביומן.<br><span style="color:#6d7893">ההעברה בפועל מתבצעת ידנית ע״י מורשה הרשות. אין שיגור אוטומטי.</span></div>'; }
+  if(!ok){ var er=document.getElementById("evid-err"); if(er) er.textContent="סמנו את האישור כדי להפיק את הדוח."; return; }
+  try{ var _o=_liveEvents[id]; if(_o) _o._handoff={basis:basis,rec:rec,at:Date.now()}; }catch(e){}
+  try{ respLog(id,"דוח אירוע הופק להעברה · בסיס: "+basis+" · נמען: "+rec); }catch(e){}
+  var box=document.getElementById("resp-evid"); if(box){ box.innerHTML='<div class="evid-done"><b>✓ דוח האירוע מוכן</b>'
+   +'<button class="resp-send" style="margin-top:10px;color:#fff" onclick="incidentReport(\''+id+'\')">📄 פתיחת הדוח (שמירה כ-PDF)</button>'
+   +'<div class="evid-next"><b>מה עכשיו?</b><ol><li>פותחים את הדוח ושומרים אותו כ-PDF.</li><li>שולחים אותו אל '+ESC(rec)+' בערוץ הרשמי של הרשות.</li><li>לוחצים "סגור אירוע" למטה. האירוע נשמר ב"אירועים קודמים".</li></ol></div></div>'; }
+  try{ incidentReport(id); }catch(e){}
 }
 function _respMenim(e,m){
   var t=e.type||e.t||'';
@@ -1851,6 +1864,39 @@ function respShareLoc(lat,lng,id){
     ov.onclick=function(e){ if(e.target===ov)closeShare(); };
     _shareUpdateCount();
   }catch(e){ try{console.error(e);}catch(_){} }
+}
+/* v444 (Dave, 1 Dec 2026): step 1 sends the location where security teams actually talk (WhatsApp),
+   and step 4 ends in a real document: a one-page incident report to save as PDF and hand over. */
+function respWaLoc(lat,lng,id){
+  try{
+    var o=_liveEvents[id]||{}, addrEl=document.getElementById('resp-addr'), addr=addrEl?(addrEl.textContent||'').split('בהדגמה')[0].replace('📍','').trim():'';
+    var t=(o.m&&o.m.t)||'אירוע', url='https://www.google.com/maps?q='+(+lat).toFixed(5)+','+(+lng).toFixed(5);
+    var msg='🚨 '+t+'\n📍 '+(addr&&!/מאתר/.test(addr)?addr:'מיקום האירוע')+'\n'+url+'\nנרשם '+ilHM((o.e&&o.e.ts)||Date.now())+' · SH✡MER Command'+(o.demo?'\n(הדגמה · נתוני דוגמה)':'');
+    window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank','noopener');
+    respLog(id,'המיקום נפתח לשליחה בוואטסאפ');
+  }catch(e){ try{console.error(e);}catch(_){} }
+}
+function incidentReport(id){
+  try{
+    var o=_liveEvents[id]; if(!o) return; var e=o.e||{}, h=o._handoff||{}, demo=!!o.demo;
+    var addrEl=document.getElementById('resp-addr'), addr=addrEl?(addrEl.textContent||'').split('בהדגמה')[0].replace('📍','').trim():'';
+    var log=(o._log||[]).slice(), ll=(+e.lat).toFixed(5)+', '+(+e.lng).toFixed(5);
+    var org=(typeof CLIENT!=='undefined'&&CLIENT&&CLIENT.org)?CLIENT.org:'';
+    var css='@page{size:A4;margin:14mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{font-family:Alef,Heebo,Arial,sans-serif;color:#1a2232;margin:0;background:#fff;line-height:1.6;font-size:13px}.wrap{max-width:780px;margin:0 auto;padding:26px}.hd{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #faac22;padding-bottom:12px}.brand{font-size:20px;font-weight:700;color:#0c1b39}h1{font-size:22px;margin:16px 0 4px;color:#0c1b39}h2{font-size:14px;color:#0c1b39;margin:18px 0 6px;border-bottom:1px solid #e3e7ef;padding-bottom:4px}table{width:100%;border-collapse:collapse}td{padding:6px 8px;border-bottom:1px solid #eef1f6;vertical-align:top}td:first-child{width:150px;color:#6a7488;font-weight:700}ol{margin:0;padding-inline-start:20px}li{margin:3px 0}.badge{display:inline-block;font-size:11px;font-weight:700;color:#8a5a00;background:#fff3d6;border:1px solid #efd08a;border-radius:6px;padding:4px 10px;margin:8px 0}.sig{margin-top:26px;display:flex;gap:30px}.sig div{flex:1;border-top:1px solid #9aa3b5;padding-top:6px;font-size:11px;color:#6a7488}.ft{margin-top:24px;border-top:2px solid #0c1b39;padding-top:8px;font-size:10px;color:#6a7488;display:flex;justify-content:space-between}.noprint{position:fixed;top:12px;left:12px;background:#0c1b39;color:#faac22;border:none;border-radius:9px;padding:10px 18px;font:700 14px Alef,sans-serif;cursor:pointer}@media print{.noprint{display:none}.wrap{padding:0}}';
+    var rows=[['סוג האירוע',(o.m&&o.m.t)||''],['מועד',ilFull(e.ts||Date.now())],['מיקום',(addr&&!/מאתר/.test(addr)?addr+' · ':'')+ll],['רשות',org],['בסיס חוקי להעברה',h.basis||'לא נבחר'],['נמען מורשה',h.rec||'לא נבחר']];
+    var html='<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>דוח אירוע · SH✡MER Command</title><style>'+css+'</style></head><body><div class="wrap">'
+     +'<button class="noprint" onclick="window.print()">⬇ שמירה / הדפסה כ-PDF</button>'
+     +'<div class="hd"><div class="brand">SH✡MER Command</div><div style="font-size:11.5px;color:#4a5468">הופק: '+ilFull(Date.now())+'</div></div>'
+     +'<h1>דוח אירוע</h1>'+(demo?'<div class="badge">דוח הדגמה · כל הנתונים בדוח זה הם נתוני דוגמה</div>':'')
+     +'<h2>פרטי האירוע</h2><table>'+rows.map(function(r){return '<tr><td>'+ESC(r[0])+'</td><td>'+ESC(r[1])+'</td></tr>';}).join('')+'</table>'
+     +'<h2>יומן האירוע (לפי סדר הזמנים)</h2>'+(log.length?'<ol>'+log.map(function(x){return '<li>'+ESC(x)+'</li>';}).join('')+'</ol>':'<p>לא נרשמו פעולות.</p>')
+     +'<h2>ראיות</h2><p>'+(demo?'תמונת זירה ועדות טקסט שהגיש אזרח, בהסכמה לשיתוף (דוגמה).':'ראיות שצורפו בהסכמה מופיעות ברשומת האירוע.')+'</p>'
+     +'<div class="sig"><div>שם המוקדן/ית וחתימה</div><div>תאריך העברה לגורם המורשה</div></div>'
+     +'<div class="ft"><span>SH✡MER Command · 3Shamrocks Studio</span><span>לשימוש הרשות בלבד</span></div></div></body></html>';
+    var w=window.open('','_blank'); if(!w){ var er=document.getElementById('evid-err'); if(er) er.textContent='הדפדפן חסם חלון חדש. אפשרו חלונות קופצים ונסו שוב.'; return; }
+    w.document.open(); w.document.write(html); w.document.close();
+    respLog(id,'דוח האירוע נפתח לשמירה כ-PDF');
+  }catch(err){ try{console.error(err);}catch(_){} }
 }
 function respReinforce(id){
   try{
@@ -3092,43 +3138,58 @@ var scDemo={
   for(var i=0;i<n&&i<SC_STEPS.length;i++){ var k=SC_STEPS[i].k; if(k==='file'){ scReportOpen(true); scReportSave(); } else scGuideDo(k,{quiet:true}); } },
  report:function(){ scReportOpen(true); }
 };
-/* v443 (Dave, 1 Dec 2026): a short guided tour for anyone opening the demo link. 4 cards, plain Hebrew, one action each.
-   Opens by itself with ?tour=1 (the link we send); otherwise the "סיור מודרך" button starts it. Sample data only. */
+/* v444 (Dave, 1 Dec 2026): guided tour in the app's own tour style: a spotlight with a pulsing gold frame on the
+   real control, and a light card beside it. Opens by itself with ?tour=1; the "סיור מודרך" button replays it. */
 (function(){
  var css='#tour-btn{position:fixed;left:16px;bottom:16px;z-index:9998;background:var(--gold);color:#23170a;border:0;border-radius:12px;padding:11px 16px;font:800 14px/1 var(--font);cursor:pointer;box-shadow:0 8px 24px -8px rgba(0,0,0,.6)}'
-  +'#tour{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:9999;width:min(440px,calc(100vw - 28px));background:#0f1626;color:#eef1f7;border:1px solid #2f3d5c;border-top:4px solid var(--gold);border-radius:16px;padding:18px 18px 14px;box-shadow:0 30px 70px -20px rgba(0,0,0,.8);font-family:var(--font);direction:rtl;text-align:right}'
-  +'#tour h3{margin:0 0 6px;font-size:19px;font-weight:800}#tour p{margin:0;font-size:15px;line-height:1.55;color:#c9d2e3}'
-  +'#tour .tr-f{display:flex;align-items:center;gap:10px;margin-top:14px}#tour .tr-n{margin-inline-end:auto;font-size:12px;color:#8e99ad}'
-  +'#tour button,#tour a{font:800 14px/1 var(--font);border-radius:10px;padding:11px 15px;cursor:pointer;text-decoration:none;border:1px solid #2f3d5c;background:transparent;color:#eef1f7}'
-  +'#tour .go{background:var(--gold);color:#23170a;border-color:var(--gold)}#tour .x{position:absolute;top:10px;left:12px;border:0;padding:4px 6px;font-size:18px;color:#8e99ad}';
+  +'#tour-ov{position:fixed;inset:0;z-index:200000;pointer-events:none}'
+  +'#tour-spot{position:fixed;border-radius:14px;box-shadow:0 0 0 9999px rgba(4,10,22,.62);border:3px solid #faac22;transition:all .32s cubic-bezier(.4,0,.2,1);animation:tourPulse 1.2s ease-in-out infinite;pointer-events:none}'
+  +'@keyframes tourPulse{0%,100%{border-color:#faac22;box-shadow:0 0 0 9999px rgba(4,10,22,.62),0 0 0 0 rgba(250,172,34,.55)}50%{border-color:#ffd77a;box-shadow:0 0 0 9999px rgba(4,10,22,.62),0 0 0 10px rgba(250,172,34,0)}}'
+  +'#tour-bub{position:fixed;width:min(340px,90vw);background:#FFF8EA;color:#1a2232;border-radius:16px;padding:16px 16px 13px;box-shadow:0 24px 60px -18px rgba(0,0,0,.75);font-family:var(--font);direction:rtl;text-align:right;pointer-events:auto;border-top:5px solid #faac22}'
+  +'#tour-bub h3{margin:0 0 6px;font-size:18px;font-weight:800;color:#0c1b39}#tour-bub p{margin:0;font-size:14.5px;line-height:1.55;color:#2c3650}'
+  +'#tour-bub .tr-f{display:flex;align-items:center;gap:8px;margin-top:13px}#tour-bub .tr-n{margin-inline-end:auto;font-size:12px;color:#6a7488}'
+  +'#tour-bub button,#tour-bub a{font:800 14px/1 var(--font);border-radius:10px;padding:10px 14px;cursor:pointer;text-decoration:none;border:1px solid #d9cfb8;background:#fff;color:#1a2232}'
+  +'#tour-bub .go{background:#faac22;border-color:#faac22;color:#23170a}'
+  +'@media (prefers-reduced-motion:reduce){#tour-spot{animation:none}}';
  var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
  var S=[
-  {h:'זה לוח הבקרה של הקב״ט',p:'כאן רואים מה קורה ביישובים, בזמן אמת. כל מה שמופיע עכשיו הוא נתוני דוגמה.'},
-  {h:'המפה',p:'כל נקודה היא דיווח של תושב מהאפליקציה. בלי שמות: רק מה קרה, ואיפה.'},
-  {h:'תושב לוחץ SOS',p:'לחצו על הכפתור כדי לראות מה קורה ברגע אמת: הלוח עובר למצב חירום ומראה בדיוק איפה.',act:'הפעלת אזעקת דוגמה'},
-  {h:'מה עושים עכשיו',p:'הלוח מוביל אתכם צעד אחר צעד: איפה, מי בדרך, מעקב, וסגירת אירוע עם דוח מסודר. אפשר ללחוץ ולנסות.'},
-  {h:'זהו, זה כל הרעיון',p:'השומרים הקרובים יודעים מיד, והקב״ט רואה הכול במקום אחד. רוצים לנסות אצלכם?',end:1}
+  {sel:'#sc-state',h:'מצב הלוח',p:'כאן רואים במבט אחד אם הכול רגיל או שיש אירוע חירום. כל מה שמופיע עכשיו הוא נתוני דוגמה.'},
+  {sel:'#map',h:'המפה',p:'כל נקודה היא דיווח של תושב מהאפליקציה. בלי שמות: רק מה קרה, ואיפה.'},
+  {sel:'#feed',h:'לוח האירועים',p:'כל דיווח חדש נכנס לכאן לפי הזמן. לוחצים על אירוע כדי לטפל בו.'},
+  {sel:'#sc-state',h:'תושב לוחץ SOS',p:'לחצו על הכפתור כדי לראות מה קורה ברגע אמת.',act:'הפעלת אזעקת דוגמה'},
+  {sel:'#sos-pop-go, #live-strip',h:'פותחים את האירוע',p:'האזעקה מופיעה מיד על המסך. לחצו "ניהול אירוע" כדי לטפל בה.',wait:1}
  ];
- var i=0,box=null;
- function close(){ if(box){box.remove();box=null;} }
+ var LAST={sel:'#resp',h:'4 שלבים, מההתחלה עד הדוח',p:'1. מאמתים מיקום ושולחים אותו בוואטסאפ. 2. מסמנים מי יוצא. 3. הכול נרשם ביומן. 4. מפיקים דוח אירוע (PDF) וסוגרים. נסו בעצמכם.',end:1};
+ var i=0,ov=null,steps=S.concat([LAST]);
+ function close(){ if(ov){ov.remove();ov=null;} window.removeEventListener('resize',place); }
+ function place(){
+  if(!ov) return; var d=steps[i], el=document.querySelector(d.sel), spot=ov.querySelector('#tour-spot'), bub=ov.querySelector('#tour-bub');
+  var vw=innerWidth, vh=innerHeight, r=el?el.getBoundingClientRect():null;
+  if(!r||(!r.width&&!r.height)){ spot.style.display='none'; bub.style.left=Math.max(8,(vw-bub.offsetWidth)/2)+'px'; bub.style.top=Math.max(8,vh-bub.offsetHeight-24)+'px'; return; }
+  spot.style.display=''; var pad=6, sx=Math.max(4,r.left-pad), sy=Math.max(4,r.top-pad), sw=Math.min(vw-8,r.width+pad*2), sh=Math.min(r.height+pad*2,vh-8);
+  spot.style.left=sx+'px';spot.style.top=sy+'px';spot.style.width=sw+'px';spot.style.height=sh+'px';
+  var bw=bub.offsetWidth, bh=bub.offsetHeight, gap=14, top;
+  if(sy+sh+gap+bh+8<=vh) top=sy+sh+gap; else if(sy-bh-gap>=8) top=sy-bh-gap; else top=Math.max(8,vh-bh-16);
+  var left=Math.max(8,Math.min(r.left+r.width/2-bw/2,vw-bw-8)); bub.style.left=left+'px'; bub.style.top=top+'px';
+ }
  function show(){
-  close(); var d=S[i]; box=document.createElement('div'); box.id='tour'; box.setAttribute('role','dialog'); box.setAttribute('aria-label','סיור מודרך');
-  box.innerHTML='<button class="x" aria-label="סגירה">×</button><h3></h3><p></p><div class="tr-f"><span class="tr-n">'+(i+1)+' מתוך '+S.length+'</span></div>';
-  box.querySelector('h3').textContent=d.h; box.querySelector('p').textContent=d.p;
-  var f=box.querySelector('.tr-f');
-  if(i>0&&!d.end){var b=document.createElement('button');b.textContent='הקודם';b.onclick=function(){i--;show();};f.appendChild(b);}
-  if(d.act){var a=document.createElement('button');a.className='go';a.textContent=d.act;a.onclick=function(){try{scDemo.fire();}catch(e){} i++;show();};f.appendChild(a);}
-  else if(d.end){var l=document.createElement('a');l.className='go';l.href='https://3shamrocks.com/shomer-pilot.html';l.target='_blank';l.rel='noopener';l.textContent='לפרטי הפיילוט';f.appendChild(l);
-   var c=document.createElement('button');c.textContent='להמשיך לבד';c.onclick=close;f.appendChild(c);}
-  else{var n=document.createElement('button');n.className='go';n.textContent='הבא';n.onclick=function(){i++;show();};f.appendChild(n);}
-  box.querySelector('.x').onclick=close; document.body.appendChild(box); var g=box.querySelector('.go'); if(g) g.focus();
+  if(!ov){ ov=document.createElement('div'); ov.id='tour-ov'; ov.innerHTML='<div id="tour-spot"></div><div id="tour-bub" role="dialog" aria-label="סיור מודרך"></div>'; document.body.appendChild(ov); window.addEventListener('resize',place); }
+  var d=steps[i], bub=ov.querySelector('#tour-bub');
+  bub.innerHTML='<h3></h3><p></p><div class="tr-f"><span class="tr-n">'+(i+1)+' מתוך '+steps.length+'</span></div>';
+  bub.querySelector('h3').textContent=d.h; bub.querySelector('p').textContent=d.p; var f=bub.querySelector('.tr-f');
+  function btn(t,c,fn){ var b=document.createElement('button'); b.textContent=t; if(c)b.className=c; b.onclick=fn; f.appendChild(b); return b; }
+  if(d.end){ var l=document.createElement('a'); l.className='go'; l.href='https://3shamrocks.com/shomer-pilot.html'; l.target='_blank'; l.rel='noopener'; l.textContent='לפרטי הפיילוט'; f.appendChild(l); btn('להמשיך לבד','',close); }
+  else if(d.act){ btn(d.act,'go',function(){ try{scDemo.fire();}catch(e){} i++; setTimeout(show,1400); }); btn('סגירה','',close); }
+  else if(d.wait){ btn('פתחו בשבילי','go',function(){ var g=document.getElementById('sos-pop-go'); if(g){ g.click(); return; }
+    try{ var sid=null; Object.keys(_liveEvents||{}).forEach(function(k){ var x=_liveEvents[k]; if(!sid&&x&&x.e&&/sos/i.test(x.e.type||x.e.t||'')) sid=k; }); if(!sid&&typeof _alarmId!=='undefined') sid=_alarmId; if(sid){ openResponse(sid); i=steps.length-1; setTimeout(show,700); } }catch(e){} }); }
+  else { if(i>0) btn('הקודם','',function(){i--;show();}); btn('הבא','go',function(){i++;show();}); }
+  if(d.wait){ var tries=0; (function hook(){ var g=document.getElementById('sos-pop-go'); if(g){ place(); g.addEventListener('click',function(){ i=steps.length-1; setTimeout(show,700); },{once:true}); } else if(tries++<20 && ov) setTimeout(hook,300); })(); }
+  var el=document.querySelector(d.sel); if(el&&el.scrollIntoView) try{ el.scrollIntoView({block:'nearest'}); }catch(e){}
+  requestAnimationFrame(place); var gb=bub.querySelector('.go'); if(gb) gb.focus();
  }
- function start(){ i=0; try{ scDemo.normal(); }catch(e){} show(); }
+ function start(){ i=0; try{ closeResponse(); }catch(e){} try{ var p=document.getElementById('sos-pop'); if(p)p.remove(); }catch(e){} try{ scDemo.normal(); }catch(e){} show(); }
  window.shomerTour=start;
- function boot(){
-  var b=document.createElement('button'); b.id='tour-btn'; b.textContent='סיור מודרך'; b.onclick=start; document.body.appendChild(b);
-  if(/[?&]tour=1/.test(location.search)) setTimeout(start,1800);
- }
+ function boot(){ var b=document.createElement('button'); b.id='tour-btn'; b.textContent='סיור מודרך'; b.onclick=start; document.body.appendChild(b); if(/[?&]tour=1/.test(location.search)) setTimeout(start,1800); }
  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot); else boot();
  document.addEventListener('keydown',function(e){ if(e.key==='Escape') close(); });
 })();
