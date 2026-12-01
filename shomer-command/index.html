@@ -975,7 +975,7 @@ body.sc-emerg #analysis-pill,body.sc-emerg #recsback{display:none!important}
 .tr-vs{flex:1 1 auto;min-width:0}
 .tr-vs-w{display:none}
 .tr-key{font-size:12px}
-.c-graph .chart-host{min-height:100px}
+.c-graph .chart-host{min-height:0;flex:1 1 auto}
 @media(max-width:640px){#c-graph{height:auto!important;min-height:0!important}#c-graph .chart-host{min-height:220px;height:220px}}
 .tr-key .k-short{display:none}
 @media (max-width:1400px){
@@ -995,6 +995,16 @@ body.sc-emerg #analysis-pill,body.sc-emerg #recsback{display:none!important}
 @media (max-width:1400px){ .tr-hdr .tr-pick select{max-width:118px} .tr-pick-l{display:none} }
 .tr-key i,.tr-pick i,.tr-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;flex:0 0 auto}
 .tr-key{display:inline-flex;align-items:center;gap:6px;font-weight:700}
+@media(max-width:640px){
+  #c-prof{height:auto!important;min-height:0!important}
+  #c-prof .user-panel{flex:0 0 auto!important;height:auto!important}
+  .user-panel .up-terr{display:none}
+  .user-panel .up-head{flex-wrap:wrap;row-gap:4px}
+  .user-panel .up-htx{flex:1 1 0;min-width:0}
+  .user-panel .up-status{order:5;flex:1 0 100%;margin-inline-start:0!important}
+}
+@media (max-height:820px) and (min-width:641px){ .nt-row .nl small{display:none!important} }
+@media (max-width:400px){ .user-panel .up-stats{grid-template-columns:repeat(2,minmax(0,1fr))!important} }
 /* ══ v447 · action plan card + plan sheet (app look: navy cards, colour edge, line icons) ══ */
 #recspane{overflow-y:auto;gap:8px;padding:10px 12px 10px}
 .pl-ctx{font-size:12.5px;line-height:1.5;color:var(--tx2);padding:0 2px 2px}
@@ -2173,7 +2183,7 @@ function openEvEdit(id){
  ov.innerHTML='<div class="acct-card ev-form" style="max-width:460px"><div class="acct-head"><h3>'+(ex?'עריכת אירוע לדוגמה':'סקירת אירוע')+'</h3><button class="acct-x" onclick="closeEvEdit()">✕</button></div>'
   +'<div class="acct-sub" style="margin-bottom:4px">'+(ex?'<span class="ex-tag" style="margin:0 0 0 6px">דוגמה</span>נשמר בדפדפן זה בלבד · לא נכלל בדוח המיוצא.':'המצב וההערה נשמרים בדפדפן זה ונכללים בדוח המיוצא.')+'</div>'
   +body+'<label>'+(ex?'מצב':'איך הסתיים?')+'</label>'+stSel
-  +'<label>הערת תוצאה (קצר)</label><textarea id="ev-note" maxlength="300" placeholder="מה נעשה ומה היה הסוף? למשל: סיור הגיע תוך 6 דק׳, הועבר למשטרה">'+ESC(r.note||'')+'</textarea>'
+  +'<label>הערת תוצאה (קצר)</label><textarea id="ev-note" maxlength="300" placeholder="מה נעשה ואיך הסתיים? למשל: סיור הגיע תוך 6 דק׳, הועבר למשטרה">'+ESC(r.note||'')+'</textarea>'
   +'<div class="ev-btns"><button class="pri" onclick="saveEvEdit(\''+_jsq(id)+'\')">שמירה</button><button onclick="closeEvEdit()">ביטול</button>'+(ex?'<button class="del" onclick="boardDelete(\''+_jsq(id)+'\')">מחיקה</button>':'')+'</div></div>';
  document.body.appendChild(ov); ov.addEventListener('click',function(ev){ if(ev.target===ov)closeEvEdit(); });
 }
@@ -2681,7 +2691,7 @@ function buildKPIs(idx){
   +'<div class="nt nt-on" title="מכשירים מאומתים (SH✡MER v279+) שדיווחו מיקום ב-90 השניות האחרונות, בכל הרשת · מקור: רשת SH✡MER (זמן אמת) · נספרים מאז 22.10.2026"><div class="nl" style="white-space:normal;line-height:1.15"><i></i>מכשירים מחוברים כעת</div><div class="nv">'+v(S.onlineNow)+'</div><div class="ns">כל הרשת</div></div>'
   +'<div class="nt-stack">'
    +'<div class="nt-row" title="היום = מ-00:00 (שעון ישראל) ועד עכשיו. כל מכשיר מאומת שהיה פעיל בטווח הזה נספר פעם אחת, בכל הרשת. הספירה מתאפסת בחצות."><span class="nl" style="white-space:normal;line-height:1.15">פעילים היום<small style="display:block;font-size:10px;color:var(--tx3);font-weight:400">מחצות</small></span><span class="nv">'+v(S.activeToday)+'</span></div>'
-   +'<div class="nt-row" title="מכשירים עד 18 ק״מ ממרכז '+ESC(c.city)+': מחוברים כעת / פעילים היום (מחצות)"><span class="nl" style="white-space:normal;line-height:1.15">בטריטוריה<small style="display:block;font-size:10px;color:var(--tx3);font-weight:400">עד 18 ק״מ</small></span><span class="nv">'+v(S.onlineTerr)+'<small> / '+v(S.territoryActive)+'</small></span></div>'
+   +'<div class="nt-row" title="מכשירים עד 18 ק״מ ממרכז '+ESC(c.city)+': מחוברים כעת / פעילים היום (מחצות)"><span class="nl" style="white-space:normal;line-height:1.15">בטריטוריה עכשיו<small style="display:block;font-size:10px;color:var(--tx3);font-weight:400">היום: '+v(S.territoryActive)+'</small></span><span class="nv">'+v(S.onlineTerr)+'</span></div>'
   +'</div>'
   +'<div class="nt nt-ev'+(hot?' hot':'')+'"'+(hot?' onclick="boardFocusLive()"':'')+' title="אירועים פתוחים מהרשת עד 18 ק״מ ממרכז העיר ב-24 השעות האחרונות'+(demo?' · בדמו: אירועי הדגמה':'')+'"><div class="nl">אירועים חיים</div><div class="nv">'+v(ev)+'</div><div class="ns">'+(demo?'הדגמה':(hot?'לטיפול עכשיו':(ev===0?'אין כרגע':'24 שעות')))+'</div></div>';
  try{ renderUserPanel(); }catch(e){}
@@ -3029,7 +3039,7 @@ function renderTrendInline(elId){
  if(W<80||H<40) return;
  var act=spec.series.filter(function(s){return on[s.k]!==0;});
  if(!act.length){ host.innerHTML='<div class="trend-empty">לחצו על סדרה במקרא כדי להציגה</div>'; return; }
- var n=spec.x.length, padL=34,padR=(spec.kind==='bar'?10:24),padT=10,padB=(spec.kind==='bar'?20:23), iw=W-padL-padR, ih=H-padT-padB;
+ var n=spec.x.length, padL=34,padR=(spec.kind==='bar'?10:24),padT=10,padB=(spec.kind==='bar'?(((W-34-10)/spec.x.length)<58?31:20):23), iw=W-padL-padR, ih=H-padT-padB;
  var maxV=0; act.forEach(function(s){ s.v.forEach(function(v){ if(v!=null&&v>maxV)maxV=v; }); });
  var stepY=maxV<=4?1:maxV<=10?2:maxV<=25?5:maxV<=50?10:maxV<=100?20:Math.pow(10,Math.floor(Math.log10(maxV)))/2;
  var top=Math.max(stepY,Math.ceil(maxV/stepY)*stepY); var maxLines=Math.max(1,Math.min(5,Math.floor(ih/18))); while(top/stepY>maxLines){ stepY*=2; top=Math.ceil(maxV/stepY)*stepY; }
@@ -3038,7 +3048,10 @@ function renderTrendInline(elId){
  function X(i){ return bar?padL+band*(i+.5):padL+(n>1?i*step:iw/2); }
  var g=''; for(var y=0;y<=top+1e-9;y+=stepY){ var gy=Y(y); g+='<line x1="'+padL+'" y1="'+gy.toFixed(1)+'" x2="'+(W-padR)+'" y2="'+gy.toFixed(1)+'" stroke="rgba(160,184,230,.10)"/><text x="'+(padL-6)+'" y="'+(gy+3.5).toFixed(1)+'" text-anchor="end" fill="#6f80a3" font-size="10" font-family="Inter,sans-serif">'+(stepY<1?y.toFixed(1):Math.round(y))+'</text>'; }
  var every=Math.max(1,Math.ceil(n/Math.max(2,Math.floor(iw/(bar?48:52))))), xl='';
- spec.x.forEach(function(l,i){ if(i%every&&i!==n-1)return; xl+='<text x="'+X(i).toFixed(1)+'" y="'+(H-5)+'" text-anchor="middle" fill="#a3b1cc" font-size="10.5" font-family="Alef,sans-serif">'+ESC(l)+'</text>'; });
+ var twoLn=bar&&band<58;
+ spec.x.forEach(function(l,i){ if(!bar&&i%every&&i!==n-1)return; var ws=String(l).split(' ');
+   if(twoLn&&ws.length>1){ xl+='<text x="'+X(i).toFixed(1)+'" y="'+(H-16)+'" text-anchor="middle" fill="#a3b1cc" font-size="10" font-family="Alef,sans-serif"><tspan x="'+X(i).toFixed(1)+'">'+ESC(ws[0])+'</tspan><tspan x="'+X(i).toFixed(1)+'" dy="11">'+ESC(ws.slice(1).join(' '))+'</tspan></text>'; }
+   else xl+='<text x="'+X(i).toFixed(1)+'" y="'+(H-(twoLn?10:5))+'" text-anchor="middle" fill="#a3b1cc" font-size="'+(twoLn?10:10.5)+'" font-family="Alef,sans-serif">'+ESC(l)+'</text>'; });
  var marks='', anim=!window._trNoAnim;
  if(bar){ var gw=Math.min(band*.78,act.length*22), bw=gw/act.length;
    act.forEach(function(s,si){ s.v.forEach(function(v,i){ if(v==null)return; var x=X(i)-gw/2+si*bw, y=Y(v), h=Math.max(1,padT+ih-y);
@@ -3086,7 +3099,7 @@ function _medPC(){ var pv=DATA._sorted.map(perCap).filter(function(v){return v!=
 function recItems(idx,fk,noEx){
  var c=cityAt(idx), cities=DATA._sorted, out=[], S=window._liveStats||{}, BR=window._boardRows||{rev:[],live:[]};
  var openRev=(BR.rev||[]).filter(function(r){return r.status==='open'&&!(noEx&&r.ex);}), openEx=openRev.filter(function(r){return r.ex;}).length;
- if(openRev.length) out.push({cls:'flag',i:'!',t:(openRev.length===1?'אירוע אחד ממתין לסגירה':openRev.length+' אירועים ממתינים לסגירה')+(openEx?(openEx===openRev.length?' · דוגמה':' (מתוכם '+openEx+' דוגמה)'):''),d:'לעבור על לוח האירועים, לסמן "טופל" או "נסגר" ולכתוב מה היה הסוף — כך האירוע נכנס לדוח.',why:'לוח האירועים · מצבים שסומנו בדפדפן זה',go:'openFeedAll()'});
+ if(openRev.length) out.push({cls:'flag',i:'!',t:(openRev.length===1?'אירוע אחד ממתין לסגירה':openRev.length+' אירועים ממתינים לסגירה')+(openEx?(openEx===openRev.length?' · דוגמה':' (מתוכם '+openEx+' דוגמה)'):''),d:'לעבור על לוח האירועים, לסמן "טופל" או "נסגר" ולכתוב איך הסתיים — כך האירוע נכנס לדוח.',why:'לוח האירועים · מצבים שסומנו בדפדפן זה',go:'openFeedAll()'});
  if(!hasStats(c)){
    out.push({cls:'info',i:'i',t:'אין נתוני פשיעה רשמיים ל'+c.city,d:'נתוני משטרת ישראל קיימים לערי ישראל בלבד. כאן מוצגים נתוני הרשת והאירועים מהשטח.',why:'המאגר הרשמי שנטען: '+(DATA.source||'')+' · '+(DATA.period||'')});
    if(c.intl) out.push({cls:'info',i:'☎',t:'מספרי חירום: לפי המדינה',d:'להעביר אירוע חירום למספר החירום המקומי (112 / 911 וכדומה). אין שיגור אוטומטי מהמערכת.'});
