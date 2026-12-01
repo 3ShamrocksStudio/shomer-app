@@ -954,7 +954,8 @@ body.sc-emerg #analysis-pill,body.sc-emerg #recsback{display:none!important}
 
 /* v447: no clipped text anywhere (Dave: "cutoff headers and text should never be acceptable") */
 .kpi .kl,.kpi .kl span:not(.kprov),.kpi .km{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.3}
-.rank .city{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.25}
+.rank .city{white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;line-height:1.2;min-width:0}
+.rank .city.long{font-size:11px;letter-spacing:-.01em}
 
 /* v447: on narrower desktops the top-bar tools become round icon buttons, like the app; the label stays as the tooltip */
 @media (max-width:1700px){
@@ -967,6 +968,33 @@ body.sc-emerg #analysis-pill,body.sc-emerg #recsback{display:none!important}
 /* v447: the demo notice sat on top of the territory picker. On desktop it lives in the status row instead. */
 @media (min-width:641px){ #demo-banner{display:none!important} }
 .sc-state .sc-tag.sc-demo{background:#b3202d;color:#fff;border:0;border-radius:8px;padding:3px 10px;font-weight:800}
+
+.tr-ctrl2{flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.tr-sw{display:inline-grid;flex:0 0 auto}
+.tr-sw button{height:30px;padding:0 12px;font-size:12.5px}
+.tr-vs{flex:1 1 auto;min-width:0}
+.tr-vs-w{display:none}
+.tr-key{font-size:12px}
+.c-graph .chart-host{min-height:100px}
+@media(max-width:640px){#c-graph{height:auto!important;min-height:0!important}#c-graph .chart-host{min-height:220px;height:220px}}
+.tr-key .k-short{display:none}
+@media (max-width:1400px){
+  .tr-ctrl2{flex-wrap:nowrap}
+  .tr-sw button svg{display:none}
+  .tr-sw button{padding:0 9px;font-size:12px}
+  .tr-key .k-full{display:none}.tr-key .k-short{display:inline}
+  .tr-pick select{max-width:104px}
+}
+@media (max-width:640px){ .tr-ctrl2{flex-wrap:wrap} .tr-key .k-full{display:inline}.tr-key .k-short{display:none} .tr-pick select{max-width:170px} }
+.tr-hdr{display:inline-flex;align-items:center;flex:0 1 auto;min-width:0}
+.tr-hdr .tr-pick{height:28px}
+.tr-pick-l{color:var(--tx3);font-size:12px}
+.tr-ctrl2{flex-wrap:wrap!important}
+.tr-key{font-size:12px;white-space:nowrap}
+.tr-legs{gap:4px 10px}
+@media (max-width:1400px){ .tr-hdr .tr-pick select{max-width:118px} .tr-pick-l{display:none} }
+.tr-key i,.tr-pick i,.tr-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;flex:0 0 auto}
+.tr-key{display:inline-flex;align-items:center;gap:6px;font-weight:700}
 /* ══ v447 · action plan card + plan sheet (app look: navy cards, colour edge, line icons) ══ */
 #recspane{overflow-y:auto;gap:8px;padding:10px 12px 10px}
 .pl-ctx{font-size:12.5px;line-height:1.5;color:var(--tx2);padding:0 2px 2px}
@@ -1093,7 +1121,7 @@ body.sc-emerg #analysis-pill,body.sc-emerg #recsback{display:none!important}
     </section>
     <!-- ROW 3 · LEFT: graph chart -->
     <section class="card c-graph" id="c-graph">
-      <div class="ch"><span class="t" id="analysis-ttl">מגמות והשוואה – נתוני אמת</span><span class="sp"></span><span class="pill off" id="trend-pill">נתוני אמת</span></div>
+      <div class="ch"><span class="t" id="analysis-ttl">מגמות והשוואה – נתוני אמת</span><span class="sp"></span><span id="tr-hdr" class="tr-hdr"></span><span class="pill off" id="trend-pill">נתוני אמת</span></div>
       <div class="cb" id="analysispane"></div>
     </section>
     <!-- ROW 3 · CENTRE: donut -->
@@ -2144,7 +2172,7 @@ function openEvEdit(id){
  var ov=document.createElement('div'); ov.id='ev-ov'; ov.className='acct-ov';
  ov.innerHTML='<div class="acct-card ev-form" style="max-width:460px"><div class="acct-head"><h3>'+(ex?'עריכת אירוע לדוגמה':'סקירת אירוע')+'</h3><button class="acct-x" onclick="closeEvEdit()">✕</button></div>'
   +'<div class="acct-sub" style="margin-bottom:4px">'+(ex?'<span class="ex-tag" style="margin:0 0 0 6px">דוגמה</span>נשמר בדפדפן זה בלבד · לא נכלל בדוח המיוצא.':'המצב וההערה נשמרים בדפדפן זה ונכללים בדוח המיוצא.')+'</div>'
-  +body+'<label>'+(ex?'מצב':'מה היה הסוף?')+'</label>'+stSel
+  +body+'<label>'+(ex?'מצב':'איך הסתיים?')+'</label>'+stSel
   +'<label>הערת תוצאה (קצר)</label><textarea id="ev-note" maxlength="300" placeholder="מה נעשה ומה היה הסוף? למשל: סיור הגיע תוך 6 דק׳, הועבר למשטרה">'+ESC(r.note||'')+'</textarea>'
   +'<div class="ev-btns"><button class="pri" onclick="saveEvEdit(\''+_jsq(id)+'\')">שמירה</button><button onclick="closeEvEdit()">ביטול</button>'+(ex?'<button class="del" onclick="boardDelete(\''+_jsq(id)+'\')">מחיקה</button>':'')+'</div></div>';
  document.body.appendChild(ov); ov.addEventListener('click',function(ev){ if(ev.target===ov)closeEvEdit(); });
@@ -2404,7 +2432,7 @@ function openSettings(){
    return '<div class="set-row"><div class="set-ic">'+ic+'</div><div class="set-tx"><b>'+t+'</b><span>'+sub+'</span></div>'
     +'<button id="tg-'+key+'" class="set-tg'+(on?' on':'')+'" onclick="_setToggle(\''+key+'\')"><i></i></button></div>'; }
  var ov=document.createElement('div'); ov.id='set-ov'; ov.className='acct-ov';
- ov.innerHTML='<div class="acct-card" style="max-width:520px"><div class="acct-head"><h3>⚙ הגדרות מוקד</h3><button class="acct-x" onclick="closeSettings()">✕</button></div>'
+ ov.innerHTML='<div class="acct-card" style="max-width:520px"><div class="acct-head"><h3>הגדרות מוקד</h3><button class="acct-x" onclick="closeSettings()">✕</button></div>'
   +'<div class="acct-sub">הגדרות תצוגה והתראות למוקד העירוני · '+ESC(terr)+'</div>'
   +'<div class="set-sec">התראות</div>'
   +row('🔔','צליל אזעקה','צליל אזעקה באירוע SOS חי','_alarmMuted',true)
@@ -2652,8 +2680,8 @@ function buildKPIs(idx){
  el.innerHTML=''
   +'<div class="nt nt-on" title="מכשירים מאומתים (SH✡MER v279+) שדיווחו מיקום ב-90 השניות האחרונות, בכל הרשת · מקור: רשת SH✡MER (זמן אמת) · נספרים מאז 22.10.2026"><div class="nl" style="white-space:normal;line-height:1.15"><i></i>מכשירים מחוברים כעת</div><div class="nv">'+v(S.onlineNow)+'</div><div class="ns">כל הרשת</div></div>'
   +'<div class="nt-stack">'
-   +'<div class="nt-row" title="היום = מ-00:00 (שעון ישראל) ועד עכשיו. כל מכשיר מאומת שהיה פעיל בטווח הזה נספר פעם אחת, בכל הרשת. הספירה מתאפסת בחצות."><span class="nl" style="white-space:normal;line-height:1.15">מכשירים פעילים היום<small style="display:block;font-size:10px;color:var(--tx3);font-weight:400">00:00 עד עכשיו</small></span><span class="nv">'+v(S.activeToday)+'</span></div>'
-   +'<div class="nt-row" title="מכשירים עד 18 ק״מ ממרכז '+ESC(c.city)+': מחוברים כעת / פעילים היום (מחצות)"><span class="nl" style="white-space:normal;line-height:1.15">עד 18 ק״מ ממרכז העיר</span><span class="nv">'+v(S.onlineTerr)+'<small> / '+v(S.territoryActive)+'</small></span></div>'
+   +'<div class="nt-row" title="היום = מ-00:00 (שעון ישראל) ועד עכשיו. כל מכשיר מאומת שהיה פעיל בטווח הזה נספר פעם אחת, בכל הרשת. הספירה מתאפסת בחצות."><span class="nl" style="white-space:normal;line-height:1.15">פעילים היום<small style="display:block;font-size:10px;color:var(--tx3);font-weight:400">מחצות</small></span><span class="nv">'+v(S.activeToday)+'</span></div>'
+   +'<div class="nt-row" title="מכשירים עד 18 ק״מ ממרכז '+ESC(c.city)+': מחוברים כעת / פעילים היום (מחצות)"><span class="nl" style="white-space:normal;line-height:1.15">בטריטוריה<small style="display:block;font-size:10px;color:var(--tx3);font-weight:400">עד 18 ק״מ</small></span><span class="nv">'+v(S.onlineTerr)+'<small> / '+v(S.territoryActive)+'</small></span></div>'
   +'</div>'
   +'<div class="nt nt-ev'+(hot?' hot':'')+'"'+(hot?' onclick="boardFocusLive()"':'')+' title="אירועים פתוחים מהרשת עד 18 ק״מ ממרכז העיר ב-24 השעות האחרונות'+(demo?' · בדמו: אירועי הדגמה':'')+'"><div class="nl">אירועים חיים</div><div class="nv">'+v(ev)+'</div><div class="ns">'+(demo?'הדגמה':(hot?'לטיפול עכשיו':(ev===0?'אין כרגע':'24 שעות')))+'</div></div>';
  try{ renderUserPanel(); }catch(e){}
@@ -2800,7 +2828,7 @@ function buildRank(idx){
  if(idx<0){ document.getElementById('rankbody').innerHTML='<div class="intl-note" style="font-size:11.5px;padding:4px 12px;gap:2px"><b style="font-size:12.5px">לא רלוונטי לטריטוריה זו</b><span>הדירוג מחושב בין '+DATA._sorted.length+' ערי ישראל בלבד</span></div>'; return; }
  var cities=DATA._sorted,n=cities.length,s=Math.max(0,Math.min(n-3,idx-1)),rows=[];
  for(var i=s;i<Math.min(n,s+3);i++)rows.push(i);
- document.getElementById('rankbody').innerHTML=rows.map(function(i){var x=cities[i];return '<div class="row'+(i===idx?' me':'')+'" onclick="render('+i+')" title="צפייה בטריטוריה זו"><span class="pos">'+(i+1)+'</span><span class="city">'+x.city+'</span><span class="tot">'+fmt(x.total)+'</span></div>';}).join('');
+ document.getElementById('rankbody').innerHTML=rows.map(function(i){var x=cities[i];return '<div class="row'+(i===idx?' me':'')+'" onclick="render('+i+')" title="צפייה בטריטוריה זו"><span class="pos">'+(i+1)+'</span><span class="city" title="'+ESC(x.city)+'">'+ESC(x.city.length>12&&x.city.indexOf('-')>0?x.city.split('-')[0]:x.city)+'</span><span class="tot">'+fmt(x.total)+'</span></div>';}).join('');
 }
 function closeRankAll(){ var o=document.getElementById('rank-ov'); if(o)o.remove(); }
 function openRankAll(){ if(!DATA||document.getElementById('rank-ov'))return; var cities=DATA._sorted,idx=DATA._idx,max=cities[0].total;
@@ -2872,7 +2900,7 @@ function renderUserPanel(){
    +'<div class="up-htx"><div class="up-org">'+ESC(org.replace(' · דמו','').replace(' · דמו',''))+'</div>'
    +'<div class="up-terr">'+ESC(terr)+' · <span class="up-plan">גרסת בטא</span>'+'</div></div>'
    +((CLIENT&&CLIENT.demo)?'<div class="up-status" style="color:#F5C840"><span class="up-dot" style="background:#F5C840;box-shadow:none;animation:none"></span>מצב הדגמה · נתוני דוגמה</div>':_feedLive()?'<div class="up-status"><span class="up-dot"></span>מערכת מקוונת · מתעדכן בזמן אמת</div>':'<div class="up-status" style="color:#a3b1cc"><span class="up-dot" style="background:#7c869c;box-shadow:none;animation:none"></span>אין חיבור לנתונים חיים</div>')
-   +'<button class="up-set" onclick="openSettings()" title="הגדרות" aria-label="הגדרות">⚙</button></div>'
+   +'<button class="up-set" onclick="openSettings()" title="הגדרות" aria-label="הגדרות"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></button></div>'
   +'<div class="up-stats">'
    +st(pop?fmt(pop):'—','תושבים (למ״ס)')
    +st(total!=null?fmt(total):'—','עבירות 2025')
@@ -2942,7 +2970,7 @@ function _trCmpSpec(c){
     if(!other) other={k:'nat',label:'ממוצע ארצי',c:'#5b9cff',v:keys.map(function(k){return rate(pool,k);}),tip:pool.length+' ערים'};
     return [me,other]; })(),
   pool:pool,
-  foot:(perK?'עבירות לכל 1,000 תושבים, 2025. מקור: משטרת ישראל והלמ״ס.':'אחוז מכלל העבירות בעיר, 2025. מקור: משטרת ישראל.'),
+  foot:(perK?'לכל 1,000 תושבים, 2025. משטרת ישראל, הלמ״ס.':'אחוז מכלל העבירות, 2025. משטרת ישראל.'),
   footTip:'מקור: משטרת ישראל 2025 · data.gov.il'+(perK?' · אוכלוסייה: הערכת למ״ס (מעוגלת)':' · אין נתון אוכלוסייה לעיר — מוצג % מהעבירות')+' · אין במאגר נתוני שנה קודמת, לכן ההשוואה היא בין ערים'};
 }
 function _trNetSpec(c){
@@ -2962,7 +2990,7 @@ function _trNetSpec(c){
  var at=new Date(N.at);
  return {kind:'line', unit:'', dec:1, x:x, xFull:xf,
   series:[{k:'all',label:'מכשירים, כל הרשת',c:'#2bc47e',v:a},{k:'terr',label:'מכשירים בטריטוריה',c:'#E0A828',v:t},{k:'ev',label:'דיווחים בטריטוריה',c:'#ef4853',v:ev}],
-  foot:'ממוצע מכשירים פעילים ביום בכל שבוע. הטריטוריה: עד 18 ק״מ ממרכז העיר. נספר מאז 22.10.2026.',
+  foot:'ממוצע מכשירים ביום, לפי שבוע. נספר מאז 22.10.2026.',
   footTip:'מקור: רשת SH✡MER (dashfeed). כל מכשיר נספר פעם אחת בכל יום שבו היה פעיל (סימון יומי אנונימי שמתחלף כל יום ונשמר גם אחרי רענון); לכל שבוע מוצג הממוצע ליום. נספרים רק מכשירים מאומתים (ללא דפדפנים אוטומטיים), מאז 22.10.2026.'};
 }
 function renderTrendInline(elId){
@@ -2978,33 +3006,38 @@ function renderTrendInline(elId){
  var seg='<div class="tr-sw" role="tablist" aria-label="מה מוצג בגרף">'
    +'<button type="button" role="tab" aria-selected="'+(view==='cmp')+'" class="'+(view==='cmp'?'on':'')+'"'+(cmpOk?' onclick="_trSetView(\'cmp\')"':' disabled title="אין נתוני פשיעה רשמיים לטריטוריה זו"')+'>'+IC_BAR+'השוואה בין ערים</button>'
    +'<button type="button" role="tab" aria-selected="'+(view==='net')+'" class="'+(view==='net'?'on':'')+'" onclick="_trSetView(\'net\')">'+IC_NET+'פעילות הרשת</button></div>';
- var R=window._trRange||12, row2='';
+ var R=window._trRange||12, row2='', hdr='';
  if(view==='cmp'&&spec.series){
    var ch=window._trCmp||'nat', pool=spec.pool||[];
    var opts='<option value="nat"'+(ch==='nat'?' selected':'')+'>ממוצע ארצי</option><option value="near"'+(ch==='near'?' selected':'')+'>5 ערים סמוכות</option><optgroup label="עיר אחרת">'
      +pool.filter(function(x){return x.city!==c.city;}).map(function(x){return x.city;}).sort(function(a,b){return a.localeCompare(b,'he');}).map(function(nm){ return '<option value="city:'+ESC(nm)+'"'+(ch==='city:'+nm?' selected':'')+'>'+ESC(nm)+'</option>'; }).join('')+'</optgroup>';
-   row2='<div class="tr-vs"><span class="tr-key"><i style="background:'+spec.series[0].c+'"></i>'+ESC(c.city)+'</span><span class="tr-vs-w">מול</span>'
-     +'<label class="tr-pick"><i style="background:'+spec.series[1].c+'"></i><select onchange="_trSetCmp(this.value)" aria-label="השוואה מול">'+opts+'</select></label></div>';
+   hdr='<label class="tr-pick"><i style="background:'+spec.series[1].c+'"></i><span class="tr-pick-l">מול</span><select onchange="_trSetCmp(this.value)" aria-label="השוואה מול">'+opts+'</select></label>';
+   row2='<span class="tr-key" title="'+ESC(c.city)+'"><i style="background:'+spec.series[0].c+'"></i><span class="k-full">'+ESC(c.city)+'</span><span class="k-short">כאן</span></span>';
  } else if(view==='net'&&spec.series){
-   row2='<div class="tr-vs"><div class="tr-rngs">'+[4,12,26].map(function(r){return '<button type="button" class="'+(r===R?'on':'')+'" onclick="_trSetRange('+r+')">'+r+' שבועות</button>';}).join('')+'</div>'
-     +'<div class="tr-legs">'+spec.series.map(function(s){ var a=on[s.k]!==0; return '<button type="button" class="tr-leg'+(a?' on':'')+'" aria-pressed="'+a+'" onclick="_trToggle(\'net\',\''+s.k+'\')"><i style="background:'+s.c+'"></i>'+ESC(s.label)+'</button>'; }).join('')+'</div></div>';
+   hdr='<label class="tr-pick"><select onchange="_trSetRange(+this.value)" aria-label="טווח">'+[4,12,26].map(function(r){return '<option value="'+r+'"'+(r===R?' selected':'')+'>'+r+' שבועות</option>';}).join('')+'</select></label>';
+   row2='<div class="tr-legs">'+spec.series.map(function(s){ var a=on[s.k]!==0; return '<button type="button" class="tr-leg'+(a?' on':'')+'" aria-pressed="'+a+'" onclick="_trToggle(\'net\',\''+s.k+'\')"><i style="background:'+s.c+'"></i>'+ESC(s.label)+'</button>'; }).join('')+'</div>';
  }
- el.innerHTML='<div class="tr-ctrl2">'+seg+row2+'</div>'
+ var hs=document.getElementById('tr-hdr');
+ if(elId==='analysispane'&&hs){ hs.innerHTML=hdr; hdr=''; }
+ el.innerHTML='<div class="tr-ctrl2">'+seg+(hdr?'<div class="tr-hdr-in">'+hdr+'</div>':'')+row2+'</div>'
   +'<div class="chart-host"></div><div class="tr-foot" title="'+ESC(spec.footTip||'')+'">'+(spec.foot||'')+'</div>';
+ try{ var _ft=el.querySelector('.tr-foot'), _cb=el.closest('.card');
+   if(_ft&&_cb&&elId==='analysispane'){ var _tt=document.getElementById('analysis-ttl');
+     if(el.scrollHeight>el.clientHeight+1||_ft.getBoundingClientRect().bottom>_cb.getBoundingClientRect().bottom){ _ft.style.display='none'; if(_tt) _tt.title=_ft.textContent; } else if(_tt){ _tt.title=''; } } }catch(_e){}
  var host=el.querySelector('.chart-host'), W=Math.floor(host.clientWidth), H=Math.floor(host.clientHeight);
  if(spec.empty){ host.innerHTML='<div class="trend-empty">'+spec.empty+'</div>'; return; }
  if(W<80||H<40) return;
  var act=spec.series.filter(function(s){return on[s.k]!==0;});
  if(!act.length){ host.innerHTML='<div class="trend-empty">לחצו על סדרה במקרא כדי להציגה</div>'; return; }
- var n=spec.x.length, padL=34,padR=(spec.kind==='bar'?10:24),padT=10,padB=20, iw=W-padL-padR, ih=H-padT-padB;
+ var n=spec.x.length, padL=34,padR=(spec.kind==='bar'?10:24),padT=10,padB=(spec.kind==='bar'?20:23), iw=W-padL-padR, ih=H-padT-padB;
  var maxV=0; act.forEach(function(s){ s.v.forEach(function(v){ if(v!=null&&v>maxV)maxV=v; }); });
  var stepY=maxV<=4?1:maxV<=10?2:maxV<=25?5:maxV<=50?10:maxV<=100?20:Math.pow(10,Math.floor(Math.log10(maxV)))/2;
- var top=Math.max(stepY,Math.ceil(maxV/stepY)*stepY); while(top/stepY>5){ stepY*=2; top=Math.ceil(maxV/stepY)*stepY; }
+ var top=Math.max(stepY,Math.ceil(maxV/stepY)*stepY); var maxLines=Math.max(1,Math.min(5,Math.floor(ih/18))); while(top/stepY>maxLines){ stepY*=2; top=Math.ceil(maxV/stepY)*stepY; }
  function Y(v){ return padT+ih-(v/top)*ih; }
  var bar=spec.kind==='bar', band=iw/n, step=n>1?iw/(n-1):iw;
  function X(i){ return bar?padL+band*(i+.5):padL+(n>1?i*step:iw/2); }
  var g=''; for(var y=0;y<=top+1e-9;y+=stepY){ var gy=Y(y); g+='<line x1="'+padL+'" y1="'+gy.toFixed(1)+'" x2="'+(W-padR)+'" y2="'+gy.toFixed(1)+'" stroke="rgba(160,184,230,.10)"/><text x="'+(padL-6)+'" y="'+(gy+3.5).toFixed(1)+'" text-anchor="end" fill="#6f80a3" font-size="10" font-family="Inter,sans-serif">'+(stepY<1?y.toFixed(1):Math.round(y))+'</text>'; }
- var every=Math.max(1,Math.ceil(n/Math.max(2,Math.floor(iw/(bar?48:40))))), xl='';
+ var every=Math.max(1,Math.ceil(n/Math.max(2,Math.floor(iw/(bar?48:52))))), xl='';
  spec.x.forEach(function(l,i){ if(i%every&&i!==n-1)return; xl+='<text x="'+X(i).toFixed(1)+'" y="'+(H-5)+'" text-anchor="middle" fill="#a3b1cc" font-size="10.5" font-family="Alef,sans-serif">'+ESC(l)+'</text>'; });
  var marks='', anim=!window._trNoAnim;
  if(bar){ var gw=Math.min(band*.78,act.length*22), bw=gw/act.length;
@@ -3089,7 +3122,7 @@ function recItems(idx,fk,noEx){
 var PL_SRC={
  hs:{t:'סיור ממוקד בנקודות חמות',r:'דירוג "יעיל" לירידה בפשיעה הכוללת',s:'CrimeSolutions, משרד המשפטים האמריקני',u:'https://crimesolutions.ojp.gov/ratedpractices/8'},
  light:{t:'תאורת רחוב משופרת',r:'ירידה ממוצעת של 21% באלימות ובעבירות רכוש',s:'College of Policing, בריטניה',u:'https://www.college.police.uk/research/crime-reduction-toolkit/street-lighting'},
- repeat:{t:'מיגון בתים שנפרצו והבתים הסמוכים',r:'סקירה של 19 מחקרים: ירידה בפריצות באזורים שטופלו',s:'College of Policing, בריטניה',u:'https://whatworks.college.police.uk/research/crime-reduction-toolkit/measures-reduce-repeat-victimisation-burglary'},
+ repeat:{t:'מיגון בתים שנפרצו והבתים הסמוכים',r:'סקירה של 19 מחקרים: ירידה בפריצות באזורים שטופלו',s:'College of Policing, בריטניה',u:'https://www.college.police.uk/research/crime-reduction-toolkit/measures-reduce-repeat-victimisation-burglary'},
  cctv:{t:'מצלמות עם צפייה פעילה בחניונים',r:'ההשפעה הגדולה והעקבית ביותר נמצאה בחניונים',s:'Piza ועמיתים, סקירה של 40 שנות מחקר (2019)',u:'https://ojp.gov/library/publications/cctv-surveillance-crime-prevention-40-year-systematic-review-meta-analysis'},
  pop:{t:'טיפול ממוקד בבעיה אחת',r:'דירוג "מבטיח": ירידה מובהקת בפשיעה ובהפרות סדר',s:'CrimeSolutions, משרד המשפטים האמריקני',u:'https://crimesolutions.ojp.gov/ratedpractices/32'},
  cardiff:{t:'שיתוף נתונים עם חדר המיון (מודל קרדיף)',r:'דירוג "מבטיח": פחות אשפוזים בגלל אלימות',s:'CrimeSolutions, משרד המשפטים האמריקני',u:'https://crimesolutions.ojp.gov/ratedprograms/cardiff-wales-violence-prevention-programme-cvpp'},
@@ -3100,8 +3133,8 @@ var PL_SRC={
 var PL_STEPS={
  hs:['סמנו במפה את 3 עד 5 הרחובות או החניונים שבהם האירועים חוזרים.','תאמו עם המשטרה ועם הסיור העירוני ביקורים קצרים וקבועים שם, בשעות שבהן האירועים קורים.','אחרי חודש, השוו את מספר האירועים במקומות האלה לחודש שלפני.'],
  light:['עברו על הזירות החוזרות בשעות החשכה ורשמו פנסים כבויים ופינות חשוכות.','העבירו את הרשימה למחלקת התשתיות עם תאריך יעד לתיקון.','בדקו שוב אחרי התיקון, ושמרו תמונה לפני ואחרי.'],
- repeat:['אחרי כל פריצה, בדקו את הבית ואת הבתים הצמודים: דלתות, מנעולים, חלונות ותאורה.','הציעו לשכנים הקרובים מיגון בסיסי והצטרפות למשמר שכונתי.','כסו לפחות חמישית מהבתים באזור. מתחת לזה, לפי המחקר, ההשפעה לא נמדדת.'],
- cctv:['בחרו את החניונים עם הכי הרבה גניבות.','ודאו שמישהו צופה במצלמות בזמן אמת בשעות השיא, לא רק מקליט.','שלבו את המצלמות עם סיור ותאורה. לבד, ההשפעה קטנה.'],
+ repeat:['אחרי כל פריצה, בדקו את הבית ואת הבתים הצמודים: דלתות, מנעולים, חלונות ותאורה.','הציעו לשכנים הקרובים מיגון בסיסי והצטרפות למשמר שכונתי.','כסו לפחות חמישית מהבתים באזור. לפי המחקר, בפחות מזה ההשפעה לא נמדדת.'],
+ cctv:['בחרו את החניונים עם הכי הרבה גניבות.','ודאו שמישהו צופה במצלמות בזמן אמת בשעות השיא, לא רק מקליט.','שלבו את המצלמות עם סיור ותאורה. בלי זה, ההשפעה קטנה.'],
  pop:['בחרו מקום אחד שחוזר בתלונות: גן, כיכר או מרכז מסחרי.','יחד עם המשטרה, בררו למה דווקא שם: באילו שעות, מי מגיע ומה מושך אותו.','שנו את מה שמושך את הבעיה (תאורה, שעות פתיחה, ניקיון, ספסלים) ובדקו אחרי חודש.'],
  cardiff:['פנו לבית החולים האזורי ובקשו נתונים אנונימיים: איפה ומתי נפצעו אנשים באלימות.','חברו אותם לנתוני המשטרה ולדיווחים ב-SH✡MER, כדי למצוא מקומות שלא מגיעים למשטרה.','קבעו פגישה חודשית קבועה עם המשטרה ובית החולים על המקומות האלה.'],
  fd:['זהו עם המשטרה את הקבוצה הקטנה שמעורבת בחלק גדול מהאירועים.','העבירו להם מסר ישיר: מה יקרה אם האלימות תימשך, ואיזו עזרה זמינה להם (תעסוקה, רווחה).','עמדו במה שנאמר, בשני הכיוונים, ועקבו אחרי התוצאה.'],
@@ -3140,7 +3173,7 @@ function planProblems(c,fk){
 }
 function _plFact(o){
  var p=Math.round(o.cs*100), n=Math.round(o.ns*100);
- return p+'% מהעבירות כאן. בארץ: '+n+'%.';
+ return p+'% מהעבירות כאן, '+(p>n?'יותר מבארץ ('+n+'%).':p<n?'פחות מבארץ ('+n+'%).':'כמו בארץ.');
 }
 function _plStatusOf(c,o){ var S=_plLoad(), best=null;
  (PL_MAP[o.k]||[]).forEach(function(t){ var s=S[_plId(c.city,o.k,t)]; if(s&&s.st==='doing') best=best||{t:t,s:s}; });
@@ -3167,7 +3200,7 @@ function buildAnalysis(idx,fk){
  openRev.slice(0,1).forEach(function(r){
    h+='<button type="button" class="pl-ev" onclick="'+(r.live&&r.status==='inprog'?'openResponse':'openEvEdit')+'(\''+_jsq(r.id)+'\')">'
      +'<span class="pl-ev-t">'+(openRev.length===1?'אירוע אחד עדיין פתוח':openRev.length+' אירועים עדיין פתוחים')+'</span>'
-     +'<span class="pl-ev-d">'+ESC(r.m.t)+(r.e.ts?', '+_ago(+r.e.ts):'')+(r.ex?' (דוגמה)':'')+(r.live&&r.status==='inprog'?'. נפתח ולא נסגר. לחצו כדי לחזור אליו.':'. לחצו כדי לרשום מה היה הסוף.')+'</span></button>'; });
+     +'<span class="pl-ev-d">'+ESC(r.m.t)+(r.e.ts?', '+_ago(+r.e.ts):'')+(r.ex?' (דוגמה)':'')+(r.live&&r.status==='inprog'?'. נפתח ולא נסגר. לחצו כדי לחזור אליו.':'. לחצו כדי לרשום איך הסתיים.')+'</span></button>'; });
  /* 2. the real problems, each with its strongest proven tactic */
  var probs=planProblems(c,fk);
  if(!hasStats(c)){
@@ -3201,9 +3234,9 @@ function openPlan(k){
  var o=planProblems(c,k)[0]; if(!o) return;
  var S=_plLoad(), col=catCol(o.k);
  var facts='<div class="pl-facts">'
-   +'<div><b>'+fmt(o.v)+'</b><span>עבירות '+ESC(catPlain(o.k))+' ב-2025</span></div>'
+   +'<div><b>'+fmt(o.v)+'</b><span>'+ESC(catPlain(o.k))+' ב-2025</span></div>'
    +'<div><b>'+Math.round(o.cs*100)+'%</b><span>מכל העבירות בעיר (בארץ: '+Math.round(o.ns*100)+'%)</span></div>'
-   +'<div><b>'+o.rank+'</b><span>מקום מתוך '+o.of+' ערים, לפי מספר העבירות</span></div></div>';
+   +'<div><b>מקום '+o.rank+'</b><span>מתוך '+o.of+' ערים, לפי מספר העבירות</span></div></div>';
  var tac=(PL_MAP[o.k]||[]).map(function(t){
    var s=PL_SRC[t], cur=(S[_plId(c.city,o.k,t)]||{}).st||'no';
    return '<div class="pl-tac" data-t="'+t+'"><h4>'+ESC(s.t)+'</h4>'
@@ -3234,8 +3267,8 @@ function hasStats(c){ return !!(c&&!c.noData&&c.cats&&c.total); }
 function isIntl(c){ return !!(c&&c.intl); }
 function fillTerrSel(){ var ts=document.getElementById('terr-sel'); if(!ts||!DATA)return; var cur=curC();
  var h=DATA._sorted.map(function(x){return '<option value="'+ESC(x.city)+'">'+ESC(x.city)+'</option>';}).join('');
- if(DATA._custom) h+='<option value="__custom">🌍 '+ESC(DATA._custom.city)+'</option>';
- h+='<option value="__intl">🌍 טריטוריה אחרת…</option>';
+ if(DATA._custom) h+='<option value="__custom">'+ESC(DATA._custom.city)+' (מחוץ למאגר)</option>';
+ h+='<option value="__intl">טריטוריה אחרת…</option>';
  ts.innerHTML=h; ts.value=(DATA._idx===-1)?'__custom':(cur?cur.city:''); }
 function onTerrChange(){ var ts=document.getElementById('terr-sel'); if(!ts||!DATA)return; var v=ts.value;
  if(v==='__intl'){ var q=null; try{ q=prompt('שם העיר או האזור (גם מחוץ לישראל), למשל: Miami, FL'); }catch(e){} if(q&&q.trim()){ setIntlTerritory(q.trim()); } else { fillTerrSel(); } return; }
