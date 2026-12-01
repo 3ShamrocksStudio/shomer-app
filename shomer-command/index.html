@@ -441,6 +441,18 @@ body.emg .c-map{animation:emgIn .22s cubic-bezier(.2,.8,.3,1)}
 .evid-ok{color:#6ee7a8;font-weight:800}
 .evid-form{padding:4px 0}.evid-cap{font-size:11px;color:#8a93a6;margin-bottom:5px}
 .evid-sel{width:100%;background:#101826;border:1px solid #2a3450;color:#eef1f7;border-radius:9px;padding:9px;font-family:inherit;font-size:12.5px}
+.tbtn.on{background:rgba(250,172,34,.18);border-color:#faac22;color:#ffd77a}
+#drill-bar{position:fixed;left:50%;top:44px;transform:translateX(-50%);z-index:99990;display:flex;align-items:center;gap:12px;background:#3a2a05;border:1px solid #faac22;color:#ffe3a3;border-radius:12px;padding:9px 14px;font-size:13px;max-width:94vw;box-shadow:0 14px 40px -14px rgba(0,0,0,.7)}
+#drill-bar b{color:#faac22;white-space:nowrap}#drill-bar button{background:#faac22;color:#23170a;border:0;border-radius:9px;padding:8px 12px;font:800 13px var(--font);cursor:pointer;white-space:nowrap}
+.pf-card .pf-tabs{display:flex;gap:8px;margin:10px 0}.pf-tabs button{background:#101826;border:1px solid #2a3450;color:#cdd6e8;border-radius:10px;padding:8px 14px;font:700 13px var(--font);cursor:pointer}.pf-tabs button.on{background:rgba(250,172,34,.15);border-color:#faac22;color:#ffd77a}
+.pf-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:6px 0 10px}.pf-k{background:#101826;border:1px solid #2a3450;border-radius:12px;padding:12px}.pf-k span{display:block;font-size:12px;color:#9fb0c8}.pf-k b{display:block;font-size:24px;color:#eef2f8;margin-top:4px}.pf-k small{display:block;font-size:11.5px;color:#9fb0c8}.pf-k em{display:block;font-style:normal;font-size:11.5px;margin-top:4px}.pf-k em.up{color:#5fdca2}.pf-k em.dn{color:#ff8a8f}
+.pf-sec{background:#0e1524;border:1px solid #232c40;border-radius:12px;padding:12px;margin-top:10px}.pf-sec>b{display:block;font-size:13px;color:#eef2f8;margin-bottom:6px}
+.pf-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pf-two .pf-sec{margin-top:10px}
+.pf-row{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:6px 0;border-bottom:1px solid #1c2538;font-size:13px;color:#cdd6e8}.pf-row small{grid-column:1/-1;font-size:11px;color:#7f8aa3}.pf-row span:nth-child(2){font-weight:800;color:#eef2f8}
+.pf-f ul{margin:0;padding-inline-start:18px;color:#cdd6e8;font-size:13px;line-height:1.6}
+.pf-goals{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}.pf-goals label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#9fb0c8}.pf-goals input{width:90px;background:#101826;border:1px solid #2a3450;color:#eef2f8;border-radius:8px;padding:7px 9px;font:700 14px var(--font)}.pf-goals button,.pf-foot button{background:#faac22;color:#23170a;border:0;border-radius:9px;padding:9px 13px;font:800 13px var(--font);cursor:pointer}
+.pf-foot{display:flex;align-items:center;gap:12px;margin-top:12px;font-size:12px;color:#7f8aa3;flex-wrap:wrap}.pf-empty{padding:18px 4px;color:#9fb0c8;font-size:14px}
+@media (max-width:640px){.pf-kpis,.pf-two{grid-template-columns:1fr}.tb-l{display:none}#drill-bar{top:8px;flex-wrap:wrap;gap:6px 10px;font-size:12px;padding:8px 10px}#drill-bar span{display:none}}
 .evid-chk{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#cdd6e8;margin-top:11px;cursor:pointer}
 .evid-chk input{width:18px!important;height:18px!important;min-width:18px;max-width:18px;flex:0 0 18px;margin:0;padding:0;accent-color:#E0A828;transform:none}
 .evid-err{color:#ff8a8f;font-size:12px;margin-top:6px;min-height:0}
@@ -894,7 +906,7 @@ body.sc-emerg #analysis-pill,body.sc-emerg #recsback{display:none!important}
 </head>
 <body>
 <div id="emg-scan" aria-hidden="true"></div>
-<style>@media(max-width:820px){.topbar{flex-wrap:wrap;height:auto!important;row-gap:8px;padding-block:8px}.topbar .tbtn{min-height:36px}}</style><div id="sc-demo-flag" dir="rtl" style="position:fixed;bottom:14px;left:14px;z-index:99999;background:#c62828;color:#fff;font:700 13px/1 system-ui,sans-serif;padding:9px 14px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.35);pointer-events:none">הדגמה · נתונים לדוגמה</div>
+<style>@media(max-width:820px){.topbar{flex-wrap:wrap;height:auto!important;flex:0 0 auto!important;row-gap:8px;padding-block:8px}.topbar .tbtn{min-height:36px}}</style><div id="sc-demo-flag" dir="rtl" style="position:fixed;bottom:14px;left:14px;z-index:99999;background:#c62828;color:#fff;font:700 13px/1 system-ui,sans-serif;padding:9px 14px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.35);pointer-events:none">הדגמה · נתונים לדוגמה</div>
 
 <!-- AUTH GATE -->
 <div id="gate" class="gate">
@@ -931,7 +943,7 @@ body.sc-emerg #analysis-pill,body.sc-emerg #recsback{display:none!important}
     <div class="tb-sp"></div>
     <div class="terr-pick"><span id="terr-static" class="hidden">טריטוריה: <b id="terr-name" style="color:var(--gold)"></b></span><select id="terr-sel"></select></div>
     <div class="live off" id="live-ind" title="אין חיבור לנתונים חיים"><span class="d"></span><span id="org-name"></span></div>
-    <span class="plan-badge" id="plan-badge" title="סטטוס המוצר">גרסת בטא</span><button class="tbtn" id="trends-btn" onclick="openTrends()">📈 מגמות</button><button class="tbtn" id="acct-btn">⚙ חשבון</button><button class="tbtn" id="export-btn">⤓ ייצוא</button>
+    <span class="plan-badge" id="plan-badge" title="סטטוס המוצר">גרסת בטא</span><button class="tbtn" id="trends-btn" onclick="openTrends()">📈 מגמות</button><button class="tbtn" id="perf-btn" onclick="openPerf()" aria-label="ביצועי תגובה">⏱<span class="tb-l"> ביצועי תגובה</span></button><button class="tbtn" id="drill-btn" onclick="toggleDrill()" aria-pressed="false" aria-label="מצב תרגיל">🎯<span class="tb-l"> מצב תרגיל</span></button><button class="tbtn" id="acct-btn">⚙ חשבון</button><button class="tbtn" id="export-btn">⤓ ייצוא</button>
     <button class="tbtn" id="signout">יציאה</button>
   </div>
   <div id="sc-state" class="sc-state sc-ok" role="status" aria-live="assertive"><span class="sc-dot"></span><b>מצב רגיל</b><span class="sc-msg">אין אירוע חירום פתוח. הלוח במעקב.</span></div>
@@ -1450,6 +1462,7 @@ function _respLogHtml(lines){
 }
 function respLog(id,txt){ var o=_liveEvents[id]; if(!o)return; if(!o._log){ try{ o._log=(((_boardLoad().reviews||{})[id]||{}).resp||[]).slice(); }catch(e){ o._log=[]; } } o._log.push(ilFull(Date.now())+' — '+txt); try{ var _B=_boardLoad(), _r=_B.reviews[id]||(_B.reviews[id]={}); _r.resp=(_r.resp||[]).concat([o._log[o._log.length-1]]).slice(-50); _boardSave(_B); }catch(e){}   /* kept with the event record - survives a reload */ var el=document.getElementById('resp-log'); if(el)el.innerHTML=_respLogHtml(o._log); }
 function respDispatch(id){
+ try{ setTimeout(function(){ try{ if(((_liveEvents[id]||{})._log||[]).some(function(x){return /סומן לשיגור/.test(x);})) _scMark(id,'contact'); }catch(e){} },0); }catch(e){}
  var sel=Object.keys(_respSel||{}).filter(function(k){return _respSel[k];});
  if(!sel.length){ try{alert('בחר/י לפחות קבוצה אחת לשיגור');}catch(e){} return; }
  var groups=_respGroups((_liveEvents[id]||{}).e||{});
@@ -1488,6 +1501,7 @@ function stripCalm(){ try{ var st=document.getElementById('live-strip'); if(st) 
 /* v427: closes the incident properly - writes the closure to the log, marks it handled so the
    signal bar and the feed stop treating it as open, then flips the board back. */
 function respFinish(id){
+ try{ _scMark(id,'resolve'); }catch(e){}
   try{
     var o=_liveEvents&&_liveEvents[id];
     try{ respLog(id,'האירוע נסגר ע״י המוקדן · נרשם ביומן הלוח בדפדפן זה');  /* v430: said "הועבר ליומן", which a security officer reads as a record. The board journal
@@ -1688,6 +1702,7 @@ function emgLeave(){ try{ clearTimeout(window._emgT); document.body.classList.re
   if(window.MAP&&MAP.invalidateSize) setTimeout(function(){ try{MAP.invalidateSize(true);}catch(_){} },60);
  }catch(e){} }
 function openResponse(id){
+ try{ _scMark(id,'ack'); }catch(e){}
  try{
   var o=_liveEvents[id]; if(!o){ return; }
   /* v436: the separate mute is gone. Acknowledging an incident and silencing it are the same
@@ -3138,6 +3153,98 @@ var scDemo={
   for(var i=0;i<n&&i<SC_STEPS.length;i++){ var k=SC_STEPS[i].k; if(k==='file'){ scReportOpen(true); scReportSave(); } else scGuideDo(k,{quiet:true}); } },
  report:function(){ scReportOpen(true); }
 };
+/* ══ v445 RESPONSE PERFORMANCE + DRILL MODE (Dave, 1 Dec 2026) ══
+   Every event is timed: report → acknowledged → dispatched → closed. The board keeps those times per event,
+   turns them into medians, % on target, weekly trend, hour of day and event type, and three plain-language
+   findings, so a council sees its response getting faster. Drill mode tags events handled during a drill;
+   drills never mix with real statistics and get their own summary. The demo uses clearly labelled sample history. */
+var PERF_KEY='shomer_perf_targets_v1', DRILL_KEY='shomer_drill_v1';
+function _perfTargets(){ try{ var t=JSON.parse(localStorage.getItem(PERF_KEY)||'null'); if(t&&t.ack) return t; }catch(e){} return {ack:2,contact:5,resolve:30}; }
+function _drillOn(){ try{ return sessionStorage.getItem(DRILL_KEY)==='1'; }catch(e){ return !!window._drill; } }
+function _scMark(id,k){
+ var o=_liveEvents&&_liveEvents[id]; if(!o) return;
+ var cur=_scStore[id]||(_scStore[id]={at:{}}); cur.at=cur.at||{};
+ if(!cur.ts) cur.ts=(o.e&&o.e.ts)||Date.now(); if(!cur.type) cur.type=(o.m&&o.m.t)||'אירוע';
+ if(cur.drill==null) cur.drill=_drillOn();
+ if(k==='contact'&&!cur.at.locate) cur.at.locate=Date.now();
+ if(!cur.at[k]) cur.at[k]=Date.now();
+ try{ _scSave(); }catch(e){}
+}
+function toggleDrill(){
+ var on=!_drillOn(); try{ sessionStorage.setItem(DRILL_KEY,on?'1':'0'); }catch(e){ window._drill=on; }
+ var b=document.getElementById('drill-btn'); if(b){ b.setAttribute('aria-pressed',on); b.classList.toggle('on',on); }
+ var bar=document.getElementById('drill-bar');
+ if(on&&!bar){ bar=document.createElement('div'); bar.id='drill-bar'; bar.innerHTML='<b>🎯 מצב תרגיל פעיל</b><span>כל אירוע שמטופל עכשיו נשמר כתרגיל, נמדד בנפרד, ולא נכנס לסטטיסטיקה האמיתית.</span><button onclick="toggleDrill();openPerf(\'drill\')">סיום תרגיל וסיכום</button>'; document.body.appendChild(bar); }
+ if(!on&&bar) bar.remove();
+}
+function _perfSample(){
+ /* demo only: 8 weeks of labelled sample history that improves over time, so the screen shows what a pilot measures */
+ var seed=7; function r(){ seed=(seed*16807)%2147483647; return seed/2147483647; }
+ var types=['קריאת SOS','אלימות','רכוש','סדר ציבורי'], out=[], now=Date.now();
+ for(var d=56; d>=1; d--){ var n=Math.round(r()*2+0.6);
+  for(var j=0;j<n;j++){ var hr=Math.floor(r()*24), ts=now-d*864e5+(hr-12)*36e5, prog=(56-d)/56, night=(hr>=22||hr<5)?1.6:1;
+   var ack=(3.8-2.3*prog)*night*(0.6+r()*0.8), con=ack+(5.5-2.5*prog)*night*(0.6+r()*0.8), res=con+(38-14*prog)*(0.6+r()*0.8);
+   out.push({ts:ts,type:types[Math.floor(r()*types.length)],drill:r()<0.12,at:{ack:ts+ack*6e4,contact:ts+con*6e4,resolve:ts+res*6e4},sample:1}); } }
+ return out;
+}
+function _perfRows(){
+ var demo=_scDemo(), rows=[];
+ if(demo) rows=_perfSample();
+ Object.keys(_scStore||{}).forEach(function(id){ var c=_scStore[id]; if(c&&c.ts&&c.at&&c.at.ack) rows.push({ts:c.ts,type:c.type||'אירוע',drill:!!c.drill,at:c.at}); });
+ return rows;
+}
+function _med(a){ if(!a.length) return null; a=a.slice().sort(function(x,y){return x-y;}); var m=Math.floor(a.length/2); return a.length%2?a[m]:(a[m-1]+a[m])/2; }
+function _mins(r,k){ return r.at&&r.at[k]?(r.at[k]-r.ts)/6e4:null; }
+function _fm(v){ return v==null?'—':(v<10?(Math.round(v*10)/10):Math.round(v))+' דק׳'; }
+function openPerf(mode){
+ var old=document.getElementById('perf-ov'); if(old) old.remove();
+ mode=mode==='drill'?'drill':'real'; var T=_perfTargets(), demo=_scDemo();
+ var all=_perfRows(), rows=all.filter(function(r){ return mode==='drill'?r.drill:!r.drill; });
+ var K=[['ack','אישור קבלה'],['contact','שיגור'],['resolve','סגירה']];
+ var t28=Date.now()-28*864e5, t56=Date.now()-56*864e5, recent=rows.filter(function(r){return r.ts>=t28;}), prevR=rows.filter(function(r){return r.ts>=t56&&r.ts<t28;});
+ if(!recent.length){ recent=rows; prevR=[]; }
+ var med={}, hit={}, prev={}; K.forEach(function(k){ var v=recent.map(function(r){return _mins(r,k[0]);}).filter(function(x){return x!=null;}); med[k[0]]=_med(v); hit[k[0]]=v.length?Math.round(v.filter(function(x){return x<=T[k[0]];}).length/v.length*100):null;
+   prev[k[0]]=_med(prevR.map(function(r){return _mins(r,k[0]);}).filter(function(x){return x!=null;})); });
+ /* weekly median time to dispatch, last 8 weeks */
+ var now=Date.now(), wk=[]; for(var w=7;w>=0;w--){ var a=now-(w+1)*7*864e5, b=now-w*7*864e5; var v=rows.filter(function(r){return r.ts>=a&&r.ts<b;}).map(function(r){return _mins(r,'contact');}).filter(function(x){return x!=null;}); wk.push({m:_med(v),n:v.length,lbl:new Date(a).getDate()+'.'+(new Date(a).getMonth()+1)}); }
+ var mx=Math.max.apply(null,wk.map(function(x){return x.m||0;}).concat([T.contact,1]));
+ var W=440,H=150,pl=8,pb=26,bw=(W-pl*2)/8, svg='';
+ wk.forEach(function(x,i){ var h=x.m?x.m/mx*(H-pb-16):0, cx=pl+i*bw, ok=x.m!=null&&x.m<=T.contact;
+  svg+='<g><title>שבוע מ-'+x.lbl+': חציון שיגור '+_fm(x.m)+' · '+x.n+' אירועים</title>'+(h?'<rect x="'+(cx+bw*.18)+'" y="'+(H-pb-h)+'" width="'+(bw*.64)+'" height="'+h+'" rx="3" fill="'+(ok?'#5fdca2':'#faac22')+'"/>':'')
+   +'<text x="'+(cx+bw/2)+'" y="'+(H-pb-h-4)+'" text-anchor="middle" fill="#eef2f8" font-size="11">'+(x.m!=null?(Math.round(x.m*10)/10):'')+'</text><text x="'+(cx+bw/2)+'" y="'+(H-8)+'" text-anchor="middle" fill="#a3b1cc" font-size="10">'+x.lbl+'</text></g>'; });
+ var ty=H-pb-T.contact/mx*(H-pb-16); svg+='<line x1="0" x2="'+W+'" y1="'+ty+'" y2="'+ty+'" stroke="#5fdca2" stroke-dasharray="4 4"/><text x="4" y="'+(ty-4)+'" text-anchor="start" fill="#5fdca2" font-size="10">יעד '+T.contact+' דק׳</text>';
+ /* hour of day */
+ var bands=[['06–12',6,12],['12–18',12,18],['18–22',18,22],['22–06',22,30]], bandRows=bands.map(function(b){ var v=rows.filter(function(r){ var h=new Date(r.ts).getHours(); if(h<6) h+=24; return h>=b[1]&&h<b[2]; }).map(function(r){return _mins(r,'contact');}).filter(function(x){return x!=null;}); return {t:b[0],m:_med(v),n:v.length}; });
+ var types={}; rows.forEach(function(r){ (types[r.type]=types[r.type]||[]).push(r); });
+ var typeRows=Object.keys(types).map(function(t){ var L=types[t]; return {t:t,n:L.length,a:_med(L.map(function(r){return _mins(r,'ack');}).filter(function(x){return x!=null;})),c:_med(L.map(function(r){return _mins(r,'resolve');}).filter(function(x){return x!=null;}))}; }).sort(function(a,b){return b.n-a.n;});
+ /* findings in plain words */
+ var F=[]; var first=wk.slice(0,4).map(function(x){return x.m;}).filter(function(x){return x!=null;}), last=wk.slice(4).map(function(x){return x.m;}).filter(function(x){return x!=null;});
+ if(first.length&&last.length){ var a1=_med(first), a2=_med(last), ch=Math.round((a2-a1)/a1*100); F.push(ch<0?('זמן השיגור התקצר ב-'+Math.abs(ch)+'% בחודש האחרון לעומת החודש שלפניו.'):('זמן השיגור התארך ב-'+ch+'% בחודש האחרון. כדאי לבדוק מה השתנה.')); }
+ var slow=bandRows.filter(function(b){return b.m!=null;}).sort(function(a,b){return b.m-a.m;})[0]; if(slow) F.push('הכי איטי: בין '+slow.t+' (חציון שיגור '+_fm(slow.m)+'). שם כדאי לחזק כוננות.');
+ var sl=typeRows.filter(function(x){return x.c!=null;}).sort(function(a,b){return b.c-a.c;})[0]; if(sl) F.push('סוג האירוע שלוקח הכי הרבה זמן לסגור: '+sl.t+' ('+_fm(sl.c)+').');
+ function kpi(k,l){ var p=prev[k], m=med[k], ch=(p&&m!=null)?Math.round((m-p)/p*100):null;
+   return '<div class="pf-k"><span>'+l+'</span><b>'+_fm(m)+'</b><small>'+(hit[k]!=null?hit[k]+'% עמדו ביעד ('+T[k]+' דק׳)':'אין עדיין נתונים')+'</small>'+(ch!=null?'<em class="'+(ch<=0?'up':'dn')+'">'+(ch<=0?'▼ '+Math.abs(ch)+'% מהר יותר':'▲ '+ch+'% איטי יותר')+' מהחודש הקודם</em>':'')+'</div>'; }
+ var ov=document.createElement('div'); ov.id='perf-ov'; ov.className='acct-ov';
+ ov.innerHTML='<div class="acct-card pf-card" style="max-width:760px;width:100%"><div class="acct-head"><h3>ביצועי תגובה'+(mode==='drill'?' · תרגילים':'')+'</h3><button class="acct-x" onclick="document.getElementById(\'perf-ov\').remove()">✕</button></div>'
+  +'<div class="acct-sub">'+(demo?'<span class="ex-tag" style="margin:0 0 0 6px">דוגמה</span>היסטוריית דוגמה של 8 שבועות, כדי להראות מה הפיילוט מודד. ':'')+'כל אירוע נמדד מרגע הדיווח: אישור קבלה, שיגור וסגירה. '+(mode==='drill'?'רק אירועים שטופלו במצב תרגיל.':'תרגילים לא נכללים כאן.')+'</div>'
+  +'<div class="pf-tabs"><button class="'+(mode==='real'?'on':'')+'" onclick="openPerf(\'real\')">אירועים אמיתיים</button><button class="'+(mode==='drill'?'on':'')+'" onclick="openPerf(\'drill\')">תרגילים</button></div>'
+  +(rows.length?('<div class="pf-kpis">'+kpi('ack','אישור קבלה · 30 יום')+kpi('contact','עד שיגור · 30 יום')+kpi('resolve','עד סגירה · 30 יום')+'</div>'
+  +'<div class="pf-sec"><b>זמן עד שיגור, לפי שבוע</b><svg viewBox="0 0 '+W+' '+H+'" width="100%" style="display:block;direction:ltr">'+svg+'</svg></div>'
+  +'<div class="pf-two"><div class="pf-sec"><b>לפי שעה ביום</b>'+bandRows.map(function(b){return '<div class="pf-row"><span>'+b.t+'</span><span>'+_fm(b.m)+'</span><small>'+b.n+' אירועים</small></div>';}).join('')+'</div>'
+  +'<div class="pf-sec"><b>לפי סוג אירוע</b>'+typeRows.map(function(x){return '<div class="pf-row"><span>'+ESC(x.t)+'</span><span>'+_fm(x.c)+'</span><small>'+x.n+' אירועים · אישור '+_fm(x.a)+'</small></div>';}).join('')+'</div></div>'
+  +(F.length?'<div class="pf-sec pf-f"><b>מה רואים בנתונים</b><ul>'+F.map(function(x){return '<li>'+ESC(x)+'</li>';}).join('')+'</ul></div>':''))
+  :'<div class="pf-empty">'+(mode==='drill'?'עוד לא נוהל אירוע במצב תרגיל. לחצו "מצב תרגיל" בראש הלוח, הפעילו אירוע וטפלו בו כרגיל.':'עוד אין אירועים שטופלו. כל אירוע שתטפלו בו יימדד כאן אוטומטית.')+'</div>')
+  +'<div class="pf-sec"><b>היעדים שלכם (בדקות)</b><div class="pf-goals">'+K.map(function(k){return '<label>'+k[1]+'<input type="number" min="1" max="240" value="'+T[k[0]]+'" data-k="'+k[0]+'"></label>';}).join('')+'<button onclick="_perfSaveTargets()">שמירת יעדים</button></div></div>'
+  +'<div class="pf-foot"><button onclick="_perfCsv(\''+mode+'\')">⤓ ייצוא לקובץ (CSV)</button><span>הנתונים נשמרים לכל אירוע ומצטברים לאורך זמן.</span></div></div>';
+ document.body.appendChild(ov); ov.addEventListener('click',function(ev){ if(ev.target===ov) ov.remove(); });
+}
+function _perfSaveTargets(){ var t=_perfTargets(); [].forEach.call(document.querySelectorAll('.pf-goals input'),function(i){ var v=Math.max(1,Math.min(240,+i.value||0)); if(v) t[i.dataset.k]=v; }); try{ localStorage.setItem(PERF_KEY,JSON.stringify(t)); }catch(e){} openPerf(document.querySelector('.pf-tabs .on')&&/תרגיל/.test(document.querySelector('.pf-tabs .on').textContent)?'drill':'real'); }
+function _perfCsv(mode){
+ var rows=_perfRows().filter(function(r){ return mode==='drill'?r.drill:!r.drill; });
+ var L=[['מועד','סוג','תרגיל','דקות עד אישור','דקות עד שיגור','דקות עד סגירה','דוגמה']].concat(rows.map(function(r){ function m(k){ var v=_mins(r,k); return v==null?'':(Math.round(v*10)/10); } return [ilFull(r.ts),r.type,r.drill?'כן':'לא',m('ack'),m('contact'),m('resolve'),r.sample?'כן':'לא']; }));
+ var csv='﻿'+L.map(function(r){ return r.map(function(x){ return '"'+String(x).replace(/"/g,'""')+'"'; }).join(','); }).join('\n');
+ var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})); a.download='shomer-response-times.csv'; document.body.appendChild(a); a.click(); a.remove();
+}
 /* v444 (Dave, 1 Dec 2026): guided tour in the app's own tour style: a spotlight with a pulsing gold frame on the
    real control, and a light card beside it. Opens by itself with ?tour=1; the "סיור מודרך" button replays it. */
 (function(){
