@@ -1005,6 +1005,8 @@ body.sc-emerg #analysis-pill,body.sc-emerg #recsback{display:none!important}
 }
 @media (max-height:820px) and (min-width:641px){ .nt-row .nl small{display:none!important} }
 @media (max-width:400px){ .user-panel .up-stats{grid-template-columns:repeat(2,minmax(0,1fr))!important} }
+.dleg .r .n{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.2}
+@media (max-height:820px) and (min-width:641px){ .user-panel .up-st-v{font-size:15px!important;line-height:1.1} .user-panel .up-st{padding:3px 4px!important;overflow:visible} .user-panel .up-st-l{font-size:10px} }
 /* ══ v447 · action plan card + plan sheet (app look: navy cards, colour edge, line icons) ══ */
 #recspane{overflow-y:auto;gap:8px;padding:10px 12px 10px}
 .pl-ctx{font-size:12.5px;line-height:1.5;color:var(--tx2);padding:0 2px 2px}
@@ -3046,7 +3048,7 @@ function renderTrendInline(elId){
  function Y(v){ return padT+ih-(v/top)*ih; }
  var bar=spec.kind==='bar', band=iw/n, step=n>1?iw/(n-1):iw;
  function X(i){ return bar?padL+band*(i+.5):padL+(n>1?i*step:iw/2); }
- var g=''; for(var y=0;y<=top+1e-9;y+=stepY){ var gy=Y(y); g+='<line x1="'+padL+'" y1="'+gy.toFixed(1)+'" x2="'+(W-padR)+'" y2="'+gy.toFixed(1)+'" stroke="rgba(160,184,230,.10)"/><text x="'+(padL-6)+'" y="'+(gy+3.5).toFixed(1)+'" text-anchor="end" fill="#6f80a3" font-size="10" font-family="Inter,sans-serif">'+(stepY<1?y.toFixed(1):Math.round(y))+'</text>'; }
+ var g=''; for(var y=0;y<=top+1e-9;y+=stepY){ var gy=Y(y); g+='<line x1="'+padL+'" y1="'+gy.toFixed(1)+'" x2="'+(W-padR)+'" y2="'+gy.toFixed(1)+'" stroke="rgba(160,184,230,.10)"/><text x="'+(padL-(bar?6:9))+'" y="'+(gy+3.5).toFixed(1)+'" text-anchor="end" fill="#6f80a3" font-size="10" font-family="Inter,sans-serif">'+(stepY<1?y.toFixed(1):Math.round(y))+'</text>'; }
  var every=Math.max(1,Math.ceil(n/Math.max(2,Math.floor(iw/(bar?48:52))))), xl='';
  var twoLn=bar&&band<58;
  spec.x.forEach(function(l,i){ if(!bar&&i%every&&i!==n-1)return; var ws=String(l).split(' ');
