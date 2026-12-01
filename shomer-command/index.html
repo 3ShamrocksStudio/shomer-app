@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="copyright" content="© 2026 3Shamrocks Studio (Dave Markovich). All rights reserved.">
 <meta name="robots" content="noindex,nofollow"><!-- SH✡MER Command demo (sample data only) -->
 <title>SH✡MER Command · Municipal Intelligence</title>
 <link rel="icon" href="logo-192.png">
@@ -956,6 +957,7 @@ body.sc-emerg #analysis-pill,body.sc-emerg #recsback{display:none!important}
 .kpi .kl,.kpi .kl span:not(.kprov),.kpi .km{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.3}
 .rank .city{white-space:nowrap!important;overflow:visible!important;text-overflow:clip!important;line-height:1.2;min-width:0}
 .rank .city.long{font-size:11px;letter-spacing:-.01em}
+.live-strip .ls-t,.live-strip .ls-addr,.feed .mt{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere;line-height:1.3}
 
 /* v447: on narrower desktops the top-bar tools become round icon buttons, like the app; the label stays as the tooltip */
 @media (max-width:1700px){
@@ -3628,7 +3630,7 @@ function _perfCsv(mode){
  }
  function start(){ i=0; try{ closeResponse(true); }catch(e){} try{ var p=document.getElementById('sos-pop'); if(p)p.remove(); }catch(e){} try{ scDemo.normal(); }catch(e){} show(); }
  window.shomerTour=start;
- function boot(){ var b=document.createElement('button'); b.id='tour-btn'; b.className='tbtn'; b.setAttribute('aria-label','סיור מודרך'); b.innerHTML='<svg class="tb-i" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg><span class="tb-l">סיור מודרך</span>'; b.onclick=start; var tb=document.getElementById('trends-btn'); if(tb&&tb.parentNode){ tb.parentNode.insertBefore(b,tb); } else { document.body.appendChild(b); } if(/[?&]tour=1/.test(location.search)) setTimeout(start,1800); }
+ function boot(){ if(window.top!==window) return; /* framed by the buyer demo (3shamrocks.com/shomer-command/demo/), which runs its own tour */ var b=document.createElement('button'); b.id='tour-btn'; b.className='tbtn'; b.setAttribute('aria-label','סיור מודרך'); b.innerHTML='<svg class="tb-i" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg><span class="tb-l">סיור מודרך</span>'; b.onclick=start; var tb=document.getElementById('trends-btn'); if(tb&&tb.parentNode){ tb.parentNode.insertBefore(b,tb); } else { document.body.appendChild(b); } if(/[?&]tour=1/.test(location.search)) setTimeout(start,1800); }
  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot); else boot();
  document.addEventListener('keydown',function(e){ if(e.key==='Escape') close(); });
 })();
