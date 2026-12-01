@@ -318,6 +318,14 @@ body.emg .c-map{animation:emgIn .22s cubic-bezier(.2,.8,.3,1)}
 .resp-h .ic{font-size:22px}
 .resp-h .tt{flex:1}.resp-h .tt b{display:block;font-size:15px;color:#f2f5fb}.resp-h .tt span{font-size:11px;color:#9aa6bd}
 .resp-x{background:none;border:0;color:#9aa6bd;font-size:20px;cursor:pointer}
+.resp-ask{position:absolute;inset:0;z-index:5;background:rgba(6,10,20,.72);display:flex;align-items:center;justify-content:center;padding:20px}
+.resp-ask .ra-card{background:#14203a;border:1px solid #3a4a6e;border-radius:14px;padding:18px;max-width:340px;box-shadow:0 18px 40px rgba(0,0,0,.5)}
+.resp-ask h4{margin:0 0 6px;font-size:16px;color:#fff}
+.resp-ask p{margin:0 0 14px;font-size:13.5px;line-height:1.55;color:#cdd6e8}
+.resp-ask .ra-b{display:flex;flex-direction:column;gap:8px}
+.resp-ask button{height:42px;border-radius:10px;font:inherit;font-weight:700;font-size:14px;cursor:pointer}
+.resp-ask .ra-stay{background:linear-gradient(135deg,#E8B83A,#C8941E);border:0;color:#1a1204}
+.resp-ask .ra-go{background:transparent;border:1px solid #3a4a6e;color:#cdd6e8}
 .resp-b{flex:1;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:16px}
 .resp-cap{font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:#6d7893;margin-bottom:7px}
 .rg{display:flex;flex-wrap:wrap;gap:7px}
@@ -1465,11 +1473,11 @@ function respLog(id,txt){ var o=_liveEvents[id]; if(!o)return; if(!o._log){ try{
 function respDispatch(id){
  try{ setTimeout(function(){ try{ if(((_liveEvents[id]||{})._log||[]).some(function(x){return /סומן לשיגור/.test(x);})) _scMark(id,'contact'); }catch(e){} },0); }catch(e){}
  var sel=Object.keys(_respSel||{}).filter(function(k){return _respSel[k];});
- if(!sel.length){ try{alert('בחר/י לפחות קבוצה אחת לשיגור');}catch(e){} return; }
+ if(!sel.length){ try{ var _dn=document.getElementById('disp-err'); if(!_dn){ var _db=document.querySelector('#resp [onclick^="respDispatch"]'); _dn=document.createElement('div'); _dn.id='disp-err'; _dn.className='evid-err'; _dn.setAttribute('role','alert'); if(_db&&_db.parentNode) _db.parentNode.insertBefore(_dn,_db.nextSibling); } _dn.textContent='בחרו לפחות קבוצה אחת שיוצאת לאירוע.'; }catch(e){} return; }
+ try{ var _de=document.getElementById('disp-err'); if(_de) _de.remove(); }catch(e){}
  var groups=_respGroups((_liveEvents[id]||{}).e||{});
  var names=sel.map(function(k){var gg=groups.filter(function(x){return x.k===k;})[0];return gg?gg.t:k;}).join(' · ');
- if(!confirm('לסמן לשיגור: '+names+' · רדיוס '+_respRadius.toFixed(1)+' ק"מ?\nשיגור אוטומטי טרם חובר — לא תישלח התראה לאף אחד. יש ליצור קשר ישיר עם הכוחות.')) return;
- respLog(id,'סומן לשיגור: '+names+' (שיגור אוטומטי טרם חובר — יש ליצור קשר ישיר)');
+  respLog(id,'סומן לשיגור: '+names+' (שיגור אוטומטי טרם חובר — יש ליצור קשר ישיר)');
  try{ respStep(3); }catch(e){}   /* v412: dispatch done -> straight to tracking */
 }
 function bigSosAlert(id){
@@ -1586,13 +1594,22 @@ function closeResponse(abandonOk){
     if(id && !abandonOk){
       var B=_boardLoad(), st=((B.reviews||{})[id]||{}).status;
       if(st!=='handled' && st!=='closed'){
-        var _n = done===1 ? 'סומן צעד אחד' : 'סומנו '+done+' צעדים';
-        var msg = done
-          ? 'האירוע לא נסגר.\n\n'+_n+', אבל לא בוצעה סגירת אירוע.\nהוא יישאר פתוח בלוח ומסומן ״בטיפול · לא הושלם״, והצעדים שסימנתם יישמרו.\n\nלחזור לאירוע?'
-          : 'האירוע לא נסגר ולא בוצע בו דבר.\n\nהוא יישאר פתוח בלוח ומסומן ״בטיפול · לא הושלם״.\n\nלחזור לאירוע?';
-        if(confirm(msg)) return;                       /* back to the panel, nothing torn down */
-        _respSaveProgress(id,_respSel);
-        _respMarkInProgress(id,_respSel);
+        /* v446 (Dave, 1 Dec 2026: "you close it, and get weird message"): the browser's own
+           OK/Cancel box asked "back to the event?" with OK meaning stay. Now a plain choice inside
+           the panel, with buttons that say what they do. */
+        var pn=document.getElementById('resp');
+        if(pn && !pn.querySelector('.resp-ask')){
+          var _n = done===1 ? 'סימנתם צעד אחד והוא נשמר.' : done ? 'סימנתם '+done+' צעדים והם נשמרו.' : 'עוד לא סומן בו אף צעד.';
+          var ask=document.createElement('div'); ask.className='resp-ask'; ask.setAttribute('role','alertdialog'); ask.setAttribute('aria-labelledby','resp-ask-h');
+          ask.innerHTML='<div class="ra-card"><h4 id="resp-ask-h">האירוע עדיין פתוח</h4><p>'+_n+' אם תצאו, הוא יישאר בלוח כ״בטיפול, לא הושלם״ ותוכלו לחזור אליו.</p>'
+            +'<div class="ra-b"><button type="button" class="ra-stay">חזרה לאירוע</button><button type="button" class="ra-go">יציאה, האירוע נשאר פתוח</button></div></div>';
+          pn.appendChild(ask);
+          ask.querySelector('.ra-stay').onclick=function(){ ask.remove(); };
+          ask.querySelector('.ra-go').onclick=function(){ ask.remove(); _respSaveProgress(id,_respSel); _respMarkInProgress(id,_respSel); closeResponse(true); };
+          try{ ask.querySelector('.ra-stay').focus(); }catch(e){}
+          return;
+        }
+        if(pn) return;
       }
     }
   }catch(e){}
@@ -1629,7 +1646,7 @@ function stripGeocode(lat,lng){
    losing the alert, so a sound engineered to be irritating trains them to silence first and read
    second. Presence, not panic. */
 var SFX_A4=440, SFX_E4=329.63, SFX_A3=220;
-function _sfxNote(ctx,f0,t,dur,peak,bright){
+function _sfxNote(ctx,f0,t,dur,peak,bright,dest){
   [['triangle',1,peak],['sine',2,peak*0.42]].forEach(function(v){
     var o=ctx.createOscillator(), g=ctx.createGain(), lp=ctx.createBiquadFilter();
     o.type=v[0]; o.frequency.setValueAtTime(f0*v[1],t);
@@ -1638,17 +1655,17 @@ function _sfxNote(ctx,f0,t,dur,peak,bright){
     g.gain.linearRampToValueAtTime(v[2],t+0.012);              /* quick but click-free */
     g.gain.setValueAtTime(v[2],t+dur*0.55);
     g.gain.exponentialRampToValueAtTime(0.0008,t+dur);
-    o.connect(lp); lp.connect(g); g.connect(ctx.destination);
+    o.connect(lp); lp.connect(g); g.connect(dest||ctx.destination);
     o.start(t); o.stop(t+dur+0.02);
   });
 }
-function _sfxSub(ctx,t,f,dur,peak){                            /* weight under the first strike */
+function _sfxSub(ctx,t,f,dur,peak,dest){                            /* weight under the first strike */
   var o=ctx.createOscillator(), g=ctx.createGain();
   o.type='sine'; o.frequency.setValueAtTime(f,t);
   g.gain.setValueAtTime(0.0001,t);
   g.gain.linearRampToValueAtTime(peak,t+0.02);
   g.gain.exponentialRampToValueAtTime(0.0008,t+dur);
-  o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t+dur+0.02);
+  o.connect(g); g.connect(dest||ctx.destination); o.start(t); o.stop(t+dur+0.02);
 }
 function _sfxCtx(){
   var AC=window.AudioContext||window.webkitAudioContext; if(!AC) return null;
@@ -1656,18 +1673,27 @@ function _sfxCtx(){
   if(ctx.state==='suspended'){ try{ctx.resume();}catch(e){} }
   return ctx;
 }
+/* v446 (Dave, 1 Dec 2026: "the control panel opens but the alarm still going"): before the first
+   click a browser keeps audio suspended and its clock frozen, so every alarm repeat was queued at
+   the same instant and all of them played at once on the click that opened the panel. Now the
+   alarm only plays when audio is actually running, the first touch anywhere unlocks it, and the
+   alarm runs through its own bus so silencing cuts any note already in flight. */
+function _sfxLive(){ var c=_sfxCtx(); return (c&&c.state==='running')?c:null; }
+function _alarmBus(ctx){ if(!_alarmBus._g||_alarmBus._g.context!==ctx){ _alarmBus._g=ctx.createGain(); _alarmBus._g.gain.value=1; _alarmBus._g.connect(ctx.destination); } return _alarmBus._g; }
+function _alarmCut(){ try{ var g=_alarmBus._g; if(!g) return; var t=g.context.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value,t); g.gain.linearRampToValueAtTime(0,t+0.04); setTimeout(function(){ try{g.disconnect();}catch(e){} },120); _alarmBus._g=null; }catch(e){} }
+['pointerdown','keydown','touchstart'].forEach(function(ev){ document.addEventListener(ev,function(){ try{ _sfxCtx(); }catch(e){} },{capture:true,passive:true}); });
 function _playAlertTone(){
  try{
   if(window._alarmMuted) return;
-  var ctx=_sfxCtx(); if(!ctx) return; var t0=ctx.currentTime;
+  var ctx=_sfxLive(); if(!ctx) return; var t0=ctx.currentTime, bus=_alarmBus(ctx);
   /* three falling fourths, tight - the repeat is what makes it read as an alarm rather than a
      notification, without ever needing to be shrill */
   [0,0.30,0.60].forEach(function(off,i){
     var p=i===2?0.17:0.145;
-    _sfxNote(ctx,SFX_A4,t0+off,      0.135,p,3400);
-    _sfxNote(ctx,SFX_E4,t0+off+0.145,0.165,p,3000);
+    _sfxNote(ctx,SFX_A4,t0+off,      0.135,p,3400,bus);
+    _sfxNote(ctx,SFX_E4,t0+off+0.145,0.165,p,3000,bus);
   });
-  _sfxSub(ctx,t0,110,0.34,0.10);
+  _sfxSub(ctx,t0,110,0.34,0.10,bus);
  }catch(e){}
 }
 function _playAckTone(){                                        /* operator picked the event up */
@@ -1678,15 +1704,15 @@ function _playAckTone(){                                        /* operator pick
 }
 function _playResolveTone(){                                    /* event closed */
  try{ var ctx=_sfxCtx(); if(!ctx) return; var t0=ctx.currentTime;
-  _sfxNote(ctx,SFX_A4,t0,     0.17,0.075,2400);
-  _sfxNote(ctx,SFX_E4,t0+0.19,0.19,0.070,2200);
-  _sfxNote(ctx,SFX_A3,t0+0.40,0.42,0.065,1900);
-  _sfxSub(ctx,t0+0.40,110,0.45,0.05);
+  /* v446: the low 110 Hz layer read as a shutter click on laptop and phone speakers - gone.
+     Two soft rising notes say "done" without a thud. */
+  _sfxNote(ctx,SFX_E4,t0,     0.16,0.055,2200);
+  _sfxNote(ctx,SFX_A4,t0+0.17,0.30,0.050,2200);
  }catch(e){}
 }
 var _alarmTimer=null, _alarmId=null, _alarmSilenced=false;
 function startAlarm(){ if(_alarmTimer)return; try{_playAlertTone();}catch(e){} var _a0=Date.now(); _alarmTimer=setInterval(function(){ var st=document.getElementById('live-strip'); if(!st||st.style.display==='none'||_alarmSilenced){ stopAlarm(); return; } if(window._keepAlarm===false && Date.now()-_a0>60000){ stopAlarm(); return; }   /* v293: "keep alarm until acknowledged" off = the sound stops by itself after 1 minute */ try{_playAlertTone();}catch(e){} },2800); }
-function stopAlarm(){ if(_alarmTimer){clearInterval(_alarmTimer);_alarmTimer=null;} }
+function stopAlarm(){ if(_alarmTimer){clearInterval(_alarmTimer);_alarmTimer=null;} _alarmCut(); }
 function silenceAlarm(){ _alarmSilenced=true; stopAlarm();
  /* v428: the large panel button is the one people press now, so it has to show the result. */
      var st=document.getElementById('live-strip'); if(st){ st.style.animation='none'; st.style.background='linear-gradient(90deg,rgba(60,72,96,.6),rgba(36,46,66,.6))'; st.style.boxShadow='0 6px 20px rgba(0,0,0,.4),0 0 0 1px rgba(255,255,255,.12) inset'; st.classList.add('attended'); } var b=document.getElementById('ls-silence'); if(b){ b.innerHTML='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="M17 9l4 6M21 9l-4 6"/></svg><span class="lsx"><b>ההתרעה הושתקה</b><i>האירוע עדיין פתוח</i></span>'; b.classList.add('done'); } }
@@ -3139,7 +3165,7 @@ function scReportSave(){
 }
 /* demo only (sample data, labelled): the guided tour drives the same checklist */
 function _scDemoClear(){
- try{ closeResponse(); }catch(e){} scReportClose();
+ try{ closeResponse(true); }catch(e){} scReportClose();
  try{ var B=_boardLoad(); Object.keys(B.reviews).forEach(function(k){ if(/^demo\d+$/.test(k)) delete B.reviews[k]; }); _boardSave(B); }catch(e){}
  try{ var r=_scReports(); delete r.demo0; _scReportsSave(r); }catch(e){}
  _scStore={}; _scG=null;
@@ -3297,7 +3323,7 @@ function _perfCsv(mode){
   var el=document.querySelector(d.sel); if(el&&el.scrollIntoView) try{ el.scrollIntoView({block:'nearest'}); }catch(e){}
   requestAnimationFrame(place); var gb=bub.querySelector('.go'); if(gb) gb.focus();
  }
- function start(){ i=0; try{ closeResponse(); }catch(e){} try{ var p=document.getElementById('sos-pop'); if(p)p.remove(); }catch(e){} try{ scDemo.normal(); }catch(e){} show(); }
+ function start(){ i=0; try{ closeResponse(true); }catch(e){} try{ var p=document.getElementById('sos-pop'); if(p)p.remove(); }catch(e){} try{ scDemo.normal(); }catch(e){} show(); }
  window.shomerTour=start;
  function boot(){ var b=document.createElement('button'); b.id='tour-btn'; b.textContent='סיור מודרך'; b.onclick=start; document.body.appendChild(b); if(/[?&]tour=1/.test(location.search)) setTimeout(start,1800); }
  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot); else boot();
