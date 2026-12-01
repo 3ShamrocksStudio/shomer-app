@@ -3092,6 +3092,46 @@ var scDemo={
   for(var i=0;i<n&&i<SC_STEPS.length;i++){ var k=SC_STEPS[i].k; if(k==='file'){ scReportOpen(true); scReportSave(); } else scGuideDo(k,{quiet:true}); } },
  report:function(){ scReportOpen(true); }
 };
+/* v443 (Dave, 1 Dec 2026): a short guided tour for anyone opening the demo link. 4 cards, plain Hebrew, one action each.
+   Opens by itself with ?tour=1 (the link we send); otherwise the "סיור מודרך" button starts it. Sample data only. */
+(function(){
+ var css='#tour-btn{position:fixed;left:16px;bottom:16px;z-index:9998;background:var(--gold);color:#23170a;border:0;border-radius:12px;padding:11px 16px;font:800 14px/1 var(--font);cursor:pointer;box-shadow:0 8px 24px -8px rgba(0,0,0,.6)}'
+  +'#tour{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:9999;width:min(440px,calc(100vw - 28px));background:#0f1626;color:#eef1f7;border:1px solid #2f3d5c;border-top:4px solid var(--gold);border-radius:16px;padding:18px 18px 14px;box-shadow:0 30px 70px -20px rgba(0,0,0,.8);font-family:var(--font);direction:rtl;text-align:right}'
+  +'#tour h3{margin:0 0 6px;font-size:19px;font-weight:800}#tour p{margin:0;font-size:15px;line-height:1.55;color:#c9d2e3}'
+  +'#tour .tr-f{display:flex;align-items:center;gap:10px;margin-top:14px}#tour .tr-n{margin-inline-end:auto;font-size:12px;color:#8e99ad}'
+  +'#tour button,#tour a{font:800 14px/1 var(--font);border-radius:10px;padding:11px 15px;cursor:pointer;text-decoration:none;border:1px solid #2f3d5c;background:transparent;color:#eef1f7}'
+  +'#tour .go{background:var(--gold);color:#23170a;border-color:var(--gold)}#tour .x{position:absolute;top:10px;left:12px;border:0;padding:4px 6px;font-size:18px;color:#8e99ad}';
+ var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
+ var S=[
+  {h:'זה לוח הבקרה של הקב״ט',p:'כאן רואים מה קורה ביישובים, בזמן אמת. כל מה שמופיע עכשיו הוא נתוני דוגמה.'},
+  {h:'המפה',p:'כל נקודה היא דיווח של תושב מהאפליקציה. בלי שמות: רק מה קרה, ואיפה.'},
+  {h:'תושב לוחץ SOS',p:'לחצו על הכפתור כדי לראות מה קורה ברגע אמת: הלוח עובר למצב חירום ומראה בדיוק איפה.',act:'הפעלת אזעקת דוגמה'},
+  {h:'מה עושים עכשיו',p:'הלוח מוביל אתכם צעד אחר צעד: איפה, מי בדרך, מעקב, וסגירת אירוע עם דוח מסודר. אפשר ללחוץ ולנסות.'},
+  {h:'זהו, זה כל הרעיון',p:'השומרים הקרובים יודעים מיד, והקב״ט רואה הכול במקום אחד. רוצים לנסות אצלכם?',end:1}
+ ];
+ var i=0,box=null;
+ function close(){ if(box){box.remove();box=null;} }
+ function show(){
+  close(); var d=S[i]; box=document.createElement('div'); box.id='tour'; box.setAttribute('role','dialog'); box.setAttribute('aria-label','סיור מודרך');
+  box.innerHTML='<button class="x" aria-label="סגירה">×</button><h3></h3><p></p><div class="tr-f"><span class="tr-n">'+(i+1)+' מתוך '+S.length+'</span></div>';
+  box.querySelector('h3').textContent=d.h; box.querySelector('p').textContent=d.p;
+  var f=box.querySelector('.tr-f');
+  if(i>0&&!d.end){var b=document.createElement('button');b.textContent='הקודם';b.onclick=function(){i--;show();};f.appendChild(b);}
+  if(d.act){var a=document.createElement('button');a.className='go';a.textContent=d.act;a.onclick=function(){try{scDemo.fire();}catch(e){} i++;show();};f.appendChild(a);}
+  else if(d.end){var l=document.createElement('a');l.className='go';l.href='https://3shamrocks.com/shomer-pilot.html';l.target='_blank';l.rel='noopener';l.textContent='לפרטי הפיילוט';f.appendChild(l);
+   var c=document.createElement('button');c.textContent='להמשיך לבד';c.onclick=close;f.appendChild(c);}
+  else{var n=document.createElement('button');n.className='go';n.textContent='הבא';n.onclick=function(){i++;show();};f.appendChild(n);}
+  box.querySelector('.x').onclick=close; document.body.appendChild(box); var g=box.querySelector('.go'); if(g) g.focus();
+ }
+ function start(){ i=0; try{ scDemo.normal(); }catch(e){} show(); }
+ window.shomerTour=start;
+ function boot(){
+  var b=document.createElement('button'); b.id='tour-btn'; b.textContent='סיור מודרך'; b.onclick=start; document.body.appendChild(b);
+  if(/[?&]tour=1/.test(location.search)) setTimeout(start,1800);
+ }
+ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot); else boot();
+ document.addEventListener('keydown',function(e){ if(e.key==='Escape') close(); });
+})();
 /* shomer-app.co.il/shomer-command/: demo only. Sample data, no live feed, no sign-in, no geocoder. */
 demoBoot();
 </script>
