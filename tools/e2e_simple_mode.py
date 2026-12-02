@@ -77,6 +77,8 @@ async def run_lang(b, lang):
     chk(f"[{tag}] 75+ turns Simple mode ON with the note", d["simple"] and d["done"] and d["band"] == "75p" and d["stored"]["on"], d)
     await pg.screenshot(path=f"{OUT}/{tag}-2-simple-on-note.png")
     await pg.wait_for_timeout(600)
+    # v445: the toasts (standard slot under the header) can stack down past y=300 for their 7 s; wait for them to end
+    await pg.wait_for_function("() => { const t=document.elementFromPoint(195, 300); return !(t && t.closest('#toasts')); }", timeout=9000)
     h = await pg.evaluate("""() => { const vis = (id) => { const e=document.getElementById(id); if(!e) return false; const r=e.getBoundingClientRect(); const cs=getComputedStyle(e); return cs.display!=='none' && cs.visibility!=='hidden' && r.width>0 && r.height>0; };
         const fs = (id) => parseFloat(getComputedStyle(document.getElementById(id)).fontSize);
         const sos=document.getElementById('smp-sos').getBoundingClientRect();
