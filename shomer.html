@@ -5486,6 +5486,7 @@ function popupIdle(){
     if(popupBusy()) return false;
     if(document.body.classList.contains('simple-on')) return false;   /* v356: no tips or prompts over the Simple-mode buttons */
     if(document.body.classList.contains('evp-on')) return false;   /* v319: an event card is open - the tip waits */
+    if(document.getElementById('loc-bar')) return false;   /* v445: the location bar is up - the daily card waits its turn */
     var ob=document.getElementById('ob'); if(ob && getComputedStyle(ob).display!=='none') return false;   /* onboarding on screen */
     if(document.body.classList.contains('otp-active')) return false;
     if(document.querySelector('.tour-ov.on,.sos-cd.on,#sc-modal,.cot-ask')) return false;              /* tutorial / SOS dialogs / modals */
@@ -7975,13 +7976,14 @@ function locBarShow(){
  try{ if(typeof _emergencyBusy==='function' && _emergencyBusy()) return; }catch(e){}
  try{ if(popupTypingOrSetup()){ setTimeout(locBarShow, 3000); return; } }catch(e){}   /* v312: never mid-typing / onboarding */
  try{ if(typeof ageAskIsOpen==='function' && ageAskIsOpen()){ window._locBarAfterAge=true; return; } }catch(e){}   /* v356: never over the age question - shown after the answer */
+ if(document.querySelector('.nudge-bar:not(#loc-bar)')){ setTimeout(locBarShow, 3000); return; }   /* v445: one centred card at a time - wait until the other one closes */
  var he=currentLang==='he', ar=currentLang==='ar';
  var b=document.createElement('div'); b.className='nudge-bar'; b.id='loc-bar';
  b.innerHTML='<span class="nudge-tx">'+(he?'המיקום כבוי - את/ה לא מופיע/ה במפה ולשומרים שלך':ar?'الموقع متوقف - أنت لا تظهر على الخريطة ولا لحُرّاسك':'Location is off - you are not on the map or visible to your SHOMERs')+'</span><button class="nudge-cta" id="loc-bar-go">'+(he?'הפעל/י מיקום':ar?'تفعيل الموقع':'Turn on location')+'</button><button class="nudge-x" aria-label="close">\u2715</button>';
  document.body.appendChild(b);
  b.querySelector('.nudge-x').onclick=function(){ window._locBarX=1; b.remove(); };
  b.querySelector('#loc-bar-go').onclick=function(){
-  b.remove();   /* v444: the tap closes the bar at once (it used to stay up when location was blocked) */
+  b.remove(); window._locBarX=1;   /* v444: the tap closes the bar at once (it used to stay up when location was blocked); v445: answered = a refusal doesn't bring it straight back */
   ensureNativeGeo().then(function(granted){
    if(granted===false){ toast(he?'המיקום חסום. הגדרות ← אפליקציות ← SHOMER ← הרשאות ← מיקום ← "בזמן השימוש באפליקציה"':ar?'الموقع محظور. الإعدادات ← التطبيقات ← SHOMER ← الأذونات ← الموقع ← "أثناء استخدام التطبيق"':'Location is blocked. Settings → Apps → SHOMER → Permissions → Location → "While using the app"','amb'); return; }
    b.remove(); try{ if(geoWatchId!==null) navigator.geolocation.clearWatch(geoWatchId); }catch(e){} geoWatchId=null;
@@ -13084,7 +13086,7 @@ try{ hydrateIcons(document); }catch(e){}
 /* Loaded-build version - shown in the diagnostic panel so a phone can prove
    whether it's on the latest build or a STALE cached one. Keep in lock-step
    with sw.js SW_VERSION on every deploy. */
-var APP_VER='v444';
+var APP_VER='v445';
 var FB={ready:false,uid:null,db:null,_presTimer:null,connected:false,listening:false,pushState:'default',near:0,swVer:'?',
   authState:'connecting',sdkLoaded:false,persist:'',permErr:null,err:null,wsProbe:'',csp:''};
 /* Always log connection diagnostics to the console so the real failure can be SEEN in Chrome. */
@@ -19358,6 +19360,7 @@ function tpMaybeShow(){
 }
 function drillOpenCard(){
   var old=document.getElementById('tp-bar'); if(old) old.remove();
+  if(document.getElementById('loc-bar')){ try{ locBarHide(); setTimeout(locBarShow, 3000); }catch(e){} }   /* v445: opened on request - the location bar steps aside and comes back after */
   var he=currentLang==='he', ar=currentLang==='ar', rtl=(he||ar), t=tpState(), idx=tpDayIdx(), tester=(idx>=0&&idx<TP_DAYS), m=tester?TP_MISSIONS[idx]:null;
   var q=drillQuestion(), done=drillState().days[drillKey()], st=drillStreak();
   var bar=document.createElement('div'); bar.id='tp-bar'; bar.className='nudge-bar dr-card';
