@@ -70,12 +70,12 @@ async def run_lang(b, lang):
     # 75+ → Simple mode on, with the "switch back in Settings" note
     await pg.click("#age-card-q .age-b >> nth=3")
     await pg.wait_for_timeout(500)
-    d = await pg.evaluate("""() => ({simple: document.body.classList.contains('simple-on'), done: !document.getElementById('age-card-done').hidden,
-        note: document.querySelector('#age-card-done .age-note').textContent, band: SS.user.ageBand, asked: !!SS.ageAsked,
+    # v444: the answer closes the question at once; the "switch back in Settings" note is a toast
+    d = await pg.evaluate("""() => ({simple: document.body.classList.contains('simple-on'), done: !document.getElementById('age-ask').classList.contains('on'),
+        note: [...document.querySelectorAll('#toasts .t-tx')].map(e => e.textContent).join(' | '), band: SS.user.ageBand, asked: !!SS.ageAsked,
         stored: JSON.parse(localStorage.getItem('shomer_state_v1')).simple})""")
     chk(f"[{tag}] 75+ turns Simple mode ON with the note", d["simple"] and d["done"] and d["band"] == "75p" and d["stored"]["on"], d)
     await pg.screenshot(path=f"{OUT}/{tag}-2-simple-on-note.png")
-    await pg.click("#age-card-done .age-ok")
     await pg.wait_for_timeout(600)
     h = await pg.evaluate("""() => { const vis = (id) => { const e=document.getElementById(id); if(!e) return false; const r=e.getBoundingClientRect(); const cs=getComputedStyle(e); return cs.display!=='none' && cs.visibility!=='hidden' && r.width>0 && r.height>0; };
         const fs = (id) => parseFloat(getComputedStyle(document.getElementById(id)).fontSize);

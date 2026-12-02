@@ -7970,7 +7970,7 @@ function _startGeoWatchNow(){
    and the dashboard can't count them. One tap re-asks; a hard "no" points to Settings. */
 function locBarHide(){ var b=document.getElementById('loc-bar'); if(b) b.remove(); }
 function locBarShow(){
- if(userLat!=null || document.getElementById('loc-bar')) return;
+ if(userLat!=null || document.getElementById('loc-bar') || window._locBarX) return;   /* v444: closed with ✕ = not again this session */
  try{ if(typeof _emergencyBusy==='function' && _emergencyBusy()) return; }catch(e){}
  try{ if(popupTypingOrSetup()){ setTimeout(locBarShow, 3000); return; } }catch(e){}   /* v312: never mid-typing / onboarding */
  try{ if(typeof ageAskIsOpen==='function' && ageAskIsOpen()){ window._locBarAfterAge=true; return; } }catch(e){}   /* v356: never over the age question - shown after the answer */
@@ -7978,8 +7978,9 @@ function locBarShow(){
  var b=document.createElement('div'); b.className='nudge-bar'; b.id='loc-bar';
  b.innerHTML='<span class="nudge-tx">'+(he?'המיקום כבוי - את/ה לא מופיע/ה במפה ולשומרים שלך':ar?'الموقع متوقف - أنت لا تظهر على الخريطة ولا لحُرّاسك':'Location is off - you are not on the map or visible to your SHOMERs')+'</span><button class="nudge-cta" id="loc-bar-go">'+(he?'הפעל/י מיקום':ar?'تفعيل الموقع':'Turn on location')+'</button><button class="nudge-x" aria-label="close">\u2715</button>';
  document.body.appendChild(b);
- b.querySelector('.nudge-x').onclick=function(){ b.remove(); };
+ b.querySelector('.nudge-x').onclick=function(){ window._locBarX=1; b.remove(); };
  b.querySelector('#loc-bar-go').onclick=function(){
+  b.remove();   /* v444: the tap closes the bar at once (it used to stay up when location was blocked) */
   ensureNativeGeo().then(function(granted){
    if(granted===false){ toast(he?'המיקום חסום. הגדרות ← אפליקציות ← SHOMER ← הרשאות ← מיקום ← "בזמן השימוש באפליקציה"':ar?'الموقع محظور. الإعدادات ← التطبيقات ← SHOMER ← الأذونات ← الموقع ← "أثناء استخدام التطبيق"':'Location is blocked. Settings → Apps → SHOMER → Permissions → Location → "While using the app"','amb'); return; }
    b.remove(); try{ if(geoWatchId!==null) navigator.geolocation.clearWatch(geoWatchId); }catch(e){} geoWatchId=null;
@@ -16741,6 +16742,7 @@ function showGetAppBanner(){
       +'<span class="getapp-x" style="cursor:pointer;color:#5a6a8a;font-size:20px;line-height:1;padding:2px 4px;flex-shrink:0">&times;</span>';
     document.body.appendChild(b);
     b.querySelector('.getapp-x').onclick=function(){ try{ localStorage.setItem('shomerGetAppDismissed', String(Date.now())); }catch(e){} b.remove(); };
+    b.querySelector('a[download]').addEventListener('click',function(){ try{ localStorage.setItem('shomerGetAppDismissed', String(Date.now())); }catch(e){} setTimeout(function(){ b.remove(); },80); });   /* v444: Download closes the banner too */
   }catch(e){}
 }
 async function showA2HS(){
@@ -16749,7 +16751,7 @@ async function showA2HS(){
  const d=document.createElement('div');d.className='a2hs';
  d.innerHTML=`<img class="a2hs-icon" src="logo-192.png" alt=""><div class="a2hs-text"><div class="a2hs-t">${currentLang==='he'?'התקן את שומר':'Install Shomer'}</div><div class="a2hs-s">${currentLang==='he'?'גישה מהירה מהמסך הראשי':'Quick access from home screen'}</div></div><button class="a2hs-btn" id="a2hs-install">${currentLang==='he'?'התקן':'Install'}</button><span class="a2hs-x" id="a2hs-close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span>`;
  document.body.appendChild(d);
- document.getElementById('a2hs-install').onclick=async()=>{deferredPrompt.prompt();const r=await deferredPrompt.userChoice;d.remove();deferredPrompt=null;if(r.outcome==='accepted')toast(currentLang==='he'?'✓ שומר הותקן!':'✓ Shomer installed!','grn');};
+ document.getElementById('a2hs-install').onclick=async()=>{d.remove();deferredPrompt.prompt();const r=await deferredPrompt.userChoice;d.remove();deferredPrompt=null;if(r.outcome==='accepted')toast(currentLang==='he'?'✓ שומר הותקן!':'✓ Shomer installed!','grn');};
  document.getElementById('a2hs-close').onclick=()=>d.remove();
 }
 /* ══════════════════════════════════════════════════════════════════════════
@@ -18754,8 +18756,10 @@ function ageAnswer(b){
   if(_offer){ try{ SS.simple.offered=Date.now(); saveStore(); }catch(e){} }
   if((first||_offer)&&(b==='65_74'||b==='75p')&&!simpleOn()){
     simpleSet(true,'age');
-    smpI18n(); var q=smpEl('age-card-q'), d=smpEl('age-card-done'); if(q) q.hidden=true; if(d) d.hidden=false;
-    setTimeout(function(){ try{ var o=d&&d.querySelector('.age-ok'); if(o) o.focus(); }catch(e){} },60);
+    /* v444 (Dave, 2 Dec): the answer closes the question at once - no second "Got it" card.
+       What changed, and where to undo it, is said in the toast (tap it for Settings). */
+    ageAskHide();
+    try{ toast(smpT('הפעלנו מצב פשוט. אפשר לחזור למצב הרגיל בהגדרות','Simple mode is on. You can switch back to the regular mode in Settings','شغّلنا الوضع البسيط. يمكن العودة إلى الوضع العادي من الإعدادات'),'grn',function(){ try{ simpleOpenSettings(); }catch(e){} }); }catch(e){}
     return;
   }
   ageAskHide();
@@ -19307,18 +19311,13 @@ function drillAnswer(card, pick){
   try{ tpScheduleReminders(); }catch(e){}                        // today is done: drop tonight's reminder
   try{ drillRenderProfile(); }catch(e){}
   if(card){
+    /* v444 (Dave, 2 Dec): an answer closes the card at once. The result moves to a toast - tap it
+       for the full guide card. While a tester mission is still waiting on the card, the question
+       goes and the mission stays (the next step); its own button closes the card. */
     card.querySelectorAll('.dr-opt').forEach(function(b,i){ b.disabled=true; if(q.opts[i].ok) b.classList.add('ok'); else if(i===pick) b.classList.add('bad'); });
-    var res=card.querySelector('.dr-res');
-    if(res){
-      var learn=(DRILL_TOPICS.indexOf(q.topic)>=0)?'<button class="dr-learn" type="button">'+drT('למדריך המלא','Open the full guide','افتح الدليل')+'</button>':'';
-      var _rk=drillRank().i;
-      res.innerHTML=(ok?('<b class="dr-good">'+drT('נכון!','Correct!','صحيح!')+'</b>'):('<b class="dr-wrong">'+drT('התשובה הנכונה: ','Right answer: ','الإجابة الصحيحة: ')+'</b>'+ESC(q.right)))
-        +'<div class="dr-why">'+ESC(q.why)+'</div>'
-        +'<div class="dr-meta">'+drT('רצף ','Streak ','سلسلة ')+st.n+' · '+drillRankBadge(_rk)+' '+ESC(drillRankName(_rk))+'</div>'+learn;
-      res.style.display='block';
-      /* was openGuideTopic() alone - it filled a CLOSED guide sheet, so the button did nothing */
-      var lb=res.querySelector('.dr-learn'); if(lb) lb.onclick=function(){ card.remove(); learnOpenCard(q.topic); };
-    }
+    var _learn=(DRILL_TOPICS.indexOf(q.topic)>=0)?function(){ learnOpenCard(q.topic); }:null;
+    try{ toast((ok?drT('נכון! ','Correct! ','صحيح! '):(drT('התשובה הנכונה: ','Right answer: ','الإجابة الصحيحة: ')+q.right+'. '))+q.why, ok?'grn':'amb', _learn); }catch(e){}
+    drillCardAfterAnswer(card);
   }
 }
 /* PULSE ("אני בסדר") - behind a flag until the pulse/ rule is published (see report). */
@@ -19382,7 +19381,22 @@ function drillOpenCard(){
   var mc=bar.querySelector('.dr-mcta'); if(mc) mc.onclick=function(){ try{ tpState().done[tpToday()]=Date.now(); saveStore(); }catch(e){} bar.remove(); try{ m.act(); }catch(e){} };
   var pb=bar.querySelector('.dr-pulse-b'); if(pb){ if(pulseMine()) pb.disabled=true; pb.onclick=function(){ pulseSend(pb); }; pulseTower(); }
   bar.querySelector('.nudge-x').onclick=function(){ bar.remove(); };
+  if(pb){ var _pbt=pb.onclick; pb.onclick=function(){ _pbt(); if(drillDoneToday()) drillCardAfterAnswer(bar); }; }   /* v444 */
   try{ if(tester) tpState().seen[tpToday()]=Date.now(); saveStore(); }catch(e){}
+}
+/* v444: once the question is answered, close the card (short fade) unless a tester mission or the
+   flagged "I am OK" button still waits on it - then only the answered question leaves. */
+function drillCardAfterAnswer(card){
+  try{
+    if(!card||!card.parentNode) return;
+    var pb=card.querySelector('.dr-pulse-b');
+    if(card.querySelector('.dr-mcta')||(pb&&!pb.disabled)){
+      card.querySelectorAll('.dr-q,.dr-opts,.dr-res').forEach(function(e){ e.style.display='none'; });
+      return;
+    }
+    card.style.pointerEvents='none'; card.style.transition='opacity .25s'; card.style.opacity='0';
+    setTimeout(function(){ try{ card.remove(); }catch(e){} },250);
+  }catch(e){ try{ card.remove(); }catch(_){} }
 }
 /* ONE 19:00 reminder per day for the next 14 days - the tester mission while the program
    runs, the drill after it (same slot, so day 15 has no gap). Today is skipped once done;
