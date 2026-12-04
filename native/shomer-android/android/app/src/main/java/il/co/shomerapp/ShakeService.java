@@ -153,6 +153,10 @@ public class ShakeService extends Service implements SensorEventListener {
        the next shake, and before this the phone answered that shake with nothing at all. */
     sLastFire = 0;
     btnMs = 0;   // v382: a cancel closes the button window too
+    /* v446: ...and stops listening. Posted to the main looper, where every arm happens; the task
+       re-checks btnMs there, so a press that lands between this line and the post is kept. */
+    final ShakeService s = sInst;
+    if (s != null) PRE.post(s.disarmTask);
   }
 
   static final String PREFS = "shomer_native";
@@ -175,47 +179,91 @@ public class ShakeService extends Service implements SensorEventListener {
     return START_STICKY;
   }
 
+  /* ── v446: BATTERY. Listen only while the button window is open ─────────────────────────
+   * Since v381 a shake counts only within BTN_WINDOW_MS of a volume press, yet the accelerometer
+   * ran at ~50 Hz around the clock - a wake-up sensor or a partial wake lock, so the CPU never
+   * slept and testers' batteries drained. Every one of those samples outside the window was
+   * thrown away by the gate. Now the button watch runs all the time (it costs nothing), and a
+   * genuine press ARMS the sensor for the window; armShake/disarmShake run on the main looper only.
+   * sListening = the sensor is registered right now. sReady = the path works: an accelerometer
+   * exists and registerListener accepted it (probed once here, v367's rule). The plugin reports
+   * sReady as "listening", so the web layer keeps trusting the native shake path while idle. */
+  static volatile boolean sReady = false;
+  private static volatile ShakeService sInst;   // so the static cancel can disarm
+  private boolean accWake;                      // the wake-up accelerometer needs no wake lock
+  final Runnable disarmTask = new Runnable() {
+    @Override public void run() {
+      long age = System.currentTimeMillis() - btnMs;
+      // a later press extended the window: wait for the rest of it
+      if (btnMs != 0 && age >= 0 && age < BTN_WINDOW_MS + 2000) { PRE.postDelayed(this, BTN_WINDOW_MS + 2000 - age); return; }
+      disarmShake();
+    }
+  };
+
+  private void armShake() {
+    try {
+      if (det == null || !sReady || sm == null || acc == null) return;   // switch off, or no sensor
+      PRE.removeCallbacks(disarmTask);
+      PRE.postDelayed(disarmTask, BTN_WINDOW_MS + 2000);
+      if (!accWake) {
+        // the plain accelerometer stops with the CPU: hold it for this window only, with a
+        // timeout so the OS takes it back even if the disarm never runs
+        if (wl == null) {
+          PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+          wl = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "shomer:shake");
+          wl.setReferenceCounted(false);
+        }
+        wl.acquire(BTN_WINDOW_MS + 4000);
+      }
+      if (sListening) return;   // already armed: the window was just extended
+      resetDet();
+      sListening = sm.registerListener(this, acc, SensorManager.SENSOR_DELAY_GAME);
+      if (!sListening) { sReady = false; disarmShake(); }   // v367: believe the answer
+    } catch (Throwable e) {}
+  }
+
+  private void disarmShake() {
+    PRE.removeCallbacks(disarmTask);
+    sListening = false;
+    try { if (sm != null) sm.unregisterListener(this); } catch (Throwable e) {}
+    try { if (wl != null && wl.isHeld()) wl.release(); } catch (Throwable e) {}
+    resetDet();
+  }
+
+  private void resetDet() {
+    if (det != null) det = new ShakeDetector(cLv);
+    cInit = false; cCount = 0; cFirst = 0; cLast = 0;
+  }
+
   private void listen() {
     cLv = sens(this); det = new ShakeDetector(cLv);   // (re)read the level on every start / config change
+    sInst = this;
     startButtonWatch();   // v381: the gate is unconditional, so the button watch always runs
-    // v368: ...and only skip the setup if we are actually LISTENING. A registerListener that
+    // v368: ...and only skip the setup if the path is actually READY. A registerListener that
     // returned false left sm and acc non-null, so every later start returned here without trying
     // again - background shake dead for the life of the service, which is exactly the locked-screen
-    // case this service exists for. Re-registering a listener already attached is harmless.
-    if (sListening && sm != null && acc != null) return;
+    // case this service exists for.
+    if (sReady && sm != null && acc != null) return;
     sm = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
     if (sm == null) return;
     // With the screen off the CPU sleeps and an ordinary accelerometer stops reporting -
     // that is why shake did nothing on a locked phone. Use the WAKE-UP accelerometer where
-    // the phone has one (it wakes the CPU itself); otherwise hold a partial wake lock.
+    // the phone has one (it wakes the CPU itself); otherwise armShake holds a partial wake lock
+    // for the button window only (v446).
     acc = sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER, true);
-    if (acc == null) {
-      acc = sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
-      try {
-        // v369: only when there is a sensor to keep awake FOR, and never a second lock object
-        // while the first is still held. setReferenceCounted(false) makes repeat acquires on one
-        // object idempotent; it does nothing for a fresh object, and unlisten() can only release
-        // whatever wl points at - so a retry used to leave the previous lock held and orphaned.
-        if (acc != null) {
-          if (wl != null && wl.isHeld()) wl.release();
-          PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
-          wl = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "shomer:shake");
-          wl.setReferenceCounted(false);
-          wl.acquire();
-        }
-      } catch (Exception e) {}
-    }
+    accWake = acc != null;
+    if (acc == null) acc = sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
     // v367: believe registerListener's ANSWER. Taking acc != null as liveness meant a failed
     // registration still claimed the detector was running - and with the button gate on, the web
     // layer stands its own detector down on that claim. The one place this design could fail
-    // CLOSED instead of open.
-    sListening = (acc != null) && sm.registerListener(this, acc, SensorManager.SENSOR_DELAY_GAME);
-    /* v370: registration failed - do not sit on a partial wake lock for a detector that is not
-       running. Shake is already dead here; a flat battery on top of it sends no SOS either. */
-    if (!sListening) { try { if (wl != null && wl.isHeld()) wl.release(); } catch (Throwable e) {} wl = null; }
+    // CLOSED instead of open. v446: probe it once, then let go until a volume press arms it.
+    sReady = (acc != null) && sm.registerListener(this, acc, SensorManager.SENSOR_DELAY_GAME);
+    if (sReady && !sListening) { try { sm.unregisterListener(this); } catch (Throwable e) {} }
   }
 
   private void unlisten() {
+    PRE.removeCallbacks(disarmTask);   // v446
+    sReady = false;                    // v446
     sListening = false;   // v366
     det = null;
     stopButtonWatch();   // v359
@@ -227,6 +275,10 @@ public class ShakeService extends Service implements SensorEventListener {
 
   @Override
   public void onSensorChanged(SensorEvent e) {
+    /* v446: the window is long gone (a late disarm, a cancel, a sample after the probe): stop
+       listening. The gate below would refuse this sample anyway. */
+    long open = System.currentTimeMillis() - btnMs;
+    if (open < 0 || open > BTN_WINDOW_MS + 2000) { disarmShake(); return; }
     ShakeDetector d = det; if (d == null) return;
     long t = e.timestamp / 1000000L;   // sensor clock, ms
     boolean hit = d.push(t, e.values[0], e.values[1], e.values[2]);
@@ -274,7 +326,8 @@ public class ShakeService extends Service implements SensorEventListener {
    *   - volume -> VOLUME_CHANGED_ACTION, plus a ContentObserver on the volume_* keys only
    * Default OFF: with the gate on, a two-handed gesture is impossible for someone whose arm
    * is held or whose phone is in a coat pocket, which is the case shake exists for. */
-  /** v366: true while the accelerometer is actually registered. Read by the plugin so the web
+  /** v366: true while the accelerometer is actually registered (v446: only inside a button window;
+   *  the plugin now reports sReady instead). Read by the plugin so the web
    *  layer can tell "the app is enforcing the gate" from "the plugin merely exists". A process
    *  death resets it to false, which is the safe direction - the web detector then stays on. */
   static volatile boolean sListening = false;
@@ -350,6 +403,7 @@ public class ShakeService extends Service implements SensorEventListener {
             }
           } catch (Throwable e) { return; }   /* v384: a malformed intent must not prime the gate */
           btnMs = System.currentTimeMillis();
+          armShake();   // v446: listen for this window only
         }
       };
       IntentFilter f = new IntentFilter();
@@ -374,6 +428,7 @@ public class ShakeService extends Service implements SensorEventListener {
                primed the gate through this path even when the broadcast above refused them. */
             if (System.currentTimeMillis() - sSelfVolMs < 2000) return;
             btnMs = System.currentTimeMillis();
+            armShake();   // v446
           }
         };
         // ONE URI PER STREAM, notifyForDescendants = false. Observing Settings.System as a whole
@@ -412,6 +467,7 @@ public class ShakeService extends Service implements SensorEventListener {
   }
 
   private void fireSos() {
+    disarmShake();   // v446: detected - stop listening until the next press
     long now = System.currentTimeMillis();
     /* v378: the guard must OUTLAST the countdown. At 8 s each (now 10) it expired exactly when the siren
        was due, so a shake a moment later re-armed a fresh countdown and pushed the siren back. */
@@ -521,6 +577,7 @@ public class ShakeService extends Service implements SensorEventListener {
   @Override
   public void onDestroy() {
     unlisten();
+    if (sInst == this) sInst = null;   // v446
     // v366: NEVER silence a sounding alarm on the way out. On a locked phone AlarmPlayer IS the
     // siren (startForegroundService throws there, so the plugin falls back to it), and this
     // service is torn down by disableBackgroundShake - which the web layer now calls on every

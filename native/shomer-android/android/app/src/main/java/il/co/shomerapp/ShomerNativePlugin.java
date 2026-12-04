@@ -134,7 +134,9 @@ public class ShomerNativePlugin extends Plugin {
         .putBoolean("shake_enabled", on != null && on).putString("shake_sens", sens)
         .putBoolean("shake_btn_gate", gate != null && gate).commit();
     JSObject r = new JSObject(); r.put("ok", true); r.put("version", 387); r.put("btnGate", gate != null && gate);
-    r.put("listening", ShakeService.sListening);   // v366: is the detector really running?
+    /* v366: is the detector really running? v446: the sensor now sleeps until a volume press arms
+       it, so this reports sReady - an accelerometer that registerListener accepted, armed on demand. */
+    r.put("listening", ShakeService.sReady);
     r.put("gateArmed", ShakeService.sGateArmed);   // v370: and is the button signal really registered?
     call.resolve(r);
   }
