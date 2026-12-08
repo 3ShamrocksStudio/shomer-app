@@ -6,8 +6,8 @@
 (function(){
 'use strict';
 if(window.EVPD) return; window.EVPD=true;
-var COL={violence:'#FF7A1A',medical:'#16A06A',fire:'#D9480F',suspicious:'#F2B705',other:'#7E8CA0'};
-var LBL={violence:'אלימות',medical:'רפואי',fire:'שריפה',suspicious:'חשוד',other:'אחר'};
+var COL={violence:'#FF7A1A',medical:'#16A06A',fire:'#D9480F',suspicious:'#F2B705',animal:'#B0489E',other:'#7E8CA0'};
+var LBL={violence:'אלימות',medical:'רפואי',fire:'שריפה',suspicious:'חשוד',animal:'התעללות בבעלי חיים',other:'אחר'};
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
 function when(e){ var d=new Date(e.at); return d.toLocaleString('he-IL',{timeZone:'Asia/Jerusalem',day:'numeric',month:'numeric',year:'numeric',hour:e.atKind==='date'?undefined:'2-digit',minute:e.atKind==='date'?undefined:'2-digit'}).replace(/(\d{1,2}:\d{2})/,e.atKind==='reported'?'~$1':'$1'); }   /* event time ('at'); ~ = first news report */
 function start(){

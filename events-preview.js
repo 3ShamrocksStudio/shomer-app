@@ -28,6 +28,7 @@ var CATS={
   medical:   {he:'רפואי',  en:'Medical',    color:'#16A06A', g:'medcross'},
   fire:      {he:'שריפה',  en:'Fire',       color:'#D9480F', g:'fire'},
   suspicious:{he:'חשוד',   en:'Suspicious', color:'#F2B705', g:'eye'},
+  animal:    {he:'התעללות בבעלי חיים', en:'Animal cruelty', color:'#B0489E', g:'paw'},   /* v446 (Dave, 8 Dec) */
   other:     {he:'אחר',    en:'Other',      color:'#7E8CA0', g:'clipboard'}
 };
 var CANDLE='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 2.5c1.6 2 2.3 3.3 2.3 4.4A2.3 2.3 0 0 1 12 9.2a2.3 2.3 0 0 1-2.3-2.3c0-1.1.7-2.4 2.3-4.4Z" fill="#F5C840"/><rect x="9" y="10.5" width="6" height="10" rx="1.2" fill="#E6ECF6"/><path d="M7 21.5h10" stroke="#E0A828" stroke-width="1.6" stroke-linecap="round"/></svg>';
@@ -42,9 +43,10 @@ var TIPS={
   medical:   {he:'ודאו שהמקום בטוח לפני שמתקרבים. התקשרו למד״א והישארו על הקו: המוקדן ינחה אתכם עד שהצוות יגיע.', en:'Make sure the scene is safe before you approach. Call MDA and stay on the line: the dispatcher will guide you until the team arrives.'},
   fire:      {he:'צאו מהמבנה בלי מעלית וסגרו דלתות מאחוריכם. בשטח פתוח התרחקו מכיוון התפשטות האש והעשן.', en:'Leave the building without using the lift and close doors behind you. Outdoors, move away from where the fire and smoke are spreading.'},
   suspicious:{he:'אל תיגעו ואל תרימו חפץ חשוד או נפל, גם אם הוא נראה ישן. התרחקו, הרחיקו אחרים ודווחו למשטרה.', en:'Do not touch or pick up a suspicious object or ordnance, even if it looks old. Move away, keep others away and tell the police.'},
+  animal:    {he:'אל תתעמתו עם הפוגע. תעדו ממרחק בטוח ודווחו למשטרה (100) או למוקד הרשות (106). בעל חיים פצוע: פנו לווטרינר הרשותי.', en:'Do not confront the abuser. Record from a safe distance and tell the police (100) or the municipal hotline (106). For an injured animal, contact the local authority vet.'},
   other:     {he:'הישמעו להנחיות הרשויות ועקבו אחרי עדכונים רשמיים בלבד.', en:'Follow the authorities\' instructions and rely on official updates only.'}
 };
-function evImg(t){ return 'img/events/'+(CATS[t]?t:'other')+'.svg'; }
+function evImg(t){ return 'img/events/'+({violence:1,medical:1,fire:1,suspicious:1}[t]?t:'other')+'.svg'; }   /* v446: animal uses the general picture */
 
 /* ── confidence: confirm/dispute balance, each vote weighted by distance + time to the event ── */
 function voteWeight(ev){
@@ -84,6 +86,7 @@ async function syncSeeds(){
       mem:!!s.mem, pinned:!!s.pinned, at:at, atKind:s.atKind||'', lat:r2(s.lat), lng:r2(s.lng), area:s.area, sum:s.sum, status:'seed'};
     if(s.src2){ base.source2=s.src2.url; base.srcName2=s.src2.name; }
     if(s.tip) base.tip=s.tip;
+    if(s.pub) base.pub=Date.parse(s.pub)||0;
     if(!EVP.PV){   /* everyone: read-only from the file, nothing stored */
       var lk='seed_'+s.id.replace(/[^a-z0-9]/gi,'');
       if(keepEv(base)) EVP.items[lk]=base; else delete EVP.items[lk];
@@ -147,6 +150,32 @@ function paint(){
   try{ var seen=+(localStorage.getItem('shomerEvSeen')||0), fresh=0;
     EVP.order.forEach(function(k){ var e=EVP.items[k], t=+new Date((e&&(e.at||e.ts))||0); if(t>seen) fresh++; });
     if(fresh>0 && typeof newUpd!=='undefined'){ newUpd=Math.max(newUpd,fresh); if(typeof updBdg==='function') updBdg(); } }catch(e){}
+  try{ pingNear(); }catch(e){}
+}
+/* v446 nearby ping (Dave, 8 Dec): an event that is new on the map (added or happened in the last
+   14 days) and inside this user's alert radius (Settings, SS.settings.radius, default 5 km) gives one
+   quiet notification, once per event per device. Distance is worked out on the phone from the
+   event's area point; nothing is sent or stored outside this device (only the event ids already
+   pinged, in localStorage). */
+var PING_NEW=14*DAY;
+function pingNear(){
+  var me=(typeof _myPos==='function')?_myPos():null; if(!me||typeof distMeters!=='function') return;
+  var radM=((typeof SS!=='undefined'&&SS.settings&&SS.settings.radius)||5)*1000, done={};
+  try{ JSON.parse(ls('shomer_evp_pinged')||'[]').forEach(function(x){ done[x]=1; }); }catch(e){}
+  var hit=[], now=Date.now();
+  EVP.order.forEach(function(k){ var e=EVP.items[k]; if(!e||e.mem||typeof e.lat!=='number') return;
+    var id=e.sid||k; if(done[id]) return;
+    var t=Math.max(e.pub||0, e.at||e.ts||0); if(now-t>PING_NEW) return;
+    if(distMeters(me.lat,me.lng,e.lat,e.lng)>radM) return;
+    done[id]=1; hit.push(e); });
+  if(!hit.length) return;
+  ls('shomer_evp_pinged',JSON.stringify(Object.keys(done).slice(-200)));
+  if(typeof pushNotifyQuiet!=='function') return;
+  var lang=(typeof currentLang!=='undefined'?currentLang:'he'), ar=lang==='ar';
+  hit.slice(0,3).forEach(function(e){ var c=CATS[e.type]||CATS.other;
+    var title=(he()?'אירוע באזור שלך · ':ar?'حدث في منطقتك · ':'Event in your area · ')+(he()?c.he:c.en);
+    pushNotifyQuiet(title, (e.area?tr(e.area)+': ':'')+(e.sum?tr(e.sum):''), 'evnear_'+(e.sid||'')); });
+  if(hit.length>3) pushNotifyQuiet('SH\u2721MER', he()?('עוד '+(hit.length-3)+' אירועים באזור שלך במפה'):ar?('هناك '+(hit.length-3)+' أحداث أخرى في منطقتك على الخريطة'):((hit.length-3)+' more events in your area on the map'), 'evnear_more');
 }
 
 /* ── card ── */
@@ -191,6 +220,11 @@ function openCard(k,quiet){
     +'<button class="evp-vb'+(v==='c'?' on':'')+'" data-v="c">✓ '+(he()?'אישרתי / ראיתי גם':'Confirm / I saw it')+(q.c?' · '+q.c:'')+'</button>'
     +'<button class="evp-vb d'+(v==='d'?' on':'')+'" data-v="d">✕ '+(he()?'לא נכון':'Not true')+(q.d?' · '+q.d:'')+'</button>'
     +'</div>';
+  /* v446 (Dave, 8 Dec): how to add an event yourself - the regular (non-SOS) report sheet */
+  var _l=(typeof currentLang!=='undefined'?currentLang:'he'), _ar=_l==='ar';
+  var rep = ev.mem ? '' : '<div class="evp-vote evp-rep"><button class="evp-vb" data-rep="1">'
+    +(he()?'ראיתם משהו? דווחו כאן':_ar?'رأيت شيئًا؟ أبلغ هنا':'Saw something? Report it')+'</button></div>'
+    +'<div class="evp-rep-n">'+(he()?'דיווח רגיל, לא SOS: לא מפעיל אזעקה ולא שולח התראת חירום.':_ar?'بلاغ عادي، ليس SOS: لا يُطلق إنذارًا ولا يرسل تنبيه طوارئ.':'A regular report, not an SOS: no alarm and no emergency alert.')+'</div>';
   el.innerHTML='<button class="evp-x" aria-label="close">✕</button>'+head
     +'<div class="evp-row"><span class="evp-ic" style="background:'+(ev.mem?'#0A1628':c.color)+'">'+(ev.mem?CANDLE:'<svg class="ic" viewBox="0 0 24 24">'+_glyph(c.g)+'</svg>')+'</span>'
     +'<div class="evp-meta"><b>'+(he()?c.he:c.en)+'</b> · '+esc(ago(ev))+' · ~'+esc(area)+'</div>'
@@ -198,7 +232,7 @@ function openCard(k,quiet){
     +'<div class="evp-sum'+(EVP.full===k?' full':'')+'" role="button" tabindex="0" aria-expanded="'+(EVP.full===k)+'">'+esc(sum)+'<span class="evp-mo">'+(he()?' · עוד':' · more')+'</span></div>'
     +more
     +'<div class="evp-foot">'+src+'<button class="evp-next">'+(he()?'הבא ›':'Next ›')+'</button></div>'
-    +vote;
+    +vote+rep;
   el.classList.add('open'); document.body.classList.add('evp-on');
   el.querySelector('.evp-x').onclick=closeCard;
   el.querySelector('.evp-next').onclick=function(){ var i=EVP.order.indexOf(k); go(EVP.order[(i+1)%EVP.order.length]); };
@@ -206,7 +240,8 @@ function openCard(k,quiet){
   el.classList.toggle('full', EVP.full===k);
   sm.onclick=tg; sm.onkeydown=function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); tg(); } };
   el.querySelector('.evp-row').onclick=tg; el.querySelector('.evp-row').style.cursor='pointer';
-  el.querySelectorAll('.evp-vb').forEach(function(b){ b.onclick=function(){ vote_(k,b.getAttribute('data-v')); }; });
+  el.querySelectorAll('.evp-vb[data-v]').forEach(function(b){ b.onclick=function(){ vote_(k,b.getAttribute('data-v')); }; });
+  var rb=el.querySelector('[data-rep]'); if(rb) rb.onclick=function(){ closeCard(); if(typeof openReport==='function') openReport(); };
 }
 function closeCard(){ var el=document.getElementById('evp-card'); if(el) el.classList.remove('open','full'); document.body.classList.remove('evp-on'); EVP.cur=null; EVP.full=null; }
 function go(k){ var ev=EVP.items[k]; if(!ev) return; try{ MAP.flyTo([ev.lat,ev.lng], Math.max(12, Math.min(14, MAP.getZoom()||12)), {duration:.8}); }catch(e){} openCard(k); }
@@ -262,6 +297,7 @@ function css(){
   +'.evp-next{flex:none;white-space:nowrap;background:none;border:none;color:var(--tx1);font-size:12px;cursor:pointer;padding:4px}'
   +'.evp-vote{display:flex;gap:8px;margin-top:10px}'
   +'.evp-vb{flex:1;min-height:42px;border-radius:12px;border:1px solid var(--b3,#2E4070);background:var(--n4);color:var(--tx0);font:600 13px var(--font-heb);cursor:pointer}'
+  +'.evp-rep{margin-top:8px}.evp-rep-n{margin-top:4px;font-size:11px;color:var(--tx2);text-align:center}'
   +'.evp-vb.on{background:var(--grn);border-color:var(--grn)}.evp-vb.d.on{background:var(--n6);border-color:var(--p2)}'
   +'.evp-pill{position:absolute;right:12px;bottom:calc(var(--nav) + 70px);z-index:400;height:34px;padding:0 12px;border-radius:17px;background:rgba(8,18,36,.92);border:1px solid var(--b3,#2E4070);color:var(--tx1);font:600 12px var(--font-heb);cursor:pointer}'
   +'.evp-pill b{color:var(--g3)}.evp-pill small{display:block;font-size:9px;color:var(--tx3);margin-top:-2px}'
