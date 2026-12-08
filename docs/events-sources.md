@@ -48,3 +48,26 @@ The 5 kept non-Zalka events still have one source each (v321). A second source w
 - meashearim-0923 removed: sources disagree on the structure (Kipa: synagogue in Sha'arei Pina; JPost: residential temporary structure in Mea She'arim) and the first-report time.
 - south-floods-1027: summary trimmed to what both sources support (road closures).
 - haruvit-0926: removed unsourced location phrase and 'no injuries reported'.
+
+## New in v446 (8 Dec 2026, Dave's request: recent events incl. animal cruelty) (8)
+
+Every row was read at its source on 8.12.2026. `pub: 2026-12-08` marks them as new, so users whose alert radius covers them get one quiet ping (see `pingNear()` in `events-preview.js`). Ages and names of private people are left out.
+
+| id | type | event date (Israel time) | where (point) | sources | checkable claims |
+|---|---|---|---|---|---|
+| shfaram-1208 | violence | 8.12.2026, 06:25 (MDA call) · `time` | Shefa-Amr (32.81, 35.17) | [Israel Hayom](https://www.israelhayom.co.il/news/crime/article/22017963) | woman shot dead; pronounced dead at scene by MDA; police: criminal background |
+| beitdagan-1206 | fire | 6.12.2026, ~16:07 (first MDA report) · `reported` | Beit Dagan (32.00, 34.83) | [Israel Hayom](https://www.israelhayom.co.il/news/local/article/22008023) | residential building fire; 7 trapped rescued incl. 3 children; 9 smoke inhalation, 3 moderate; to Shamir (Assaf Harofeh) |
+| beersheba-1127 | violence | 27.11.2026 (overnight) · `date` | Beersheba (31.25, 34.79) | [N12](https://www.mako.co.il/news-law/2026_q4/Article-d8f13b7ee7b12a1027.htm) | young woman shot, died at Soroka; police: criminal background, searches for suspects |
+| rabies-1122 | medical | 22.11.2026 · `date` | Kfar Rut / Kfar Shmuel area (31.89, 34.98, regional marker between the two) | [Maariv 22.11](https://www.maariv.co.il/news/health/article-1390851) · [Maariv 26.11](https://www.maariv.co.il/news/israel/article-1392645) | Agriculture Ministry: rabid adopted stray dog in Kfar Rut / Kfar Shmuel area; vet services: "almost certainly" the source of the fatal human case; advice to contact the local vet (own `tip`) |
+| reina-1121 | violence | 21.11.2026 (evening) · `date` | Reineh (32.72, 35.31) | [Walla](https://www.walla.co.il/news/israel/383962410) | young man shot dead in a car; police suspect criminal background, searching for shooters |
+| alazariya-1118 | animal | 18.11.2026 · `date` | al-Eizariya near Ma'ale Adumim (31.77, 35.26) | [Walla](https://www.walla.co.il/news/law/383962009) · [Israel Hayom](https://www.israelhayom.co.il/news/crime/article/21883538) | father and son arrested; dog tied by the neck thrown off a hilltop, died; security cameras helped identify them |
+| hebron-1111 | animal | 11.11.2026 (arrests) · `date` | Hebron (31.53, 35.10) | [Israel Hayom](https://www.israelhayom.co.il/news/defense/article/21830596) | 4 men detained by police after wedding video of a young camel beaten and forced to drink energy drinks |
+| holon-1028 | animal | 28.10.2026 · `date` | Holon (32.01, 34.78) | [Maariv](https://www.maariv.co.il/news/law/article-1382355) · [N12](https://www.mako.co.il/men-men_news/Article-bb2a0e740c381a1026.htm) | man arrested on suspicion of kicking his dog in the head and lifting it by the throat; ~100 calls to police; dog to municipal vet |
+
+### Considered and left out (v446)
+- Zikhron Ya'akov dog stabbing (indictment 13.10.2026, event 2.10.2026): event is older than the 60 days Dave asked for.
+- Cat slammed at a bus station (arrest 22.10.2026, ynet): the source does not say where it happened.
+- Dogs thrown into a swamp near Ma'ale Efraim (17.11.2026): based on a social-media post only, no police statement.
+- Cat run over in Atlit (16.11.2026): a neighbour dispute at one private home in a small community; too identifying.
+- Holon insecticide/dog protest (2–3.11.2026): the court found no reasonable suspicion of animal abuse.
+- Herzliya school kitten (26.11.2026): minors, and the cat was already dead; involvement unclear.
