@@ -30,6 +30,14 @@
 <!-- v279: speech plugin needs RECORD_AUDIO, which makes Play assume a microphone is required. It is optional (typed fallback). -->
 <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
+<!-- v453: the volume-SOS practice screen speaks its instruction (TextToSpeech). Android 11+
+     hides the speech engine from an app that does not declare it here. -->
+<queries>
+    <intent>
+        <action android:name="android.intent.action.TTS_SERVICE" />
+    </intent>
+</queries>
+
 <!-- ── BACKGROUND GEOLOCATION SERVICE (place inside <application>) ── -->
 <service
     android:name="com.equimaps.capacitor_background_geolocation.BackgroundGeolocationService"

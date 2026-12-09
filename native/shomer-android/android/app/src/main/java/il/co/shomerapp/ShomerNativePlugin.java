@@ -141,7 +141,7 @@ public class ShomerNativePlugin extends Plugin {
     c.getSharedPreferences(ShakeService.PREFS, Context.MODE_PRIVATE).edit()
         .putBoolean("shake_enabled", on != null && on).putString("shake_sens", sens)
         .putBoolean("shake_btn_gate", gate != null && gate).commit();
-    JSObject r = new JSObject(); r.put("ok", true); r.put("version", 449); r.put("btnGate", gate != null && gate);   // v448: plus SOS by pressing volume 5 times
+    JSObject r = new JSObject(); r.put("ok", true); r.put("version", 453); r.put("btnGate", gate != null && gate);   // v448: plus SOS by pressing volume 5 times
     /* v366: is the detector really running? v446: the sensor now sleeps until a volume press arms
        it, so this reports sReady - an accelerometer that registerListener accepted, armed on demand. */
     r.put("listening", ShakeService.sReady);
@@ -171,7 +171,7 @@ public class ShomerNativePlugin extends Plugin {
       }
     } catch (Throwable e) {}
     JSObject r = new JSObject();
-    r.put("ok", true); r.put("version", 449);
+    r.put("ok", true); r.put("version", 453);
     boolean notif = false;
     try { notif = androidx.core.app.NotificationManagerCompat.from(c).areNotificationsEnabled(); } catch (Throwable e) {}
     r.put("notif", notif);
@@ -285,5 +285,58 @@ public class ShomerNativePlugin extends Plugin {
     } else {
       call.resolve();
     }
+  }
+
+  /* v453: requestNotifications named this callback but it never existed, so Capacitor could not
+     answer the call after the dialog. {granted}. */
+  @com.getcapacitor.annotation.PermissionCallback
+  private void notifPermCallback(PluginCall call) {
+    JSObject r = new JSObject();
+    r.put("granted", getPermissionState("notifications") == com.getcapacitor.PermissionState.GRANTED);
+    call.resolve(r);
+  }
+
+  /* v453: the practice screen speaks its instruction in the user's language (he / en / ar). The
+     WebView has no speech synthesis on most phones, so it is done here. {text, lang}. */
+  private android.speech.tts.TextToSpeech tts;
+  private boolean ttsReady;
+  private String ttsPendingText, ttsPendingLang;
+
+  @PluginMethod
+  public void speak(PluginCall call) {
+    final String text = call.getString("text", "");
+    final String lang = call.getString("lang", "en");
+    if (text == null || text.isEmpty()) { call.resolve(); return; }
+    try {
+      if (tts == null) {
+        ttsPendingText = text; ttsPendingLang = lang;
+        tts = new android.speech.tts.TextToSpeech(getContext().getApplicationContext(), status -> {
+          ttsReady = status == android.speech.tts.TextToSpeech.SUCCESS;
+          if (ttsReady && ttsPendingText != null) { say(ttsPendingText, ttsPendingLang); ttsPendingText = null; }
+        });
+      } else if (ttsReady) say(text, lang);
+      else { ttsPendingText = text; ttsPendingLang = lang; }
+    } catch (Throwable e) {}
+    JSObject r = new JSObject(); r.put("ok", true); call.resolve(r);
+  }
+
+  private void say(String text, String lang) {
+    try {
+      java.util.Locale loc = "he".equals(lang) ? new java.util.Locale("iw", "IL")
+          : "ar".equals(lang) ? new java.util.Locale("ar") : java.util.Locale.US;
+      int ok = tts.setLanguage(loc);
+      if (ok == android.speech.tts.TextToSpeech.LANG_MISSING_DATA || ok == android.speech.tts.TextToSpeech.LANG_NOT_SUPPORTED) {
+        if ("he".equals(lang)) tts.setLanguage(new java.util.Locale("he", "IL"));
+      }
+      tts.setSpeechRate(0.95f);
+      tts.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "shomer-vp");
+    } catch (Throwable e) {}
+  }
+
+  @Override
+  protected void handleOnDestroy() {
+    try { if (tts != null) { tts.stop(); tts.shutdown(); } } catch (Throwable e) {}
+    tts = null; ttsReady = false;
+    super.handleOnDestroy();
   }
 }

@@ -61,5 +61,11 @@ if (linkFilter && manifest.indexOf('android:pathPrefix="/i"') === -1) {
     console.log('applied invite App Links intent-filter to MainActivity');
   } else { console.log('MainActivity not found - App Links filter NOT applied'); }
 }
+/* v453: <queries> (TextToSpeech for the volume-SOS practice screen). */
+const qs = (additions.match(/<queries>[\s\S]*?<\/queries>/) || [])[0];
+if (qs && manifest.indexOf('android.intent.action.TTS_SERVICE') === -1) {
+  manifest = manifest.replace('<application', qs + '\n    <application');
+  console.log('applied <queries> (TTS_SERVICE)');
+}
 fs.writeFileSync(manifestPath, manifest);
 console.log('applied', added, 'permission(s) and', svc, 'service(s) to AndroidManifest.xml');
