@@ -29,7 +29,10 @@ public class VolumeA11yService extends AccessibilityService {
     try {
       int k = ev.getKeyCode();
       if (k != KeyEvent.KEYCODE_VOLUME_UP && k != KeyEvent.KEYCODE_VOLUME_DOWN) return false;
-      if (ev.getAction() == KeyEvent.ACTION_DOWN && VolumeSos.active(this)) VolumeSos.a11yPress(this, ev.getRepeatCount() > 0);
+      if (ev.getAction() != KeyEvent.ACTION_DOWN) return false;
+      boolean act = VolumeSos.active(this);
+      try { android.util.Log.i("ShomerVol", "a11y key " + (k == KeyEvent.KEYCODE_VOLUME_UP ? "up" : "down") + (act ? "" : " (volume SOS off)")); } catch (Throwable t) {}
+      if (act) VolumeSos.a11yPress(this, ev.getRepeatCount() > 0);
     } catch (Throwable e) {}
     return false;   // never consume: the volume keys keep working
   }
