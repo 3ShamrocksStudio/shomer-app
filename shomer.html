@@ -4782,6 +4782,7 @@ function volPracticeOpen(){
   var d=document.createElement('div'); d.className='shk-test'; d.id='vol-test'; d.setAttribute('role','dialog'); d.setAttribute('aria-live','polite');
   d.innerHTML='<div class="shk-hd"><img src="SHOMER_logo_big.png" alt="" width="40" height="40"><h3>'+(he?'תרגלו את ה-SOS שלכם':ar?'تدرّبوا على الاستغاثة':'Practice your SOS')+'</h3></div>'
     +'<p class="vol-tip-s">'+(he?'לחצו 5 פעמים מהר על כפתור העוצמה (למעלה או למטה)':ar?'اضغطوا 5 مرات بسرعة على زرّ الصوت (للأعلى أو للأسفل)':'Press any volume button 5 times fast (up or down)')+'</p>'
+    +'<p>'+(he?'לחצו 5 פעמים או יותר. בלחץ ולחיצות נוספות זה בסדר. המשיכו ללחוץ כדי לשלוח מיד.':ar?'اضغطوا 5 مرات أو أكثر. لا بأس بالذعر والضغط أكثر. استمرّوا بالضغط للإرسال فورًا.':'Press 5 times or more. Panicking and pressing more is fine. Keep pressing to send right away.')+'</p>'   /* v455 */
     +VP_ANIM
     +'<button type="button" class="vp-say" id="vp-say">'+VP_IC_SPK+'<span>'+(he?'השמעה חוזרת':ar?'إعادة الاستماع':'Play again')+'</span></button>'
     +'<p>'+(he?'הצליחו 3 פעמים כדי להמשיך. שום דבר לא נשלח ואין אזעקה.':ar?'انجحوا 3 مرات للمتابعة. لا يُرسل شيء ولا يوجد إنذار.':'Get it right 3 times to continue. Nothing is sent and there is no siren.')+'</p>'
@@ -7251,6 +7252,14 @@ window.__shomerNativeSOS=function(reason){ try{
   if(typeof sosPhase!=='undefined' && sosPhase!=='idle') return 'ok';
   if(typeof triggerSOS!=='function') return 'wait';              /* v340: page still booting - tell native to retry */
   triggerSOS(reason); return 'ok'; }catch(e){ return 'wait'; } };
+/* v455: still pressing during the countdown (5 more presses) = a real emergency: send now. Only the
+   countdown is skipped; nothing else changes, and nothing here can cancel. */
+window.__shomerNativeSendNow=function(){ try{
+  if(typeof sosPhase==='undefined') return 'wait';
+  if(sosPhase==='countdown' && window._sosPre){ sosPreSendNow(); return 'ok'; }
+  if(sosPhase==='countdown'){ try{ clearInterval(sosCdTimer); }catch(e){} activateSOS(); return 'ok'; }
+  return 'ok';
+}catch(e){ return 'wait'; } };
 /* v337: the STOP button in the Android SOS notification - silence, close, tell the SHOMERs */
 window.__shomerNativeStop=function(){ try{ sosStopRequest('native'); }catch(e){} return 'ok'; };
 (function(){
@@ -13676,7 +13685,7 @@ try{ hydrateIcons(document); }catch(e){}
 /* Loaded-build version - shown in the diagnostic panel so a phone can prove
    whether it's on the latest build or a STALE cached one. Keep in lock-step
    with sw.js SW_VERSION on every deploy. */
-var APP_VER='v455';
+var APP_VER='v456';
 var FB={ready:false,uid:null,db:null,_presTimer:null,connected:false,listening:false,pushState:'default',near:0,swVer:'?',
   authState:'connecting',sdkLoaded:false,persist:'',permErr:null,err:null,wsProbe:'',csp:''};
 /* Always log connection diagnostics to the console so the real failure can be SEEN in Chrome. */
