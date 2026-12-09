@@ -207,6 +207,9 @@ jobs:
           if-no-files-found: warn
 
       - name: Publish signed APK to website (SHOMER.apk)
+        # v457: only a build of main publishes. A branch build (e.g. v456) used to rebase onto main and
+        # push, which would have shipped the whole branch, web layer included, to the live site.
+        if: ${{ github.ref == 'refs/heads/main' }}
         run: |
           set -e
           cp native/android/app/build/outputs/apk/release/app-release.apk SHOMER.apk
