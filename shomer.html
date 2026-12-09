@@ -2431,6 +2431,12 @@ body.otp-active .ob-steps{display:none!important;}
  <div class="set-row"><div class="sr-l"><div class="sr-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="13.5" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 7l1.5-2h3L15 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></div><div><div class="sr-nm" id="selfie-tog-lbl" data-he="הגנת גנב - סלפי" data-en="Theft protection - selfie" data-ar="حماية السرقة - سيلفي">הגנת גנב - סלפי</div><div class="sr-sb" id="selfie-tog-sub" data-he="אחרי 3 קודים שגויים: צילום סלפי של מי שמחזיק את הטלפון + שליחת מיקום חי לשומרים שלך. דורש הרשאת מצלמה. פועל רק כשהאפליקציה פתוחה." data-en="After 3 wrong codes: snap a selfie of whoever holds the phone + send live location to your SHOMERs. Needs camera permission. Works only while the app is open.">אחרי 3 קודים שגויים: סלפי + מיקום חי לשומרים שלך.</div></div></div><div class="tog" id="selfie-tog" onclick="toggleSelfie(this)" role="switch" aria-label="הגנה מפני גניבת מכשיר - צילום סלפי אוטומטי"></div></div>
  <div class="set-row" onclick="openTheftEvidence()" role="button" tabindex="0"><div class="sr-l"><div class="sr-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg></div><div><div class="sr-nm" data-he="ראיות גניבה" data-en="Theft evidence" data-ar="أدلة السرقة">ראיות גניבה</div><div class="sr-sb" data-he="סלפי ומיקום שנלכדו - ראיה מתועדת למשטרה." data-en="Captured selfies + locations - documented proof for police.">סלפי ומיקום שנלכדו - ראיה למשטרה.</div></div></div><span id="theft-ev-state" style="font-size:12px;font-weight:700;color:var(--g3);white-space:nowrap"></span></div>
  </div>
+ <!-- v452 · DANGER ZONES (Dave, 9 Dec): warning on entering an official no-entry zone (danger-zones.js). Contacts alert is opt-in, OFF by default. -->
+ <div class="sec-cap mb12" data-he="אזורים מסוכנים" data-en="Danger zones" data-ar="مناطق خطرة">אזורים מסוכנים</div>
+ <div class="set-grp">
+ <div class="set-row"><div class="sr-l"><div class="sr-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v4M12 13.6v.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></div><div><div class="sr-nm" data-he="ספרו לשומרים שלי אם אכנס לאזור מסוכן" data-en="Tell my SHOMER contacts if I enter a danger zone" data-ar="أبلغوا حُرّاسي إذا دخلتُ منطقة خطرة">ספרו לשומרים שלי אם אכנס לאזור מסוכן</div><div class="sr-sb" data-he="כבוי כברירת מחדל. כשדולק: אם תיכנסו לשטח A, רק השומרים המקושרים שלך יקבלו התראה ויראו את מיקומך החי עד שתצאו (עד שעתיים). זה לא מגיע לשום מפה ציבורית. האזהרה עצמה תמיד מופיעה אצלך." data-en="Off by default. When on: if you enter Area A, only your linked SHOMERs get an alert and see your live location until you leave (up to 2 hours). It never reaches any public map. The warning itself always shows for you." data-ar="مُطفأ افتراضيًا. عند التشغيل: إذا دخلتم المنطقة (أ)، يتلقى حُرّاسكم المرتبطون فقط تنبيهًا ويرون موقعكم المباشر حتى تخرجوا (حتى ساعتين). لا يصل إلى أي خريطة عامة. التحذير نفسه يظهر لكم دائمًا.">כבוי כברירת מחדל. כשדולק: אם תיכנסו לשטח A, רק השומרים המקושרים שלך יקבלו התראה ויראו את מיקומך החי עד שתצאו (עד שעתיים). זה לא מגיע לשום מפה ציבורית. האזהרה עצמה תמיד מופיעה אצלך.</div></div></div><div class="tog" id="dz-tell-tog" onclick="try{dzToggleTell(this)}catch(e){}" role="switch" aria-checked="false"></div></div>
+ <div class="set-row" onclick="try{dzTest()}catch(e){}" role="button" tabindex="0"><div class="sr-l"><div class="sr-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v4M12 13.6v.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></div><div><div class="sr-nm" data-he="בדיקת אזהרת אזור מסוכן" data-en="Test the danger zone warning" data-ar="تجربة تحذير المنطقة الخطرة">בדיקת אזהרת אזור מסוכן</div><div class="sr-sb" data-he="מדמה כניסה לשטח A: צפצוף, רטט והכרטיס. שום דבר לא נשלח." data-en="Simulates entering Area A: beep, buzz and the card. Nothing is sent." data-ar="يحاكي دخول المنطقة (أ): صفير واهتزاز والبطاقة. لا يُرسل شيء.">מדמה כניסה לשטח A: צפצוף, רטט והכרטיס. שום דבר לא נשלח.</div></div></div></div>
+ </div>
  <div class="set-cat"><div class="set-cat-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M13.7 21a2 2 0 0 1-3.4 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div><div class="set-cat-t" data-he="התראות" data-en="Alerts &amp; notifications" data-ar="التنبيهات والإشعارات">התראות</div></div>
  <div class="sec-cap mb12" id="set-radius-lbl">רדיוס התראה</div>
  <div class="sl-card mb20">
@@ -8214,6 +8220,7 @@ function _startGeoWatchNow(){
  if(!_centeredOnOpen && MAP){ try{ MAP.setView([userLat,userLng], Math.max(MAP.getZoom(),15), {animate:true}); }catch(e){} _centeredOnOpen=true; }
  if(sosActive) addSOSPin(); // keep the live SOS pin on the user
  try{ sosMaybeResendPos(); }catch(e){}
+ try{ if(window.dzCheck) dzCheck(pos.coords.accuracy); }catch(e){}   /* v452: official no-entry zones (danger-zones.js) */
  try{ gdBroadcast(); }catch(e){} // share my real position with paired SHOMERs
  locBarHide();
  },
@@ -13351,7 +13358,7 @@ try{ hydrateIcons(document); }catch(e){}
 /* Loaded-build version - shown in the diagnostic panel so a phone can prove
    whether it's on the latest build or a STALE cached one. Keep in lock-step
    with sw.js SW_VERSION on every deploy. */
-var APP_VER='v451';
+var APP_VER='v452';
 var FB={ready:false,uid:null,db:null,_presTimer:null,connected:false,listening:false,pushState:'default',near:0,swVer:'?',
   authState:'connecting',sdkLoaded:false,persist:'',permErr:null,err:null,wsProbe:'',csp:''};
 /* Always log connection diagnostics to the console so the real failure can be SEEN in Chrome. */
@@ -14110,6 +14117,7 @@ function fbProcessPeer(){
   var all=FB._peer||{};
   try{ fbApplyPeerPresence(all); }catch(e){}
   try{ fbRenderPeerMarkers(all); }catch(e){}
+  try{ if(window.dzPeerCheck) dzPeerCheck(all); }catch(e){}   /* v452: a linked SHOMER entered a danger zone */
 }
 function fbProcessPresence(snap){
   if(!snap)return;
@@ -14165,6 +14173,7 @@ function fbPublishPresence(){
   FB._presKey=_pk; FB._presAt=_pn;
   var _pres=hide?{ts:_pn}:{lat:lat,lng:lng,ts:_pn};
   try{ if(SS.drill&&SS.drill.start) _pres.rk=drillRank().i; }catch(e){}   // rank badge for MY circle only (presence is paired-only)
+  try{ var _dzp=window.dzPresence&&dzPresence(); if(_dzp) _pres.dz=_dzp; }catch(e){}   /* v452: opt-in danger-zone position - presence is readable ONLY by my linked SHOMERs; never in dashfeed */
   if(FB._presRk!==_pres.rk){ FB._presRk=_pres.rk; FB._presAt=0; }
   FB.db.ref('presence/'+FB.uid).set(_pres).then(function(){ if(FB.permErr){FB.permErr=null;renderFbStatus();} }).catch(function(e){ FB.permErr=(e&&e.code)||'write-denied'; fbLog('presence WRITE denied:', FB.permErr, e); renderFbStatus(); });
   /* Sanitized, PII-free presence heartbeat for the municipal dashboard — coarse ~1km coords,
@@ -19378,6 +19387,7 @@ function placeRender(keepInputs){
 </script>
 
 <script src="native-bridge.js?v=351"></script>
+<script src="danger-zones.js?v=452"></script>
 
 <script>
 /* Founder debug: add ?dbg=1 to the URL to outline+label every fixed/absolute element on screen.
