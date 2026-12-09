@@ -4427,14 +4427,23 @@ window.__shomerShakeArmed=function(){ try{
    presses of either volume key (up/down mixed) inside a rolling 5 s window (v450) start the native 10 s pre-alarm and hand the SOS here,
    with the app open, in the background or with the screen off. A browser cannot see the volume
    keys, so outside the Android app this switch explains itself and does nothing. */
-function volSosWanted(){ try{ return !!(SS && SS.onboarded && SS.volSos && SS.volSos.enabled===true); }catch(e){ return false; } }
+/* v453-r2 HOTFIX (Dave, 9 Dec: false SOS while lowering a video's volume in another app). App builds
+   older than 197 (plugin 457) count any 5 volume steps, from any app, as an SOS. On those builds the
+   volume SOS is switched OFF in the app and the row says it comes in the next update. The on-screen
+   SOS button is untouched. Unknown version (not answered yet) counts as old: off until proven safe. */
+var VOL_SAFE_MIN=457;
+function volReady(){ try{ return (window._volNativeVer||0)>=VOL_SAFE_MIN; }catch(e){ return false; } }
+function volSosWanted(){ try{ return !!(SS && SS.onboarded && SS.volSos && SS.volSos.enabled===true) && volReady(); }catch(e){ return false; } }
 function volSosReflect(){
-  var t=document.getElementById('vol-tog'), on=!!(SS.volSos && SS.volSos.enabled===true);
-  if(t){ t.classList.toggle('on',on); t.setAttribute('aria-checked',String(on)); }
+  var t=document.getElementById('vol-tog'), on=!!(SS.volSos && SS.volSos.enabled===true) && volReady();
+  var hold=!!shomerNativePlugin() && !volReady();   /* hotfix: no switch, no test, until the safe build */
+  if(t){ t.classList.toggle('on',on); t.setAttribute('aria-checked',String(on)); t.style.display=hold?'none':''; }
+  try{ var tb=document.getElementById('vol-test-btn'); if(tb && tb.parentNode) tb.parentNode.style.display=hold?'none':''; }catch(e){}
   try{ volSosSubText(); }catch(e){}
 }
 function volSosSubText(){
   var he=currentLang==='he', ar=currentLang==='ar', p=shomerNativePlugin();
+  if(p && !volReady()){ setText('vol-tog-sub', he?'מגיע בעדכון הבא':ar?'قادم في التحديث القادم':'Coming in the next update'); return; }   /* hotfix */
   setText('vol-tog-sub', !p
     ? (he?'עובד באפליקציה לאנדרואיד בלבד - דפדפן לא רואה את כפתורי העוצמה':ar?'يعمل في تطبيق أندرويد فقط - المتصفّح لا يرى أزرار الصوت':'Works in the Android app only - a browser cannot see the volume keys')
     : !p.setVolSosConfig
@@ -4444,6 +4453,7 @@ function volSosSubText(){
       :'Starts a 10-second countdown. You can always cancel. The volume keys still change the volume as usual.'));
 }
 function toggleVolSos(el){
+  if(shomerNativePlugin() && !volReady()) return;   /* hotfix */
   SS.volSos=SS.volSos||{};
   SS.volSos.enabled=!(SS.volSos.enabled===true); SS.volSos.v=3;   /* v453: v:3 = the user chose (after the v:2 switch-on) */
   saveStore(); volSosReflect();
@@ -4456,8 +4466,12 @@ function toggleVolSos(el){
 /* Tell the app the switch. Before onboarding this sends "off". v453: no longer follows notification
    permission (that kept it off for most users); the answer's notif flag drives the ask in the practice card. */
 function volSosSync(){ try{ var p=shomerNativePlugin(); if(!p || !p.setVolSosConfig) return;
-  var r=p.setVolSosConfig({enabled:volSosWanted(), test:!!window._volTest});
-  if(r && r.then) r.then(function(v){ try{ window._volNotif=(v && typeof v.notif==='boolean')?v.notif:undefined; vpPermShow(); }catch(e){} }).catch(function(){});
+  var want=volSosWanted();
+  var r=p.setVolSosConfig({enabled:want, test:!!window._volTest && volReady()});
+  if(r && r.then) r.then(function(v){ try{ window._volNotif=(v && typeof v.notif==='boolean')?v.notif:undefined; vpPermShow();
+    window._volNativeVer=(v && v.version)||0; volSosReflect();
+    if(volSosWanted()!==want) volSosSync();   /* hotfix: a safe build (457+) gets its switch back on the answer */
+  }catch(e){} }).catch(function(){});
 }catch(e){} }
 function volTyping(){ try{ if(document.hidden) return false; var a=document.activeElement; if(!a) return false;
   var tg=(a.tagName||'').toLowerCase(); return tg==='textarea' || a.isContentEditable || (tg==='input' && !/^(button|checkbox|radio|range|submit|reset|color|file)$/i.test(a.type||'')); }catch(e){ return false; } }
@@ -4466,6 +4480,7 @@ function volSosFired(){ try{
   var refuse=function(){ try{ var p=shomerNativePlugin(); if(p && p.cancelPreAlarm) p.cancelPreAlarm(); }catch(_){} return 'ok'; };
   if(typeof SS==='undefined' || !SS) return 'wait';
   if(!SS.onboarded) return refuse();                                    /* never during onboarding */
+  if(!volReady()) return refuse();                                      /* hotfix: old build, volume SOS is off */
   if(!(SS.volSos && SS.volSos.enabled===true)) return refuse();         /* switched off */
   if(window._volTest) return refuse();                                  /* the test never alarms */
   if(volTyping()) return refuse();                                      /* never while typing */
@@ -4500,7 +4515,7 @@ function volPracticeState(){ SS.volPractice=SS.volPractice||{passes:0,v:453};
   /* v453: everyone practises again after this update (the v451 practice could pass on a phone where the real SOS was off) */
   if(!(SS.volPractice.v>=453)){ SS.volPractice.passes=0; SS.volPractice.v=453; try{ saveStore(); }catch(e){} }
   return SS.volPractice; }
-function volPracticeNeeded(){ try{ var p=shomerNativePlugin(); return !!(SS && SS.onboarded && p && p.setVolSosConfig && volPracticeState().passes<VP_PASSES); }catch(e){ return false; } }
+function volPracticeNeeded(){ try{ var p=shomerNativePlugin(); return !!(SS && SS.onboarded && p && p.setVolSosConfig && volReady() && volPracticeState().passes<VP_PASSES); }catch(e){ return false; } }
 function volPracticeClear(){
   try{
     if(_emergencyBusy() || popupBusy() || popupTypingOrSetup()) return false;
@@ -4558,6 +4573,7 @@ function vpPermAsk(){ try{
 function volPracticeOpen(){
   if(typeof sosPhase!=='undefined' && sosPhase!=='idle') return;
   var he=currentLang==='he', ar=currentLang==='ar', p=shomerNativePlugin();
+  if(p && !volReady()) return;   /* hotfix */
   if(!(p && p.setVolSosConfig)) return;
   volTestClose();
   try{ var oldTip=document.getElementById('vol-tip'); if(oldTip) oldTip.remove(); }catch(e){}
@@ -4616,6 +4632,7 @@ var _volTestT=null, _volTestReset=null;
 function volTestOpen(){
   if(typeof sosPhase!=='undefined' && sosPhase!=='idle') return;
   var he=currentLang==='he', ar=currentLang==='ar', p=shomerNativePlugin();
+  if(p && !volReady()) return;   /* hotfix */
   volTestClose();
   var ok=!!(p && p.setVolSosConfig);
   window._volTest=ok;
@@ -19267,7 +19284,7 @@ function simpleRender(){
   if(sb) sb.setAttribute('aria-label','SOS - '+(smpEl('smp-sos-sub')||{}).textContent);
   /* v379: and only where it can actually run - the gate needs the Android app's button signals. */
   /* v448: shake is gone; the line now describes SOS by pressing volume 5 times. */
-  var volOn=!!(SS.volSos&&SS.volSos.enabled===true) && !!shomerNativePlugin();
+  var volOn=!!(SS.volSos&&SS.volSos.enabled===true) && !!shomerNativePlugin() && volReady();   /* hotfix */
   smpTxt('smp-shake', volOn?smpT('📳 5 לחיצות על כפתור העוצמה שולחות גם SOS','📳 Pressing volume 5 times also sends SOS','📳 الضغط 5 مرات على زرّ الصوت يرسل SOS أيضًا')
     :smpT('SOS בכפתור העוצמה כבוי','SOS by volume key is off','SOS بزرّ الصوت متوقف'));
   var done=st.okDay===d;
