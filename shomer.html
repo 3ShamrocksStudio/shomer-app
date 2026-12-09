@@ -661,6 +661,9 @@ body.sheet-open .diag-panel{display:none;}
 @keyframes shkwig{0%,100%{transform:rotate(0)}25%{transform:rotate(-14deg)}75%{transform:rotate(14deg)}}
 .shk-test .shk-done{width:100%;min-height:52px;border-radius:999px;background:linear-gradient(135deg,var(--g2) 0%,var(--g3) 60%,var(--g4) 100%);color:var(--n0);font-size:16px;font-weight:900;box-shadow:0 6px 24px var(--gg);}
 @media(prefers-reduced-motion:reduce){.shk-test .shk-st .ic{animation:none;}}
+#vol-st:not(.hit) #vol-st-tx{font-size:40px;line-height:1.1;font-weight:900;font-variant-numeric:tabular-nums;}
+.shk-test .vol-tip-s{font-size:17px;font-weight:800;color:var(--tx0);}
+.shk-test .shk-later{width:100%;min-height:48px;margin-top:8px;border-radius:999px;background:transparent;border:1px solid var(--b3);color:var(--tx1);font-size:15px;font-weight:700;}
 .sos-cd{position:fixed;inset:0;z-index:9700;display:none;align-items:center;justify-content:center;padding:24px;background:rgba(6,15,30,.86);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);}
 .sos-cd.on{display:flex;animation:cdfade .2s ease;}
 @keyframes cdfade{from{opacity:0}to{opacity:1}}
@@ -2398,7 +2401,7 @@ body.otp-active .ob-steps{display:none!important;}
       SOS by pressing a volume key 5 times, which also works for someone who cannot move their arms. -->
  <div class="sec-cap mb12" id="vol-set-lbl">SOS: לחיצה 5 פעמים על כפתור עוצמה</div>
  <div class="set-grp">
- <div class="set-row"><div class="sr-l"><div class="sr-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 7v3M20 12v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div><div><div class="sr-nm" id="vol-tog-lbl">SOS: לחיצה 5 פעמים על כפתור עוצמה</div><div class="sr-sb" id="vol-tog-sub">5 לחיצות על כפתור העוצמה תוך 3 שניות פותחות ספירה של 10 שניות. תמיד אפשר לבטל.</div></div></div><div class="tog" id="vol-tog" onclick="toggleVolSos(this)" role="switch" aria-checked="false"></div></div>
+ <div class="set-row"><div class="sr-l"><div class="sr-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 7v3M20 12v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div><div><div class="sr-nm" id="vol-tog-lbl">SOS: לחצו 5 פעמים מהר על כפתור העוצמה (למעלה או למטה)</div><div class="sr-sb" id="vol-tog-sub">פותח ספירה של 10 שניות. תמיד אפשר לבטל.</div></div></div><div class="tog" id="vol-tog" onclick="toggleVolSos(this)" role="switch" aria-checked="false"></div></div>
  </div>
  <div class="sl-card mb20">
  <button class="test-alarm-btn" onclick="volTestOpen()" id="vol-test-btn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 7v3M20 12v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span id="vol-test-lbl">בדיקה – לא נשלח כלום</span></button>
@@ -2702,10 +2705,10 @@ body.otp-active .ob-steps{display:none!important;}
  <button class="call-btn" onclick="callNum('1201')"><div class="cc-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.6 6.7 19.5l1.2-6L3.4 9.3l6-.7Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg></div><div><div class="cc-nm" data-he="1201 - ער״ן" data-en="1201 - ERAN">1201 - ער״ן</div><div class="cc-sb" data-he="עזרה ראשונה נפשית - אנונימי" data-en="Emotional first aid - anonymous">עזרה ראשונה נפשית - אנונימי</div></div></button>
  <div class="lock-card">
  <div class="lc-t"><svg class="ic" style="color:var(--g3)" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg> <span data-he="SOS מנעילת מסך - ללא פתיחת אפליקציה" data-en="SOS from the lock screen - no need to open the app">SOS מנעילת מסך - ללא פתיחת אפליקציה</span></div>
- <div class="lc-b" data-i18n-html="1" data-he="<strong>iPhone:</strong> לחץ/י והחזק/י את כפתור הצד יחד עם כפתור עוצמת הקול → Emergency SOS. (או 5 לחיצות מהירות על כפתור הצד, אם הופעל בהגדרות.)<br><strong>Android:</strong> לחץ 5× על כפתור ההפעלה → Emergency SOS.<br><strong>SOS בכפתור העוצמה:</strong> 5 לחיצות על כפתור העוצמה תוך 3 שניות. תמיד יש 10 שניות לבטל.<br>Emergency SOS מחייג אוטומטית לשירותי החירום המקומיים." data-en="<strong>iPhone:</strong> press and hold the side button together with a volume button → Emergency SOS. (Or 5 rapid presses of the side button, if enabled in Settings.)<br><strong>Android:</strong> press the power button 5× → Emergency SOS.<br><strong>SOS by volume key:</strong> press a volume key 5 times within 3 seconds. You always get 10 seconds to cancel.<br>Emergency SOS dials your local emergency services automatically.">
+ <div class="lc-b" data-i18n-html="1" data-he="<strong>iPhone:</strong> לחץ/י והחזק/י את כפתור הצד יחד עם כפתור עוצמת הקול → Emergency SOS. (או 5 לחיצות מהירות על כפתור הצד, אם הופעל בהגדרות.)<br><strong>Android:</strong> לחץ 5× על כפתור ההפעלה → Emergency SOS.<br><strong>SOS בכפתור העוצמה:</strong> לחצו 5 פעמים מהר על כפתור העוצמה (למעלה או למטה). תמיד יש 10 שניות לבטל.<br>Emergency SOS מחייג אוטומטית לשירותי החירום המקומיים." data-en="<strong>iPhone:</strong> press and hold the side button together with a volume button → Emergency SOS. (Or 5 rapid presses of the side button, if enabled in Settings.)<br><strong>Android:</strong> press the power button 5× → Emergency SOS.<br><strong>SOS by volume key:</strong> press any volume button 5 times fast (up or down). You always get 10 seconds to cancel.<br>Emergency SOS dials your local emergency services automatically.">
  <strong>iPhone:</strong> לחץ/י והחזק/י את כפתור הצד יחד עם כפתור עוצמת הקול → Emergency SOS. (או 5 לחיצות מהירות על כפתור הצד, אם הופעל בהגדרות.)<br>
  <strong>Android:</strong> לחץ 5× על כפתור ההפעלה → Emergency SOS.<br>
- <strong>SOS בכפתור העוצמה:</strong> 5 לחיצות על כפתור העוצמה תוך 3 שניות. תמיד יש 10 שניות לבטל.<br>
+ <strong>SOS בכפתור העוצמה:</strong> לחצו 5 פעמים מהר על כפתור העוצמה (למעלה או למטה). תמיד יש 10 שניות לבטל.<br>
  Emergency SOS מחייג אוטומטית לשירותי החירום המקומיים.
  </div>
  </div>
@@ -3214,7 +3217,7 @@ const LANGS={
  geo_allow:'שתף מיקום',geo_next:'← כניסה למפה',geo_retry:' נסה שוב',geo_skip:'דלג – המשך בלי שיתוף מיקום',
  al1:'אזעקת SOS · שומר',al1d:'צליל החירום הייחודי - סירנה מתגברת, דיסוננטית ובלתי-נשכחת',al2:'',al2d:'',al3:'',al3d:'',
  vol:'עוצמת קול',test:'בדוק אזעקה',finish:'✓ כניסה לשומר',back:'← חזרה',
- shake:'<strong>SOS בכפתור העוצמה:</strong> 5 לחיצות על כפתור העוצמה תוך 3 שניות מתחילות ספירה של 10 שניות שאפשר לבטל.',
+ shake:'<strong>SOS בכפתור העוצמה:</strong> לחצו 5 פעמים מהר על כפתור העוצמה (למעלה או למטה). מתחילה ספירה של 10 שניות שאפשר לבטל.',
  dms_ob:'<strong>Dead Man\'s Switch:</strong> אם לא אישרת "הכל טוב?" תוך X דק׳ - SOS אוטומטי.',
  nav_map:'מפה',nav_sos:'חירום מיידי',nav_upd:'באזור שלי',
  dd_rep:'דיווח אירוע',dd_dms:"שומר אוטומטי",dd_alarm:'הגדרות אזעקה',dd_prof:'פרופיל',dd_set:'הגדרות',dd_em:'מספרי חירום',
@@ -3247,7 +3250,7 @@ const LANGS={
  geo_allow:'Share location',geo_next:'Enter the map →',geo_retry:' Retry',geo_skip:'Skip – continue without sharing',
  al1:'SHOMER SOS alarm',al1d:'Our signature emergency sound - escalating, dissonant, unmistakable',al2:'',al2d:'',al3:'',al3d:'',
  vol:'Volume',test:'Test alarm',finish:'✓ Enter Shomer',back:'← Back',
- shake:'<strong>SOS by volume key:</strong> pressing a volume key 5 times within 3 seconds starts a 10-second countdown you can cancel.',
+ shake:'<strong>SOS by volume key:</strong> press any volume button 5 times fast (up or down). A 10-second countdown starts that you can cancel.',
  dms_ob:"<strong>Auto-SHOMER:</strong> We ask 'All good?' every X min. No answer - we alert your SHOMERs.",
  nav_map:'Map',nav_sos:'Emergency',nav_upd:'Around me',
  dd_rep:'Report incident',dd_dms:"שומר אוטומטי",dd_alarm:'Alarm settings',dd_prof:'Profile',dd_set:'Settings',dd_em:'Emergency numbers',
@@ -3280,7 +3283,7 @@ const LANGS={
  geo_allow:'شارك الموقع',geo_next:'ادخل إلى الخريطة ←',geo_retry:' أعد المحاولة',geo_skip:'تخطّي - المتابعة بدون مشاركة الموقع',
  al1:'إنذار SOS · شومير',al1d:'صوت الطوارئ المميّز - تصاعدي، نشاز، لا يُنسى',al2:'',al2d:'',al3:'',al3d:'',
  vol:'مستوى الصوت',test:'اختبار الإنذار',finish:'✓ الدخول لشومير',back:'← رجوع',
- shake:'<strong>SOS بزرّ الصوت:</strong> 5 ضغطات على زرّ الصوت خلال 3 ثوانٍ تبدأ عدًّا تنازليًا من 10 ثوانٍ يمكن إلغاؤه.',
+ shake:'<strong>SOS بزرّ الصوت:</strong> اضغطوا 5 مرات بسرعة على زرّ الصوت (للأعلى أو للأسفل). يبدأ عدّ تنازلي من 10 ثوانٍ يمكن إلغاؤه.',
  dms_ob:'<strong>مفتاح الأمان الميت:</strong> إذا لم تؤكد خلال X دقائق - إرسال تلقائي لنداء الاستغاثة.',
  nav_map:'الخريطة',nav_sos:'طوارئ',nav_upd:'في منطقتي',
  dd_rep:'الإبلاغ عن حادثة',dd_dms:'مفتاح الأمان الميت',dd_alarm:'إعدادات الإنذار',dd_prof:'الملف الشخصي',dd_set:'الإعدادات',dd_em:'أرقام الطوارئ',
@@ -3346,7 +3349,7 @@ const LANGS={
  geo_allow:'የቦታ ፍቃድ ፍቀድ',geo_next:'ቀጣይ →',geo_retry:' እንደገና ሞክር',geo_skip:'ዝለል',
  al1:'የፖሊስ ሳይረን',al1d:'440→1800Hz - በቀላሉ ይታወቃል',al2:'አደጋ ጊዜ ቀንድ',al2d:'1200Hz - ትኩረት ይስባል',al3:'ፈጣን ምቶች',al3d:'2800Hz - በጣም ጎርጓሪ',
  vol:'ድምፅ ደረጃ',test:'ማንቂያ ሙከራ',finish:'✓ ወደ Shomer ግባ',back:'← ተመለስ',
- shake:'<strong>SOS by volume key:</strong> pressing a volume key 5 times within 3 seconds starts a 10-second countdown you can cancel.',
+ shake:'<strong>SOS by volume key:</strong> press any volume button 5 times fast (up or down). A 10-second countdown starts that you can cancel.',
  dms_ob:'<strong>שומר אוטומטי:</strong> X ደቂቃ ውስጥ ካልተረጋገጠ - SOS ይላካል።',
  nav_map:'ካርታ',nav_sos:'አደጋ',nav_upd:'ዜናዎች',
  dd_rep:'ክስተት ሪፖርት',dd_dms:'שומר אוטומטי',dd_alarm:'የማንቂያ ቅንጅቶች',dd_prof:'መገለጫ',dd_set:'ቅንጅቶች',dd_em:'አደጋ ጊዜ ቁጥሮች',
@@ -3494,7 +3497,7 @@ const AR={
  '102 - Fire & Rescue':'102 - الإطفاء والإنقاذ'/*SAFETY*/,'Fire / rescue':'حريق / إنقاذ'/*SAFETY*/,
  '1201 - ERAN':'1201 - عيران'/*SAFETY*/,'Emotional first aid - anonymous':'إسعاف نفسي أولي - مجهول الهوية'/*SAFETY*/,
  'SOS from the lock screen - no need to open the app':'استغاثة من شاشة القفل - دون فتح التطبيق'/*SAFETY*/,
- '<strong>iPhone:</strong> press and hold the side button together with a volume button → Emergency SOS. (Or 5 rapid presses of the side button, if enabled in Settings.)<br><strong>Android:</strong> press the power button 5× → Emergency SOS.<br><strong>SOS by volume key:</strong> press a volume key 5 times within 3 seconds. You always get 10 seconds to cancel.<br>Emergency SOS dials your local emergency services automatically.':'<strong>آيفون:</strong> اضغط مع الاستمرار على الزر الجانبي مع زر الصوت ← استغاثة طارئة. (أو 5 ضغطات سريعة على الزر الجانبي إن فُعّلت في الإعدادات.)<br><strong>أندرويد:</strong> اضغط زر التشغيل 5 مرات ← استغاثة طارئة.<br><strong>SOS بزرّ الصوت:</strong> اضغط زرّ الصوت 5 مرات خلال 3 ثوانٍ. لديك دائمًا 10 ثوانٍ للإلغاء.<br>تطلب استغاثة الطوارئ خدمات الطوارئ المحلية تلقائيًا.'/*SAFETY*/,
+ '<strong>iPhone:</strong> press and hold the side button together with a volume button → Emergency SOS. (Or 5 rapid presses of the side button, if enabled in Settings.)<br><strong>Android:</strong> press the power button 5× → Emergency SOS.<br><strong>SOS by volume key:</strong> press any volume button 5 times fast (up or down). You always get 10 seconds to cancel.<br>Emergency SOS dials your local emergency services automatically.':'<strong>آيفون:</strong> اضغط مع الاستمرار على الزر الجانبي مع زر الصوت ← استغاثة طارئة. (أو 5 ضغطات سريعة على الزر الجانبي إن فُعّلت في الإعدادات.)<br><strong>أندرويد:</strong> اضغط زر التشغيل 5 مرات ← استغاثة طارئة.<br><strong>SOS بزرّ الصوت:</strong> اضغط 5 مرات بسرعة على زرّ الصوت (للأعلى أو للأسفل). لديك دائمًا 10 ثوانٍ للإلغاء.<br>تطلب استغاثة الطوارئ خدمات الطوارئ المحلية تلقائيًا.'/*SAFETY*/,
  // ── Settings long-tail (deep labels) ──
  'Dead Man\'s Switch':'مفتاح الأمان الميت',
  'Show a live route + distance when responding to an SOS. For verified responders/SHOMERs - not a replacement for 100/101/102.':'أظهر مساراً مباشراً + المسافة عند الاستجابة لنداء استغاثة. للمستجيبين/الحُرّاس المُوثَّقين - وليس بديلاً عن 100/101/102.'/*SAFETY*/,
@@ -4392,7 +4395,7 @@ window.__shomerShakeArmed=function(){ try{
 
 /* ── v448 · SOS: press volume 5 times ────────────────────────────────────────────────────
    Replaces button + shake (Dave, 9 Dec). Counting lives in the Android app (VolumeSos.java): five
-   presses of either volume key inside 3 s start the native 10 s pre-alarm and hand the SOS here,
+   presses of either volume key (up/down mixed) inside a rolling 5 s window (v450) start the native 10 s pre-alarm and hand the SOS here,
    with the app open, in the background or with the screen off. A browser cannot see the volume
    keys, so outside the Android app this switch explains itself and does nothing. */
 function volSosWanted(){ try{ return !!(SS && SS.onboarded && SS.volSos && SS.volSos.enabled===true); }catch(e){ return false; } }
@@ -4407,9 +4410,9 @@ function volSosSubText(){
     ? (he?'עובד באפליקציה לאנדרואיד בלבד - דפדפן לא רואה את כפתורי העוצמה':ar?'يعمل في تطبيق أندرويد فقط - المتصفّح لا يرى أزرار الصوت':'Works in the Android app only - a browser cannot see the volume keys')
     : !p.setVolSosConfig
     ? (he?'צריך את גרסת האנדרואיד העדכנית כדי שזה יעבוד':ar?'يلزم إصدار أندرويد الحالي ليعمل هذا':'Needs the current Android build to work')
-    : (he?'5 לחיצות על כפתור העוצמה תוך 3 שניות פותחות ספירה של 10 שניות. תמיד אפשר לבטל. כפתורי העוצמה ממשיכים לשנות עוצמה כרגיל.'
-      :ar?'5 ضغطات على زرّ الصوت خلال 3 ثوانٍ تبدأ عدًّا من 10 ثوانٍ. يمكنك الإلغاء دائمًا. تبقى أزرار الصوت تغيّر مستوى الصوت كالمعتاد.'
-      :'5 presses of a volume key within 3 seconds start a 10-second countdown. You can always cancel. The volume keys still change the volume as usual.'));
+    : (he?'פותח ספירה של 10 שניות. תמיד אפשר לבטל. כפתורי העוצמה ממשיכים לשנות עוצמה כרגיל.'
+      :ar?'يبدأ عدًّا من 10 ثوانٍ. يمكنك الإلغاء دائمًا. تبقى أزرار الصوت تغيّر مستوى الصوت كالمعتاد.'
+      :'Starts a 10-second countdown. You can always cancel. The volume keys still change the volume as usual.'));
 }
 function toggleVolSos(el){
   SS.volSos=SS.volSos||{};
@@ -4417,6 +4420,7 @@ function toggleVolSos(el){
   saveStore(); volSosReflect();
   try{ volSosSync(); }catch(e){}
   var he=currentLang==='he', ar=currentLang==='ar';
+  if(SS.volSos.enabled && !SS.volSos.tip){ SS.volSos.tip=1; saveStore(); try{ volTipOpen(); return; }catch(e){} }   /* v450: once */
   toast(SS.volSos.enabled?(he?'SOS בכפתור העוצמה פעיל. נסו אותו בבדיקה.':ar?'SOS بزرّ الصوت مفعّل. جرّبه في الاختبار.':'SOS by volume key is on. Try it with the test.')
                          :(he?'SOS בכפתור העוצמה כבוי':ar?'SOS بزرّ الصوت متوقف':'SOS by volume key is off'), SS.volSos.enabled?'grn':'');
 }
@@ -4449,6 +4453,20 @@ function volSosFired(){ try{
   window._shakeFiredAt=now;   /* shared re-fire guard; every cancel already clears it */
   return 'ok';
 }catch(e){ return 'wait'; } }
+/* v450: one-screen tip the first time the switch goes on - the same sentence, and a way straight into the test. */
+function volTipOpen(){
+  var he=currentLang==='he', ar=currentLang==='ar';
+  var old=document.getElementById('vol-tip'); if(old) old.remove();
+  var d=document.createElement('div'); d.className='shk-test'; d.id='vol-tip'; d.setAttribute('role','dialog');
+  d.innerHTML='<div class="shk-hd"><img src="SHOMER_logo_big.png" alt="" width="40" height="40"><h3>'+(he?'SOS בכפתור העוצמה פעיל':ar?'SOS بزرّ الصوت مفعّل':'SOS by volume button is on')+'</h3></div>'
+    +'<p class="vol-tip-s">'+(he?'SOS: לחצו 5 פעמים מהר על כפתור העוצמה (למעלה או למטה)':ar?'SOS: اضغطوا 5 مرات بسرعة على زرّ الصوت (للأعلى أو للأسفل)':'SOS: press any volume button 5 times fast (up or down)')+'</p>'
+    +'<p>'+(he?'יש 10 שניות לבטל. כפתורי העוצמה ממשיכים לשנות עוצמה כרגיל.':ar?'لديك 10 ثوانٍ للإلغاء. تبقى أزرار الصوت تغيّر مستوى الصوت كالمعتاد.':'You get 10 seconds to cancel. The volume buttons still change the volume as usual.')+'</p>'
+    +'<button type="button" class="shk-done" id="vol-tip-try">'+(he?'נסו עכשיו':ar?'جرّبوه الآن':'Try it now')+'</button>'
+    +'<button type="button" class="shk-later" id="vol-tip-later">'+(he?'אחר כך':ar?'لاحقًا':'Later')+'</button>';
+  document.body.appendChild(d);
+  d.querySelector('#vol-tip-try').onclick=function(){ d.remove(); volTestOpen(); };
+  d.querySelector('#vol-tip-later').onclick=function(){ d.remove(); };
+}
 /* TEST: shows the live count 1..5 from the app. Nothing is sent, no siren, closes itself after 60 s. */
 var _volTestT=null, _volTestReset=null;
 function volTestOpen(){
@@ -4461,7 +4479,7 @@ function volTestOpen(){
   d.innerHTML='<div class="shk-hd"><img src="SHOMER_logo_big.png" alt="" width="40" height="40"><h3>'+(he?'בדיקת SOS בכפתור העוצמה':ar?'اختبار SOS بزرّ الصوت':'Volume SOS test')+'</h3></div>'
     +'<p>'+(!p?(he?'הבדיקה עובדת באפליקציה לאנדרואיד בלבד.':ar?'الاختبار يعمل في تطبيق أندرويد فقط.':'This test works in the Android app only.')
       :!ok?(he?'צריך את גרסת האנדרואיד העדכנית.':ar?'يلزم إصدار أندرويد الحالي.':'Needs the current Android build.')
-      :(he?'לחצו 5 פעמים על כפתור העוצמה, תוך 3 שניות. שום דבר לא נשלח ואין אזעקה.':ar?'اضغطوا 5 مرات على زرّ الصوت خلال 3 ثوانٍ. لا يُرسل شيء ولا يوجد إنذار.':'Press a volume key 5 times within 3 seconds. Nothing is sent and there is no siren.'))+'</p>'
+      :(he?'לחצו 5 פעמים מהר על כפתור העוצמה (למעלה או למטה). כל לחיצה נספרת עם רטט קצר. שום דבר לא נשלח ואין אזעקה.':ar?'اضغطوا 5 مرات بسرعة على زرّ الصوت (للأعلى أو للأسفل). كل ضغطة تُعدّ مع اهتزاز قصير. لا يُرسل شيء ولا يوجد إنذار.':'Press any volume button 5 times fast (up or down). Each counted press gives a short buzz. Nothing is sent and there is no siren.'))+'</p>'
     +'<div class="shk-st" id="vol-st">'+SHK_IC_PHONE+'<span id="vol-st-tx">'+(ok?'0 / 5':(he?'לא זמין':ar?'غير متاح':'Not available'))+'</span></div>'
     +'<button type="button" class="shk-done" id="vol-done">'+(he?'סיום':ar?'إنهاء':'Done')+'</button>';
   document.body.appendChild(d);
@@ -4481,7 +4499,7 @@ window.__shomerVolCount=function(n){ try{
   }
   if(st){ st.classList.remove('hit'); st.innerHTML=SHK_IC_PHONE+'<span id="vol-st-tx"></span>'; }
   setText('vol-st-tx', n+' / 5');
-  if(n>0) _volTestReset=setTimeout(function(){ if(document.getElementById('vol-test')) setText('vol-st-tx','0 / 5'); }, 3000);
+  if(n>0) _volTestReset=setTimeout(function(){ if(document.getElementById('vol-test')) setText('vol-st-tx','0 / 5'); }, 5000);   /* v450: 5 s rolling window */
 }catch(e){} return 'ok'; };
 function volTestClose(){
   if(_volTestT){ clearTimeout(_volTestT); _volTestT=null; }
@@ -4969,8 +4987,8 @@ function applyTranslations(){
  // New controls (bilingual inline - fall back to he/en for all locales)
  const he=currentLang==='he', ar=currentLang==='ar';
  /* v448: SOS by pressing volume 5 times (shake rows removed). */
- setText('vol-set-lbl',he?'SOS: לחיצה 5 פעמים על כפתור עוצמה':ar?'SOS: الضغط 5 مرات على زرّ الصوت':'SOS: press volume 5 times');
- setText('vol-tog-lbl',he?'SOS: לחיצה 5 פעמים על כפתור עוצמה':ar?'SOS: الضغط 5 مرات على زرّ الصوت':'SOS: press volume 5 times');
+ setText('vol-set-lbl',he?'SOS: לחצו 5 פעמים מהר על כפתור העוצמה (למעלה או למטה)':ar?'SOS: اضغطوا 5 مرات بسرعة على زرّ الصوت (للأعلى أو للأسفل)':'SOS: press any volume button 5 times fast (up or down)');
+ setText('vol-tog-lbl',he?'SOS: לחצו 5 פעמים מהר על כפתור העוצמה (למעלה או למטה)':ar?'SOS: اضغطوا 5 مرات بسرعة على زرّ الصوت (للأعلى أو للأسفل)':'SOS: press any volume button 5 times fast (up or down)');
  try{ volSosSubText(); }catch(e){}
  setText('vol-test-lbl',he?'בדיקה – לא נשלח כלום':ar?'اختبار – لا يُرسل شيء':'Test it – nothing is sent');
  setText('set-radius-lbl',he?'רדיוס התראה':'Alert radius');
@@ -8868,9 +8886,9 @@ var HOWTO=[
   en:['The SOS button','Press the big red button. A 10-second countdown starts and one tap cancels it. The siren begins a few seconds in; your SHOMERs are alerted at the end of the countdown.'],
   ar:['زر الاستغاثة','اضغط الزر الأحمر الكبير. يبدأ عدّ من 10 ثوانٍ ويمكن إلغاؤه بضغطة واحدة. تبدأ الصفّارة بعد ثوانٍ قليلة، ويصل التنبيه إلى حُرّاسك في نهاية العدّ.']},
  {ic:'shake',
-  he:['5 לחיצות על כפתור העוצמה','גם בכיס, גם כשהמסך כבוי: לוחצים 5 פעמים על כפתור העוצמה תוך 3 שניות. לחיצה ארוכה לא נספרת. גם כאן יש 10 שניות לבטל. עובד באפליקציה לאנדרואיד בלבד, כי רק היא רואה לחיצות על כפתורים.'],
-  en:['Press volume 5 times','In a pocket, even with the screen off: press a volume key 5 times within 3 seconds. Holding the key does not count. You still get 10 seconds to cancel. This works in the Android app only, because only it can see button presses.'],
-  ar:['5 ضغطات على زرّ الصوت','في الجيب وحتى والشاشة مطفأة: اضغط زرّ الصوت 5 مرات خلال 3 ثوانٍ. الضغط المطوّل لا يُحتسب. ولديك 10 ثوانٍ للإلغاء. يعمل في تطبيق أندرويد فقط، لأنه الوحيد الذي يرى ضغطات الأزرار.']},
+  he:['5 לחיצות על כפתור העוצמה','גם בכיס, גם כשהמסך כבוי: לוחצים 5 פעמים מהר על כפתור העוצמה (למעלה או למטה). לחיצה ארוכה לא נספרת. גם כאן יש 10 שניות לבטל. עובד באפליקציה לאנדרואיד בלבד, כי רק היא רואה לחיצות על כפתורים.'],
+  en:['Press volume 5 times','In a pocket, even with the screen off: press any volume button 5 times fast (up or down). Holding the key does not count. You still get 10 seconds to cancel. This works in the Android app only, because only it can see button presses.'],
+  ar:['5 ضغطات على زرّ الصوت','في الجيب وحتى والشاشة مطفأة: اضغط 5 مرات بسرعة على زرّ الصوت (للأعلى أو للأسفل). الضغط المطوّل لا يُحتسب. ولديك 10 ثوانٍ للإلغاء. يعمل في تطبيق أندرويد فقط، لأنه الوحيد الذي يرى ضغطات الأزرار.']},
  {ic:'people',
   he:['השומרים שלכם','הוסיפו את מי שתרצו שיקבל התראה - משפחה, חברים, שכנים. בלי שומרים, SOS לא מגיע לאף אחד. זה הדבר הראשון שכדאי להגדיר.'],
   en:['Your SHOMERs','Add the people you want alerted - family, friends, neighbours. With no SHOMERs an SOS reaches nobody. Set this up first.'],
