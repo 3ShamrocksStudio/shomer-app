@@ -4441,8 +4441,8 @@ window.__shomerShakeArmed=function(){ try{
 /* v454 OLD NATIVE SHELL (Dave's phone, 9 Dec): web v453+ inside an app shell with no volume-SOS
    plugin showed "Not available" and left him there. Now: one card that says what to do, one big
    update button, a banner once per app open, and Settings never shows a switch as on when the app
-   underneath cannot run it. Play listing id = the one the Play upload uses (android-build.yml). */
-var SHELL_PLAY_ID='com.shamrocks.shomer', SHELL_LOCK_MIN=454;
+   underneath cannot run it. Play listing id = the AAB package, il.co.shomerapp (verified in the v453 manifest). */
+var SHELL_PLAY_ID='il.co.shomerapp', SHELL_LOCK_MIN=454;
 /* null = unknown (not native, or not answered yet); 0 = no volume-SOS plugin at all; else the plugin's version */
 function shellVer(){ try{ if(!shomerIsNative()) return null; var p=shomerNativePlugin(); if(!p || !p.setVolSosConfig) return 0;
   var v=window._volNativeVer; return (typeof v==='number' && v>0)?v:null; }catch(e){ return null; } }
@@ -4542,6 +4542,8 @@ function toggleVolSos(el){
 }
 /* v454: SOS button on the lock screen + shake to reveal it (Android app). On by default after
    onboarding; the countdown (5 s, huge Cancel) and the SOS itself run natively (LockSos.java). */
+/* the lock-screen countdown = the user's cancel window (Settings, 5/7/10 s; default 10) */
+function lockCdS(){ try{ return Math.max(5,Math.min(15,(SS.sos&&SS.sos.countdown)||10)); }catch(e){ return 10; } }
 function lockSosWanted(){ try{ return !!(SS && SS.onboarded && SS.lockSos && SS.lockSos.enabled===true); }catch(e){ return false; } }
 function shakeRevealWanted(){ try{ return !!(SS && SS.onboarded && SS.shakeReveal && SS.shakeReveal.enabled===true); }catch(e){ return false; } }
 function toggleLockSos(){ toggleLockOpt('lockSos',
@@ -4557,8 +4559,8 @@ function toggleLockOpt(k,onTx,offTx){
   var i=currentLang==='he'?0:currentLang==='ar'?1:2;
   toast(SS[k].enabled?onTx[i]:offTx[i], SS[k].enabled?'grn':'');
 }
-/* The 5-second lock-screen countdown ran out: the same gate as the volume SOS, except a practice
-   card left open never swallows it (the tap went through 5 seconds and a Cancel on purpose). */
+/* The lock-screen countdown ran out: the same gate as the volume SOS, except a practice card left
+   open never swallows it (the tap went through a full countdown and a Cancel on purpose). */
 /* Notifications off (Android 13+ permission): the lock-screen button cannot appear. Say so in the
    row, in red, and a tap on it asks for the permission. */
 function lockSubText(){
@@ -4566,7 +4568,7 @@ function lockSubText(){
   var he=currentLang==='he', ar=currentLang==='ar', e=document.getElementById('lock-tog-sub'); if(!e) return;
   var off=window._volNotif===false;
   e.textContent=off?(he?'צריך הרשאת התראות. הקישו כאן כדי לאשר.':ar?'يلزم إذن الإشعارات. انقروا هنا للسماح.':'Needs notification permission. Tap here to allow.')
-                   :(he?'הקשה פותחת ספירה של 5 שניות. אפשר לבטל.':ar?'النقر يبدأ عدًّا من 5 ثوانٍ. يمكنك الإلغاء.':'A tap starts a 5-second countdown. You can cancel.');
+                   :(he?'הקשה פותחת ספירה של '+lockCdS()+' שניות. אפשר לבטל.':ar?'النقر يبدأ عدًّا من '+lockCdS()+' ثوانٍ. يمكنك الإلغاء.':'A tap starts a '+lockCdS()+'-second countdown. You can cancel.');
   e.style.color=off?'var(--r4)':''; e.style.cursor=off?'pointer':''; e.onclick=off?function(){ vpPermAsk(); }:null;
 }
 function lockSosFired(){ try{
@@ -4585,7 +4587,7 @@ function lockSosFired(){ try{
    permission (that kept it off for most users); the answer's notif flag drives the ask in the practice card. */
 function volSosSync(){ try{ var p=shomerNativePlugin(); if(!p || !p.setVolSosConfig){ try{ volSosReflect(); shellBannerMaybe(); }catch(_){} return; }
   var L=(currentLang==='he'||currentLang==='ar')?currentLang:'en'; window._volLangSent=currentLang;
-  var r=p.setVolSosConfig({enabled:volSosWanted(), test:!!window._volTest, lock:lockSosWanted(), reveal:shakeRevealWanted(), lang:L});   /* v454: + lock, reveal, lang */
+  var r=p.setVolSosConfig({enabled:volSosWanted(), test:!!window._volTest, lock:lockSosWanted(), reveal:shakeRevealWanted(), lang:L, cd:lockCdS()});   /* v454: + lock, reveal, lang, countdown */
   if(r && r.then) r.then(function(v){ try{ window._volNotif=(v && typeof v.notif==='boolean')?v.notif:undefined; window._volNativeVer=(v && v.version)||0; vpPermShow(); try{ lockSubText(); volSosReflect(); shellBannerMaybe(); }catch(_){}
     if(window._volNativeVer>=454 && lockStepNeeded()) volPracticeMaybe(); }catch(e){} }).catch(function(){});   /* v454: the version is known only now */
 }catch(e){} }
@@ -4664,9 +4666,9 @@ function volPracticeMaybe(){
 var VP_SAY={he:'כדי להזעיק עזרה, לחצו חמש פעמים מהר על אחד מכפתורי העוצמה.',
             en:'To call for help, press any volume button five times, fast.',
             ar:'لطلب المساعدة، اضغطوا على أيّ زرّ للصوت خمس مرات بسرعة.'};
-var VP_LOCK_SAY={he:'כשהטלפון נעול, הקישו SOS במסך הנעילה. יש חמש שניות לבטל. ניעור חזק מקפיץ את הכפתור.',
-            en:'When your phone is locked, tap SOS on the lock screen. You get five seconds to cancel. A strong shake brings the button up.',
-            ar:'عندما يكون الهاتف مقفلًا، انقروا SOS على شاشة القفل. لديكم خمس ثوانٍ للإلغاء. الهزّ القوي يُظهر الزرّ.'};
+function vpLockSay(){ var n=lockCdS(); return {he:'כשהטלפון נעול, הקישו SOS במסך הנעילה. יש '+n+' שניות לבטל. ניעור חזק מקפיץ את הכפתור.',
+            en:'When your phone is locked, tap SOS on the lock screen. You get '+n+' seconds to cancel. A strong shake brings the button up.',
+            ar:'عندما يكون الهاتف مقفلًا، انقروا SOS على شاشة القفل. لديكم '+n+' ثوانٍ للإلغاء. الهزّ القوي يُظهر الزرّ.'}; }
 function vpSay(M){ try{
   var L=(currentLang==='he'||currentLang==='ar')?currentLang:'en', t=(M&&M[L])||VP_SAY[L], p=shomerNativePlugin();
   if(p && p.speak){ var r=p.speak({text:t, lang:L}); if(r && r.catch) r.catch(function(){}); return; }
@@ -4749,7 +4751,7 @@ function volPracticePass(){
   clearTimeout(_volTestReset);
   _volTestReset=setTimeout(function(){ var e=document.getElementById('vol-st'); if(e && window._volPractice){ e.classList.remove('hit'); e.innerHTML=SHK_IC_PHONE+'<span id="vol-st-tx">0 / 5</span>'; } }, 1800);
 }
-/* v454: practice step 2: the SOS button on the lock screen and its 5-second countdown. Shown and
+/* v454: practice step 2: the SOS button on the lock screen and its countdown. Shown and
    spoken, nothing to press, nothing sent. Done marks it seen. */
 var VP_LOCK_ANIM='<div class="vp-anim vp-lock" aria-hidden="true"><svg viewBox="0 0 74 120"><rect x="12" y="4" width="50" height="112" rx="10" fill="var(--n2)" stroke="var(--g3)" stroke-width="2.5"/>'
   +'<rect x="31" y="20" width="12" height="10" rx="2" fill="none" stroke="var(--tx1)" stroke-width="2"/><path d="M33.5 20v-3a3.5 3.5 0 0 1 7 0v3" fill="none" stroke="var(--tx1)" stroke-width="2"/>'
@@ -4768,16 +4770,16 @@ function lockStepOpen(){
     +'<p class="vol-tip-s">'+(he?'הקישו SOS במסך הנעילה':ar?'انقروا SOS على شاشة القفل':'Tap SOS on the lock screen')+'</p>'
     +VP_LOCK_ANIM.replace('%CANCEL%', he?'ביטול':ar?'إلغاء':'Cancel')
     +'<button type="button" class="vp-say" id="vp-say">'+VP_IC_SPK+'<span>'+(he?'השמעה חוזרת':ar?'إعادة الاستماع':'Play again')+'</span></button>'
-    +'<p>'+(he?'יש 5 שניות לבטל לפני שמשהו נשלח. ניעור חזק מקפיץ את הכפתור. ניעור לבד לא שולח כלום.':ar?'لديكم 5 ثوانٍ للإلغاء قبل إرسال أي شيء. الهزّ القوي يُظهر الزرّ. الهزّ وحده لا يُرسل شيئًا.':'You get 5 seconds to cancel before anything is sent. A strong shake brings the button up. A shake alone sends nothing.')+'</p>'
+    +'<p>'+(he?'יש '+lockCdS()+' שניות לבטל לפני שמשהו נשלח. ניעור חזק מקפיץ את הכפתור. ניעור לבד לא שולח כלום.':ar?'لديكم '+lockCdS()+' ثوانٍ للإلغاء قبل إرسال أي شيء. الهزّ القوي يُظهر الزرّ. الهزّ وحده لا يُرسل شيئًا.':'You get '+lockCdS()+' seconds to cancel before anything is sent. A strong shake brings the button up. A shake alone sends nothing.')+'</p>'
     +'<div class="vp-perm" id="vp-perm" hidden><p>'+(he?'בלי הרשאת התראות כפתור ה-SOS לא יופיע במסך הנעילה.':ar?'بدون إذن الإشعارات لن يظهر زرّ SOS على شاشة القفل.':'Without notification permission the SOS button cannot appear on the lock screen.')+'</p>'
     +'<button type="button" id="vp-perm-btn">'+(he?'אישור התראות':ar?'السماح بالإشعارات':'Allow notifications')+'</button></div>'
     +'<button type="button" class="shk-done" id="vol-done">'+(he?'הבנתי':ar?'فهمت':'Got it')+'</button>';
   document.body.appendChild(d);
   d.querySelector('#vp-perm-btn').onclick=function(){ vpPermAsk(); };
   try{ vpPermShow(); }catch(e){}   /* shown only when notifications are off (the app's own answer) */
-  d.querySelector('#vp-say').onclick=function(){ vpSay(VP_LOCK_SAY); };
+  d.querySelector('#vp-say').onclick=function(){ vpSay(vpLockSay()); };
   d.querySelector('#vol-done').onclick=function(){ try{ volPracticeState().lock=1; saveStore(); }catch(e){} volTestClose(); };
-  setTimeout(function(){ vpSay(VP_LOCK_SAY); }, 400);
+  setTimeout(function(){ vpSay(vpLockSay()); }, 400);
 }
 /* TEST: shows the live count 1..5 from the app. Nothing is sent, no siren, closes itself after 60 s. */
 var _volTestT=null, _volTestReset=null;
@@ -7050,7 +7052,7 @@ function nativeStaleNotice(){
     var _cta=[{label:{he:'הורדת הגרסה העדכנית',ar:'تنزيل الإصدار الحالي',en:'Download the current build'},
                href:'https://www.shomer-app.co.il/SHOMER.apk?v='+APP_VER, dl:true},
               {label:{he:'עדכון דרך גוגל פליי',ar:'التحديث عبر Google Play',en:'Update on Google Play'},
-               href:'https://play.google.com/store/apps/details?id=com.shamrocks.shomer'}];
+               href:'https://play.google.com/store/apps/details?id=il.co.shomerapp'}];
     try{ updateNotify(); }catch(e){}   /* v438: and out of the app, where they will actually see it */
     try{ if(typeof importantShow==='function') shown=!!importantShow({he:he,en:en,ar:ar,cta:_cta}); }catch(e){}
     /* the modal takes the session's single popup slot and can decline. A refused warning about a
@@ -7302,6 +7304,9 @@ function beginSOS(trigger){
  if(btn){btn.classList.add('active');btn.setAttribute('aria-pressed','true');}
  /* v337: an AUTOMATIC trigger (shake, DMS) is an inference and can be wrong - fast walking set one off.
     It gets the 8 s pre-alarm first: vibration and soft beeps only, nothing sent, one huge Cancel. */
+ /* v454 (decision 9 Dec): the lock-screen button already ran its own countdown, as long as the cancel
+    window. No second window: siren and broadcast now. */
+ if(curSosTrigger==='lock'){ try{ startSosAlarm(); }catch(e){} activateSOS(); return; }
  if(sosIsAuto(curSosTrigger)){ sosPreStart(); return; }
  /* A deliberate press keeps its fast path - the broadcast countdown starts now, unchanged - but the
     siren waits 3 s (hard vibration meanwhile), so a mistaken tap is cancelled before anyone hears it.
@@ -7315,7 +7320,7 @@ let curSosTrigger='manual';
    Nothing is sent and nothing is loud until it runs out; then the siren and the alerts go together.
    sosPhase is already 'countdown', so every existing guard (no second trigger, no DMS re-fire) holds. */
 var SOS_PRE_S=10, _sosPreT=null, _sosPreLeft=0;   /* v378: ten seconds to cancel. MUST match PRE_ALARM_MS in ShakeService.java */
-function sosIsAuto(tr){ return tr==='shake'||tr==='dms'||tr==='volume'||tr==='lock'; }   /* v454: the lock-screen button takes the same path as 5 volume presses */   /* v448: 5 volume presses get the 10 s pre-alarm too */
+function sosIsAuto(tr){ return tr==='shake'||tr==='dms'||tr==='volume'; }   /* v448: 5 volume presses get the 10 s pre-alarm too */
 function sosPreStart(){
  window._sosPre=true; _sosPreLeft=SOS_PRE_S;
  var ov=document.getElementById('sos-pre'); if(ov){ ov.classList.add('on'); ov.setAttribute('aria-hidden','false'); }
@@ -7342,7 +7347,6 @@ function sosPreRender(){
  try{ var bar=document.getElementById('sos-pre-bar'); if(bar) bar.style.strokeDashoffset=String(339.29*(1-Math.max(0,n-1)/SOS_PRE_S)); }catch(e){}
  setText('sos-pre-sub', dms?(he?'לא אישרת שהכל בסדר':ar?'لم تؤكد أنك بخير':'You did not confirm you are OK')
    :curSosTrigger==='volume'?(he?'לחצת 5 פעמים על כפתור העוצמה':ar?'ضغطت 5 مرات على زرّ الصوت':'You pressed volume 5 times')
-   :curSosTrigger==='lock'?(he?'הקשת SOS במסך הנעילה':ar?'نقرت SOS على شاشة القفل':'You tapped SOS on the lock screen')
    :(he?'זיהינו ניעור חזק':ar?'رصدنا هزًّا قويًا':'We felt a strong shake'));
  setText('sos-pre-cancel-lbl', he?'ביטול – אני בסדר':ar?'إلغاء – أنا بخير':"Cancel – I'm OK");
  setText('sos-pre-now', he?'שלח עכשיו':ar?'أرسل الآن':'Send now');
@@ -8078,6 +8082,7 @@ function refreshSosSafetyUI(){
 }
 function setSosCountdown(el,sec){
  SS.sos.countdown=Math.max(5,Math.min(15,sec));saveStore();
+ try{ volSosSync(); lockSubText(); }catch(e){}   /* v454: the lock-screen countdown follows it */
  refreshSosSafetyUI();
  toast(currentLang==='he'?`חלון ביטול: ${SS.sos.countdown} שניות`:`Cancel window: ${SS.sos.countdown}s`,'grn');
 }
