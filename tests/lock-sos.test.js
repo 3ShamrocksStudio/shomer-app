@@ -54,17 +54,24 @@ const cases = [
   { name: 'walking, stop, 3 s later a deliberate shake', tr: render(seq([0, 10000, gait(1.9, 0.8)], [13000, 14500, shake(3, 3.5, 13000, 14500)]), 16), min: 1, max: 1 },
 ];
 
-/* countdown: [op, ms] scripts; expect = fired count and final state */
+/* countdown: length = the user's cancel window (5..15 s, default 10), then broadcast at once.
+   [op, ms] scripts; expect = fired count and final state */
 const cd = [
-  { name: 'runs to 0: fires once', ops: [['start', 0], ...[1000, 2000, 3000, 4000, 4999].map(t => ['tick', t]), ['tick', 5000], ['tick', 6000], ['tick', 7000]], fires: 1, state: 3 },
-  { name: 'left() counts 5,4,3,2,1', ops: [['start', 0], ['left', 0], ['left', 1], ['left', 1001], ['left', 2500], ['left', 3999], ['left', 4500], ['left', 5000]], fires: 0, state: 1, lefts: '5,5,4,3,2,1,0' },
-  { name: 'cancel at 2.5 s: never fires', ops: [['start', 0], ['tick', 1000], ['tick', 2000], ['cancel', 2500], ['tick', 5000], ['tick', 9000]], fires: 0, state: 2, cancels: 1 },
-  { name: 'cancel at 4.99 s: never fires', ops: [['start', 0], ['cancel', 4990], ['tick', 5000]], fires: 0, state: 2, cancels: 1 },
-  { name: 'cancel right away: never fires', ops: [['start', 0], ['cancel', 0], ['tick', 5000]], fires: 0, state: 2, cancels: 1 },
-  { name: 'cancel after it fired: no effect', ops: [['start', 0], ['tick', 5000], ['cancel', 5100], ['tick', 6000]], fires: 1, state: 3, cancels: 0 },
-  { name: 'late tick (phone busy): fires once at 8 s', ops: [['start', 0], ['tick', 8000], ['tick', 9000]], fires: 1, state: 3 },
-  { name: 'second start ignored (button tapped twice)', ops: [['start', 0], ['start', 3000], ['tick', 5000]], fires: 1, state: 3, starts: 1 },
-  { name: 'never started: no fire', ops: [['tick', 9000]], fires: 0, state: 0 },
+  { name: 'default 10 s: runs to 0, fires once', s: 10, ops: [['start', 0], ...[1000, 5000, 9000, 9999].map(t => ['tick', t]), ['tick', 10000], ['tick', 11000], ['tick', 12000]], fires: 1, state: 3 },
+  { name: 'default 10 s: no fire at 5 s (old length)', s: 10, ops: [['start', 0], ['tick', 5000], ['tick', 7000]], fires: 0, state: 1 },
+  { name: 'left() counts 10..1', s: 10, ops: [['start', 0], ['left', 0], ['left', 1], ['left', 1001], ['left', 5500], ['left', 9999], ['left', 10000]], fires: 0, state: 1, lefts: '10,10,9,5,1,0' },
+  { name: 'cancel window 5 s: fires at 5 s', s: 5, ops: [['start', 0], ['tick', 4999], ['tick', 5000]], fires: 1, state: 3 },
+  { name: 'cancel window 7 s: fires at 7 s', s: 7, ops: [['start', 0], ['tick', 6999], ['tick', 7000]], fires: 1, state: 3 },
+  { name: 'out of range 3 s is clamped to 5 s', s: 3, ops: [['start', 0], ['tick', 3000], ['tick', 5000]], fires: 1, state: 3 },
+  { name: 'out of range 30 s is clamped to 15 s', s: 30, ops: [['start', 0], ['tick', 14999], ['tick', 15000]], fires: 1, state: 3 },
+  { name: 'cancel at 4.9 s (of 10): never fires', s: 10, ops: [['start', 0], ['tick', 1000], ['cancel', 4900], ['tick', 10000], ['tick', 20000]], fires: 0, state: 2, cancels: 1 },
+  { name: 'cancel at 9.99 s (of 10): never fires', s: 10, ops: [['start', 0], ['cancel', 9990], ['tick', 10000]], fires: 0, state: 2, cancels: 1 },
+  { name: 'cancel at 4.9 s (of 5): never fires', s: 5, ops: [['start', 0], ['cancel', 4900], ['tick', 5000]], fires: 0, state: 2, cancels: 1 },
+  { name: 'cancel right away: never fires', s: 10, ops: [['start', 0], ['cancel', 0], ['tick', 10000]], fires: 0, state: 2, cancels: 1 },
+  { name: 'cancel after it fired: no effect', s: 10, ops: [['start', 0], ['tick', 10000], ['cancel', 10100], ['tick', 11000]], fires: 1, state: 3, cancels: 0 },
+  { name: 'late tick (phone busy): fires once', s: 10, ops: [['start', 0], ['tick', 13000], ['tick', 14000]], fires: 1, state: 3 },
+  { name: 'second start ignored (button tapped twice)', s: 10, ops: [['start', 0], ['start', 3000], ['tick', 10000]], fires: 1, state: 3, starts: 1 },
+  { name: 'never started: no fire', s: 10, ops: [['tick', 20000]], fires: 0, state: 0 },
 ];
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'locksos-'));
@@ -79,7 +86,7 @@ public class Run { public static void main(String[] a) throws Exception {
       case "S": d = new ShakeReveal(); fires = 0; break;
       case "s": if (d.push(Long.parseLong(p[1]), Double.parseDouble(p[2]), Double.parseDouble(p[3]), Double.parseDouble(p[4]))) fires++; break;
       case "SE": out.append(fires).append('\\n'); break;
-      case "C": c = new SosCountdown(); fires = 0; cancels = 0; starts = 0; lefts.setLength(0); break;
+      case "C": c = new SosCountdown(Integer.parseInt(p[1])); fires = 0; cancels = 0; starts = 0; lefts.setLength(0); break;
       case "start": if (c.start(Long.parseLong(p[1]))) starts++; break;
       case "tick": if (c.tick(Long.parseLong(p[1]))) fires++; break;
       case "cancel": if (c.cancel()) cancels++; break;
@@ -92,7 +99,7 @@ public class Run { public static void main(String[] a) throws Exception {
 cp.execFileSync('javac', ['-d', dir, path.join(ROOT, J, 'ShakeReveal.java'), path.join(ROOT, J, 'SosCountdown.java'), path.join(dir, 'Run.java')], { stdio: ['ignore', 'ignore', 'inherit'] });
 let input = '';
 for (const c of cases) input += 'S\n' + c.tr.map(s => 's ' + s.join(' ')).join('\n') + '\nSE\n';
-for (const c of cd) input += 'C\n' + c.ops.map(o => o.join(' ')).join('\n') + '\nCE\n';
+for (const c of cd) input += 'C ' + c.s + '\n' + c.ops.map(o => o.join(' ')).join('\n') + '\nCE\n';
 const out = cp.execFileSync('java', ['-cp', dir, 'il.co.shomerapp.Run'], { input, maxBuffer: 1 << 26, stdio: ['pipe', 'pipe', 'ignore'] }).toString().trim().split('\n');
 let fail = 0, k = 0;
 console.log('Shake to reveal (3 peaks > 2.7 g inside 1.5 s, 60..260 ms apart; gait and drops rejected)');
@@ -101,7 +108,7 @@ for (const c of cases) {
   if (!ok) fail++;
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${c.name}  -> ${n} detection(s), expected ${c.min === c.max ? c.min : c.min + '..' + c.max}`);
 }
-console.log('Countdown 5 s / cancel');
+console.log('Countdown = cancel window / cancel');
 for (const c of cd) {
   const [f, st, can, sta, lf] = out[k++].split(' ');
   let ok = +f === c.fires && +st === c.state;
