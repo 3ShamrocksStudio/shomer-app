@@ -19,20 +19,22 @@ import android.os.SystemClock;
  * session forwards every adjustment to the real stream (ShakeService.forwardVolume). When the key
  * reaches both routes (app on screen), the session copy is not counted twice (fromActivity).
  *
- * Test mode (set from the web layer for 90 s at most) reports the live count to the page and never
- * fires anything.
+ * v450: "Press any volume button 5 times fast" (Dave, 9 Dec 2026). The counting rule lives in
+ * VolumeSeq (5 presses, up and down mixed, inside a rolling 5 s window; bounce under 60 ms and long
+ * presses are ignored and never reset the count). The old rule reset on any gap under 90 ms, which
+ * broke fast panicked mashing.
+ *
+ * Test mode (set from the web layer for 90 s at most) reports the live count to the page, gives a
+ * short haptic tick per counted press so the rhythm can be learnt, and never fires anything.
  */
 final class VolumeSos {
-  static final int PRESSES = 5;
-  static final long WINDOW_MS = 3000;     // the five presses must land inside this window
-  static final long REPEAT_MS = 90;       // closer than this is a key auto-repeat (held key), never a finger
+  static final int PRESSES = VolumeSeq.PRESSES;
   static final String PREF = "vol_sos_enabled";
 
   /** elapsedRealtime until which test mode is on (0 = off). */
   static volatile long testUntil = 0;
 
-  private static int count;
-  private static long first, lastRaw = -1;
+  private static final VolumeSeq SEQ = new VolumeSeq();
 
   private VolumeSos() {}
 
@@ -46,7 +48,7 @@ final class VolumeSos {
   /** Should a volume key be counted by SHOMER? (v449: the volume still moves either way.) */
   static boolean active(Context c) { return testing() || enabled(c); }
 
-  static synchronized void reset() { count = 0; first = 0; }
+  static void reset() { SEQ.reset(); }
 
   /** v449: elapsedRealtime of the last key-down the activity saw. The same press then also reaches
    *  the media session (the activity no longer consumes it), and must not count a second time. */
@@ -64,16 +66,8 @@ final class VolumeSos {
     return t >= 0 && SystemClock.elapsedRealtime() - t < DEDUPE_MS;
   }
 
-  /** Count one key-down. Returns the presses in the current sequence (0 = sequence reset). */
-  static synchronized int count(long now, boolean repeat) {
-    long gap = lastRaw < 0 ? Long.MAX_VALUE : now - lastRaw;
-    lastRaw = now;
-    // A held key (long press) is not a sequence of presses: drop the whole sequence.
-    if (repeat || gap < REPEAT_MS) { count = 0; first = 0; return 0; }
-    if (count == 0 || now - first > WINDOW_MS) { count = 0; first = now; }
-    count++;
-    return count;
-  }
+  /** Count one key-down. Returns 0 if ignored (bounce / long press), else the presses in the window. */
+  static int count(long now, boolean repeat) { return SEQ.press(now, repeat); }
 
   /** One volume key-down from either route. */
   static void press(Context c, boolean repeat) {
@@ -83,7 +77,8 @@ final class VolumeSos {
       // Never while the user is typing in SHOMER (the keyboard is up).
       if (typing()) { reset(); if (test) report(0); return; }
       int n = count(SystemClock.elapsedRealtime(), repeat);
-      if (test) { report(n); if (n >= PRESSES) reset(); return; }
+      if (n <= 0) return;   // bounce or long press: ignored, the count stays
+      if (test) { tick(c, n >= PRESSES); report(n); if (n >= PRESSES) reset(); return; }
       if (n >= PRESSES) { reset(); fire(c); }
     } catch (Throwable e) {}
   }
@@ -96,6 +91,19 @@ final class VolumeSos {
           androidx.core.view.ViewCompat.getRootWindowInsets(a.getWindow().getDecorView());
       return w != null && w.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime());
     } catch (Throwable e) { return false; }
+  }
+
+  /** v450: test mode only - a short tick per counted press, a firmer double buzz on the fifth. */
+  private static void tick(Context c, boolean last) {
+    try {
+      android.os.Vibrator v = (android.os.Vibrator) c.getSystemService(Context.VIBRATOR_SERVICE);
+      if (v == null) return;
+      if (android.os.Build.VERSION.SDK_INT >= 26) {
+        v.vibrate(last
+            ? android.os.VibrationEffect.createWaveform(new long[]{0, 120, 80, 160}, new int[]{0, 255, 0, 255}, -1)
+            : android.os.VibrationEffect.createOneShot(35, 200));
+      } else v.vibrate(last ? 250 : 35);
+    } catch (Throwable e) {}
   }
 
   private static void report(int n) {

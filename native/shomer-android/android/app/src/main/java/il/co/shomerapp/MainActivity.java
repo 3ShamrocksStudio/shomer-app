@@ -36,7 +36,7 @@ public class MainActivity extends BridgeActivity {
     try {
       int k = ev.getKeyCode();
       boolean vol = (k == android.view.KeyEvent.KEYCODE_VOLUME_UP || k == android.view.KeyEvent.KEYCODE_VOLUME_DOWN);
-      /* v448: SOS by pressing volume 5 times. A held key arrives as repeats and resets.
+      /* v448: SOS by pressing volume 5 times. A held key arrives as repeats (v450: ignored, never resets).
          v449: the key is only counted, never consumed: it falls through to super below, so the
          volume still moves as usual. */
       if (vol && VolumeSos.active(this)) {
