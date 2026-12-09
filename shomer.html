@@ -661,8 +661,12 @@ body.sheet-open .diag-panel{display:none;}
 @keyframes shkwig{0%,100%{transform:rotate(0)}25%{transform:rotate(-14deg)}75%{transform:rotate(14deg)}}
 .shk-test .shk-done{width:100%;min-height:52px;border-radius:999px;background:linear-gradient(135deg,var(--g2) 0%,var(--g3) 60%,var(--g4) 100%);color:var(--n0);font-size:16px;font-weight:900;box-shadow:0 6px 24px var(--gg);}
 @media(prefers-reduced-motion:reduce){.shk-test .shk-st .ic{animation:none;}}
-#vol-st:not(.hit) #vol-st-tx{font-size:40px;line-height:1.1;font-weight:900;font-variant-numeric:tabular-nums;}
+#vol-st:not(.hit) #vol-st-tx{direction:ltr;unicode-bidi:isolate;font-size:40px;line-height:1.1;font-weight:900;font-variant-numeric:tabular-nums;}
 .shk-test .vol-tip-s{font-size:17px;font-weight:800;color:var(--tx0);}
+.shk-test .vp-checks{display:flex;justify-content:center;gap:14px;margin:0 0 14px;}
+.shk-test .vp-ck{width:40px;height:40px;border-radius:50%;border:2px solid var(--b3);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;color:transparent;}
+.shk-test .vp-ck.on{background:var(--grn);border-color:var(--grn);color:#fff;}
+.shk-test .vp-later{display:block;margin:10px auto 0;background:none;border:0;color:var(--tx2,var(--tx1));font-size:13px;text-decoration:underline;opacity:.8;}
 .shk-test .shk-later{width:100%;min-height:48px;margin-top:8px;border-radius:999px;background:transparent;border:1px solid var(--b3);color:var(--tx1);font-size:15px;font-weight:700;}
 .sos-cd{position:fixed;inset:0;z-index:9700;display:none;align-items:center;justify-content:center;padding:24px;background:rgba(6,15,30,.86);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);}
 .sos-cd.on{display:flex;animation:cdfade .2s ease;}
@@ -4467,6 +4471,86 @@ function volTipOpen(){
   d.querySelector('#vol-tip-try').onclick=function(){ d.remove(); volTestOpen(); };
   d.querySelector('#vol-tip-later').onclick=function(){ d.remove(); };
 }
+/* v451 PRACTICE YOUR SOS (Dave, 9 Dec): after this update and after onboarding, every Android user
+   practises the volume sequence until it has worked 3 times. Same native test mode as the test card,
+   so nothing is sent and no siren sounds. Only a small "later" link skips it, and it comes back at
+   the next app open until 3 passes are done. Waits for the update card, never shows mid-typing,
+   during onboarding, an SOS, or over another card or dialog. */
+var VP_PASSES=3, _vpT=null;
+function volPracticeState(){ SS.volPractice=SS.volPractice||{passes:0}; return SS.volPractice; }
+function volPracticeNeeded(){ try{ var p=shomerNativePlugin(); return !!(SS && SS.onboarded && p && p.setVolSosConfig && volPracticeState().passes<VP_PASSES); }catch(e){ return false; } }
+function volPracticeClear(){
+  try{
+    if(_emergencyBusy() || popupBusy() || popupTypingOrSetup()) return false;
+    if(!window._updChecked) return false;                                                   /* the update check runs 6.5 s after start */
+    if((SS._notesPending===APP_VER && !POPQ.shown) || document.getElementById('upd-modal')) return false;   /* the update card goes first */
+    if(POPQ.cur || document.getElementById('vol-test') || document.getElementById('vol-tip')) return false;
+    if(typeof ageAskIsOpen==='function' && ageAskIsOpen()) return false;
+    var dl=document.querySelectorAll('[aria-modal="true"],[role="dialog"],[role="alertdialog"]');
+    for(var i=0;i<dl.length;i++){ var d=dl[i]; if(d.getAttribute('aria-hidden')==='true'||d.classList.contains('sheet')) continue;
+      var rc=d.getBoundingClientRect(); if(rc.width>0 && rc.height>0 && getComputedStyle(d).visibility!=='hidden' && parseFloat(getComputedStyle(d).opacity)>0.05) return false; }
+    if(Date.now()-POPQ.mapAt<3000) return false;
+  }catch(e){ return false; }
+  return true;
+}
+function volPracticeMaybe(){
+  if(_vpT || window._vpShown || !volPracticeNeeded()) return;
+  var tries=0;
+  _vpT=setInterval(function(){
+    if(++tries>600 || window._vpShown || !volPracticeNeeded()){ clearInterval(_vpT); _vpT=null; return; }   /* gives up after ~20 min; back next open */
+    if(!volPracticeClear()) return;
+    clearInterval(_vpT); _vpT=null; window._vpShown=true;
+    try{ volPracticeOpen(); }catch(e){}
+  }, 2000);
+}
+function volPracticeOpen(){
+  if(typeof sosPhase!=='undefined' && sosPhase!=='idle') return;
+  var he=currentLang==='he', ar=currentLang==='ar', p=shomerNativePlugin();
+  if(!(p && p.setVolSosConfig)) return;
+  volTestClose();
+  try{ var oldTip=document.getElementById('vol-tip'); if(oldTip) oldTip.remove(); }catch(e){}
+  window._volTest=true; window._volPractice=true;
+  var st=volPracticeState(), ck='';
+  for(var i=0;i<VP_PASSES;i++) ck+='<span class="vp-ck'+(i<st.passes?' on':'')+'" aria-hidden="true">✓</span>';
+  var d=document.createElement('div'); d.className='shk-test'; d.id='vol-test'; d.setAttribute('role','dialog'); d.setAttribute('aria-live','polite');
+  d.innerHTML='<div class="shk-hd"><img src="SHOMER_logo_big.png" alt="" width="40" height="40"><h3>'+(he?'תרגלו את ה-SOS שלכם':ar?'تدرّبوا على الاستغاثة':'Practice your SOS')+'</h3></div>'
+    +'<p class="vol-tip-s">'+(he?'לחצו 5 פעמים מהר על כפתור העוצמה (למעלה או למטה)':ar?'اضغطوا 5 مرات بسرعة على زرّ الصوت (للأعلى أو للأسفل)':'Press any volume button 5 times fast (up or down)')+'</p>'
+    +'<p>'+(he?'הצליחו 3 פעמים. שום דבר לא נשלח ואין אזעקה.':ar?'نجحوا 3 مرات. لا يُرسل شيء ولا يوجد إنذار.':'Get it right 3 times. Nothing is sent and there is no siren.')+'</p>'
+    +'<div class="shk-st" id="vol-st">'+SHK_IC_PHONE+'<span id="vol-st-tx">0 / 5</span></div>'
+    +'<div class="vp-checks" id="vp-checks" aria-label="'+st.passes+' / '+VP_PASSES+'">'+ck+'</div>'
+    +'<button type="button" class="shk-done" id="vol-done" hidden>'+(he?'סיום':ar?'إنهاء':'Done')+'</button>'
+    +'<button type="button" class="vp-later" id="vp-later">'+(he?'אחר כך':ar?'لاحقًا':'Later')+'</button>';
+  document.body.appendChild(d);
+  d.querySelector('#vp-later').onclick=function(){ volTestClose(); };
+  d.querySelector('#vol-done').onclick=function(){ volTestClose(); };
+  try{ var b=document.activeElement; if(b && b.blur) b.blur(); }catch(e){}
+  try{ volSosSync(); }catch(e){}
+  _volTestT=setTimeout(function(){ volTestClose(); }, 85000);   /* native test mode lasts 90 s; back next open if unfinished */
+  try{ statsLogEvent('vol_practice_open',{p:st.passes}); }catch(e){}
+}
+/* One successful 5-press sequence inside the practice card. */
+function volPracticePass(){
+  var he=currentLang==='he', ar=currentLang==='ar', st=volPracticeState(), stEl=document.getElementById('vol-st');
+  st.passes=Math.min(VP_PASSES,(st.passes||0)+1); try{ saveStore(); }catch(e){}
+  var cks=document.querySelectorAll('#vp-checks .vp-ck'); for(var i=0;i<cks.length;i++) cks[i].classList.toggle('on', i<st.passes);
+  var ce=document.getElementById('vp-checks'); if(ce) ce.setAttribute('aria-label', st.passes+' / '+VP_PASSES);
+  if(stEl){ stEl.classList.add('hit'); stEl.innerHTML=SHK_IC_OK+'<span id="vol-st-tx"></span>'; }
+  if(st.passes>=VP_PASSES){
+    try{ statsLogEvent('vol_practice_done'); }catch(e){}
+    var on=!!(SS.volSos && SS.volSos.enabled===true);
+    setText('vol-st-tx', on?(he?'מעולה! 3 מתוך 3. ככה מזעיקים עזרה.':ar?'ممتاز! 3 من 3. هكذا تطلبون المساعدة.':'Great! 3 of 3. This is how you call for help.')
+                           :(he?'מעולה! 3 מתוך 3. עכשיו הפעילו את זה.':ar?'ممتاز! 3 من 3. فعّلوه الآن.':'Great! 3 of 3. Now switch it on.'));
+    var dn=document.getElementById('vol-done'), lt=document.getElementById('vp-later');
+    if(lt) lt.remove();
+    if(dn){ dn.hidden=false;
+      if(!on){ dn.textContent=he?'הפעלת SOS בכפתור העוצמה':ar?'تفعيل SOS بزرّ الصوت':'Turn on SOS by volume button';
+        dn.onclick=function(){ volTestClose(); SS.volSos=SS.volSos||{}; SS.volSos.tip=1; if(SS.volSos.enabled!==true) toggleVolSos(); }; } }
+    return;
+  }
+  setText('vol-st-tx', he?('✓ הצלחה '+st.passes+' מתוך 3. עוד פעם.'):ar?('✓ نجاح '+st.passes+' من 3. مرة أخرى.'):('✓ Pass '+st.passes+' of 3. Once more.'));
+  clearTimeout(_volTestReset);
+  _volTestReset=setTimeout(function(){ var e=document.getElementById('vol-st'); if(e && window._volPractice){ e.classList.remove('hit'); e.innerHTML=SHK_IC_PHONE+'<span id="vol-st-tx">0 / 5</span>'; } }, 1800);
+}
 /* TEST: shows the live count 1..5 from the app. Nothing is sent, no siren, closes itself after 60 s. */
 var _volTestT=null, _volTestReset=null;
 function volTestOpen(){
@@ -4491,6 +4575,14 @@ window.__shomerVolCount=function(n){ try{
   if(!window._volTest || !document.getElementById('vol-test')) return 'ok';
   var he=currentLang==='he', ar=currentLang==='ar', st=document.getElementById('vol-st');
   clearTimeout(_volTestReset); _volTestReset=null;
+  if(window._volPractice){
+    if(n>=5){ volPracticePass(); return 'ok'; }
+    if(volPracticeState().passes>=VP_PASSES) return 'ok';
+    if(st){ st.classList.remove('hit'); st.innerHTML=SHK_IC_PHONE+'<span id="vol-st-tx"></span>'; }
+    setText('vol-st-tx', n+' / 5');
+    if(n>0) _volTestReset=setTimeout(function(){ if(document.getElementById('vol-test')) setText('vol-st-tx','0 / 5'); }, 5000);
+    return 'ok';
+  }
   if(n>=5){
     try{ navigator.vibrate&&navigator.vibrate([120,80,120]); }catch(e){}
     if(st){ st.classList.add('hit'); st.innerHTML=SHK_IC_OK+'<span id="vol-st-tx"></span>'; }
@@ -4504,7 +4596,7 @@ window.__shomerVolCount=function(n){ try{
 function volTestClose(){
   if(_volTestT){ clearTimeout(_volTestT); _volTestT=null; }
   clearTimeout(_volTestReset); _volTestReset=null;
-  var was=!!window._volTest; window._volTest=false;
+  var was=!!window._volTest; window._volTest=false; window._volPractice=false;
   var d=document.getElementById('vol-test'); if(d) d.remove();
   if(was){ try{ volSosSync(); }catch(e){} }
 }
@@ -5708,6 +5800,7 @@ function checkSoftwareUpdate(){
      with the notes after the update, through the popup scheduler (never mid-typing / SOS / onboarding). */
   if(changed){ SS._notesPending=APP_VER; try{ fireUpdateNotice(true); }catch(e){} }
   SS._lastVerSeen=APP_VER; try{saveStore();}catch(e){}
+  window._updChecked=true;   /* v451: the SOS practice waits for this */
   /* v388: an important notice is not tied to having just updated - someone who installed fresh,
      or who already dismissed this version's notes, still needs to be told. Check it on its own. */
   if(SS._notesPending!==APP_VER){
@@ -5795,6 +5888,7 @@ function enterApp(returning){
  try{ shakeNativeSync(); }catch(e){}           // native: locked-phone detector follows the saved switch
  try{ volSosSync(); }catch(e){}                // v448: SOS by pressing volume 5 times
  try{ shakeArmOnFirstGesture(); }catch(e){}    // iOS: request motion permission on first tap
+ try{ volPracticeMaybe(); }catch(e){}          // v451: practise the volume SOS 3 times (after the update card)
  try{ shakeNoticeMaybe(); }catch(e){}          // v337: one-time "shake is safer now" notice for users who had it on
  try{ shakeNativePendingStop(); }catch(e){}    // v337: a STOP tapped in the Android notification while the app was closed
  try{ registerPush(); }catch(e){}
@@ -13257,7 +13351,7 @@ try{ hydrateIcons(document); }catch(e){}
 /* Loaded-build version - shown in the diagnostic panel so a phone can prove
    whether it's on the latest build or a STALE cached one. Keep in lock-step
    with sw.js SW_VERSION on every deploy. */
-var APP_VER='v450';
+var APP_VER='v451';
 var FB={ready:false,uid:null,db:null,_presTimer:null,connected:false,listening:false,pushState:'default',near:0,swVer:'?',
   authState:'connecting',sdkLoaded:false,persist:'',permErr:null,err:null,wsProbe:'',csp:''};
 /* Always log connection diagnostics to the console so the real failure can be SEEN in Chrome. */
@@ -19463,8 +19557,30 @@ function drillBandPool(){
     return pool.length>=8 ? pool : null;   /* too few to vary - use the whole bank instead */
   }catch(e){ return null; }
 }
+/* v451 (Dave, 9 Dec): the volume-SOS sequence as a daily question. Kept out of DRILL_BANK because
+   the answer is only true in the Android app; served as today's question to Android users until
+   they have answered it once. qid 900 (outside the bank's index range). */
+var VOL_DRILL_QI=900, VOL_DRILL=['app','איך מזעיקים עזרה בלי לפתוח את נעילת הטלפון?',['לחצו 5 פעמים מהר על כפתור העוצמה (למעלה או למטה)','מנערים את הטלפון חזק','לחיצה ארוכה על כפתור העוצמה','שולחים הודעה לשומרים'],
+ 'How do you call for help without unlocking your phone?',['Press any volume button 5 times fast (up or down)','Shake the phone hard','Hold a volume button down','Text your SHOMERs'],
+ 'באפליקציה לאנדרואיד: 5 לחיצות מהירות על כפתור העוצמה פותחות ספירה של 10 שניות לביטול, גם כשהמסך נעול.',
+ 'In the Android app, 5 fast presses of a volume button start a 10-second cancel countdown, even with the screen locked.',
+ 'كيف تطلب المساعدة دون فتح قفل الهاتف؟',['اضغطوا 5 مرات بسرعة على زرّ الصوت (للأعلى أو للأسفل)','هزّ الهاتف بقوة','الضغط المطوّل على زرّ الصوت','إرسال رسالة إلى حُرّاسك'],
+ 'في تطبيق أندرويد: 5 ضغطات سريعة على زرّ الصوت تبدأ عدًّا من 10 ثوانٍ للإلغاء، حتى والشاشة مقفلة.'];
+function volDrillPinned(){
+  try{
+    var d=drillState(), today=d.days[drillKey()];
+    if(today) return today.q===VOL_DRILL_QI;   /* already answered today: keep showing what was answered */
+    var p=shomerNativePlugin(); if(!(p && p.setVolSosConfig)) return false;
+    for(var k in d.days){ if(d.days[k] && d.days[k].q===VOL_DRILL_QI) return false; }
+    return true;
+  }catch(e){ return false; }
+}
 function drillQuestion(dt){
   var n=drillDayNum(dt), N=DRILL_BANK.length, base=((n%N)+N)%N, qi=drillOrder()[base], q=DRILL_BANK[qi];
+  if(!dt && volDrillPinned()){ var vhe=currentLang==='he', var_=currentLang==='ar', vq=VOL_DRILL;
+    var vo=(vhe?vq[2]:(var_?vq[8]:vq[4])).map(function(t,i){ return {t:t,ok:i===0}; }), vr=_drRand(n+1000);
+    for(var vi=vo.length-1;vi>0;vi--){ var vj=Math.floor(vr()*(vi+1)); var vt=vo[vi]; vo[vi]=vo[vj]; vo[vj]=vt; }
+    return {i:VOL_DRILL_QI, topic:'app', vol:1, q:vhe?vq[1]:(var_?vq[7]:vq[3]), opts:vo, why:vhe?vq[5]:(var_?vq[9]:vq[6]), right:vhe?vq[2][0]:(var_?vq[8][0]:vq[4][0]), dir:(vhe||var_)?'rtl':'ltr'}; }
   /* v402: narrow to this person's band, keeping the same day-seeded walk so it stays stable */
   try{
     var _pool=drillBandPool();
@@ -19579,6 +19695,15 @@ function drillAnswer(card, pick){
        goes and the mission stays (the next step); its own button closes the card. */
     card.querySelectorAll('.dr-opt').forEach(function(b,i){ b.disabled=true; if(q.opts[i].ok) b.classList.add('ok'); else if(i===pick) b.classList.add('bad'); });
     var _learn=(DRILL_TOPICS.indexOf(q.topic)>=0)?function(){ learnOpenCard(q.topic); }:null;
+    if(q.vol && !ok){   /* v451: wrong answer on the volume question - the right one, plus "Practice now" */
+      try{ toast(drT('התשובה הנכונה: ','Right answer: ','الإجابة الصحيحة: ')+q.right+'. '+q.why,'amb',function(){ volPracticeOpen(); });
+        var _tc=document.getElementById('toasts'), _tl=_tc&&_tc.lastElementChild;
+        if(_tl){ var _pb=document.createElement('button'); _pb.type='button'; _pb.className='nudge-cta'; _pb.style.cssText='flex-shrink:0;margin-inline-start:6px';
+          _pb.textContent=drT('לתרגל עכשיו','Practice now','تدرّب الآن');
+          _pb.onclick=function(ev){ if(ev) ev.stopPropagation(); _tl.remove(); volPracticeOpen(); };
+          [].slice.call(_tl.children).forEach(function(c){ if(c.textContent==='›') c.remove(); }); var _tx=_tl.querySelector('.t-tx'); if(_tx) _tx.style.textDecoration='none';
+          _tl.insertBefore(_pb, _tl.querySelector('.t-x')); } }catch(e){}
+    } else
     try{ toast((ok?drT('נכון! ','Correct! ','صحيح! '):(drT('התשובה הנכונה: ','Right answer: ','الإجابة الصحيحة: ')+q.right+'. '))+q.why, ok?'grn':'amb', _learn); }catch(e){}
     drillCardAfterAnswer(card);
   }
