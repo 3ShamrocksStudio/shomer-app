@@ -4453,6 +4453,16 @@ function shellVer(){ try{ if(!shomerIsNative()) return null; var p=shomerNativeP
   var v=window._volNativeVer; return (typeof v==='number' && v>0)?v:null; }catch(e){ return null; } }
 function volNeedsUpdate(){ var v=shellVer(); return v!==null && v<NATIVE_MIN; }
 function lockNeedsUpdate(){ var v=shellVer(); return v!==null && v<SHELL_LOCK_MIN; }
+/* Rule (Dave, 9 Dec): never nag about a feature whose app build is not on Play for that user yet.
+   PLAY_LIVE_VER = the newest plugin version live on the Play Alpha track (453 = versionCode 193).
+   Raise it when a newer AAB is live there (454 = 194, 455 = 195). Until then those rows are hidden. */
+var PLAY_LIVE_VER=453;
+function lockNagOK(){ return lockNeedsUpdate() && SHELL_LOCK_MIN<=PLAY_LIVE_VER; }
+/* The APK on the site, opened from inside the app: the bare domain (it redirects to www) is another
+   host, so the app hands it to the system browser, which downloads it. A www link stays inside the
+   app's WebView, which cannot download, so the tap did nothing (Dave, 9 Dec). */
+function shellApkHref(){ return (shomerIsNative()?'https://shomer-app.co.il/SHOMER.apk?v=':'https://www.shomer-app.co.il/SHOMER.apk?v=')+APP_VER; }
+function shellApkA(){ return '<a class="shell-apk" id="shell-apk" href="'+shellApkHref()+'"'+(shomerIsNative()?'':' download')+'>'+shellT('apk')+'</a>'; }
 var SHELL_TX={
   t:{he:'עדכנו את SH✡MER כדי להפעיל SOS',en:'Update SH✡MER to turn on SOS',ar:'حدّثوا SH✡MER لتفعيل SOS'},
   b:{he:'הגרסה המותקנת אצלכם ישנה, ולכן SOS בכפתור העוצמה ובמסך הנעילה לא יעבוד בה. העדכון לוקח דקה ושומר את כל ההגדרות.',
@@ -4474,7 +4484,7 @@ function shellCardHtml(){
   return '<div class="shk-hd"><img src="SHOMER_logo_big.png" alt="" width="40" height="40"><h3>'+shellT('t')+'</h3></div>'
     +'<p>'+shellT('b')+'</p>'
     +'<button type="button" class="shk-done" id="shell-go">'+shellT('go')+'</button>'
-    +'<a class="shell-apk" id="shell-apk" href="https://www.shomer-app.co.il/SHOMER.apk?v='+APP_VER+'" download>'+shellT('apk')+'</a>'
+    +shellApkA()
     +'<button type="button" class="shk-later" id="shell-later">'+(currentLang==='he'?'אחר כך':currentLang==='ar'?'لاحقًا':'Later')+'</button>';
 }
 function shellWire(d){ d.querySelector('#shell-go').onclick=function(){ shellOpenStore(); };
@@ -4500,7 +4510,7 @@ function shellBannerMaybe(){ try{
     var d=document.createElement('div'); d.className='nudge-bar'; d.id='shell-bar'; d.setAttribute('role','dialog');
     d.innerHTML='<span class="nudge-tx" style="font-weight:800">'+shellT('t')+'</span><span class="nudge-tx" style="font-size:14px">'+shellT('b')+'</span>'
       +'<button class="nudge-cta" id="shell-go">'+shellT('go')+'</button>'
-      +'<a class="shell-apk" id="shell-apk" href="https://www.shomer-app.co.il/SHOMER.apk?v='+APP_VER+'" download>'+shellT('apk')+'</a>'
+      +shellApkA()
       +'<button class="nudge-x" id="shell-later" aria-label="close">\u2715</button>';
     document.body.appendChild(d); shellWire(d);
   }catch(e){} }, 2000);
@@ -4516,7 +4526,9 @@ function volSosReflect(){
 }
 /* v454: rows whose feature the installed app cannot run say so, and a tap opens the update card */
 function shellRows(){
-  [['vol-tog-sub',volNeedsUpdate()],['lock-tog-sub',lockNeedsUpdate()],['reveal-tog-sub',lockNeedsUpdate()]].forEach(function(x){
+  /* lock-screen rows: hidden while their build is not on Play, an update ask only once it is */
+  ['lock-tog','reveal-tog'].forEach(function(id){ var t=document.getElementById(id), r=t&&t.closest('.set-row'); if(r) r.hidden=lockNeedsUpdate() && !lockNagOK(); });
+  [['vol-tog-sub',volNeedsUpdate()],['lock-tog-sub',lockNagOK()],['reveal-tog-sub',lockNagOK()]].forEach(function(x){
     var e=document.getElementById(x[0]); if(!e) return;
     if(x[1]){ e.textContent=shellT('row'); e.style.color='var(--r4)'; e.style.cursor='pointer'; e.onclick=function(){ shellCardOpen(); }; e.setAttribute('data-shell','1'); }
     else if(e.getAttribute('data-shell')){ e.removeAttribute('data-shell'); e.style.color=''; e.style.cursor=''; e.onclick=null;
@@ -4558,7 +4570,7 @@ function toggleShakeReveal(){ toggleLockOpt('shakeReveal',
   ['ניעור חזק יציג את כפתור ה-SOS','الهزّ القوي سيُظهر زرّ SOS','A strong shake will show the SOS button'],
   ['ניעור לכפתור SOS כבוי','الهزّ لإظهار زرّ SOS متوقف','Shake for the SOS button is off']); }
 function toggleLockOpt(k,onTx,offTx){
-  if(lockNeedsUpdate()){ shellCardOpen(); return; }   /* v454 */
+  if(lockNeedsUpdate()){ if(lockNagOK()) shellCardOpen(); return; }   /* v454 */
   SS[k]=SS[k]||{}; SS[k].enabled=!(SS[k].enabled===true); SS[k].v=2;   /* v:2 = the user chose (after the v:1 switch-on) */
   saveStore(); volSosReflect(); try{ volSosSync(); }catch(e){}
   var i=currentLang==='he'?0:currentLang==='ar'?1:2;
@@ -4569,7 +4581,7 @@ function toggleLockOpt(k,onTx,offTx){
 /* Notifications off (Android 13+ permission): the lock-screen button cannot appear. Say so in the
    row, in red, and a tap on it asks for the permission. */
 function lockSubText(){
-  if(lockNeedsUpdate()){ try{ shellRows(); }catch(e){} return; }   /* the update ask wins */
+  if(lockNagOK()){ try{ shellRows(); }catch(e){} return; }   /* the update ask wins */
   var he=currentLang==='he', ar=currentLang==='ar', e=document.getElementById('lock-tog-sub'); if(!e) return;
   var off=window._volNotif===false;
   e.textContent=off?(he?'צריך הרשאת התראות. הקישו כאן כדי לאשר.':ar?'يلزم إذن الإشعارات. انقروا هنا للسماح.':'Needs notification permission. Tap here to allow.')
@@ -7114,7 +7126,7 @@ function nativeStaleNotice(){
        to be one tap. Direct download first - everyone seeing this sideloaded, and a Play install
        refuses an APK signed with the upload key - with Play underneath for whoever came from there. */
     var _cta=[{label:{he:'הורדת הגרסה העדכנית',ar:'تنزيل الإصدار الحالي',en:'Download the current build'},
-               href:'https://www.shomer-app.co.il/SHOMER.apk?v='+APP_VER, dl:true},
+               href:shellApkHref(), dl:!shomerIsNative()},   /* v455: inside the app, the system browser downloads it */
               {label:{he:'עדכון דרך גוגל פליי',ar:'التحديث عبر Google Play',en:'Update on Google Play'},
                href:'https://play.google.com/store/apps/details?id=il.co.shomerapp'}];
     try{ updateNotify(); }catch(e){}   /* v438: and out of the app, where they will actually see it */
