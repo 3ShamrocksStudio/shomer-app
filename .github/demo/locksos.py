@@ -43,7 +43,7 @@ if step == 'setup':
       SS.onboarded=true; SS.volSos={enabled:true,v:3}; SS.lockSos={enabled:true,v:2}; SS.shakeReveal={enabled:true,v:2};
       try{ SS.volPractice={passes:3,v:453,lock:1}; }catch(e){} saveStore();
       const p=Capacitor.Plugins.ShomerNative;
-      const cfg={enabled:true,test:false,lock:true,reveal:true,lang:'en'};
+      const cfg={enabled:true,test:false,lock:true,reveal:true,lang:'en',cd:10};
       const r=await p.setVolSosConfig(cfg);
       await new Promise(r=>setTimeout(r,2500));
       const r2=await p.setVolSosConfig(cfg);
