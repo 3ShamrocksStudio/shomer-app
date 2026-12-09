@@ -39,6 +39,9 @@ public class MainActivity extends BridgeActivity {
       /* v448: SOS by pressing volume 5 times. A held key arrives as repeats (v450: ignored, never resets).
          v449: the key is only counted, never consumed: it falls through to super below, so the
          volume still moves as usual. */
+      if (vol && ev.getAction() == android.view.KeyEvent.ACTION_DOWN) {   // v458: test evidence (no personal data)
+        try { android.util.Log.i("ShomerVol", "activity key " + (k == android.view.KeyEvent.KEYCODE_VOLUME_UP ? "up" : "down") + (VolumeSos.active(this) ? "" : " (volume SOS off)")); } catch (Throwable t) {}
+      }
       if (vol && VolumeSos.active(this)) {
         if (ev.getAction() == android.view.KeyEvent.ACTION_DOWN) VolumeSos.activityPress(this, ev.getRepeatCount() > 0, k == android.view.KeyEvent.KEYCODE_VOLUME_UP);
       }

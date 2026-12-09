@@ -113,10 +113,10 @@ final class VolumeSos {
   /** v453: the volume level moved (VOLUME_CHANGED_ACTION). Counted only when no key route is
    *  delivering, i.e. the session is not receiving keys on this phone. */
   static void levelPress(Context c, boolean up) {
-    long t = lastKeyRouteMs;
-    if (t >= 0 && SystemClock.elapsedRealtime() - t < ROUTE_QUIET_MS) return;
-    if (!shomerOnScreen(c)) { log("level change ignored: SHOMER not on screen"); return; }   // v457: the P0
-    press(c, false, "level", up);
+    /* v458 (decision 9 Dec): volume LEVEL changes never count any more, anywhere. In the foreground the
+       keys come from MainActivity.dispatchKeyEvent (always, whatever the level); elsewhere only from
+       the accessibility route. A level change cannot tell a press from another app's volume change. */
+    log("level change ignored (keys only)");
   }
 
   /** v453: a cancel: the next 5 presses may fire again at once. */
