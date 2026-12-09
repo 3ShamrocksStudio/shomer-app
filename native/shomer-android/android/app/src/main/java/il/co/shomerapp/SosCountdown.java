@@ -1,7 +1,7 @@
 package il.co.shomerapp;
 
 /**
- * v454: the 5-second lock-screen SOS countdown as plain logic (no Android classes), so
+ * v454: the lock-screen SOS countdown (length = the user's cancel window, 5..15 s, default 10) as plain logic (no Android classes), so
  * tests/lock-sos.test.js can run it on a JVM. SosCountdownActivity drives it once a second.
  * (c) 2026 3Shamrocks Studio (Dave Markovich). All rights reserved.
  *
@@ -10,10 +10,14 @@ package il.co.shomerapp;
  * here (the normal SOS cancel takes over from then on).
  */
 final class SosCountdown {
-  static final int SECONDS = 5;
+  static final int DEFAULT_SECONDS = 10, MIN_SECONDS = 5, MAX_SECONDS = 15;
+  final int SECONDS;
   static final int IDLE = 0, RUNNING = 1, CANCELLED = 2, FIRED = 3;
 
   private int state = IDLE;
+
+  SosCountdown(int seconds) { SECONDS = Math.max(MIN_SECONDS, Math.min(MAX_SECONDS, seconds)); }
+  SosCountdown() { this(DEFAULT_SECONDS); }
   private long start;
 
   synchronized boolean start(long now) {

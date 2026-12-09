@@ -161,6 +161,9 @@ public class ShakeService extends Service implements SensorEventListener {
   }
 
   static final String PREFS = "shomer_native";
+  /** v454: the lock-screen SOS fired (it broadcasts at once, so the native pre-alarm is not used): a
+   *  volume or shake trigger in the next seconds must not start a second one. */
+  static void markFired() { sLastFire = System.currentTimeMillis(); }
   static boolean enabled(Context c) { return c.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean("shake_enabled", false); }
   static String sens(Context c) { String s = c.getSharedPreferences(PREFS, MODE_PRIVATE).getString("shake_sens", "medium"); return ("low".equals(s) || "high".equals(s)) ? s : "medium"; }
 
@@ -573,7 +576,7 @@ public class ShakeService extends Service implements SensorEventListener {
 
   /* v448: on = SOS by pressing volume 5 times is on (shake is dormant and no longer named here).
      v454: on the lock screen (public, its own non-silent channel without sound) with one "SOS" action
-     that opens the 5-second countdown (LockSos), unless the user switched the lock-screen SOS off. */
+     that opens the countdown (LockSos), unless the user switched the lock-screen SOS off. */
   private Notification buildNotification(boolean on) {
     LockSos.guardChannel(this);
     Intent open = new Intent(this, MainActivity.class);
@@ -585,7 +588,7 @@ public class ShakeService extends Service implements SensorEventListener {
         .setOnlyAlertOnce(true);   // the channel has no sound and no buzz; not setSilent, which files it as "silent" and many lock screens hide those
     /* v454: a lock screen shows this notification COLLAPSED, and a collapsed notification hides its
        action buttons (emulator test, Android 14). So the notification itself is the button: one tap
-       anywhere on it opens the 5-second countdown, and its title says so. The action stays for the
+       anywhere on it opens the countdown, and its title says so. The action stays for the
        expanded view. */
     boolean lock = LockSos.lockOn(this);
     if (lock) b.addAction(LockSos.sosAction(this));
@@ -596,9 +599,9 @@ public class ShakeService extends Service implements SensorEventListener {
              the old behaviour - that a shake on its own opens the countdown. Someone who believed
              it would shake without pressing anything in a real emergency and nothing would
              happen. */
-        .setContentText(lock ? LockSos.t(this, "יש 5 שניות לבטל. גם 5 לחיצות מהירות על כפתור העוצמה מזעיקות עזרה.",
-                "You get 5 seconds to cancel. 5 fast presses on a volume button also call for help.",
-                "لديكم 5 ثوانٍ للإلغاء. 5 ضغطات سريعة على زرّ الصوت تطلب المساعدة أيضًا.")
+        .setContentText(lock ? LockSos.t(this, "יש " + LockSos.seconds(this) + " שניות לבטל. גם 5 לחיצות מהירות על כפתור העוצמה מזעיקות עזרה.",
+                "You get " + LockSos.seconds(this) + " seconds to cancel. 5 fast presses on a volume button also call for help.",
+                "لديكم " + LockSos.seconds(this) + " ثوانٍ للإلغاء. 5 ضغطات سريعة على زرّ الصوت تطلب المساعدة أيضًا.")
             : on ? ("5 לחיצות על כפתור העוצמה תוך 3 שניות פותחות ספירה של " + (PRE_ALARM_MS / 1000) + " שניות לביטול.")
                            : "כדי שהתראות מהשומרים שלך יגיעו גם כשהטלפון נעול")
         .setSmallIcon(R.drawable.ic_stat_shomer)

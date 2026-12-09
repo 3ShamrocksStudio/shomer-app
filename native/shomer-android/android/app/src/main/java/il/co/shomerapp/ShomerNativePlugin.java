@@ -163,6 +163,7 @@ public class ShomerNativePlugin extends Plugin {
         .putBoolean(VolumeSos.PREF, on != null && on);
     if (call.getData().has("lock")) ed.putBoolean(LockSos.PREF_LOCK, Boolean.TRUE.equals(call.getBoolean("lock", false)));
     if (call.getData().has("reveal")) ed.putBoolean(LockSos.PREF_REVEAL, Boolean.TRUE.equals(call.getBoolean("reveal", false)));
+    if (call.getData().has("cd")) { Integer cdS = call.getInt("cd"); if (cdS != null) ed.putInt(LockSos.PREF_CD, Math.max(5, Math.min(15, cdS))); }   // v454: lock countdown = cancel window
     String lang = call.getString("lang", null);
     if ("he".equals(lang) || "en".equals(lang) || "ar".equals(lang)) ed.putString(LockSos.PREF_LANG, lang);
     ed.commit();

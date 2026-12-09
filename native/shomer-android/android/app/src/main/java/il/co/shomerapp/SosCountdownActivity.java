@@ -21,7 +21,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 /**
- * v454: the 5-second countdown opened by the lock-screen "SOS" button (LockSos). Shown over the
+ * v454: the countdown (the user's cancel window, default 10 s) opened by the lock-screen "SOS" button (LockSos). Shown over the
  * lock screen without unlocking (showWhenLocked / turnScreenOn, also set in the manifest so the
  * notification tap does not ask for the PIN). One huge Cancel: nothing is sent. At 0 the normal SOS
  * path runs (LockSos.fire, the same as 5 volume presses). A buzz and the spoken number every second.
@@ -31,7 +31,7 @@ import android.widget.TextView;
 public class SosCountdownActivity extends Activity {
   private static final int NAVY = 0xFF0A1628, GOLD = 0xFFE0A828, MIST = 0xFFC8D4E8;
 
-  private final SosCountdown cd = new SosCountdown();
+  private SosCountdown cd;
   private final Handler h = new Handler(Looper.getMainLooper());
   private TextView num, sub;
   private Button cancel;
@@ -51,13 +51,14 @@ public class SosCountdownActivity extends Activity {
       getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     } catch (Throwable e) {}
     LockSos.clearReveal(this);
+    cd = new SosCountdown(LockSos.seconds(this));
     buildUi();
     // The CPU must not sleep under the countdown if the screen is switched off mid-way.
     try {
       PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
       wl = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "shomer:lockcd");
       wl.setReferenceCounted(false);
-      wl.acquire(SosCountdown.SECONDS * 1000L + 4000);
+      wl.acquire(cd.SECONDS * 1000L + 4000);
     } catch (Throwable e) {}
     try {
       tts = new android.speech.tts.TextToSpeech(getApplicationContext(), st -> {
@@ -91,12 +92,12 @@ public class SosCountdownActivity extends Activity {
         lastSaid = left;
         num.setText(String.valueOf(left));
         LockSos.buzz(SosCountdownActivity.this, 220);
-        say(left == SosCountdown.SECONDS
-            ? LockSos.t(SosCountdownActivity.this, "SOS בעוד 5 שניות", "SOS in 5 seconds", "SOS خلال 5 ثوانٍ")
+        say(left == cd.SECONDS
+            ? LockSos.t(SosCountdownActivity.this, "SOS בעוד " + left + " שניות", "SOS in " + left + " seconds", "SOS خلال " + left + " ثوانٍ")
             : String.valueOf(left));
       }
       // wake on the next whole second
-      long ms = (SosCountdown.SECONDS * 1000L - (now - t0)) % 1000L;
+      long ms = (cd.SECONDS * 1000L - (now - t0)) % 1000L;
       h.postDelayed(this, ms <= 0 ? 1000 : Math.min(ms, 1000));
     }
   };
@@ -172,7 +173,7 @@ public class SosCountdownActivity extends Activity {
     root.addView(title, new LinearLayout.LayoutParams(-1, -2));
 
     num = new TextView(this);
-    num.setText(String.valueOf(SosCountdown.SECONDS));
+    num.setText(String.valueOf(cd.SECONDS));
     num.setTextColor(GOLD);
     num.setTextSize(TypedValue.COMPLEX_UNIT_SP, 140);
     num.setTypeface(Typeface.DEFAULT_BOLD);

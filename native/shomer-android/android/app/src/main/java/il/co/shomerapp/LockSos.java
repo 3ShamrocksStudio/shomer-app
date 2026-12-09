@@ -16,8 +16,9 @@ import androidx.core.app.NotificationCompat;
  * v454: SOS from the lock screen (Dave, 9 Dec 2026).
  *  - The "SHOMER is guarding" notification carries one "SOS" action and is visible on the lock
  *    screen (VISIBILITY_PUBLIC). The action opens SosCountdownActivity over the lock screen without
- *    unlocking (setAuthenticationRequired(false), API 31+): 5 seconds with a huge Cancel, then the
- *    same SOS path as 5 volume presses (ShakeService.fireSos).
+ *    unlocking (setAuthenticationRequired(false), API 31+): a countdown as long as the user's cancel
+ *    window (default 10 s) with a huge Cancel. When it ends the SOS is broadcast at once, with no second
+ *    cancel window (decision 9 Dec: the two used to stack to 15 s) - ShakeService.fireNow.
  *  - A strong shake (ShakeReveal) never fires anything: it posts a heads-up "Need help? Tap SOS"
  *    with the same action, which goes away after 30 s. At most once a minute.
  * No USE_FULL_SCREEN_INTENT here (Play keeps it for calling and alarm apps). No new data: nothing
@@ -28,6 +29,7 @@ final class LockSos {
   static final String PREF_LOCK = "lock_sos_enabled";
   static final String PREF_REVEAL = "shake_reveal_enabled";
   static final String PREF_LANG = "app_lang";
+  static final String PREF_CD = "lock_cd_s";   // the user's SOS cancel window (web: SS.sos.countdown)
   static final String CH_GUARD = "shomer_guard";     // replaces the silent "shomer_shake" channel: silent ones hide on many lock screens
   static final String CH_REVEAL = "shomer_reveal";
   static final int REVEAL_ID = 9;
@@ -36,6 +38,12 @@ final class LockSos {
   private LockSos() {}
 
   static boolean lockOn(Context c) { return pref(c, PREF_LOCK); }
+
+  /** Countdown length = the user's cancel window (5..15 s, default 10). Decision 9 Dec: no second window after it. */
+  static int seconds(Context c) {
+    try { return new SosCountdown(c.getSharedPreferences(ShakeService.PREFS, Context.MODE_PRIVATE).getInt(PREF_CD, SosCountdown.DEFAULT_SECONDS)).SECONDS; }
+    catch (Throwable e) { return SosCountdown.DEFAULT_SECONDS; }
+  }
   static boolean revealOn(Context c) { return pref(c, PREF_REVEAL); }
 
   /* On unless the web layer switched it off (before onboarding, or the user's own choice). */
@@ -61,7 +69,7 @@ final class LockSos {
 
   static void log(String m) { try { android.util.Log.i("ShomerLock", m); } catch (Throwable e) {} }
 
-  /** Opens the 5-second countdown. Immutable and aimed at our own non-exported activity. */
+  /** Opens the countdown. Immutable and aimed at our own non-exported activity. */
   static PendingIntent countdownIntent(Context c) {
     Intent i = new Intent(c, SosCountdownActivity.class);
     i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
@@ -110,8 +118,8 @@ final class LockSos {
       Notification n = new NotificationCompat.Builder(c, CH_REVEAL)
           .setSmallIcon(R.drawable.ic_stat_shomer)
           .setContentTitle(t(c, "צריכים עזרה? הקישו SOS", "Need help? Tap SOS", "تحتاجون مساعدة؟ اضغطوا SOS"))
-          .setContentText(t(c, "יש 5 שניות לבטל לפני שמשהו נשלח.", "You get 5 seconds to cancel before anything is sent.",
-              "لديكم 5 ثوانٍ للإلغاء قبل إرسال أي شيء."))
+          .setContentText(t(c, "יש " + seconds(c) + " שניות לבטל לפני שמשהו נשלח.", "You get " + seconds(c) + " seconds to cancel before anything is sent.",
+              "لديكم " + seconds(c) + " ثوانٍ للإلغاء قبل إرسال أي شيء."))
           .addAction(sosAction(c))
           .setContentIntent(countdownIntent(c))
           .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -142,14 +150,20 @@ final class LockSos {
     } catch (Throwable e) {}
   }
 
-  /** The countdown reached 0: the same SOS path as 5 volume presses (VolumeSos.fire). */
+  /** The countdown reached 0: broadcast now. Siren at once (this activity is in front, so the
+   *  foreground service may start), the SOS handed to the web layer, the app brought up. */
   static void fire(Context c) {
     log("FIRE");
-    ShakeService s = ShakeService.sInst;
-    if (s != null) { s.fireSos("lock"); return; }
-    // The service should be up (it posted the button). If the OS killed it, do what VolumeSos does,
-    // and also bring the app up: this activity is in front, so the launch is allowed.
-    try { ShakeService.armNativeAlarm(c); } catch (Throwable e) {}
+    try { ShakeService.markFired(); } catch (Throwable e) {}   // shake/volume re-fire guard
+    try {
+      if (!AlarmForegroundService.isPlaying() && !AlarmPlayer.isPlayingSos()) {
+        Intent a = new Intent(c, AlarmForegroundService.class);
+        if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(a); else c.startService(a);
+      }
+    } catch (Throwable e) {
+      AlarmForegroundService.note(e, "lock-start");
+      try { AlarmPlayer.start(c, true); } catch (Throwable t) { AlarmForegroundService.note(t, "lock-fallback"); }
+    }
     boolean fired = false;
     try { MainActivity a = MainActivity.sActive; if (a != null) fired = a.fireWebSos("lock"); } catch (Throwable e) {}
     try {
