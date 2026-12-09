@@ -96,6 +96,7 @@ begin I2_media_down10_a11y_off
 adb shell input keyevent KEYCODE_WAKEUP; adb shell input keyevent 82; sleep 1
 mediaPlay; volN 114 10; sleep 4; volN 115 1; sleep 12; end
 begin F2_foreground_mix_a11y_off_app_open
+adb shell locksettings clear --old 1234; adb shell input keyevent KEYCODE_WAKEUP; adb shell input keyevent 82; sleep 2   # really unlocked: SHOMER on screen
 adb shell am start -n $P/.MainActivity; sleep 5; adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity" >> $OUT/seg/$SEG.txt
 volMix 8; sleep 13; end
 
