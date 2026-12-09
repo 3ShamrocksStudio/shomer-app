@@ -582,18 +582,27 @@ public class ShakeService extends Service implements SensorEventListener {
     NotificationCompat.Builder b = new NotificationCompat.Builder(this, LockSos.CH_GUARD)
         .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
         .setOnlyAlertOnce(true);   // the channel has no sound and no buzz; not setSilent, which files it as "silent" and many lock screens hide those
-    if (LockSos.lockOn(this)) b.addAction(LockSos.sosAction(this));
+    /* v454: a lock screen shows this notification COLLAPSED, and a collapsed notification hides its
+       action buttons (emulator test, Android 14). So the notification itself is the button: one tap
+       anywhere on it opens the 5-second countdown, and its title says so. The action stays for the
+       expanded view. */
+    boolean lock = LockSos.lockOn(this);
+    if (lock) b.addAction(LockSos.sosAction(this));
     return b
-        .setContentTitle(on ? "SH\u2721MER – SOS בכפתור העוצמה פעיל" : "SH\u2721MER פועל ברקע")
+        .setContentTitle(lock ? LockSos.t(this, "SOS: הקישו כאן לעזרה", "SOS: tap here for help", "SOS: انقروا هنا للمساعدة")
+            : on ? "SH\u2721MER – SOS בכפתור העוצמה פעיל" : "SH\u2721MER פועל ברקע")
         /* v379: this is the one line visible the entire time shake is armed, and it still promised
              the old behaviour - that a shake on its own opens the countdown. Someone who believed
              it would shake without pressing anything in a real emergency and nothing would
              happen. */
-        .setContentText(on ? ("5 לחיצות על כפתור העוצמה תוך 3 שניות פותחות ספירה של " + (PRE_ALARM_MS / 1000) + " שניות לביטול.")
+        .setContentText(lock ? LockSos.t(this, "יש 5 שניות לבטל. גם 5 לחיצות מהירות על כפתור העוצמה מזעיקות עזרה.",
+                "You get 5 seconds to cancel. 5 fast presses on a volume button also call for help.",
+                "لديكم 5 ثوانٍ للإلغاء. 5 ضغطات سريعة على زرّ الصوت تطلب المساعدة أيضًا.")
+            : on ? ("5 לחיצות על כפתור העוצמה תוך 3 שניות פותחות ספירה של " + (PRE_ALARM_MS / 1000) + " שניות לביטול.")
                            : "כדי שהתראות מהשומרים שלך יגיעו גם כשהטלפון נעול")
         .setSmallIcon(R.drawable.ic_stat_shomer)
         .setOngoing(true)
-        .setContentIntent(pi)
+        .setContentIntent(lock ? LockSos.countdownIntent(this) : pi)
         .setPriority(NotificationCompat.PRIORITY_DEFAULT)
         .build();
   }
