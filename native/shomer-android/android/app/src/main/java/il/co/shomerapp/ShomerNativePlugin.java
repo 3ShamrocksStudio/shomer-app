@@ -141,7 +141,7 @@ public class ShomerNativePlugin extends Plugin {
     c.getSharedPreferences(ShakeService.PREFS, Context.MODE_PRIVATE).edit()
         .putBoolean("shake_enabled", on != null && on).putString("shake_sens", sens)
         .putBoolean("shake_btn_gate", gate != null && gate).commit();
-    JSObject r = new JSObject(); r.put("ok", true); r.put("version", 454); r.put("btnGate", gate != null && gate);   // v448: plus SOS by pressing volume 5 times
+    JSObject r = new JSObject(); r.put("ok", true); r.put("version", 455); r.put("btnGate", gate != null && gate);   // v448: plus SOS by pressing volume 5 times
     /* v366: is the detector really running? v446: the sensor now sleeps until a volume press arms
        it, so this reports sReady - an accelerometer that registerListener accepted, armed on demand. */
     r.put("listening", ShakeService.sReady);
@@ -180,13 +180,33 @@ public class ShomerNativePlugin extends Plugin {
       }
     } catch (Throwable e) {}
     JSObject r = new JSObject();
-    r.put("ok", true); r.put("version", 454);
+    r.put("ok", true); r.put("version", 455);
     boolean notif = false;
     try { notif = androidx.core.app.NotificationManagerCompat.from(c).areNotificationsEnabled(); } catch (Throwable e) {}
     r.put("notif", notif);
     r.put("session", ShakeService.volSessionLive());
     r.put("lock", LockSos.lockOn(c)); r.put("reveal", LockSos.revealOn(c));   // v454
     call.resolve(r);
+  }
+
+  /** v455: "Volume SOS anywhere" (VolumeA11yService). {on: switched on in Android settings, live: bound now} */
+  @PluginMethod
+  public void a11yStatus(PluginCall call) {
+    JSObject r = new JSObject();
+    r.put("on", VolumeA11yService.enabled(getContext()));
+    r.put("live", VolumeA11yService.sOn);
+    call.resolve(r);
+  }
+
+  /** v455: opens Android's accessibility settings (the web layer shows the disclosure first). */
+  @PluginMethod
+  public void openA11ySettings(PluginCall call) {
+    try {
+      Intent i = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
+      i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+      getContext().startActivity(i);
+    } catch (Throwable e) {}
+    call.resolve();
   }
 
   /** v337: a STOP tapped in the notification while the web app was not running. Returns {ts} once, then clears it. */

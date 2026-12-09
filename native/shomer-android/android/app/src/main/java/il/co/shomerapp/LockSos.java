@@ -69,6 +69,22 @@ final class LockSos {
 
   static void log(String m) { try { android.util.Log.i("ShomerLock", m); } catch (Throwable e) {} }
 
+  /** v455: five presses seen by the accessibility route: open the countdown screen (the user's cancel
+   *  window, huge Cancel), exactly as the lock-screen button does. An accessibility service may start an
+   *  activity from the background; the activity shows over the lock screen. */
+  static void openCountdown(Context c) {
+    try {
+      Intent i = new Intent(c, SosCountdownActivity.class);
+      i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+      c.startActivity(i);
+      log("countdown opened by volume x5");
+    } catch (Throwable e) {
+      log("countdown open failed " + e.getClass().getSimpleName() + ", using the volume SOS path");
+      ShakeService s = ShakeService.sInst;
+      if (s != null) s.fireSos("volume");
+    }
+  }
+
   /** Opens the countdown. Immutable and aimed at our own non-exported activity. */
   static PendingIntent countdownIntent(Context c) {
     Intent i = new Intent(c, SosCountdownActivity.class);

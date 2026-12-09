@@ -67,7 +67,20 @@ final class VolumeSos {
   static volatile long lastActivityMs = -1;
   static final long DEDUPE_MS = 400;
 
+  /* ── v455: the accessibility route (VolumeA11yService) sees every volume key first, anywhere. When
+     it is on, the same key also reaches the activity / the media session / the level watch a few ms
+     later: those copies are not counted again. */
+  static volatile long lastA11yMs = -1;
+  static boolean fromA11y() { long t = lastA11yMs; return t >= 0 && SystemClock.elapsedRealtime() - t < DEDUPE_MS; }
+
+  static void a11yPress(Context c, boolean repeat) {
+    lastA11yMs = SystemClock.elapsedRealtime();
+    lastKeyRouteMs = lastA11yMs;
+    press(c, repeat, "a11y");
+  }
+
   static void activityPress(Context c, boolean repeat) {
+    if (fromA11y()) { lastActivityMs = SystemClock.elapsedRealtime(); return; }   // v455: counted by the a11y route
     lastActivityMs = SystemClock.elapsedRealtime();
     lastKeyRouteMs = lastActivityMs;
     press(c, repeat, "activity");
@@ -76,7 +89,7 @@ final class VolumeSos {
   /** v453: a key that reached the background media session. */
   static void sessionPress(Context c) {
     lastKeyRouteMs = SystemClock.elapsedRealtime();
-    if (fromActivity()) return;   // the activity already counted this one
+    if (fromActivity() || fromA11y()) return;   // the activity (v455: or the a11y route) already counted this one
     press(c, false, "session");
   }
 
@@ -118,7 +131,7 @@ final class VolumeSos {
       if (n <= 0) return;   // bounce, long press, or the rest of a sequence that already fired
       log("press " + n + "/" + PRESSES + " via " + route + (test ? " (test)" : ""));
       if (test) { tick(c, n >= PRESSES); report(n); if (n >= PRESSES) reset(); return; }
-      if (n >= PRESSES) { SEQ.fired(now); log("FIRE"); fire(c); }
+      if (n >= PRESSES) { SEQ.fired(now); log("FIRE via " + route); if ("a11y".equals(route)) LockSos.openCountdown(c); else fire(c); }
     } catch (Throwable e) {}
   }
 

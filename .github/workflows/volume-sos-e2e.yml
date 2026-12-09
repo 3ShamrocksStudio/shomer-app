@@ -40,6 +40,7 @@ jobs:
           mkdir -p android/app/src/main/res/raw && cp -v shomer-android/android/app/src/main/res/raw/* android/app/src/main/res/raw/ || true
           mkdir -p android/app/src/main/res/drawable && cp -v shomer-android/android/app/src/main/res/drawable/ic_stat_shomer.xml android/app/src/main/res/drawable/ || true
           cp -v android-config/google-services.json android/app/google-services.json || true
+          for d in xml values values-iw values-ar; do mkdir -p android/app/src/main/res/$d; cp -v shomer-android/android/app/src/main/res/$d/shomer_* android/app/src/main/res/$d/ 2>/dev/null || true; done   # v455: a11y service config + strings
           node scripts/apply-manifest.js
           grep -n "TTS_SERVICE" android/app/src/main/AndroidManifest.xml
           cd android && ./gradlew assembleDebug --stacktrace
