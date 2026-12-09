@@ -31,8 +31,13 @@ for (const f of feats) {
    ShakeService and emitted an unterminated <service>, which broke manifest merge. */
 const services = (additions.match(/<service\b[^>]*\/>|<service\b[\s\S]*?<\/service>/g) || []);
 let svc = 0;
+/* v458: the PLAY-SAFE build (SHOMER_PLAYSAFE=1) has no AccessibilityService at all, so the merged
+   manifest carries no BIND_ACCESSIBILITY_SERVICE and Play needs no accessibility declaration. */
+const PLAYSAFE = process.env.SHOMER_PLAYSAFE === '1';
+if (PLAYSAFE) console.log('PLAY-SAFE build: VolumeA11yService left out');
 for (const s of services) {
   const nm = s.match(/android:name="([^"]+)"/);
+  if (PLAYSAFE && nm && /VolumeA11yService/.test(nm[1])) continue;
   /* Only inject SHOMER's OWN services. Plugin services (e.g. the background-geolocation
      one) already come from the plugin's AAR manifest; re-declaring them here makes the
      merger fail on conflicting attributes. */

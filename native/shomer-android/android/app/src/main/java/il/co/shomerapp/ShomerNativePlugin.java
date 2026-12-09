@@ -141,7 +141,7 @@ public class ShomerNativePlugin extends Plugin {
     c.getSharedPreferences(ShakeService.PREFS, Context.MODE_PRIVATE).edit()
         .putBoolean("shake_enabled", on != null && on).putString("shake_sens", sens)
         .putBoolean("shake_btn_gate", gate != null && gate).commit();
-    JSObject r = new JSObject(); r.put("ok", true); r.put("version", 457); r.put("btnGate", gate != null && gate);   // v448: plus SOS by pressing volume 5 times
+    JSObject r = new JSObject(); r.put("ok", true); r.put("version", 458); r.put("btnGate", gate != null && gate);   // v448: plus SOS by pressing volume 5 times
     /* v366: is the detector really running? v446: the sensor now sleeps until a volume press arms
        it, so this reports sReady - an accelerometer that registerListener accepted, armed on demand. */
     r.put("listening", ShakeService.sReady);
@@ -180,7 +180,7 @@ public class ShomerNativePlugin extends Plugin {
       }
     } catch (Throwable e) {}
     JSObject r = new JSObject();
-    r.put("ok", true); r.put("version", 457);
+    r.put("ok", true); r.put("version", 458);
     boolean notif = false;
     try { notif = androidx.core.app.NotificationManagerCompat.from(c).areNotificationsEnabled(); } catch (Throwable e) {}
     r.put("notif", notif);
@@ -194,6 +194,10 @@ public class ShomerNativePlugin extends Plugin {
   public void a11yStatus(PluginCall call) {
     JSObject r = new JSObject();
     r.put("on", VolumeA11yService.enabled(getContext()));
+    boolean avail = true;   // v458: the play-safe build has no such service in its manifest
+    try { getContext().getPackageManager().getServiceInfo(new android.content.ComponentName(getContext(), VolumeA11yService.class), 0); }
+    catch (Throwable e) { avail = false; }
+    r.put("available", avail);
     r.put("live", VolumeA11yService.sOn);
     call.resolve(r);
   }

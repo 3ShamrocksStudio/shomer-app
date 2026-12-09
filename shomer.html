@@ -4612,9 +4612,10 @@ function lockSosFired(){ try{
    route misses on many phones (Dave, 9 Dec). Android settings switch it on; before sending anyone
    there SHOMER shows the disclosure Play requires and the user must accept it. */
 var A11Y_MIN=455;
-function a11ySupported(){ return (window._volNativeVer||0)>=A11Y_MIN; }
-function a11yRefresh(cb){ try{ var p=shomerNativePlugin(); if(!(p && p.a11yStatus) || !a11ySupported()){ a11yReflect(); if(cb) cb(); return; }
-  p.a11yStatus().then(function(v){ window._a11yOn=!!(v && v.on); a11yReflect(); if(cb) cb(); else if(a11yStepNeeded()) try{ volPracticeMaybe(); }catch(_){} }).catch(function(){ if(cb) cb(); }); }catch(e){} }
+/* v458: and only when this build has the service (the play-safe build has none: a11yStatus says so) */
+function a11ySupported(){ return (window._volNativeVer||0)>=A11Y_MIN && window._a11yAvail===true; }
+function a11yRefresh(cb){ try{ var p=shomerNativePlugin(); if(!(p && p.a11yStatus) || (window._volNativeVer||0)<A11Y_MIN){ a11yReflect(); if(cb) cb(); return; }
+  p.a11yStatus().then(function(v){ window._a11yAvail=!(v && v.available===false); window._a11yOn=!!(v && v.on); a11yReflect(); if(cb) cb(); else if(a11yStepNeeded()) try{ volPracticeMaybe(); }catch(_){} }).catch(function(){ if(cb) cb(); }); }catch(e){} }
 function a11yT(on){ var he=currentLang==='he', ar=currentLang==='ar';
   return on?(he?'SOS בכפתור העוצמה מכל מקום: פועל':ar?'SOS بزرّ الصوت من أي مكان: يعمل':'Volume SOS anywhere: ON')
            :(he?'SOS בכפתור העוצמה מכל מקום: כבוי':ar?'SOS بزرّ الصوت من أي مكان: متوقف':'Volume SOS anywhere: OFF'); }
@@ -13692,7 +13693,7 @@ try{ hydrateIcons(document); }catch(e){}
 /* Loaded-build version - shown in the diagnostic panel so a phone can prove
    whether it's on the latest build or a STALE cached one. Keep in lock-step
    with sw.js SW_VERSION on every deploy. */
-var APP_VER='v457';
+var APP_VER='v458';
 var FB={ready:false,uid:null,db:null,_presTimer:null,connected:false,listening:false,pushState:'default',near:0,swVer:'?',
   authState:'connecting',sdkLoaded:false,persist:'',permErr:null,err:null,wsProbe:'',csp:''};
 /* Always log connection diagnostics to the console so the real failure can be SEEN in Chrome. */
