@@ -37,7 +37,7 @@ ws = websocket.create_connection(page_ws(), timeout=60, suppress_origin=True)
 step = sys.argv[1]
 if step == 'setup':
     print(ev(ws, """(async()=>{
-      window.__sosHits=0; window.triggerSOS=function(t){ window.__sosHits++; console.log('TEST triggerSOS '+t); };
+      window.__realTrigger=window.__realTrigger||triggerSOS; window.__sosHits=0; window.triggerSOS=function(t){ window.__sosHits++; console.log('TEST triggerSOS '+t); };
       try{ ['tp-bar','upd-modal','vol-test','vol-tip'].forEach(i=>{var e=document.getElementById(i);if(e)e.remove()}); }catch(e){}
       window.volPracticeMaybe=function(){}; window._volTest=false; window._volPractice=false;
       SS.onboarded=true; SS.volSos={enabled:true,v:3}; SS.lockSos={enabled:true,v:2}; SS.shakeReveal={enabled:true,v:2};
@@ -48,6 +48,22 @@ if step == 'setup':
       await new Promise(r=>setTimeout(r,2500));
       const r2=await p.setVolSosConfig(cfg);
       return 'setup '+JSON.stringify(r2)+' web='+APP_VER; })()"""))
+elif step == 'lang':
+    L = sys.argv[2]
+    print(ev(ws, """(async()=>{ const p=Capacitor.Plugins.ShomerNative;
+      const r=await p.setVolSosConfig({enabled:true,test:false,lock:true,reveal:true,lang:'%s'}); return 'lang %s '+JSON.stringify(r); })()""" % (L, L)))
+elif step == 'perm':
+    print(ev(ws, """(async()=>{ try{ volSosSync(); }catch(e){} await new Promise(r=>setTimeout(r,2500));
+      try{ lockStepOpen(); }catch(e){ return 'lockStepOpen threw '+e; } await new Promise(r=>setTimeout(r,800));
+      const b=document.getElementById('vp-perm'); const sub=document.getElementById('lock-tog-sub');
+      const out='notif='+window._volNotif+' practice_perm_box_visible='+!!(b&&!b.hidden)+' text="'+(b?b.textContent:'')+'" settings_row="'+(sub?sub.textContent:'')+'"';
+      try{ volTestClose(); }catch(e){} return out; })()"""))
+elif step == 'real':
+    print(ev(ws, "window.triggerSOS=window.__realTrigger; 'real triggerSOS restored: '+(typeof triggerSOS)"))
+elif step == 'state':
+    print(ev(ws, """'sosPhase='+sosPhase+' trigger='+curSosTrigger+' online='+navigator.onLine+' queued='+(typeof sosQueueRead==='function'?sosQueueRead().length:'n/a')+' pre='+!!window._sosPre"""))
+elif step == 'stop':
+    print(ev(ws, """(async()=>{ try{ sosStopRequest('native'); }catch(e){} try{ cancelCountdown && cancelCountdown('test'); }catch(e){} const p=Capacitor.Plugins.ShomerNative; try{ await p.stopAlarm(); }catch(e){} return 'stopped sosPhase='+sosPhase; })()"""))
 elif step == 'hits':
     print(ev(ws, "'web triggerSOS hits='+window.__sosHits"))
 elif step == 'cancel':
