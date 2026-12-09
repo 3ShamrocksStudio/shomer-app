@@ -4490,10 +4490,10 @@ function shellCardOpen(){
    the one-tip-per-session slot, so no tip can crowd it out; it still waits for typing, onboarding,
    an emergency and any open dialog. */
 function shellBannerMaybe(){ try{
-  if(window._shellBannerQueued || window._staleShown || !(SS && SS.onboarded) || !lockNeedsUpdate()) return;
+  if(window._shellBannerQueued || window._staleShown || !(SS && SS.onboarded) || !volNeedsUpdate()) return;   /* hotfix 9 Dec: nag only when volume SOS truly cannot run; lock build not on Play yet */
   window._shellBannerQueued=true;
   var n=0, t=setInterval(function(){ try{
-    if(++n>300 || !lockNeedsUpdate() || document.getElementById('shell-bar')){ clearInterval(t); return; }
+    if(++n>300 || !volNeedsUpdate() || document.getElementById('shell-bar')){ clearInterval(t); return; }
     if(_emergencyBusy() || popupTypingOrSetup() || popupBusy()) return;
     if(document.querySelector('.shk-test,.nudge-bar,#upd-modal')) return;
     clearInterval(t);
