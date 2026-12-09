@@ -12,7 +12,10 @@ adb wait-for-device; adb shell settings put system screen_off_timeout 1800000
 adb install -r -g "$APK"; adb shell pm grant $P android.permission.POST_NOTIFICATIONS
 adb shell locksettings set-pin 1234
 py(){ timeout 150 python3 -u $D/locksos.py "$@" 2>&1 | grep -v "^sockets\|^pages\|devtools not ready" | tee -a $OUT/seg/$SEG.txt; }
-unlock(){ adb shell input keyevent KEYCODE_WAKEUP; sleep 1; adb shell input swipe 540 1900 540 500 300; sleep 1; adb shell input text 1234; adb shell input keyevent 66; sleep 2; }
+unlock(){ adb shell input keyevent KEYCODE_WAKEUP; sleep 1; adb shell input swipe 540 1900 540 500 300; sleep 3; adb shell input text 1234; sleep 1; adb shell input keyevent 66; sleep 3; }
+# one `input` call, five keys: separate calls take ~1.5 s each here (outside the 5 s window); the
+# emulator console's "event send" never reached Android as volume keys (0 presses in two runs)
+vol5(){ adb shell input keyevent $1 $1 $1 $1 $1; }
 SEG=setup
 adb shell am start -n $P/.MainActivity; for i in 1 2 3 4; do sleep 8; reup; done
 py setup
@@ -28,27 +31,31 @@ end(){ sleep 1; adb logcat -d -s ShomerLock:I ShomerVol:I AndroidRuntime:E 2>/de
 
 begin L_locked_screen_on
 adb shell input keyevent KEYCODE_SLEEP; sleep 2; adb shell input keyevent KEYCODE_WAKEUP; sleep 3
-python3 -u $D/keys.py KEY_VOLUMEDOWN 5 >> $OUT/seg/$SEG.txt 2>&1; sleep 3
+vol5 25; sleep 3
 adb exec-out screencap -p > $OUT/L-countdown.png; sleep 11; end
 
 begin S_screen_off
-unlock; adb shell input keyevent KEYCODE_SLEEP; sleep 4
-python3 -u $D/keys.py KEY_VOLUMEUP 5 >> $OUT/seg/$SEG.txt 2>&1; sleep 3
+adb shell input keyevent KEYCODE_SLEEP; sleep 4
+vol5 24; sleep 3
 adb exec-out screencap -p > $OUT/S-countdown.png; sleep 11; end
 
 begin B_background_unlocked
-unlock; adb shell am start -a android.settings.SETTINGS; sleep 3
-python3 -u $D/keys.py KEY_VOLUMEDOWN 5 >> $OUT/seg/$SEG.txt 2>&1; sleep 3
+adb shell locksettings clear --old 1234; adb shell input keyevent KEYCODE_WAKEUP; adb shell input keyevent 82; sleep 2   # unlocked for real: no PIN
+adb shell am start -a android.settings.SETTINGS; sleep 3; adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity" >> $OUT/seg/$SEG.txt
+vol5 25; sleep 3
 adb exec-out screencap -p > $OUT/B-countdown.png; sleep 11; end
 
-begin K_input_keyevent_locked
+adb shell locksettings set-pin 1234
+
+begin M_mashing_30_locked
 adb shell input keyevent KEYCODE_SLEEP; sleep 2; adb shell input keyevent KEYCODE_WAKEUP; sleep 3
-adb shell input keyevent 25 25 25 25 25; sleep 14; end
+adb shell input keyevent 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25; sleep 6
+adb shell dumpsys media.audio_flinger 2>/dev/null | grep -c "Track" >> $OUT/seg/$SEG.txt; sleep 8; end
 
 begin X_a11y_off_control
 adb shell settings delete secure enabled_accessibility_services; adb shell settings put secure accessibility_enabled 0; sleep 5
 adb shell input keyevent KEYCODE_SLEEP; sleep 4
-python3 -u $D/keys.py KEY_VOLUMEUP 5 >> $OUT/seg/$SEG.txt 2>&1; sleep 14; adb shell input keyevent KEYCODE_WAKEUP; end
+vol5 24; sleep 14; adb shell input keyevent KEYCODE_WAKEUP; end
 
 adb shell locksettings clear --old 1234 || true
 python3 - $OUT <<'PY' | tee $OUT/RESULTS.txt
@@ -59,10 +66,11 @@ c=lambda s,p: len(re.findall(p,s))
 print('service:', ' / '.join(l.strip() for l in g('setup').splitlines() if 'VolumeA11y' in l or 'a11y service' in l)[:300])
 for k,n in (('L_locked_screen_on','locked, screen on'),('S_screen_off','screen off'),('B_background_unlocked','unlocked, SHOMER in background')):
     s=g(k); ok=c(s,'via a11y')>=5 and c(s,'ShomerVol: FIRE via a11y')==1 and c(s,'countdown start')==1 and c(s,'ShomerLock: FIRE')==1 and c(s,'web took SOS')<=1
-    print('%s  %s | presses via a11y %d, vol FIRE %d, countdown %d, lock FIRE %d, web SOS %d'%('PASS' if ok else 'FAIL',n,c(s,'press \\d/5 via a11y'),c(s,'FIRE via a11y'),c(s,'countdown start'),c(s,'ShomerLock: FIRE'),c(s,'web took SOS')))
-s=g('K_input_keyevent_locked'); print('INFO  adb input keyevent, locked | presses via a11y %d, FIRE %d'%(c(s,'via a11y'),c(s,'FIRE via a11y')))
+    print('%s  %s | keys seen by a11y %d, presses via a11y %d, vol FIRE %d, countdown %d, lock FIRE %d, web SOS %d'%('PASS' if ok else 'FAIL',n,c(s,'a11y key'),c(s,'press \\d/5 via a11y'),c(s,'FIRE via a11y'),c(s,'countdown start'),c(s,'ShomerLock: FIRE'),c(s,'web took SOS')))
+s=g('M_mashing_30_locked'); okm=c(s,'ShomerVol: FIRE via a11y')==1 and c(s,'ShomerLock: FIRE')==1 and c(s,'countdown cancelled')==0
+print('%s  30 presses, locked | keys %d, FIRE %d, ESCALATE %d, escalated %d, lock FIRE %d, cancelled %d'%('PASS' if okm else 'FAIL',c(s,'a11y key'),c(s,'ShomerVol: FIRE'),c(s,'ESCALATE'),c(s,'countdown escalated'),c(s,'ShomerLock: FIRE'),c(s,'countdown cancelled')))
 s=g('X_a11y_off_control'); print('INFO  control, service OFF, screen off | presses %d, FIRE %d'%(c(s,'ShomerVol: press'),c(s,'ShomerVol: FIRE')))
-for k in ('L_locked_screen_on','S_screen_off','B_background_unlocked'):
+for k in ('L_locked_screen_on','S_screen_off','B_background_unlocked','M_mashing_30_locked'):
     print('--',k); [print('  '+l[:140]) for l in g(k).splitlines() if 'Shomer' in l][:14]
 PY
 ls -la $OUT
