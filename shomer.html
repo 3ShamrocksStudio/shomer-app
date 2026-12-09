@@ -6719,7 +6719,7 @@ function nativeStaleNotice(){
        to be one tap. Direct download first - everyone seeing this sideloaded, and a Play install
        refuses an APK signed with the upload key - with Play underneath for whoever came from there. */
     var _cta=[{label:{he:'הורדת הגרסה העדכנית',ar:'تنزيل الإصدار الحالي',en:'Download the current build'},
-               href:'https://www.shomer-app.co.il/SHOMER.apk', dl:true},
+               href:'https://www.shomer-app.co.il/SHOMER.apk?v='+APP_VER, dl:true},
               {label:{he:'עדכון דרך גוגל פליי',ar:'التحديث عبر Google Play',en:'Update on Google Play'},
                href:'https://play.google.com/store/apps/details?id=com.shamrocks.shomer'}];
     try{ updateNotify(); }catch(e){}   /* v438: and out of the app, where they will actually see it */
@@ -13257,7 +13257,7 @@ try{ hydrateIcons(document); }catch(e){}
 /* Loaded-build version - shown in the diagnostic panel so a phone can prove
    whether it's on the latest build or a STALE cached one. Keep in lock-step
    with sw.js SW_VERSION on every deploy. */
-var APP_VER='v448';
+var APP_VER='v450';
 var FB={ready:false,uid:null,db:null,_presTimer:null,connected:false,listening:false,pushState:'default',near:0,swVer:'?',
   authState:'connecting',sdkLoaded:false,persist:'',permErr:null,err:null,wsProbe:'',csp:''};
 /* Always log connection diagnostics to the console so the real failure can be SEEN in Chrome. */
@@ -16912,7 +16912,7 @@ function showGetAppBanner(){
         +'<div style="font:800 13.5px Heebo,sans-serif;color:#F5C840;margin-bottom:2px">'+(he?'התקן/י את אפליקציית שומר':'Get the SHOMER app')+'</div>'
         +'<div style="font:600 11px Heebo,sans-serif;color:#9fb0d0;line-height:1.35">'+(he?'הגנה מלאה - מעקב מיקום גם כשהאפליקציה סגורה':'Full protection - location tracking even when the app is closed')+'</div>'
       +'</div>'
-      +'<a href="https://www.shomer-app.co.il/SHOMER.apk" download style="background:linear-gradient(135deg,#C09020,#E0A828,#F5C840);color:#0a0c12;font:800 12.5px Heebo,sans-serif;padding:9px 14px;border-radius:10px;text-decoration:none;white-space:nowrap;flex-shrink:0">'+(he?'הורד/י':'Download')+'</a>'
+      +'<a href="https://www.shomer-app.co.il/SHOMER.apk?v='+APP_VER+'" download style="background:linear-gradient(135deg,#C09020,#E0A828,#F5C840);color:#0a0c12;font:800 12.5px Heebo,sans-serif;padding:9px 14px;border-radius:10px;text-decoration:none;white-space:nowrap;flex-shrink:0">'+(he?'הורד/י':'Download')+'</a>'
       +'<span class="getapp-x" style="cursor:pointer;color:#5a6a8a;font-size:20px;line-height:1;padding:2px 4px;flex-shrink:0">&times;</span>';
     document.body.appendChild(b);
     b.querySelector('.getapp-x').onclick=function(){ try{ localStorage.setItem('shomerGetAppDismissed', String(Date.now())); }catch(e){} b.remove(); };
@@ -16987,7 +16987,7 @@ function updateNotify(){
       if(FB&&FB.uid){
         fbRestWrite('PUT','alarms/'+FB.uid+'_upd_'+Date.now(),
           {fromUid:FB.uid, toUid:FB.uid, ts:Date.now(), tag:'update',
-           title:title, body:body, url:'https://www.shomer-app.co.il/SHOMER.apk'});
+           title:title, body:body, url:'https://www.shomer-app.co.il/SHOMER.apk?v='+APP_VER});
       }
     }catch(e){}
   }catch(e){}
