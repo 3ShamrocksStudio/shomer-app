@@ -117,7 +117,7 @@ public class MainActivity extends BridgeActivity {
         // shake arriving before the settings had loaded was reported as delivered and the
         // retry loop stopped - the phone opened on the map and no SOS ever started.
         getBridge().eval("(typeof window.__shomerNativeSOS==='function')?(window.__shomerNativeSOS('" + reason + "')||'wait'):'wait'", (v) -> {
-          if (v != null && v.contains("ok")) return;
+          if (v != null && v.contains("ok")) { try { android.util.Log.i("ShomerLock", "web took SOS: " + reason); } catch (Throwable t) {} return; }   // v454: test evidence, no personal data
           if (attempt < 60) getWindow().getDecorView().postDelayed(() -> deliverSos(reason, attempt + 1), 750);
         });
       } catch (Exception e) {
