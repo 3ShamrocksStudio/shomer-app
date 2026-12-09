@@ -156,25 +156,42 @@ function paint(){
    14 days) and inside this user's alert radius (Settings, SS.settings.radius, default 5 km) gives one
    quiet notification, once per event per device. Distance is worked out on the phone from the
    event's area point; nothing is sent or stored outside this device (only the event ids already
-   pinged, in localStorage). */
+   pinged, in localStorage).
+   v447 (Dave, 9 Dec): an UPDATED event pings again - once per version. The version is a short hash
+   of what a reader sees (type, time, area point, place, summary, status), so a new wording or a
+   moved pin counts, a vote does not. Quiet channel, never during the user's own SOS (it waits
+   for the next pass), at most 3 a pass. The payload is the public event text only - no account, no
+   position of the reader. Tapping it opens that event's card. */
 var PING_NEW=14*DAY;
+function evVer(e){
+  var s=[e.type||'',e.at||e.ts||0,e.lat,e.lng,JSON.stringify(e.area||''),JSON.stringify(e.sum||''),e.status||'',e.mem?1:0].join('|'), h=5381;
+  for(var i=0;i<s.length;i++) h=((h*33)^s.charCodeAt(i))>>>0;
+  return h.toString(36);
+}
+EVP.ver=evVer; EVP.pingNear=function(){ pingNear(); };   /* read by tests */
 function pingNear(){
+  try{ if((typeof sosActive!=='undefined'&&sosActive) || (typeof sosPhase!=='undefined'&&sosPhase&&sosPhase!=='idle')) return; }catch(e){}   /* not over the user's own SOS */
   var me=(typeof _myPos==='function')?_myPos():null; if(!me||typeof distMeters!=='function') return;
-  var radM=((typeof SS!=='undefined'&&SS.settings&&SS.settings.radius)||5)*1000, done={};
-  try{ JSON.parse(ls('shomer_evp_pinged')||'[]').forEach(function(x){ done[x]=1; }); }catch(e){}
+  var radM=((typeof SS!=='undefined'&&SS.settings&&SS.settings.radius)||5)*1000, done=null, old={};
+  try{ done=JSON.parse(ls('shomer_evp_pinged2')||'null'); }catch(e){ done=null; }
+  var migrate=!done||typeof done!=='object';
+  if(migrate){ done={}; try{ JSON.parse(ls('shomer_evp_pinged')||'[]').forEach(function(x){ old[x]=1; }); }catch(e){} }
   var hit=[], now=Date.now();
   EVP.order.forEach(function(k){ var e=EVP.items[k]; if(!e||e.mem||typeof e.lat!=='number') return;
-    var id=e.sid||k; if(done[id]) return;
+    var id=e.sid||k, v=evVer(e), was=done[id];
+    if(was===v) return;
+    if(migrate && old[id]){ done[id]=v; return; }   /* pinged by v446 already: take its version silently */
     var t=Math.max(e.pub||0, e.at||e.ts||0); if(now-t>PING_NEW) return;
     if(distMeters(me.lat,me.lng,e.lat,e.lng)>radM) return;
-    done[id]=1; hit.push(e); });
-  if(!hit.length) return;
-  ls('shomer_evp_pinged',JSON.stringify(Object.keys(done).slice(-200)));
-  if(typeof pushNotifyQuiet!=='function') return;
+    done[id]=v; hit.push({e:e,k:k,v:v,upd:typeof was==='string'}); });
+  var ks=Object.keys(done); if(ks.length>300){ var keep={}; ks.slice(-300).forEach(function(x){ keep[x]=done[x]; }); done=keep; }
+  ls('shomer_evp_pinged2',JSON.stringify(done));
+  if(!hit.length||typeof pushNotifyQuiet!=='function') return;
   var lang=(typeof currentLang!=='undefined'?currentLang:'he'), ar=lang==='ar';
-  hit.slice(0,3).forEach(function(e){ var c=CATS[e.type]||CATS.other;
-    var title=(he()?'אירוע באזור שלך · ':ar?'حدث في منطقتك · ':'Event in your area · ')+(he()?c.he:c.en);
-    pushNotifyQuiet(title, (e.area?tr(e.area)+': ':'')+(e.sum?tr(e.sum):''), 'evnear_'+(e.sid||'')); });
+  hit.slice(0,3).forEach(function(h){ var e=h.e, c=CATS[e.type]||CATS.other;
+    var title=(h.upd?(he()?'עדכון: אירוע באזור שלך · ':ar?'تحديث: حدث في منطقتك · ':'Update: event in your area · ')
+                     :(he()?'אירוע באזור שלך · ':ar?'حدث في منطقتك · ':'Event in your area · '))+(he()?c.he:c.en);
+    pushNotifyQuiet(title, (e.area?tr(e.area)+': ':'')+(e.sum?tr(e.sum):''), 'evnear_'+(e.sid||h.k)+'_'+h.v, {ev:h.k}); });
   if(hit.length>3) pushNotifyQuiet('SH\u2721MER', he()?('עוד '+(hit.length-3)+' אירועים באזור שלך במפה'):ar?('هناك '+(hit.length-3)+' أحداث أخرى في منطقتك على الخريطة'):((hit.length-3)+' more events in your area on the map'), 'evnear_more');
 }
 

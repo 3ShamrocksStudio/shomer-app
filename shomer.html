@@ -5799,7 +5799,8 @@ async function initNativeAlerts(){
      importance:5,visibility:1,sound:'default',vibration:true,lights:true,lightColor:'#FF1A40'}); }catch(e){}
    try{ await _ln.createChannel({id:'shomer-alerts',name:'SH\u2721MER Alerts',description:'General safety alerts nearby',importance:4,visibility:1,sound:'default',vibration:true}); }catch(e){}
    try{ await _ln.createChannel({id:'shomer-updates',name:'SH\u2721MER Updates',description:'App updates & setup reminders',importance:3,visibility:1,vibration:false}); }catch(e){}
-   try{ _ln.addListener('localNotificationActionPerformed',function(){ try{ window.focus(); }catch(e){} }); }catch(e){}
+   try{ _ln.addListener('localNotificationActionPerformed',function(a){ try{ window.focus(); }catch(e){}
+     try{ var ex=a&&a.notification&&a.notification.extra; if(ex&&ex.ev) evOpenFromPush(String(ex.ev)); }catch(e){} }); }catch(e){}   /* v447: open the tapped event */
   }
  }catch(e){}
  /* Doze and the OEM battery managers (Xiaomi, Samsung, Huawei, Oppo - most of the
@@ -5844,22 +5845,41 @@ async function initNativeAlerts(){
   }
  }catch(e){}
 }
-function pushNotifyQuiet(title,body,tag){
+function pushNotifyQuiet(title,body,tag,more){
  /* Uses 'shomer-alerts' channel - standard priority, no alarm sound */
+ /* v447: `more.ev` = the event to open when the notification is tapped (an event key, nothing personal) */
+ var ev=(more&&more.ev)?String(more.ev):'';
  if(_ln){
   try{
    _ln.schedule({notifications:[{
     id:(_lnId=(_lnId%2000000)+1),
     title:title||'SH✡MER', body:body||'',
     channelId:'shomer-alerts', autoCancel:true, ongoing:false,
-    extra:{tag:tag||'shomer'}
+    extra:ev?{tag:tag||'shomer',ev:ev}:{tag:tag||'shomer'}
    }]});
    return;
   }catch(e){}
  }
  if('Notification' in window && Notification.permission==='granted'){
-  try{new Notification(title,{body,tag:tag||'shomer',requireInteraction:false});}catch(e){}
+  try{ var n=new Notification(title,{body,tag:tag||'shomer',requireInteraction:false});
+    if(ev) n.onclick=function(){ try{ window.focus(); }catch(_){} try{ n.close(); }catch(_){} evOpenFromPush(ev); }; }catch(e){}
  }
+}
+/* v447: a tapped "event in your area" notification opens that event's card (with its report
+   button). The events load a moment after the app does, so wait for it - up to 20 s. In Simple
+   mode the card opens on the simple map. */
+function evOpenFromPush(k,n){
+ n=n||0;
+ try{
+  if(window.EVP && EVP.items && EVP.items[k] && typeof EVP.go==='function'){
+   try{ if(typeof sosPhase!=='undefined' && sosPhase!=='idle') return; }catch(_){}   /* never over a running SOS */
+   try{ closeAll(); }catch(_){}
+   try{ if(typeof simpleOn==='function' && simpleOn()) simpleMapOpen(); }catch(_){}
+   setTimeout(function(){ try{ EVP.go(k); }catch(_){} }, 350);
+   return;
+  }
+ }catch(e){}
+ if(n<20) setTimeout(function(){ evOpenFromPush(k,n+1); }, 1000);
 }
 function pushNotify(title,body,tag){
  /* native first - this is the path that works when the app is not on screen */
@@ -14874,7 +14894,7 @@ function evpMaybeLoad(){
     var ok = !!(FB && FB.uid) && ((window._evpSrv && window._evpSrv[FB.uid]===true) || (isFounder() && !!(SS.security&&SS.security.phoneVerified)));
     if(window._evpLoaded){ if(ok && window.EVP && EVP.enablePreview) EVP.enablePreview(); else if(ok) window._evpPreview=true; return; }
     window._evpLoaded=true; window._evpPreview=ok;
-    var sc=document.createElement('script'); sc.src='events-preview.js?nosw&v=446'; sc.async=true; document.head.appendChild(sc);
+    var sc=document.createElement('script'); sc.src='events-preview.js?nosw&v=447'; sc.async=true; document.head.appendChild(sc);
   }catch(e){}
 }
 setTimeout(function(){ try{ evpMaybeLoad(); }catch(e){} },6000);   /* v322: also without a signed-in session */
