@@ -9,7 +9,7 @@ def sh(cmd):
 
 def page_ws():
     for _ in range(25):
-        socks = [l.split()[-1].lstrip('@') for l in sh("adb shell cat /proc/net/unix").splitlines() if 'webview_devtools_remote' in l]
+        socks = []   # v453: `cat /proc/net/unix` hung adb and dropped the emulator; the socket name is derived from the pid
         pid = sh("adb shell pidof il.co.shomerapp").strip()
         if pid: socks = socks or ['webview_devtools_remote_' + pid.split()[0]]
         print('sockets', socks, 'pid', pid)
