@@ -36,11 +36,11 @@ public class MainActivity extends BridgeActivity {
     try {
       int k = ev.getKeyCode();
       boolean vol = (k == android.view.KeyEvent.KEYCODE_VOLUME_UP || k == android.view.KeyEvent.KEYCODE_VOLUME_DOWN);
-      /* v448: SOS by pressing volume 5 times. While it is on (or its test is open) SHOMER takes the
-         key: it is counted, and the volume does not move. A held key arrives as repeats and resets. */
+      /* v448: SOS by pressing volume 5 times. A held key arrives as repeats and resets.
+         v449: the key is only counted, never consumed: it falls through to super below, so the
+         volume still moves as usual. */
       if (vol && VolumeSos.active(this)) {
-        if (ev.getAction() == android.view.KeyEvent.ACTION_DOWN) VolumeSos.press(this, ev.getRepeatCount() > 0);
-        return true;
+        if (ev.getAction() == android.view.KeyEvent.ACTION_DOWN) VolumeSos.activityPress(this, ev.getRepeatCount() > 0);
       }
       if (vol && ev.getAction() == android.view.KeyEvent.ACTION_DOWN && ev.getRepeatCount() == 0) {
         ShakeService.volumeKey();

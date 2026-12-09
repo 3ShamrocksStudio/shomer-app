@@ -13,7 +13,11 @@ import android.os.SystemClock;
  *    volume keys when SHOMER is in the background or the screen is off (no repeat count there, so a
  *    held key is recognised by its 50 ms auto-repeat rhythm).
  * Five presses of either key inside WINDOW_MS start the same native 10 s pre-alarm a shake did, then
- * the normal SOS flow. The system volume is never touched: both routes consume the key.
+ * the normal SOS flow.
+ * v449: the volume keys still change the volume (Dave: a phone whose volume keys stop working is
+ * not usable day to day). The activity counts the key and passes it on untouched; the background
+ * session forwards every adjustment to the real stream (ShakeService.forwardVolume). When the key
+ * reaches both routes (app on screen), the session copy is not counted twice (fromActivity).
  *
  * Test mode (set from the web layer for 90 s at most) reports the live count to the page and never
  * fires anything.
@@ -39,10 +43,26 @@ final class VolumeSos {
 
   static boolean testing() { return SystemClock.elapsedRealtime() < testUntil; }
 
-  /** Should a volume key be taken by SHOMER (and the volume left alone)? */
+  /** Should a volume key be counted by SHOMER? (v449: the volume still moves either way.) */
   static boolean active(Context c) { return testing() || enabled(c); }
 
   static synchronized void reset() { count = 0; first = 0; }
+
+  /** v449: elapsedRealtime of the last key-down the activity saw. The same press then also reaches
+   *  the media session (the activity no longer consumes it), and must not count a second time. */
+  static volatile long lastActivityMs = -1;
+  static final long DEDUPE_MS = 400;
+
+  static void activityPress(Context c, boolean repeat) {
+    lastActivityMs = SystemClock.elapsedRealtime();
+    press(c, repeat);
+  }
+
+  /** v449: was this session callback the echo of a key the activity already counted? */
+  static boolean fromActivity() {
+    long t = lastActivityMs;
+    return t >= 0 && SystemClock.elapsedRealtime() - t < DEDUPE_MS;
+  }
 
   /** Count one key-down. Returns the presses in the current sequence (0 = sequence reset). */
   static synchronized int count(long now, boolean repeat) {
