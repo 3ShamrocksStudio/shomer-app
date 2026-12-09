@@ -36,13 +36,14 @@ PY
 lockphone(){ adb shell input keyevent KEYCODE_SLEEP; sleep 2; adb shell input keyevent KEYCODE_WAKEUP; sleep 3; }
 # find the SOS action on the lock screen (expanding the shade if needed): sets SX SY
 findsos(){ local re=${2:-'SOS: tap here for help'}; dump $1; XY=$(center $1 "$re")
-  if [ -z "$XY" ]; then adb shell cmd statusbar expand-notifications; sleep 2; dump $1; XY=$(center $1 "$re"); fi
+  # no shade expansion: a person looking at the lock screen sees only what is there
   echo "[$SEG] SOS action ($re) at: $XY" | tee -a $OUT/seg/$SEG.txt; set -- $XY; SX=$1; SY=$2; }
 cancelxy(){ dump cd-$SEG; CXY=$(center cd-$SEG "${1:-Cancel, I.m OK}"); echo "[$SEG] Cancel at: $CXY" | tee -a $OUT/seg/$SEG.txt; }
 POSTED='pkg=il.co.shomerapp user=UserHandle{0} id=2 '
 notifstate(){ adb shell dumpsys notification --noredact > $OUT/notif-$1.txt; echo "[$SEG] guard notification present: $(grep -cF "$POSTED" $OUT/notif-$1.txt)" | tee -a $OUT/seg/$SEG.txt; }
 resetsos(){ py cancel; sleep 14; adb shell cmd statusbar collapse; }
 adb shell locksettings set-pin 1234
+CANCEL="540 1800"   # the Cancel button fills the lower part of the countdown screen (1080x2400)
 
 # ── T0 the notification carries the SOS action, public on the lock screen ──
 begin T0_notification
@@ -56,20 +57,19 @@ for L in he ar en; do
   py lang $L; sleep 3; lockphone
   case $L in he) RE='SOS: הקישו כאן לעזרה'; CR='ביטול, אני בסדר';; ar) RE='SOS: انقروا هنا للمساعدة'; CR='إلغاء، أنا بخير';; en) RE='SOS: tap here for help'; CR="Cancel, I.m OK";; esac
   findsos i$L "$RE"; adb exec-out screencap -p > $OUT/i-$L-lock.png
-  [ -n "$SX" ] && adb shell input tap $SX $SY; sleep 2
-  dump cd-$SEG; adb exec-out screencap -p > $OUT/i-$L-countdown.png
+  # tap, read the countdown screen and press Cancel in one device command (well inside the 5 s)
+  [ -n "$SX" ] && adb shell "input tap $SX $SY; sleep 0.8; (uiautomator dump /sdcard/ui.xml >/dev/null &); (screencap -p /sdcard/cd.png &); sleep 1.2; input tap $CANCEL; sleep 2"
+  adb shell cat /sdcard/ui.xml > $OUT/ui-cd-$SEG.xml; adb exec-out cat /sdcard/cd.png > $OUT/i-$L-countdown.png
   CXY=$(center cd-$SEG "$CR"); echo "[$SEG] countdown cancel label ($CR) at: $CXY" | tee -a $OUT/seg/$SEG.txt
   grep -o 'text="[^"]*"' $OUT/ui-cd-$SEG.xml | grep -v 'text=""' | head -8 >> $OUT/seg/$SEG.txt
-  [ -n "$CXY" ] && adb shell input tap $CXY
   sleep 6; end
 done
 
 # ── (b) Cancel at ~4.9 s: nothing sent ──
 begin b_cancel_4900ms
 # Cancel's position comes from the English countdown seen in (i); both taps are timed on the device
-CXY=$(center cd-i_lang_en "Cancel, I.m OK"); echo "[$SEG] Cancel at: $CXY" | tee -a $OUT/seg/$SEG.txt
 lockphone; findsos b
-adb shell "input tap $SX $SY; sleep 4.25; input tap $CXY"
+adb shell "input tap $SX $SY; sleep 3.0; input tap $CANCEL"   # an input tap takes ~1-1.5 s to land on this emulator: lands ~4.5 s in (logged)
 sleep 5; py hits; end
 
 # ── (a) 10 rapid taps on the notification action: one countdown, one SOS ──
@@ -122,7 +122,7 @@ resetsos
 begin j_volume_5
 adb shell input keyevent KEYCODE_WAKEUP; sleep 1; adb shell input swipe 540 1900 540 500 300; sleep 1; adb shell input text 1234; adb shell input keyevent 66; sleep 2
 adb shell am start -n $P/.MainActivity; sleep 4
-adb shell input keyevent 24 24 24 24 24   # one command: separate calls take ~1.6 s each here, outside the 5 s window; sleep 4; py hits; end
+python3 -u $D/keys.py KEY_VOLUMEUP 5 >> $OUT/seg/$SEG.txt 2>&1   # hardware-level: `input keyevent` takes ~2 s per key on this emulator; sleep 4; py hits; end
 resetsos
 
 # ── (e1) Doze: the button stays ──

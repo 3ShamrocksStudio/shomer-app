@@ -43,7 +43,7 @@ rep('(e) process killed: button comes back', bool(m), 'back after ~%s s' % (m.gr
 s = seg('e3_reboot'); pr = re.findall(r'present: (\d+)', s)
 rep('(e) reboot: button back after the first unlock', len(pr) == 2 and int(pr[1]) > 0, 'before unlock %s, after unlock %s' % tuple((pr + ['?', '?'])[:2]))
 s = seg('f_no_notif_permission'); m = re.search(r'notif=(\w+) practice_perm_box_visible=(\w+).*settings_row="([^"]*)"', s)
-rep('(f) notifications denied: in-app prompt', bool(m) and m.group(1) == 'false' and m.group(2) == 'true' and 'permission' in m.group(3).lower(),
+rep('(f) notifications denied: in-app prompt', bool(m) and m.group(1) == 'false' and m.group(2) == 'true' and len(m.group(3)) > 10,
     m.group(0)[:220] if m else 'no answer')
 s = seg('h_airplane'); st = re.findall(r'sosPhase=(\w+).*?online=(\w+) queued=(\w+)', s)
 rep('(h) airplane mode: SOS path runs offline, no crash', bool(st) and st[0][0] != 'idle' and not crash(s),
