@@ -52,6 +52,17 @@ for (const rr of receivers) {
   }
 }
 console.log('applied', rcv, 'receiver(s)');
+/* v454: SHOMER's own activities (the lock-screen SOS countdown), same filter. Self-closing only. */
+const acts = (additions.match(/<activity\b[^>]*\/>/g) || []);
+let act = 0;
+for (const aa of acts) {
+  const nm = aa.match(/android:name="([^"]+)"/);
+  if (nm && nm[1].indexOf('il.co.shomerapp.') === 0 && manifest.indexOf(nm[1]) === -1) {
+    manifest = manifest.replace('</application>', '        ' + aa + '\n    </application>');
+    act++;
+  }
+}
+console.log('applied', act, 'activit(ies)');
 /* Invite App Links: the shomer-invite-links intent-filter goes inside MainActivity. */
 const linkFilter = (additions.match(/<intent-filter android:autoVerify="true">[\s\S]*?<\/intent-filter>/) || [])[0];
 if (linkFilter && manifest.indexOf('android:pathPrefix="/i"') === -1) {

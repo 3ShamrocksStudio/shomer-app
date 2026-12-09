@@ -141,7 +141,7 @@ public class ShomerNativePlugin extends Plugin {
     c.getSharedPreferences(ShakeService.PREFS, Context.MODE_PRIVATE).edit()
         .putBoolean("shake_enabled", on != null && on).putString("shake_sens", sens)
         .putBoolean("shake_btn_gate", gate != null && gate).commit();
-    JSObject r = new JSObject(); r.put("ok", true); r.put("version", 453); r.put("btnGate", gate != null && gate);   // v448: plus SOS by pressing volume 5 times
+    JSObject r = new JSObject(); r.put("ok", true); r.put("version", 454); r.put("btnGate", gate != null && gate);   // v448: plus SOS by pressing volume 5 times
     /* v366: is the detector really running? v446: the sensor now sleeps until a volume press arms
        it, so this reports sReady - an accelerometer that registerListener accepted, armed on demand. */
     r.put("listening", ShakeService.sReady);
@@ -151,31 +151,40 @@ public class ShomerNativePlugin extends Plugin {
 
   /** v448: SOS by pressing volume 5 times. {enabled, test} from the web layer. enabled is sent true only
    *  once onboarding is done. test (max 90 s) reports the live count to the page and never fires.
+   *  v454: also {lock, reveal, lang}: the lock-screen SOS button, shake to reveal it, and the app
+   *  language for their labels. Absent keys leave the stored value as it is (an older web layer).
    *  Answers {version, notif (notifications allowed), session (the screen-off key route is up)}. */
   @PluginMethod
   public void setVolSosConfig(PluginCall call) {
     Context c = getContext();
     Boolean on = call.getBoolean("enabled", false);
     Boolean test = call.getBoolean("test", false);
-    c.getSharedPreferences(ShakeService.PREFS, Context.MODE_PRIVATE).edit()
-        .putBoolean(VolumeSos.PREF, on != null && on).commit();
+    android.content.SharedPreferences.Editor ed = c.getSharedPreferences(ShakeService.PREFS, Context.MODE_PRIVATE).edit()
+        .putBoolean(VolumeSos.PREF, on != null && on);
+    if (call.getData().has("lock")) ed.putBoolean(LockSos.PREF_LOCK, Boolean.TRUE.equals(call.getBoolean("lock", false)));
+    if (call.getData().has("reveal")) ed.putBoolean(LockSos.PREF_REVEAL, Boolean.TRUE.equals(call.getBoolean("reveal", false)));
+    String lang = call.getString("lang", null);
+    if ("he".equals(lang) || "en".equals(lang) || "ar".equals(lang)) ed.putString(LockSos.PREF_LANG, lang);
+    ed.commit();
     VolumeSos.testUntil = (test != null && test) ? android.os.SystemClock.elapsedRealtime() + 90000L : 0L;
     VolumeSos.reset();
     // (Re)start the service so it opens or closes the volume route; it re-reads the switch. Not
     // started just to say "off" (before onboarding nothing should appear in the status bar).
     try {
-      boolean want = (on != null && on) || (test != null && test) || ShakeService.sInst != null;
+      boolean want = (on != null && on) || (test != null && test) || ShakeService.sInst != null
+          || Boolean.TRUE.equals(call.getBoolean("lock", false)) || Boolean.TRUE.equals(call.getBoolean("reveal", false));   // v454
       Intent i = new Intent(c, ShakeService.class);
       if (want) {
         if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i); else c.startService(i);
       }
     } catch (Throwable e) {}
     JSObject r = new JSObject();
-    r.put("ok", true); r.put("version", 453);
+    r.put("ok", true); r.put("version", 454);
     boolean notif = false;
     try { notif = androidx.core.app.NotificationManagerCompat.from(c).areNotificationsEnabled(); } catch (Throwable e) {}
     r.put("notif", notif);
     r.put("session", ShakeService.volSessionLive());
+    r.put("lock", LockSos.lockOn(c)); r.put("reveal", LockSos.revealOn(c));   // v454
     call.resolve(r);
   }
 

@@ -178,6 +178,7 @@ public class ShakeService extends Service implements SensorEventListener {
     // so it keeps running; only the accelerometer follows the user's Shake-to-SOS switch.
     if (on) listen(); else unlisten();
     volSessionSync();   // v448: SOS by pressing volume 5 times
+    revealSync();       // v454: shake to reveal the lock-screen SOS button
     try { BeatTask.start(this); } catch (Throwable e) {}   // keep this phone visible on the dashboard while the app is off-screen
     return START_STICKY;
   }
@@ -549,7 +550,8 @@ public class ShakeService extends Service implements SensorEventListener {
       nm.createNotificationChannel(fch);
     }
     Notification fire = new NotificationCompat.Builder(this, "shomer_shake_fire")
-        .setContentTitle("volume".equals(reason) ? "SH\u2721MER – 5 לחיצות על כפתור העוצמה" : "SH\u2721MER – זוהה ניעור")
+        .setContentTitle("volume".equals(reason) ? "SH\u2721MER – 5 לחיצות על כפתור העוצמה"
+            : "lock".equals(reason) ? "SH\u2721MER: SOS ממסך הנעילה" : "SH\u2721MER – זוהה ניעור")   // v454
         .setContentText("SOS יישלח בעוד " + (PRE_ALARM_MS / 1000) + " שניות. לא צריך? הקישו ביטול.")   // v379: derived, never a hard-coded number that drifts
         .setSmallIcon(R.drawable.ic_stat_shomer)
         .addAction(0, "ביטול – אני בסדר", AlarmForegroundService.stopIntent(this))
@@ -569,17 +571,19 @@ public class ShakeService extends Service implements SensorEventListener {
 
   @Override public void onAccuracyChanged(Sensor sensor, int accuracy) {}
 
-  /* v448: on = SOS by pressing volume 5 times is on (shake is dormant and no longer named here). */
+  /* v448: on = SOS by pressing volume 5 times is on (shake is dormant and no longer named here).
+     v454: on the lock screen (public, its own non-silent channel without sound) with one "SOS" action
+     that opens the 5-second countdown (LockSos), unless the user switched the lock-screen SOS off. */
   private Notification buildNotification(boolean on) {
-    NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-    if (Build.VERSION.SDK_INT >= 26) {
-      NotificationChannel ch = new NotificationChannel(CH, "SHOMER SOS", NotificationManager.IMPORTANCE_LOW);
-      nm.createNotificationChannel(ch);
-    }
+    LockSos.guardChannel(this);
     Intent open = new Intent(this, MainActivity.class);
     open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
     PendingIntent pi = PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE);
-    return new NotificationCompat.Builder(this, CH)
+    NotificationCompat.Builder b = new NotificationCompat.Builder(this, LockSos.CH_GUARD)
+        .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+        .setOnlyAlertOnce(true);   // the channel has no sound and no buzz; not setSilent, which files it as "silent" and many lock screens hide those
+    if (LockSos.lockOn(this)) b.addAction(LockSos.sosAction(this));
+    return b
         .setContentTitle(on ? "SH\u2721MER – SOS בכפתור העוצמה פעיל" : "SH\u2721MER פועל ברקע")
         /* v379: this is the one line visible the entire time shake is armed, and it still promised
              the old behaviour - that a shake on its own opens the countdown. Someone who believed
@@ -590,8 +594,51 @@ public class ShakeService extends Service implements SensorEventListener {
         .setSmallIcon(R.drawable.ic_stat_shomer)
         .setOngoing(true)
         .setContentIntent(pi)
-        .setPriority(NotificationCompat.PRIORITY_LOW)
+        .setPriority(NotificationCompat.PRIORITY_DEFAULT)
         .build();
+  }
+
+  /* ── v454: SHAKE TO REVEAL ──────────────────────────────────────────────────────────────
+   * A strong shake (ShakeReveal: 3 peaks over 2.7 g inside 1.5 s, gait and drops rejected) posts the
+   * "Need help? Tap SOS" notification. It never fires an SOS. Its own listener, so the dormant
+   * button+shake path above (listen/armShake/disarmShake, which unregister `this`) cannot touch it.
+   * Battery: the wake-up accelerometer is batched (REVEAL_LATENCY_US), so the CPU wakes about once a
+   * second instead of 50 times; without a wake-up sensor it works while the CPU is awake. */
+  static final int REVEAL_LATENCY_US = 1000000;
+  private SensorManager rsm;
+  private final ShakeReveal reveal = new ShakeReveal();
+  private final SensorEventListener revealL = new SensorEventListener() {
+    @Override public void onSensorChanged(SensorEvent e) {
+      try {
+        if (!reveal.push(e.timestamp / 1000000L, e.values[0], e.values[1], e.values[2])) return;
+        LockSos.log("shake detected");
+        if (BeatTask.webForeground) { LockSos.log("reveal skipped: SHOMER on screen"); return; }
+        if (AlarmForegroundService.isPlaying() || AlarmPlayer.isPlaying()) return;   // an SOS or an alert is already sounding
+        LockSos.reveal(ShakeService.this);
+      } catch (Throwable t) {}
+    }
+    @Override public void onAccuracyChanged(Sensor s, int a) {}
+  };
+
+  private void revealSync() {
+    if (!LockSos.revealOn(this)) { stopReveal(); return; }
+    if (rsm != null) return;
+    try {
+      SensorManager m = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
+      if (m == null) return;
+      Sensor a = m.getDefaultSensor(Sensor.TYPE_ACCELEROMETER, true);
+      if (a == null) a = m.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
+      if (a == null) { LockSos.log("no accelerometer"); return; }
+      reveal.reset();
+      boolean ok = m.registerListener(revealL, a, 20000, REVEAL_LATENCY_US);
+      LockSos.log("reveal listening=" + ok + " wakeup=" + a.isWakeUpSensor());
+      if (ok) rsm = m;
+    } catch (Throwable e) { LockSos.log("reveal start failed"); }
+  }
+
+  private void stopReveal() {
+    try { if (rsm != null) rsm.unregisterListener(revealL); } catch (Throwable e) {}
+    rsm = null;
   }
 
   /* ── v448: SOS by pressing volume 5 times ────────────────────────────────────────────────
@@ -689,6 +736,7 @@ public class ShakeService extends Service implements SensorEventListener {
   public void onDestroy() {
     stopVolSession();   // v448
     stopVolLevelWatch();   // v453
+    stopReveal();          // v454
     unlisten();
     if (sInst == this) sInst = null;   // v446
     // v366: NEVER silence a sounding alarm on the way out. On a locked phone AlarmPlayer IS the

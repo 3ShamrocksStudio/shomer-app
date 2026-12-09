@@ -1,0 +1,167 @@
+package il.co.shomerapp;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.Context;
+import android.content.Intent;
+import android.os.Build;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+
+import androidx.core.app.NotificationCompat;
+
+/**
+ * v454: SOS from the lock screen (Dave, 9 Dec 2026).
+ *  - The "SHOMER is guarding" notification carries one "SOS" action and is visible on the lock
+ *    screen (VISIBILITY_PUBLIC). The action opens SosCountdownActivity over the lock screen without
+ *    unlocking (setAuthenticationRequired(false), API 31+): 5 seconds with a huge Cancel, then the
+ *    same SOS path as 5 volume presses (ShakeService.fireSos).
+ *  - A strong shake (ShakeReveal) never fires anything: it posts a heads-up "Need help? Tap SOS"
+ *    with the same action, which goes away after 30 s. At most once a minute.
+ * No USE_FULL_SCREEN_INTENT here (Play keeps it for calling and alarm apps). No new data: nothing
+ * leaves the phone until the existing SOS path runs. Logcat tag "ShomerLock" (no personal data).
+ * (c) 2026 3Shamrocks Studio (Dave Markovich). All rights reserved.
+ */
+final class LockSos {
+  static final String PREF_LOCK = "lock_sos_enabled";
+  static final String PREF_REVEAL = "shake_reveal_enabled";
+  static final String PREF_LANG = "app_lang";
+  static final String CH_GUARD = "shomer_guard";     // replaces the silent "shomer_shake" channel: silent ones hide on many lock screens
+  static final String CH_REVEAL = "shomer_reveal";
+  static final int REVEAL_ID = 9;
+  static final long REVEAL_SHOW_MS = 30000, REVEAL_EVERY_MS = 60000;
+
+  private LockSos() {}
+
+  static boolean lockOn(Context c) { return pref(c, PREF_LOCK); }
+  static boolean revealOn(Context c) { return pref(c, PREF_REVEAL); }
+
+  /* On unless the web layer switched it off (before onboarding, or the user's own choice). */
+  private static boolean pref(Context c, String k) {
+    try { return c.getSharedPreferences(ShakeService.PREFS, Context.MODE_PRIVATE).getBoolean(k, true); }
+    catch (Throwable e) { return false; }
+  }
+
+  /** he / en / ar: the app's language (sent by the web layer), else the phone's. */
+  static String lang(Context c) {
+    String l = null;
+    try { l = c.getSharedPreferences(ShakeService.PREFS, Context.MODE_PRIVATE).getString(PREF_LANG, null); } catch (Throwable e) {}
+    if (l == null) { try { l = java.util.Locale.getDefault().getLanguage(); } catch (Throwable e) { l = "en"; } }
+    if ("iw".equals(l) || "he".equals(l)) return "he";
+    if ("ar".equals(l)) return "ar";
+    return "en";
+  }
+
+  static String t(Context c, String he, String en, String ar) {
+    String l = lang(c);
+    return "he".equals(l) ? he : "ar".equals(l) ? ar : en;
+  }
+
+  static void log(String m) { try { android.util.Log.i("ShomerLock", m); } catch (Throwable e) {} }
+
+  /** Opens the 5-second countdown. Immutable and aimed at our own non-exported activity. */
+  static PendingIntent countdownIntent(Context c) {
+    Intent i = new Intent(c, SosCountdownActivity.class);
+    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+    return PendingIntent.getActivity(c, 54, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+  }
+
+  static NotificationCompat.Action sosAction(Context c) {
+    NotificationCompat.Action.Builder b = new NotificationCompat.Action.Builder(0,
+        t(c, "SOS לעזרה", "SOS", "SOS للمساعدة"), countdownIntent(c));
+    try { b.setAuthenticationRequired(false); } catch (Throwable e) {}   // API 31+: works without unlocking
+    return b.build();
+  }
+
+  /** The guarding notification's channel: on the lock screen, but no sound and no buzz. */
+  static void guardChannel(Context c) {
+    if (Build.VERSION.SDK_INT < 26) return;
+    try {
+      NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+      NotificationChannel ch = new NotificationChannel(CH_GUARD, "SHOMER SOS", NotificationManager.IMPORTANCE_DEFAULT);
+      ch.setSound(null, null);
+      ch.enableVibration(false);
+      ch.setShowBadge(false);
+      ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+      nm.createNotificationChannel(ch);
+    } catch (Throwable e) {}
+  }
+
+  /* ── shake to reveal ── */
+  private static volatile long lastReveal = 0;
+
+  /** A shake was detected. Returns true if the notification was posted. */
+  static boolean reveal(Context c) {
+    long now = android.os.SystemClock.elapsedRealtime();   // monotonic: a clock change cannot open or jam the limit
+    if (lastReveal != 0 && now - lastReveal < REVEAL_EVERY_MS) { log("reveal rate-limited"); return false; }
+    lastReveal = now;
+    try {
+      NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+      if (Build.VERSION.SDK_INT >= 26) {
+        NotificationChannel ch = new NotificationChannel(CH_REVEAL, "SHOMER: shake for SOS", NotificationManager.IMPORTANCE_HIGH);
+        ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+        ch.enableVibration(true);
+        ch.setVibrationPattern(new long[]{0, 180, 90, 180});
+        ch.setSound(null, null);
+        nm.createNotificationChannel(ch);
+      }
+      Notification n = new NotificationCompat.Builder(c, CH_REVEAL)
+          .setSmallIcon(R.drawable.ic_stat_shomer)
+          .setContentTitle(t(c, "צריכים עזרה? הקישו SOS", "Need help? Tap SOS", "تحتاجون مساعدة؟ اضغطوا SOS"))
+          .setContentText(t(c, "יש 5 שניות לבטל לפני שמשהו נשלח.", "You get 5 seconds to cancel before anything is sent.",
+              "لديكم 5 ثوانٍ للإلغاء قبل إرسال أي شيء."))
+          .addAction(sosAction(c))
+          .setContentIntent(countdownIntent(c))
+          .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+          .setPriority(NotificationCompat.PRIORITY_HIGH)
+          .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION)
+          .setVibrate(new long[]{0, 180, 90, 180})
+          .setTimeoutAfter(REVEAL_SHOW_MS)
+          .setAutoCancel(true)
+          .setOnlyAlertOnce(false)
+          .build();
+      nm.notify(REVEAL_ID, n);
+    } catch (Throwable e) { log("reveal failed " + e.getClass().getSimpleName()); return false; }
+    buzz(c, 200);
+    log("reveal posted");
+    return true;
+  }
+
+  static void clearReveal(Context c) {
+    try { ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).cancel(REVEAL_ID); } catch (Throwable e) {}
+  }
+
+  static void buzz(Context c, long ms) {
+    try {
+      Vibrator v = (Vibrator) c.getSystemService(Context.VIBRATOR_SERVICE);
+      if (v == null) return;
+      if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createOneShot(ms, 255));
+      else v.vibrate(ms);
+    } catch (Throwable e) {}
+  }
+
+  /** The countdown reached 0: the same SOS path as 5 volume presses (VolumeSos.fire). */
+  static void fire(Context c) {
+    log("FIRE");
+    ShakeService s = ShakeService.sInst;
+    if (s != null) { s.fireSos("lock"); return; }
+    // The service should be up (it posted the button). If the OS killed it, do what VolumeSos does,
+    // and also bring the app up: this activity is in front, so the launch is allowed.
+    try { ShakeService.armNativeAlarm(c); } catch (Throwable e) {}
+    boolean fired = false;
+    try { MainActivity a = MainActivity.sActive; if (a != null) fired = a.fireWebSos("lock"); } catch (Throwable e) {}
+    try {
+      android.content.SharedPreferences sp = c.getSharedPreferences(ShakeService.PREFS, Context.MODE_PRIVATE);
+      String k = sp.getString("sos_key", null);
+      if (k == null) { k = java.util.UUID.randomUUID().toString(); sp.edit().putString("sos_key", k).commit(); }
+      Intent open = new Intent(c, MainActivity.class);
+      open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+      open.putExtra("shomer_sos", "lock");
+      open.putExtra("shomer_sos_fired", fired);
+      open.putExtra("shomer_sos_key", k);
+      c.startActivity(open);
+    } catch (Throwable e) {}
+  }
+}

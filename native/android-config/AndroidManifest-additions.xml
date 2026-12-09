@@ -56,8 +56,24 @@
     android:foregroundServiceType="specialUse">
     <property
         android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-        android:value="Background SOS emergency trigger (volume key pressed 5 times) for a personal-safety app" />
+        android:value="Background SOS emergency trigger (volume key pressed 5 times, lock-screen SOS button) for a personal-safety app" />
 </service>
+
+<!-- v454: the 5-second SOS countdown opened by the lock-screen "SOS" button. showWhenLocked and
+     turnScreenOn are declared HERE, not only in code: SystemUI reads them to decide that a tap on the
+     notification may open it over the lock screen without asking for the PIN. Not exported: only
+     SHOMER's own immutable PendingIntent can start it. configChanges: a rotation must not restart
+     the countdown. -->
+<activity
+    android:name="il.co.shomerapp.SosCountdownActivity"
+    android:exported="false"
+    android:showWhenLocked="true"
+    android:turnScreenOn="true"
+    android:excludeFromRecents="true"
+    android:launchMode="singleTask"
+    android:taskAffinity="il.co.shomerapp.sos"
+    android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection"
+    android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
 
 <!-- ── Resume guarding after a reboot ── -->
 <receiver
