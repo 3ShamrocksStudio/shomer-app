@@ -16,6 +16,7 @@ adb install -r -g "$APK"
 adb shell pm grant $P android.permission.POST_NOTIFICATIONS || true
 # a live log on the host, so a crash of the emulator itself still leaves its last lines
 ( while true; do adb logcat -v time 2>/dev/null >> $OUT/live-logcat.txt; sleep 3; done ) &
+LIVELOG=$!
 appup(){ adb shell am start -n $P/.MainActivity; for i in 1 2 3 4; do sleep 8; reup; done; adb shell pidof $P || { adb shell am start -n $P/.MainActivity; sleep 10; }; timeout 150 python3 -u $D/locksos.py setup | tee -a $OUT/drive.log; sleep 3; }
 appup
 py(){ timeout 90 python3 -u $D/locksos.py "$@" 2>&1 | grep -v "^sockets\|^pages" | tee -a $OUT/seg/$SEG.txt; }
@@ -165,5 +166,6 @@ adb shell cmd connectivity airplane-mode disable
 
 adb shell locksettings clear --old 1234 || true
 timeout 60 adb logcat -d > $OUT/logcat.txt || true
+kill $LIVELOG 2>/dev/null; pkill -f "adb logcat -v time" 2>/dev/null   # or the step never ends
 python3 $D/judge.py $OUT | tee $OUT/RESULTS.txt
 ls -la $OUT $OUT/seg
