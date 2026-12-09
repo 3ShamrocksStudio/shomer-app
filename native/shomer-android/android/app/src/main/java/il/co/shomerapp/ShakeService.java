@@ -563,7 +563,7 @@ public class ShakeService extends Service implements SensorEventListener {
       nm.createNotificationChannel(fch);
     }
     Notification fire = new NotificationCompat.Builder(this, "shomer_shake_fire")
-        .setContentTitle("volume".equals(reason) ? "SH\u2721MER – 5 לחיצות על כפתור העוצמה"
+        .setContentTitle("volume".equals(reason) ? "SH\u2721MER: שני כפתורי העוצמה, שוב ושוב"
             : "lock".equals(reason) ? "SH\u2721MER: SOS ממסך הנעילה" : "SH\u2721MER – זוהה ניעור")   // v454
         .setContentText("SOS יישלח בעוד " + (PRE_ALARM_MS / 1000) + " שניות. לא צריך? הקישו ביטול.")   // v379: derived, never a hard-coded number that drifts
         .setSmallIcon(R.drawable.ic_stat_shomer)
@@ -609,10 +609,12 @@ public class ShakeService extends Service implements SensorEventListener {
              the old behaviour - that a shake on its own opens the countdown. Someone who believed
              it would shake without pressing anything in a real emergency and nothing would
              happen. */
-        .setContentText(lock ? LockSos.t(this, "יש " + LockSos.seconds(this) + " שניות לבטל. גם 5 לחיצות מהירות על כפתור העוצמה מזעיקות עזרה.",
-                "You get " + LockSos.seconds(this) + " seconds to cancel. 5 fast presses on a volume button also call for help.",
-                "لديكم " + LockSos.seconds(this) + " ثوانٍ للإلغاء. 5 ضغطات سريعة على زرّ الصوت تطلب المساعدة أيضًا.")
-            : on ? ("5 לחיצות על כפתור העוצמה תוך 3 שניות פותחות ספירה של " + (PRE_ALARM_MS / 1000) + " שניות לביטול.")
+        .setContentText(lock ? LockSos.t(this, "יש " + LockSos.seconds(this) + " שניות לבטל. גם לחיצות חוזרות על שני כפתורי העוצמה מזעיקות עזרה.",
+                "You get " + LockSos.seconds(this) + " seconds to cancel. Pressing both volume buttons, again and again, also calls for help.",
+                "لديكم " + LockSos.seconds(this) + " ثوانٍ للإلغاء. الضغط المتكرر على زرّي الصوت يطلب المساعدة أيضًا.")
+            : on ? LockSos.t(this, "לחיצות חוזרות על שני כפתורי העוצמה פותחות ספירה של " + (PRE_ALARM_MS / 1000) + " שניות לביטול.",
+                "Pressing both volume buttons, again and again, starts a " + (PRE_ALARM_MS / 1000) + "-second cancel countdown.",
+                "الضغط المتكرر على زرّي الصوت يبدأ عدًّا من " + (PRE_ALARM_MS / 1000) + " ثوانٍ للإلغاء.")
                            : "כדי שהתראות מהשומרים שלך יגיעו גם כשהטלפון נעול")
         .setSmallIcon(R.drawable.ic_stat_shomer)
         .setOngoing(true)
@@ -703,7 +705,7 @@ public class ShakeService extends Service implements SensorEventListener {
           if (now == prev) return;
           if (System.currentTimeMillis() - sSelfVolMs < 2000) return;   // our own write
           if (AlarmForegroundService.isPlaying() || AlarmPlayer.isPlaying()) return;
-          VolumeSos.levelPress(ShakeService.this);
+          VolumeSos.levelPress(ShakeService.this, now > prev);
         } catch (Throwable e) {}
       }
     };
@@ -727,7 +729,7 @@ public class ShakeService extends Service implements SensorEventListener {
         @Override public void onAdjustVolume(int direction) {
           if (direction == 0) return;   // the key-up comes as 0
           forwardVolume(direction);     // v449: the press still changes the volume
-          VolumeSos.sessionPress(ShakeService.this);   // v453: not twice (dedupe inside)
+          VolumeSos.sessionPress(ShakeService.this, direction > 0);   // v453: not twice (dedupe inside); v457: direction
         }
       });
       ms.setPlaybackState(new android.media.session.PlaybackState.Builder()

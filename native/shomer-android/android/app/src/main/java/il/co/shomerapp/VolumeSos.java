@@ -73,24 +73,37 @@ final class VolumeSos {
   static volatile long lastA11yMs = -1;
   static boolean fromA11y() { long t = lastA11yMs; return t >= 0 && SystemClock.elapsedRealtime() - t < DEDUPE_MS; }
 
-  static void a11yPress(Context c, boolean repeat) {
+  static void a11yPress(Context c, boolean repeat, boolean up) {
     lastA11yMs = SystemClock.elapsedRealtime();
     lastKeyRouteMs = lastA11yMs;
-    press(c, repeat, "a11y");
+    press(c, repeat, "a11y", up);
   }
 
-  static void activityPress(Context c, boolean repeat) {
+  static void activityPress(Context c, boolean repeat, boolean up) {
     if (fromA11y()) { lastActivityMs = SystemClock.elapsedRealtime(); return; }   // v455: counted by the a11y route
     lastActivityMs = SystemClock.elapsedRealtime();
     lastKeyRouteMs = lastActivityMs;
-    press(c, repeat, "activity");
+    press(c, repeat, "activity", up);
+  }
+
+  /* v457 (P0, Dave 9 Dec: an SOS fired while he turned a video down in Instagram): the media-session
+     and level routes count ONLY while SHOMER is on screen and unlocked. In the background, in other
+     apps and on the lock screen, only the accessibility route counts. In build 193 the level route
+     counted every music volume change on the phone, from any app. */
+  static boolean shomerOnScreen(Context c) {
+    try {
+      if (!BeatTask.webForeground || MainActivity.sActive == null) return false;
+      android.app.KeyguardManager k = (android.app.KeyguardManager) c.getSystemService(Context.KEYGUARD_SERVICE);
+      return k == null || !k.isKeyguardLocked();
+    } catch (Throwable e) { return false; }
   }
 
   /** v453: a key that reached the background media session. */
-  static void sessionPress(Context c) {
+  static void sessionPress(Context c, boolean up) {
     lastKeyRouteMs = SystemClock.elapsedRealtime();
     if (fromActivity() || fromA11y()) return;   // the activity (v455: or the a11y route) already counted this one
-    press(c, false, "session");
+    if (!shomerOnScreen(c)) { log("session key ignored: SHOMER not on screen"); return; }   // v457
+    press(c, false, "session", up);
   }
 
   /** v453: elapsedRealtime of the last key seen by the activity or the session. */
@@ -99,10 +112,11 @@ final class VolumeSos {
 
   /** v453: the volume level moved (VOLUME_CHANGED_ACTION). Counted only when no key route is
    *  delivering, i.e. the session is not receiving keys on this phone. */
-  static void levelPress(Context c) {
+  static void levelPress(Context c, boolean up) {
     long t = lastKeyRouteMs;
     if (t >= 0 && SystemClock.elapsedRealtime() - t < ROUTE_QUIET_MS) return;
-    press(c, false, "level");
+    if (!shomerOnScreen(c)) { log("level change ignored: SHOMER not on screen"); return; }   // v457: the P0
+    press(c, false, "level", up);
   }
 
   /** v453: a cancel: the next 5 presses may fire again at once. */
@@ -125,23 +139,21 @@ final class VolumeSos {
     return t >= 0 && SystemClock.elapsedRealtime() - t < DEDUPE_MS;
   }
 
-  /** Count one key-down. Returns 0 if ignored (bounce / long press), else the presses in the window. */
-  static int count(long now, boolean repeat) { return SEQ.press(now, repeat); }
+  /** Count one key-down. Returns 0 if ignored, ESCALATE, progress, or PRESSES (fire). */
+  static int count(long now, boolean repeat, boolean up) { return SEQ.press(now, repeat, up); }
 
-  static void press(Context c, boolean repeat) { press(c, repeat, "session"); }
-
-  /** One volume key-down from any route. */
-  static void press(Context c, boolean repeat, String route) {
+  /** One volume key-down from any route. v457: with its direction (both buttons are the pattern). */
+  static void press(Context c, boolean repeat, String route, boolean up) {
     try {
       boolean test = testing();
       if (!test && !enabled(c)) { log("ignored (switched off) via " + route); return; }
       // Never while the user is typing in SHOMER (the keyboard is up).
       if (typing()) { reset(); if (test) report(0); return; }
       long now = SystemClock.elapsedRealtime();
-      int n = count(now, repeat);
+      int n = count(now, repeat, up);
       if (n == VolumeSeq.ESCALATE && !test) { log("ESCALATE via " + route + ": still pressing, broadcast now"); escalate(c); return; }   // v455
       if (n <= 0) return;   // bounce, long press, or the rest of a sequence that already fired
-      log("press " + n + "/" + PRESSES + " via " + route + (test ? " (test)" : ""));
+      log("press " + (up ? "UP " : "DOWN ") + n + "/" + PRESSES + " via " + route + (test ? " (test)" : ""));
       if (test) { tick(c, n >= PRESSES); report(n); if (n >= PRESSES) reset(); return; }
       if (n >= PRESSES) { SEQ.fired(now); log("FIRE via " + route); if ("a11y".equals(route)) LockSos.openCountdown(c); else fire(c); }
     } catch (Throwable e) {}

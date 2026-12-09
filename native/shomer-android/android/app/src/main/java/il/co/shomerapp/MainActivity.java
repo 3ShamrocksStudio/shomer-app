@@ -40,7 +40,7 @@ public class MainActivity extends BridgeActivity {
          v449: the key is only counted, never consumed: it falls through to super below, so the
          volume still moves as usual. */
       if (vol && VolumeSos.active(this)) {
-        if (ev.getAction() == android.view.KeyEvent.ACTION_DOWN) VolumeSos.activityPress(this, ev.getRepeatCount() > 0);
+        if (ev.getAction() == android.view.KeyEvent.ACTION_DOWN) VolumeSos.activityPress(this, ev.getRepeatCount() > 0, k == android.view.KeyEvent.KEYCODE_VOLUME_UP);
       }
       if (vol && ev.getAction() == android.view.KeyEvent.ACTION_DOWN && ev.getRepeatCount() == 0) {
         ShakeService.volumeKey();
