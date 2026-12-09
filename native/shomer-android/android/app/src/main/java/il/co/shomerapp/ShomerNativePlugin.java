@@ -83,6 +83,14 @@ public class ShomerNativePlugin extends Plugin {
   public void cancelPreAlarm(PluginCall call) {
     try { ShakeService.cancelNativeAlarm(getContext()); } catch (Throwable e) {}
     try { ((android.app.NotificationManager) getContext().getSystemService(Context.NOTIFICATION_SERVICE)).cancel(7); } catch (Throwable e) {}
+    /* v448: a refused trigger also stops the pre-alarm buzz - unless a siren is sounding, whose
+       own vibration must stay. */
+    try {
+      if (!AlarmForegroundService.isPlaying() && !AlarmPlayer.isPlaying()) {
+        android.os.Vibrator v = (android.os.Vibrator) getContext().getSystemService(Context.VIBRATOR_SERVICE);
+        if (v != null) v.cancel();
+      }
+    } catch (Throwable e) {}
     call.resolve();
   }
 
@@ -133,11 +141,41 @@ public class ShomerNativePlugin extends Plugin {
     c.getSharedPreferences(ShakeService.PREFS, Context.MODE_PRIVATE).edit()
         .putBoolean("shake_enabled", on != null && on).putString("shake_sens", sens)
         .putBoolean("shake_btn_gate", gate != null && gate).commit();
-    JSObject r = new JSObject(); r.put("ok", true); r.put("version", 447); r.put("btnGate", gate != null && gate);   // v447: volume key seen by the activity
+    JSObject r = new JSObject(); r.put("ok", true); r.put("version", 448); r.put("btnGate", gate != null && gate);   // v448: plus SOS by pressing volume 5 times
     /* v366: is the detector really running? v446: the sensor now sleeps until a volume press arms
        it, so this reports sReady - an accelerometer that registerListener accepted, armed on demand. */
     r.put("listening", ShakeService.sReady);
     r.put("gateArmed", ShakeService.sGateArmed);   // v370: and is the button signal really registered?
+    call.resolve(r);
+  }
+
+  /** v448: SOS by pressing volume 5 times. {enabled, test} from the web layer. enabled is sent true only
+   *  once onboarding is done. test (max 90 s) reports the live count to the page and never fires.
+   *  Answers {version, notif (notifications allowed), session (the screen-off key route is up)}. */
+  @PluginMethod
+  public void setVolSosConfig(PluginCall call) {
+    Context c = getContext();
+    Boolean on = call.getBoolean("enabled", false);
+    Boolean test = call.getBoolean("test", false);
+    c.getSharedPreferences(ShakeService.PREFS, Context.MODE_PRIVATE).edit()
+        .putBoolean(VolumeSos.PREF, on != null && on).commit();
+    VolumeSos.testUntil = (test != null && test) ? android.os.SystemClock.elapsedRealtime() + 90000L : 0L;
+    VolumeSos.reset();
+    // (Re)start the service so it opens or closes the volume route; it re-reads the switch. Not
+    // started just to say "off" (before onboarding nothing should appear in the status bar).
+    try {
+      boolean want = (on != null && on) || (test != null && test) || ShakeService.sInst != null;
+      Intent i = new Intent(c, ShakeService.class);
+      if (want) {
+        if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i); else c.startService(i);
+      }
+    } catch (Throwable e) {}
+    JSObject r = new JSObject();
+    r.put("ok", true); r.put("version", 448);
+    boolean notif = false;
+    try { notif = androidx.core.app.NotificationManagerCompat.from(c).areNotificationsEnabled(); } catch (Throwable e) {}
+    r.put("notif", notif);
+    r.put("session", ShakeService.volSessionLive());
     call.resolve(r);
   }
 

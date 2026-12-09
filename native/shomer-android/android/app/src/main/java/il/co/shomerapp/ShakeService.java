@@ -166,7 +166,8 @@ public class ShakeService extends Service implements SensorEventListener {
   @Override
   public int onStartCommand(Intent intent, int flags, int startId) {
     boolean on = enabled(this);
-    Notification n = buildNotification(on);
+    sInst = this;   // v448: always - the volume SOS fires through this instance, shake on or off
+    Notification n = buildNotification(VolumeSos.enabled(this));
     if (Build.VERSION.SDK_INT >= 34) {
       startForeground(2, n, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
     } else {
@@ -175,6 +176,7 @@ public class ShakeService extends Service implements SensorEventListener {
     // v337: this service also hosts BeatTask (locked-phone alerts from my SHOMERs + dashboard presence),
     // so it keeps running; only the accelerometer follows the user's Shake-to-SOS switch.
     if (on) listen(); else unlisten();
+    volSessionSync();   // v448: SOS by pressing volume 5 times
     try { BeatTask.start(this); } catch (Throwable e) {}   // keep this phone visible on the dashboard while the app is off-screen
     return START_STICKY;
   }
@@ -189,7 +191,7 @@ public class ShakeService extends Service implements SensorEventListener {
    * exists and registerListener accepted it (probed once here, v367's rule). The plugin reports
    * sReady as "listening", so the web layer keeps trusting the native shake path while idle. */
   static volatile boolean sReady = false;
-  private static volatile ShakeService sInst;   // so the static cancel can disarm
+  static volatile ShakeService sInst;   // so the static cancel can disarm (v448: and VolumeSos can fire)
   private boolean accWake;                      // the wake-up accelerometer needs no wake lock
   final Runnable disarmTask = new Runnable() {
     @Override public void run() {
@@ -323,7 +325,7 @@ public class ShakeService extends Service implements SensorEventListener {
       cCount = 0; cFirst = 0;
       return;
     }
-    fireSos();
+    fireSos("shake");
   }
   private float cgx, cgy, cgz; private boolean cInit; private int cCount; private long cFirst, cLast; private String cLv = "medium";
 
@@ -481,7 +483,8 @@ public class ShakeService extends Service implements SensorEventListener {
     volObs = null;
   }
 
-  private void fireSos() {
+  /* v448: reason = "shake" (dormant) or "volume" (5 presses, VolumeSos). */
+  void fireSos(String reason) {
     disarmShake();   // v446: detected - stop listening until the next press
     long now = System.currentTimeMillis();
     /* v378: the guard must OUTLAST the countdown. At 8 s each (now 10) it expired exactly when the siren
@@ -509,12 +512,12 @@ public class ShakeService extends Service implements SensorEventListener {
     // 1) The app is running (screen off / locked / in the background): fire the SOS straight
     //    into the live web app - no need to wait for the screen to come up.
     boolean fired = false;
-    try { MainActivity a = MainActivity.sActive; if (a != null) fired = a.fireWebSos("shake"); } catch (Throwable e) {}
-    fireSosLaunch(fired);
+    try { MainActivity a = MainActivity.sActive; if (a != null) fired = a.fireWebSos(reason); } catch (Throwable e) {}
+    fireSosLaunch(fired, reason);
   }
 
   // 2) Bring the SOS screen up over the lock screen (and start the app if it was closed).
-  private void fireSosLaunch(boolean alreadyFired) {
+  private void fireSosLaunch(boolean alreadyFired, String reason) {
     // Do NOT sound the alarm here. Bring up the app so the web layer runs the
     // CANCELLABLE countdown (a few seconds to abort a false alarm before anything is
     // broadcast or the loud alarm sounds). An accidental shake must never fire an
@@ -526,7 +529,7 @@ public class ShakeService extends Service implements SensorEventListener {
     // incoming calls use to surface UI over a locked/off screen from the background.
     Intent open = new Intent(this, MainActivity.class);
     open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-    open.putExtra("shomer_sos", "shake");
+    open.putExtra("shomer_sos", reason);
     open.putExtra("shomer_sos_fired", alreadyFired);
     try {
       android.content.SharedPreferences sp = getSharedPreferences("shomer_native", MODE_PRIVATE);
@@ -545,7 +548,7 @@ public class ShakeService extends Service implements SensorEventListener {
       nm.createNotificationChannel(fch);
     }
     Notification fire = new NotificationCompat.Builder(this, "shomer_shake_fire")
-        .setContentTitle("SH\u2721MER – זוהה ניעור")
+        .setContentTitle("volume".equals(reason) ? "SH\u2721MER – 5 לחיצות על כפתור העוצמה" : "SH\u2721MER – זוהה ניעור")
         .setContentText("SOS יישלח בעוד " + (PRE_ALARM_MS / 1000) + " שניות. לא צריך? הקישו ביטול.")   // v379: derived, never a hard-coded number that drifts
         .setSmallIcon(R.drawable.ic_stat_shomer)
         .addAction(0, "ביטול – אני בסדר", AlarmForegroundService.stopIntent(this))
@@ -565,22 +568,23 @@ public class ShakeService extends Service implements SensorEventListener {
 
   @Override public void onAccuracyChanged(Sensor sensor, int accuracy) {}
 
+  /* v448: on = SOS by pressing volume 5 times is on (shake is dormant and no longer named here). */
   private Notification buildNotification(boolean on) {
     NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
     if (Build.VERSION.SDK_INT >= 26) {
-      NotificationChannel ch = new NotificationChannel(CH, "SHOMER Shake-to-SOS", NotificationManager.IMPORTANCE_LOW);
+      NotificationChannel ch = new NotificationChannel(CH, "SHOMER SOS", NotificationManager.IMPORTANCE_LOW);
       nm.createNotificationChannel(ch);
     }
     Intent open = new Intent(this, MainActivity.class);
     open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
     PendingIntent pi = PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE);
     return new NotificationCompat.Builder(this, CH)
-        .setContentTitle(on ? "SH\u2721MER – ניעור ל-SOS פעיל" : "SH\u2721MER פועל ברקע")
+        .setContentTitle(on ? "SH\u2721MER – SOS בכפתור העוצמה פעיל" : "SH\u2721MER פועל ברקע")
         /* v379: this is the one line visible the entire time shake is armed, and it still promised
              the old behaviour - that a shake on its own opens the countdown. Someone who believed
              it would shake without pressing anything in a real emergency and nothing would
              happen. */
-        .setContentText(on ? ("לחיצה על כפתור העוצמה יחד עם ניעור חזק פותחת ספירה של " + (PRE_ALARM_MS / 1000) + " שניות לביטול. ניעור לבד לא מפעיל כלום.")
+        .setContentText(on ? ("5 לחיצות על כפתור העוצמה תוך 3 שניות פותחות ספירה של " + (PRE_ALARM_MS / 1000) + " שניות לביטול.")
                            : "כדי שהתראות מהשומרים שלך יגיעו גם כשהטלפון נעול")
         .setSmallIcon(R.drawable.ic_stat_shomer)
         .setOngoing(true)
@@ -589,8 +593,44 @@ public class ShakeService extends Service implements SensorEventListener {
         .build();
   }
 
+  /* ── v448: SOS by pressing volume 5 times ────────────────────────────────────────────────
+   * With SHOMER in the background or the screen off, Android hands the volume keys to the active
+   * media session that is "playing" - and with the screen off, ONLY to such a session (or to music
+   * that is actually playing). A remote-volume session with no audio is that target: every press
+   * arrives in onAdjustVolume, and no system volume moves because the volume is ours, not a stream.
+   * Another app playing music takes the keys while it plays; SHOMER gets them back when it stops. */
+  private android.media.session.MediaSession volSess;
+
+  private void volSessionSync() {
+    if (VolumeSos.enabled(this)) startVolSession(); else stopVolSession();
+  }
+
+  private void startVolSession() {
+    if (volSess != null) return;
+    try {
+      android.media.session.MediaSession ms = new android.media.session.MediaSession(this, "shomer-volume-sos");
+      ms.setPlaybackToRemote(new android.media.VolumeProvider(android.media.VolumeProvider.VOLUME_CONTROL_RELATIVE, 100, 50) {
+        @Override public void onAdjustVolume(int direction) {
+          if (direction != 0) VolumeSos.press(ShakeService.this, false);   // a key-down; the up comes as 0
+        }
+      });
+      ms.setPlaybackState(new android.media.session.PlaybackState.Builder()
+          .setState(android.media.session.PlaybackState.STATE_PLAYING, 0, 0f).setActions(0).build());
+      ms.setActive(true);
+      volSess = ms;
+    } catch (Throwable e) { volSess = null; }
+  }
+
+  private void stopVolSession() {
+    try { if (volSess != null) { volSess.setActive(false); volSess.release(); } } catch (Throwable e) {}
+    volSess = null;
+  }
+
+  static boolean volSessionLive() { ShakeService s = sInst; return s != null && s.volSess != null; }
+
   @Override
   public void onDestroy() {
+    stopVolSession();   // v448
     unlisten();
     if (sInst == this) sInst = null;   // v446
     // v366: NEVER silence a sounding alarm on the way out. On a locked phone AlarmPlayer IS the

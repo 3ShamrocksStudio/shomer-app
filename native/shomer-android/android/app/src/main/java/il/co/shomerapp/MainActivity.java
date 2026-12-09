@@ -35,8 +35,14 @@ public class MainActivity extends BridgeActivity {
   public boolean dispatchKeyEvent(android.view.KeyEvent ev) {
     try {
       int k = ev.getKeyCode();
-      if ((k == android.view.KeyEvent.KEYCODE_VOLUME_UP || k == android.view.KeyEvent.KEYCODE_VOLUME_DOWN)
-          && ev.getAction() == android.view.KeyEvent.ACTION_DOWN && ev.getRepeatCount() == 0) {
+      boolean vol = (k == android.view.KeyEvent.KEYCODE_VOLUME_UP || k == android.view.KeyEvent.KEYCODE_VOLUME_DOWN);
+      /* v448: SOS by pressing volume 5 times. While it is on (or its test is open) SHOMER takes the
+         key: it is counted, and the volume does not move. A held key arrives as repeats and resets. */
+      if (vol && VolumeSos.active(this)) {
+        if (ev.getAction() == android.view.KeyEvent.ACTION_DOWN) VolumeSos.press(this, ev.getRepeatCount() > 0);
+        return true;
+      }
+      if (vol && ev.getAction() == android.view.KeyEvent.ACTION_DOWN && ev.getRepeatCount() == 0) {
         ShakeService.volumeKey();
       }
     } catch (Throwable e) {}
@@ -47,6 +53,13 @@ public class MainActivity extends BridgeActivity {
   void notifyShakeArmed() {
     runOnUiThread(() -> {
       try { if (getBridge() != null) getBridge().eval("(typeof window.__shomerShakeArmed==='function')&&window.__shomerShakeArmed()", null); } catch (Throwable e) {}
+    });
+  }
+
+  /** v448: the volume-SOS test shows the live press count (0..5). */
+  void notifyVolCount(final int n) {
+    runOnUiThread(() -> {
+      try { if (getBridge() != null) getBridge().eval("(typeof window.__shomerVolCount==='function')&&window.__shomerVolCount(" + n + ")", null); } catch (Throwable e) {}
     });
   }
 
