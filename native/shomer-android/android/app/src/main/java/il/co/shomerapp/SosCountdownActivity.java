@@ -79,7 +79,7 @@ public class SosCountdownActivity extends Activity {
   }
 
   /* A second tap on the lock-screen button while this is open changes nothing. */
-  @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); }
+  @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); LockSos.log("tap ignored: countdown already open"); }
 
   private final Runnable tick = new Runnable() {
     @Override public void run() {
@@ -109,12 +109,13 @@ public class SosCountdownActivity extends Activity {
     sub.setText(LockSos.t(this, "ה-SOS יוצא עכשיו", "Starting your SOS now", "يبدأ نداء الاستغاثة الآن"));
     cancel.setVisibility(View.GONE);
     try { if (tts != null) tts.stop(); } catch (Throwable e) {}
+    LockSos.log("countdown done at " + (SystemClock.elapsedRealtime() - t0) + " ms");
     try { LockSos.fire(this); } catch (Throwable e) { LockSos.log("fire failed " + e.getClass().getSimpleName()); }
     h.postDelayed(this::finish, 1500);   // the SOS screen comes up over this one
   }
 
   private void userCancel() {
-    if (cd.cancel()) LockSos.log("countdown cancelled, nothing sent");
+    if (cd.cancel()) LockSos.log("countdown cancelled at " + (SystemClock.elapsedRealtime() - t0) + " ms, nothing sent");
     h.removeCallbacks(tick);
     try { if (tts != null) tts.stop(); } catch (Throwable e) {}
     finish();
