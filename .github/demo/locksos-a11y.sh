@@ -8,14 +8,31 @@ OUT=locksos-out; mkdir -p $OUT/seg
 APK=native/android/app/build/outputs/apk/debug/app-debug.apk
 P=il.co.shomerapp; D=.github/demo; SVC=$P/$P.VolumeA11yService
 reup(){ adb get-state 2>/dev/null | grep -q device && return; for k in 1 2 3; do adb kill-server; sleep 2; adb start-server; timeout 90 adb wait-for-device && adb get-state | grep -q device && return; done; }
-adb wait-for-device; adb shell settings put system screen_off_timeout 1800000
+adb wait-for-device
+# root, so keys can be written to the input device itself (sendevent): that path goes through the
+# accessibility key filter like a real button; `input keyevent` is injected after it.
+adb root; sleep 5; adb wait-for-device; reup
+adb shell getevent -pl 2>/dev/null > $OUT/getevent.txt
+VOLDEV=$(python3 - $OUT/getevent.txt <<'PY'
+import sys,re
+dev=None
+for l in open(sys.argv[1],errors='ignore'):
+    m=re.match(r'add device \d+: (\S+)',l)
+    if m: dev=m.group(1)
+    if 'KEY_VOLUMEDOWN' in l and dev: print(dev); break
+PY
+)
+echo "volume key device: $VOLDEV" | tee $OUT/voldev.txt
+adb shell settings put system screen_off_timeout 1800000
 adb install -r -g "$APK"; adb shell pm grant $P android.permission.POST_NOTIFICATIONS
 adb shell locksettings set-pin 1234
 py(){ timeout 150 python3 -u $D/locksos.py "$@" 2>&1 | grep -v "^sockets\|^pages\|devtools not ready" | tee -a $OUT/seg/$SEG.txt; }
 unlock(){ adb shell input keyevent KEYCODE_WAKEUP; sleep 1; adb shell input swipe 540 1900 540 500 300; sleep 3; adb shell input text 1234; sleep 1; adb shell input keyevent 66; sleep 3; }
 # one `input` call, five keys: separate calls take ~1.5 s each here (outside the 5 s window); the
 # emulator console's "event send" never reached Android as volume keys (0 presses in two runs)
-vol5(){ adb shell input keyevent $1 $1 $1 $1 $1; }
+# five real presses ~180 ms apart on the input device (115 = KEY_VOLUMEUP, 114 = KEY_VOLUMEDOWN)
+volN(){ local k=$1 n=$2; adb shell "for i in \$(seq 1 $n); do sendevent $VOLDEV 1 $k 1; sendevent $VOLDEV 0 0 0; sleep 0.06; sendevent $VOLDEV 1 $k 0; sendevent $VOLDEV 0 0 0; sleep 0.12; done"; }
+vol5(){ if [ "$1" = 24 ]; then volN 115 5; else volN 114 5; fi; }
 SEG=setup
 adb shell am start -n $P/.MainActivity; for i in 1 2 3 4; do sleep 8; reup; done
 py setup
@@ -49,7 +66,7 @@ adb shell locksettings set-pin 1234
 
 begin M_mashing_30_locked
 adb shell input keyevent KEYCODE_SLEEP; sleep 2; adb shell input keyevent KEYCODE_WAKEUP; sleep 3
-adb shell input keyevent 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25 25; sleep 6
+volN 114 30; sleep 6
 adb shell dumpsys media.audio_flinger 2>/dev/null | grep -c "Track" >> $OUT/seg/$SEG.txt; sleep 8; end
 
 begin X_a11y_off_control
