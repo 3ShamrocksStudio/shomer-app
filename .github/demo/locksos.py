@@ -48,6 +48,10 @@ if step == 'setup':
       await new Promise(r=>setTimeout(r,2500));
       const r2=await p.setVolSosConfig(cfg);
       return 'setup '+JSON.stringify(r2)+' web='+APP_VER; })()"""))
+elif step == 'ensure':
+    print(ev(ws, """(()=>{ if(window.__sosHits===undefined){ window.__realTrigger=window.__realTrigger||triggerSOS; window.__sosHits=0;
+      window.triggerSOS=function(t){ window.__sosHits++; console.log('TEST triggerSOS '+t); }; window.volPracticeMaybe=function(){};
+      ['vol-test','vol-tip','upd-modal'].forEach(i=>{var e=document.getElementById(i);if(e)e.remove()}); return 'stub re-armed'; } return 'stub ok web='+APP_VER; })()"""))
 elif step == 'lang':
     L = sys.argv[2]
     print(ev(ws, """(async()=>{ const p=Capacitor.Plugins.ShomerNative;

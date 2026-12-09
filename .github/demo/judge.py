@@ -6,14 +6,14 @@ def seg(n):
     p = os.path.join(out, 'seg', n + '.txt')
     return open(p, encoding='utf-8', errors='ignore').read() if os.path.exists(p) else ''
 def c(s, pat): return len(re.findall(pat, s))
-def hits(s):
-    m = re.findall(r'hits=(\d+)', s); return int(m[-1]) if m else -1
+def hits(s):   # SOS handed to the web layer and accepted (native log, survives a page reload)
+    return c(s, r'web took SOS')
 crash = lambda s: c(s, r'FATAL EXCEPTION.*|AndroidRuntime.*il\.co\.shomerapp')
 R = []
 def rep(name, ok, ev): R.append(('PASS' if ok else 'FAIL', name, ev))
 
-s = seg('T0_notification'); xy = re.search(r'SOS action \(SOS\.\*\) at: (\d+ \d+)', s)
-rep('T0 SOS action on the lock screen', bool(xy) and 'shomer_guard' in s, 'action at %s; guard channel lines %d' % (xy.group(1) if xy else '-', c(s, 'shomer_guard')))
+s = seg('T0_notification'); xy = re.search(r'SOS action \(.*?\) at: (\d+ \d+)', s)
+rep('T0 SOS action on the lock screen', bool(xy) and 'guard notification present: 1' in s, 'action at %s; guard channel lines %d' % (xy.group(1) if xy else '-', c(s, 'shomer_guard')))
 for L in ('he', 'ar', 'en'):
     s = seg('i_lang_' + L); a = re.search(r'SOS action \((.*?)\) at: (\d+ \d+)', s); k = re.search(r'countdown cancel label \((.*?)\) at: (\d+ \d+)', s)
     rep('(i) %s: lock-screen action + countdown text' % L, bool(a) and bool(k) and c(s, 'countdown cancelled') == 1 and c(s, 'FIRE') == 0,

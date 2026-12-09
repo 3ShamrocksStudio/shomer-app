@@ -29,6 +29,11 @@ jobs:
         run: |
           npm install
           node scripts/copy-web.js
+          # v454 test build: load THIS branch's web layer (bundled), not the live site, and drop the
+          # hop back to the live site, so native and web are tested together before deploying.
+          node -e "const f='capacitor.config.json',c=JSON.parse(require('fs').readFileSync(f));delete c.server.url;delete c.server.errorPath;require('fs').writeFileSync(f,JSON.stringify(c,null,2))"
+          sed -i '/var LIVE=.https:\/\/www.shomer-app.co.il\/shomer.html./d' www/index.html
+          grep -c "var LIVE=" www/index.html || true; grep -o "var APP_VER='v[0-9]*'" www/index.html
           npx cap add android
           cd android
           sed -i -E 's/minSdkVersion *= *[0-9]+/minSdkVersion = 24/; s/compileSdkVersion *= *[0-9]+/compileSdkVersion = 36/; s/targetSdkVersion *= *[0-9]+/targetSdkVersion = 36/' variables.gradle

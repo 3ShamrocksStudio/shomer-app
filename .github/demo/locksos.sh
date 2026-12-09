@@ -20,7 +20,7 @@ appup(){ adb shell am start -n $P/.MainActivity; for i in 1 2 3 4; do sleep 8; r
 appup
 py(){ timeout 90 python3 -u $D/locksos.py "$@" 2>&1 | grep -v "^sockets\|^pages" | tee -a $OUT/seg/$SEG.txt; }
 # segment: clear logcat, run, then save this segment's log lines
-begin(){ reup; SEG=$1; echo "=== $1 ===" | tee -a $OUT/steps.log; adb logcat -c; adb shell log -t ShomerLock "=== $1 ==="; }
+begin(){ reup; SEG=$1; echo "=== $1 ===" | tee -a $OUT/steps.log; adb logcat -c; adb shell log -t ShomerLock "=== $1 ==="; [ "$2" = nostub ] || py ensure; }
 end(){ sleep 1; adb logcat -d -s ShomerLock:I ShomerVol:I Capacitor/Console:I AndroidRuntime:E 2>/dev/null | grep -E "ShomerLock|ShomerVol|TEST triggerSOS|FATAL|AndroidRuntime" >> $OUT/seg/$SEG.txt; }
 dump(){ adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml > $OUT/ui-$1.xml; }
 center(){ python3 - "$OUT/ui-$1.xml" "$2" <<'PY'
@@ -34,17 +34,18 @@ PY
 }
 lockphone(){ adb shell input keyevent KEYCODE_SLEEP; sleep 2; adb shell input keyevent KEYCODE_WAKEUP; sleep 3; }
 # find the SOS action on the lock screen (expanding the shade if needed): sets SX SY
-findsos(){ local re=${2:-'SOS.*'}; dump $1; XY=$(center $1 "$re")
+findsos(){ local re=${2:-'SOS: tap here for help'}; dump $1; XY=$(center $1 "$re")
   if [ -z "$XY" ]; then adb shell cmd statusbar expand-notifications; sleep 2; dump $1; XY=$(center $1 "$re"); fi
   echo "[$SEG] SOS action ($re) at: $XY" | tee -a $OUT/seg/$SEG.txt; set -- $XY; SX=$1; SY=$2; }
 cancelxy(){ dump cd-$SEG; CXY=$(center cd-$SEG "${1:-Cancel, I.m OK}"); echo "[$SEG] Cancel at: $CXY" | tee -a $OUT/seg/$SEG.txt; }
-notifstate(){ adb shell dumpsys notification --noredact > $OUT/notif-$1.txt; echo "[$SEG] guard notification present: $(grep -c 'shomer_guard' $OUT/notif-$1.txt)" | tee -a $OUT/seg/$SEG.txt; }
+POSTED='pkg=il.co.shomerapp user=UserHandle{0} id=2 '
+notifstate(){ adb shell dumpsys notification --noredact > $OUT/notif-$1.txt; echo "[$SEG] guard notification present: $(grep -cF "$POSTED" $OUT/notif-$1.txt)" | tee -a $OUT/seg/$SEG.txt; }
 resetsos(){ py cancel; sleep 14; adb shell cmd statusbar collapse; }
 adb shell locksettings set-pin 1234
 
 # ── T0 the notification carries the SOS action, public on the lock screen ──
 begin T0_notification
-notifstate t0; grep -nE "shomer_guard|vis=|actions=|SOS" $OUT/notif-t0.txt | head -30 >> $OUT/seg/$SEG.txt
+notifstate t0; grep -nE "shomer_guard|vis=|actions=|SOS|contentIntent" $OUT/notif-t0.txt | head -30 >> $OUT/seg/$SEG.txt
 lockphone; findsos t0; adb exec-out screencap -p > $OUT/t0-lockscreen.png
 end
 
@@ -52,7 +53,7 @@ end
 for L in he ar en; do
   begin i_lang_$L
   py lang $L; sleep 3; lockphone
-  case $L in he) RE='SOS לעזרה'; CR='ביטול, אני בסדר';; ar) RE='SOS للمساعدة'; CR='إلغاء، أنا بخير';; en) RE='SOS'; CR="Cancel, I.m OK";; esac
+  case $L in he) RE='SOS: הקישו כאן לעזרה'; CR='ביטול, אני בסדר';; ar) RE='SOS: انقروا هنا للمساعدة'; CR='إلغاء، أنا بخير';; en) RE='SOS: tap here for help'; CR="Cancel, I.m OK";; esac
   findsos i$L "$RE"; adb exec-out screencap -p > $OUT/i-$L-lock.png
   [ -n "$SX" ] && adb shell input tap $SX $SY; sleep 2
   dump cd-$SEG; adb exec-out screencap -p > $OUT/i-$L-countdown.png
@@ -120,22 +121,22 @@ resetsos
 begin j_volume_5
 adb shell input keyevent KEYCODE_WAKEUP; sleep 1; adb shell input swipe 540 1900 540 500 300; sleep 1; adb shell input text 1234; adb shell input keyevent 66; sleep 2
 adb shell am start -n $P/.MainActivity; sleep 4
-adb shell "for i in 1 2 3 4 5; do input keyevent 24; done"; sleep 4; py hits; end
+adb shell input keyevent 24 24 24 24 24   # one command: separate calls take ~1.6 s each here, outside the 5 s window; sleep 4; py hits; end
 resetsos
 
 # ── (e1) Doze: the button stays ──
-begin e1_doze
+begin e1_doze nostub
 adb shell dumpsys deviceidle force-idle | tee -a $OUT/seg/$SEG.txt; sleep 5; notifstate e1
 adb shell dumpsys deviceidle unforce; end
 
 # ── (e2) the system kills the process: START_STICKY brings the button back ──
-begin e2_process_killed
+begin e2_process_killed nostub
 PID=$(adb shell pidof $P); adb shell run-as $P kill -9 $PID; echo "[$SEG] killed pid $PID" >> $OUT/seg/$SEG.txt
-for i in $(seq 1 12); do sleep 10; adb shell dumpsys notification --noredact > $OUT/notif-e2.txt; grep -q shomer_guard $OUT/notif-e2.txt && { echo "[$SEG] back after ~$((i*10)) s, pid $(adb shell pidof $P)" >> $OUT/seg/$SEG.txt; break; }; done
+for i in $(seq 1 12); do sleep 10; adb shell dumpsys notification --noredact > $OUT/notif-e2.txt; grep -qF "$POSTED" $OUT/notif-e2.txt && { echo "[$SEG] back after ~$((i*10)) s, pid $(adb shell pidof $P)" >> $OUT/seg/$SEG.txt; break; }; done
 notifstate e2; end
 
 # ── (e3) reboot: before the first unlock, and after it ──
-begin e3_reboot
+begin e3_reboot nostub
 adb reboot; sleep 20; reup; adb wait-for-device
 for i in $(seq 1 60); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 5; done
 sleep 30; notifstate e3-before-unlock
@@ -143,7 +144,7 @@ adb shell input keyevent KEYCODE_WAKEUP; sleep 1; adb shell input swipe 540 1900
 sleep 45; notifstate e3-after-unlock; end
 
 # ── (f) notifications denied: the in-app prompt ──
-begin f_no_notif_permission
+begin f_no_notif_permission nostub
 appup
 adb shell pm revoke $P android.permission.POST_NOTIFICATIONS; sleep 3; appup
 py perm; notifstate f
@@ -151,7 +152,7 @@ adb shell pm grant $P android.permission.POST_NOTIFICATIONS; end
 appup
 
 # ── (h) airplane mode: the real SOS path offline (no account on this emulator) ──
-begin h_airplane
+begin h_airplane nostub
 py real
 adb shell cmd connectivity airplane-mode enable; sleep 5
 lockphone; findsos h; adb shell input tap $SX $SY; sleep 9
