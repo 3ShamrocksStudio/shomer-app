@@ -7,6 +7,10 @@ on:
         description: 'Also upload this build to the Google Play INTERNAL testing track'
         type: boolean
         default: false
+      version_code:
+        description: 'Rebuild with this versionCode instead of the run number (e.g. a fixed rebuild of the same release)'
+        type: string
+        default: ''
   push:
     tags:
       - 'android-*'
@@ -75,8 +79,9 @@ jobs:
           sed -i -E 's#com\.android\.tools\.build:gradle:[0-9.]+#com.android.tools.build:gradle:8.11.1#' build.gradle
           echo "--- build.gradle (AGP) ---"; grep -n "com.android.tools.build:gradle" build.gradle || true
           sed -i -E 's#gradle-[0-9.]+-all\.zip#gradle-8.13-all.zip#' gradle/wrapper/gradle-wrapper.properties
-          sed -i -E "s/versionCode [0-9]+/versionCode ${GITHUB_RUN_NUMBER}/" app/build.gradle
-          sed -i -E "s/versionName \"[^\"]*\"/versionName \"1.0.${GITHUB_RUN_NUMBER}\"/" app/build.gradle
+          VC="${{ inputs.version_code }}"; [ -n "$VC" ] || VC=${GITHUB_RUN_NUMBER}
+          sed -i -E "s/versionCode [0-9]+/versionCode ${VC}/" app/build.gradle
+          sed -i -E "s/versionName \"[^\"]*\"/versionName \"1.0.${VC}\"/" app/build.gradle
           echo "--- app/build.gradle version ---"; grep -nE "versionCode|versionName" app/build.gradle
           echo "--- gradle wrapper ---"; cat gradle/wrapper/gradle-wrapper.properties
 
@@ -208,7 +213,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add SHOMER.apk
-          git commit -m "Auto-publish SHOMER.apk to website (build ${GITHUB_RUN_NUMBER}, v1.0.${GITHUB_RUN_NUMBER})" || { echo "no APK change"; exit 0; }
+          VC="${{ inputs.version_code }}"; [ -n "$VC" ] || VC=${GITHUB_RUN_NUMBER}
+          git commit -m "Auto-publish SHOMER.apk to website (build ${VC}, v1.0.${VC})" || { echo "no APK change"; exit 0; }
           # v385: retry the push. A lost push leaves the website on an older APK, and the web
           # layer refuses a shake from an app older than it - so a dropped push is not cosmetic.
           for i in 1 2 3 4 5; do
