@@ -581,6 +581,7 @@ public class ShakeService extends Service implements SensorEventListener {
     PendingIntent pi = PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE);
     NotificationCompat.Builder b = new NotificationCompat.Builder(this, LockSos.CH_GUARD)
         .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+        .setGroup("shomer_sos_guard")   // its own group: Android otherwise folds it under SHOMER's other notifications on the lock screen (seen in the emulator test: "app updated" hid it)
         .setOnlyAlertOnce(true);   // the channel has no sound and no buzz; not setSilent, which files it as "silent" and many lock screens hide those
     /* v454: a lock screen shows this notification COLLAPSED, and a collapsed notification hides its
        action buttons (emulator test, Android 14). So the notification itself is the button: one tap
@@ -621,13 +622,18 @@ public class ShakeService extends Service implements SensorEventListener {
       try {
         if (!reveal.push(e.timestamp / 1000000L, e.values[0], e.values[1], e.values[2])) return;
         LockSos.log("shake detected");
-        if (BeatTask.webForeground) { LockSos.log("reveal skipped: SHOMER on screen"); return; }
+        if (BeatTask.webForeground && !locked()) { LockSos.log("reveal skipped: SHOMER on screen"); return; }   // behind the lock screen it is not on screen
         if (AlarmForegroundService.isPlaying() || AlarmPlayer.isPlaying()) return;   // an SOS or an alert is already sounding
         LockSos.reveal(ShakeService.this);
       } catch (Throwable t) {}
     }
     @Override public void onAccuracyChanged(Sensor s, int a) {}
   };
+
+  private boolean locked() {
+    try { android.app.KeyguardManager k = (android.app.KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE); return k != null && k.isKeyguardLocked(); }
+    catch (Throwable e) { return true; }
+  }
 
   private void revealSync() {
     if (!LockSos.revealOn(this)) { stopReveal(); return; }
