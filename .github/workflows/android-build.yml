@@ -7,6 +7,10 @@ on:
         description: 'Also upload this build to the Google Play INTERNAL testing track'
         type: boolean
         default: false
+      playsafe:
+        description: 'PLAY-SAFE build: no AccessibilityService in the manifest (no Play accessibility declaration needed)'
+        type: boolean
+        default: false
       version_code:
         description: 'Rebuild with this versionCode instead of the run number (e.g. a fixed rebuild of the same release)'
         type: string
@@ -170,6 +174,8 @@ jobs:
 
       - name: Merge Android manifest additions (permissions)
         working-directory: native
+        env:
+          SHOMER_PLAYSAFE: ${{ inputs.playsafe && '1' || '0' }}
         run: node scripts/apply-manifest.js || echo "manifest merge optional"
 
       - name: Strip ineligible USE_EXACT_ALARM permission (Play policy — app is not calendar/alarm-clock)
@@ -265,6 +271,16 @@ jobs:
             -Pandroid.injected.signing.store.password="${{ secrets.ANDROID_KEYSTORE_PW }}" \
             -Pandroid.injected.signing.key.alias="${{ secrets.ANDROID_KEY_ALIAS }}" \
             -Pandroid.injected.signing.key.password="${{ secrets.ANDROID_KEYSTORE_PW }}"
+
+      - name: Verify the merged manifest (play-safe = no accessibility service)
+        working-directory: native/android
+        run: |
+          A2=$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1)aapt2
+          $A2 dump xmltree --file AndroidManifest.xml app/build/outputs/apk/release/app-release.apk > merged-manifest.txt
+          echo "BIND_ACCESSIBILITY_SERVICE lines: $(grep -c BIND_ACCESSIBILITY_SERVICE merged-manifest.txt || true)"
+          echo "VolumeA11yService lines: $(grep -c VolumeA11yService merged-manifest.txt || true)"
+          grep -E "versionCode|versionName" merged-manifest.txt | head -2
+          if [ "${{ inputs.playsafe }}" = "true" ] && grep -q -E "BIND_ACCESSIBILITY_SERVICE|VolumeA11yService" merged-manifest.txt; then echo "::error::play-safe build still has the accessibility service"; exit 1; fi
 
       - name: Upload AAB artifact
         uses: actions/upload-artifact@v4
