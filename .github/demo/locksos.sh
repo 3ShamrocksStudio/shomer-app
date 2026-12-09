@@ -21,7 +21,10 @@ appup(){ adb shell am start -n $P/.MainActivity; for i in 1 2 3 4; do sleep 8; r
 appup
 py(){ timeout 90 python3 -u $D/locksos.py "$@" 2>&1 | grep -v "^sockets\|^pages" | tee -a $OUT/seg/$SEG.txt; }
 # segment: clear logcat, run, then save this segment's log lines
-begin(){ reup; SEG=$1; echo "=== $1 ===" | tee -a $OUT/steps.log; adb logcat -c; adb shell log -t ShomerLock "=== $1 ==="; [ "$2" = nostub ] || py ensure; }
+# every test starts clean: no siren or countdown left from the one before, SHOMER's SOS screen
+# (which stays above the lock screen after an SOS) sent home, shade closed
+clean(){ timeout 60 python3 -u $D/locksos.py cancel >/dev/null 2>&1; adb shell cmd statusbar collapse; adb shell am start -a android.intent.action.MAIN -c android.intent.category.HOME >/dev/null 2>&1; sleep 2; }
+begin(){ reup; SEG=$1; echo "=== $1 ===" | tee -a $OUT/steps.log; [ "$2" = nostub ] || clean; adb logcat -c; adb shell log -t ShomerLock "=== $1 ==="; [ "$2" = nostub ] || py ensure; }
 end(){ sleep 1; adb logcat -d -s ShomerLock:I ShomerVol:I Capacitor/Console:I AndroidRuntime:E 2>/dev/null | grep -E "ShomerLock|ShomerVol|TEST triggerSOS|FATAL|AndroidRuntime" >> $OUT/seg/$SEG.txt; }
 dump(){ adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml > $OUT/ui-$1.xml; }
 center(){ python3 - "$OUT/ui-$1.xml" "$2" <<'PY'
@@ -58,7 +61,7 @@ for L in he ar en; do
   case $L in he) RE='SOS: הקישו כאן לעזרה'; CR='ביטול, אני בסדר';; ar) RE='SOS: انقروا هنا للمساعدة'; CR='إلغاء، أنا بخير';; en) RE='SOS: tap here for help'; CR="Cancel, I.m OK";; esac
   findsos i$L "$RE"; adb exec-out screencap -p > $OUT/i-$L-lock.png
   # tap, read the countdown screen and press Cancel in one device command (well inside the 5 s)
-  [ -n "$SX" ] && adb shell "input tap $SX $SY; sleep 0.8; (uiautomator dump /sdcard/ui.xml >/dev/null &); (screencap -p /sdcard/cd.png &); sleep 1.2; input tap $CANCEL; sleep 2"
+  [ -n "$SX" ] && adb shell "input tap $SX $SY; sleep 0.7; screencap -p /sdcard/cd.png; uiautomator dump /sdcard/ui.xml >/dev/null; input tap $CANCEL"
   adb shell cat /sdcard/ui.xml > $OUT/ui-cd-$SEG.xml; adb exec-out cat /sdcard/cd.png > $OUT/i-$L-countdown.png
   CXY=$(center cd-$SEG "$CR"); echo "[$SEG] countdown cancel label ($CR) at: $CXY" | tee -a $OUT/seg/$SEG.txt
   grep -o 'text="[^"]*"' $OUT/ui-cd-$SEG.xml | grep -v 'text=""' | head -8 >> $OUT/seg/$SEG.txt
@@ -121,7 +124,7 @@ resetsos
 # ── (j) volume 5 presses, app open: fires once ──
 begin j_volume_5
 adb shell input keyevent KEYCODE_WAKEUP; sleep 1; adb shell input swipe 540 1900 540 500 300; sleep 1; adb shell input text 1234; adb shell input keyevent 66; sleep 2
-adb shell am start -n $P/.MainActivity; sleep 4
+adb shell am start -n $P/.MainActivity; sleep 5; adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity" >> $OUT/seg/$SEG.txt
 python3 -u $D/keys.py KEY_VOLUMEUP 5 >> $OUT/seg/$SEG.txt 2>&1   # hardware-level: `input keyevent` takes ~2 s per key on this emulator; sleep 4; py hits; end
 resetsos
 
