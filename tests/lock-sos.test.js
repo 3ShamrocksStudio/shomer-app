@@ -72,6 +72,8 @@ const cd = [
   { name: 'late tick (phone busy): fires once', s: 10, ops: [['start', 0], ['tick', 13000], ['tick', 14000]], fires: 1, state: 3 },
   { name: 'second start ignored (button tapped twice)', s: 10, ops: [['start', 0], ['start', 3000], ['tick', 10000]], fires: 1, state: 3, starts: 1 },
   { name: 'never started: no fire', s: 10, ops: [['tick', 20000]], fires: 0, state: 0 },
+  { name: 'escalation at 3 s (still pressing): fires once, now', s: 10, ops: [['start', 0], ['tick', 1000], ['now', 3000], ['tick', 10000], ['now', 11000]], fires: 1, state: 3 },
+  { name: 'escalation after Cancel: nothing', s: 10, ops: [['start', 0], ['cancel', 2000], ['now', 3000], ['tick', 10000]], fires: 0, state: 2, cancels: 1 },
 ];
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'locksos-'));
@@ -90,6 +92,7 @@ public class Run { public static void main(String[] a) throws Exception {
       case "start": if (c.start(Long.parseLong(p[1]))) starts++; break;
       case "tick": if (c.tick(Long.parseLong(p[1]))) fires++; break;
       case "cancel": if (c.cancel()) cancels++; break;
+      case "now": if (c.fireNow()) fires++; break;
       case "left": if (lefts.length() > 0) lefts.append(','); lefts.append(c.left(Long.parseLong(p[1]))); break;
       case "CE": out.append(fires).append(' ').append(c.state()).append(' ').append(cancels).append(' ').append(starts).append(' ').append(lefts.length() == 0 ? "-" : lefts.toString()).append('\\n'); break;
     }
