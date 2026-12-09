@@ -24,6 +24,18 @@ import android.os.SystemClock;
  * presses are ignored and never reset the count). The old rule reset on any gap under 90 ms, which
  * broke fast panicked mashing.
  *
+ * v453 (Dave, 9 Dec: "pressing volume 5 times does nothing"):
+ *  - ON BY DEFAULT. A missing switch now reads as on; only an explicit "off" from the web layer
+ *    (before onboarding, or the user's own choice) turns it off. v448-v452 read a missing switch as
+ *    off and the web layer kept it off until the user chose, unless notifications were allowed.
+ *  - 5 or more presses: after it fires, the rest of the panic is ignored (VolumeSeq.LOCKOUT_MS).
+ *  - a third route: VOLUME_CHANGED_ACTION (ShakeService). From Android 12 many phones (Pixel among
+ *    them, config_volumeAdjustmentForRemoteGroupSessions=false) give the volume keys to a
+ *    remote-volume session only when it has a real cast route, so the background session can stay
+ *    silent. The level change is then counted instead, but only while neither the activity nor the
+ *    session has delivered a key for ROUTE_QUIET_MS, so a press is never counted twice.
+ *  - logcat tag "ShomerVol" for each counted press and each fire (no personal data).
+ *
  * Test mode (set from the web layer for 90 s at most) reports the live count to the page, gives a
  * short haptic tick per counted press so the rhythm can be learnt, and never fires anything.
  */
@@ -39,7 +51,7 @@ final class VolumeSos {
   private VolumeSos() {}
 
   static boolean enabled(Context c) {
-    try { return c.getSharedPreferences(ShakeService.PREFS, Context.MODE_PRIVATE).getBoolean(PREF, false); }
+    try { return c.getSharedPreferences(ShakeService.PREFS, Context.MODE_PRIVATE).getBoolean(PREF, true); }   // v453: on unless switched off
     catch (Throwable e) { return false; }
   }
 
@@ -57,8 +69,31 @@ final class VolumeSos {
 
   static void activityPress(Context c, boolean repeat) {
     lastActivityMs = SystemClock.elapsedRealtime();
-    press(c, repeat);
+    lastKeyRouteMs = lastActivityMs;
+    press(c, repeat, "activity");
   }
+
+  /** v453: a key that reached the background media session. */
+  static void sessionPress(Context c) {
+    lastKeyRouteMs = SystemClock.elapsedRealtime();
+    if (fromActivity()) return;   // the activity already counted this one
+    press(c, false, "session");
+  }
+
+  /** v453: elapsedRealtime of the last key seen by the activity or the session. */
+  static volatile long lastKeyRouteMs = -1;
+  static final long ROUTE_QUIET_MS = 2000;
+
+  /** v453: the volume level moved (VOLUME_CHANGED_ACTION). Counted only when no key route is
+   *  delivering, i.e. the session is not receiving keys on this phone. */
+  static void levelPress(Context c) {
+    long t = lastKeyRouteMs;
+    if (t >= 0 && SystemClock.elapsedRealtime() - t < ROUTE_QUIET_MS) return;
+    press(c, false, "level");
+  }
+
+  /** v453: a cancel: the next 5 presses may fire again at once. */
+  static void unlock() { SEQ.unlock(); }
 
   /** v449: was this session callback the echo of a key the activity already counted? */
   static boolean fromActivity() {
@@ -69,19 +104,25 @@ final class VolumeSos {
   /** Count one key-down. Returns 0 if ignored (bounce / long press), else the presses in the window. */
   static int count(long now, boolean repeat) { return SEQ.press(now, repeat); }
 
-  /** One volume key-down from either route. */
-  static void press(Context c, boolean repeat) {
+  static void press(Context c, boolean repeat) { press(c, repeat, "session"); }
+
+  /** One volume key-down from any route. */
+  static void press(Context c, boolean repeat, String route) {
     try {
       boolean test = testing();
-      if (!test && !enabled(c)) return;
+      if (!test && !enabled(c)) { log("ignored (switched off) via " + route); return; }
       // Never while the user is typing in SHOMER (the keyboard is up).
       if (typing()) { reset(); if (test) report(0); return; }
-      int n = count(SystemClock.elapsedRealtime(), repeat);
-      if (n <= 0) return;   // bounce or long press: ignored, the count stays
+      long now = SystemClock.elapsedRealtime();
+      int n = count(now, repeat);
+      if (n <= 0) return;   // bounce, long press, or the rest of a sequence that already fired
+      log("press " + n + "/" + PRESSES + " via " + route + (test ? " (test)" : ""));
       if (test) { tick(c, n >= PRESSES); report(n); if (n >= PRESSES) reset(); return; }
-      if (n >= PRESSES) { reset(); fire(c); }
+      if (n >= PRESSES) { SEQ.fired(now); log("FIRE"); fire(c); }
     } catch (Throwable e) {}
   }
+
+  private static void log(String m) { try { android.util.Log.i("ShomerVol", m); } catch (Throwable e) {} }
 
   private static boolean typing() {
     try {

@@ -1,4 +1,4 @@
-/* Unit test for SH✡MER volume-key SOS (v450): "Press any volume button 5 times fast."
+/* Unit test for SH✡MER volume-key SOS (v450, v453: 5 OR MORE presses, lockout after a fire): "Press any volume button 5 times fast."
    Compiles the native counter (VolumeSeq.java, no Android classes) with javac and replays press
    timelines through it.  Run:  node tests/volume-sos.test.js   (exit 0 = all pass, needs a JDK)
    © 2026 3Shamrocks Studio (Dave Markovich). All rights reserved. */
@@ -28,6 +28,16 @@ const cases = [
   { name: '4 presses, 6 s pause, 1 press (window rolled past)',                   ev: [...evenly(200,'UUDD'), [6600,'U',false]], fire: false },
   { name: '2 stray presses, 7 s later 5 fast (rolling window still fires)',      ev: [[0,'U',false],[300,'U',false], ...evenly(150,'DDDDD').map(e => [e[0]+7000, e[1], false])], fire: true },
   { name: 'only long presses',                                                    ev: [[0,'U',false], ...held(0, 4000)], fire: false },
+  /* v453: real panic timelines. fires = how many SOS starts (must be exactly 1: extra presses never re-arm). */
+  { name: '6 presses, 80 ms apart',                                               ev: evenly(80, 'UUUUUU'), fire: true, fires: 1 },
+  { name: '7 presses, 100 ms apart',                                              ev: evenly(100, 'DDDDDDD'), fire: true, fires: 1 },
+  { name: '10 presses, 120 ms apart (one SOS, not two)',                          ev: evenly(120, 'UUUUUUUUUU'), fire: true, fires: 1 },
+  { name: '15 presses, 150 ms apart, up/down mixed',                              ev: evenly(150, 'UDUDUDUDUDUDUDU'), fire: true, fires: 1 },
+  { name: 'jittered mashing 80..150 ms, 8 presses',                               ev: [0,95,180,330,420,560,640,790].map((t,i)=>[t,i%3?'U':'D',false]), fire: true, fires: 1 },
+  { name: 'mashing with 20 ms bounce on every press, 9 presses',                  ev: [0,130,260,390,520,650,780,910,1040].flatMap(t => [[t,'U',false],[t+20,'U',false]]), fire: true, fires: 1 },
+  { name: '10 presses, then 4 more 20 s later (lockout over, 4 < 5: still one)',  ev: [...evenly(120,'UUUUUUUUUU'), ...evenly(150,'DDDD').map(e=>[e[0]+21000,e[1],false])], fire: true, fires: 1 },
+  { name: '5 fast, then 5 fast again 20 s later (two separate SOS)',              ev: [...evenly(120,'UUUUU'), ...evenly(120,'DDDDD').map(e=>[e[0]+20000,e[1],false])], fire: true, fires: 2 },
+  { name: '5 presses each 1 s apart, then keeps pressing every 1 s for 10 s',     ev: evenly(1000, 'UUUUUUUUUUUUUUU'), fire: true, fires: 1 },
 ];
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'volsos-'));
@@ -35,12 +45,12 @@ fs.writeFileSync(path.join(dir, 'Run.java'), `package il.co.shomerapp;
 import java.io.*;
 public class Run { public static void main(String[] a) throws Exception {
   BufferedReader r = new BufferedReader(new InputStreamReader(System.in)); String l; VolumeSeq s = null;
-  StringBuilder out = new StringBuilder(); int max = 0; boolean fired = false;
+  StringBuilder out = new StringBuilder(); int max = 0; int fires = 0;
   while ((l = r.readLine()) != null) {
-    if (l.equals("BEGIN")) { s = new VolumeSeq(); max = 0; fired = false; continue; }
-    if (l.equals("END")) { out.append(fired ? "FIRE" : "NOFIRE").append(' ').append(max).append('\\n'); continue; }
-    String[] p = l.split(" "); int n = s.press(Long.parseLong(p[0]), p[1].equals("1"));
-    if (n > max) max = n; if (n >= VolumeSeq.PRESSES) { fired = true; s.reset(); }
+    if (l.equals("BEGIN")) { s = new VolumeSeq(); max = 0; fires = 0; continue; }
+    if (l.equals("END")) { out.append(fires > 0 ? "FIRE" : "NOFIRE").append(' ').append(max).append(' ').append(fires).append('\\n'); continue; }
+    String[] p = l.split(" "); long t = Long.parseLong(p[0]); int n = s.press(t, p[1].equals("1"));
+    if (n > max) max = n; if (n >= VolumeSeq.PRESSES) { fires++; s.fired(t); }   // as VolumeSos does
   }
   System.out.print(out);
 } }`);
@@ -49,9 +59,10 @@ const input = cases.map(c => ['BEGIN', ...c.ev.map(e => e[0] + ' ' + (e[2] ? 1 :
 const out = cp.execFileSync('java', ['-cp', dir, 'il.co.shomerapp.Run'], { input }).toString().trim().split('\n');
 let fail = 0;
 cases.forEach((c, i) => {
-  const [res, max] = out[i].split(' '), ok = (res === 'FIRE') === c.fire;
+  const [res, max, fires] = out[i].split(' ');
+  const ok = (res === 'FIRE') === c.fire && (c.fires === undefined || +fires === c.fires);
   if (!ok) fail++;
-  console.log(`${ok ? 'PASS' : 'FAIL'}  ${c.name}  -> ${res} (max count ${max})`);
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${c.name}  -> ${res} x${fires} (max count ${max})`);
 });
 fs.rmSync(dir, { recursive: true, force: true });
 console.log(`${cases.length - fail}/${cases.length} passed`);

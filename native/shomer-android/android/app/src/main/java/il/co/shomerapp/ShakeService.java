@@ -152,6 +152,7 @@ public class ShakeService extends Service implements SensorEventListener {
        then swallow a DELIBERATE second shake - the situation can turn real between the cancel and
        the next shake, and before this the phone answered that shake with nothing at all. */
     sLastFire = 0;
+    try { VolumeSos.unlock(); } catch (Throwable e) {}   // v453: a deliberate 5 presses may fire again at once
     btnMs = 0;   // v382: a cancel closes the button window too
     /* v446: ...and stops listening. Posted to the main looper, where every arm happens; the task
        re-checks btnMs there, so a press that lands between this line and the post is kept. */
@@ -603,7 +604,44 @@ public class ShakeService extends Service implements SensorEventListener {
   private android.media.session.MediaSession volSess;
 
   private void volSessionSync() {
-    if (VolumeSos.enabled(this)) startVolSession(); else stopVolSession();
+    if (VolumeSos.enabled(this)) { startVolSession(); startVolLevelWatch(); }
+    else { stopVolSession(); stopVolLevelWatch(); }
+  }
+
+  /* v453: the third route. On phones where the remote session above never receives the keys
+     (Android 12+ with config_volumeAdjustmentForRemoteGroupSessions off), the key moves the real
+     stream instead and Android broadcasts the new level. Counted only while no key route is
+     delivering (VolumeSos.levelPress), never our own writes, never the alarm stream (the siren). */
+  private BroadcastReceiver volLevelRx;
+
+  private void startVolLevelWatch() {
+    if (volLevelRx != null) return;
+    volLevelRx = new BroadcastReceiver() {
+      @Override public void onReceive(Context c, Intent i) {
+        try {
+          if (i == null || !"android.media.VOLUME_CHANGED_ACTION".equals(i.getAction())) return;
+          int st = i.getIntExtra("android.media.EXTRA_VOLUME_STREAM_TYPE", -1);
+          if (st != AudioManager.STREAM_MUSIC && st != AudioManager.STREAM_RING
+              && st != AudioManager.STREAM_VOICE_CALL) return;
+          int now = i.getIntExtra("android.media.EXTRA_VOLUME_STREAM_VALUE", -1);
+          int prev = i.getIntExtra("android.media.EXTRA_PREV_VOLUME_STREAM_VALUE", -2);
+          if (now == prev) return;
+          if (System.currentTimeMillis() - sSelfVolMs < 2000) return;   // our own write
+          if (AlarmForegroundService.isPlaying() || AlarmPlayer.isPlaying()) return;
+          VolumeSos.levelPress(ShakeService.this);
+        } catch (Throwable e) {}
+      }
+    };
+    try {
+      IntentFilter f = new IntentFilter("android.media.VOLUME_CHANGED_ACTION");
+      if (Build.VERSION.SDK_INT >= 33) registerReceiver(volLevelRx, f, Context.RECEIVER_NOT_EXPORTED);
+      else registerReceiver(volLevelRx, f);
+    } catch (Throwable e) { volLevelRx = null; }
+  }
+
+  private void stopVolLevelWatch() {
+    try { if (volLevelRx != null) unregisterReceiver(volLevelRx); } catch (Throwable e) {}
+    volLevelRx = null;
   }
 
   private void startVolSession() {
@@ -614,7 +652,7 @@ public class ShakeService extends Service implements SensorEventListener {
         @Override public void onAdjustVolume(int direction) {
           if (direction == 0) return;   // the key-up comes as 0
           forwardVolume(direction);     // v449: the press still changes the volume
-          if (!VolumeSos.fromActivity()) VolumeSos.press(ShakeService.this, false);   // not twice
+          VolumeSos.sessionPress(ShakeService.this);   // v453: not twice (dedupe inside)
         }
       });
       ms.setPlaybackState(new android.media.session.PlaybackState.Builder()
@@ -650,6 +688,7 @@ public class ShakeService extends Service implements SensorEventListener {
   @Override
   public void onDestroy() {
     stopVolSession();   // v448
+    stopVolLevelWatch();   // v453
     unlisten();
     if (sInst == this) sInst = null;   // v446
     // v366: NEVER silence a sounding alarm on the way out. On a locked phone AlarmPlayer IS the

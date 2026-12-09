@@ -12,11 +12,16 @@ package il.co.shomerapp;
  *    of a held key reaching the background media session) and is ignored. It never resets the count;
  *  - a long press (repeatCount > 0) is ignored. It never resets the count either.
  * v449 and older reset the whole sequence on any gap under 90 ms, so fast panicked mashing failed.
+ * v453: 5 OR MORE presses. After it fires, every press for LOCKOUT_MS is ignored (the 6th, 7th,
+ *  10th press of the same panic never counts towards a second sequence), until unlock() (a cancel).
  */
 final class VolumeSeq {
   static final int PRESSES = 5;
   static final long WINDOW_MS = 5000;
   static final long BOUNCE_MS = 60;
+  static final long LOCKOUT_MS = 15000;   // v453: > the 10 s countdown, so a still-mashing hand is ignored
+
+  private long lockUntil = Long.MIN_VALUE;
 
   private final long[] times = new long[PRESSES];   // counted presses, oldest first
   private int n;
@@ -28,6 +33,7 @@ final class VolumeSeq {
     long prev = lastRaw;
     lastRaw = now;
     if (repeat) return 0;                                            // held key: ignore, keep count
+    if (lockUntil != Long.MIN_VALUE && now < lockUntil) return 0;    // v453: just fired: extra presses ignored
     if (prev != Long.MIN_VALUE && now - prev < BOUNCE_MS) return 0;  // bounce / auto-repeat: ignore
     // Drop presses that have slid out of the rolling window.
     int k = 0;
@@ -39,4 +45,10 @@ final class VolumeSeq {
   }
 
   synchronized void reset() { n = 0; }
+
+  /** v453: the sequence fired at {@code now}: clear it and ignore presses for LOCKOUT_MS. */
+  synchronized void fired(long now) { n = 0; lockUntil = now + LOCKOUT_MS; }
+
+  /** v453: a cancel: the next 5 presses may fire again straight away. */
+  synchronized void unlock() { n = 0; lockUntil = Long.MIN_VALUE; }
 }
