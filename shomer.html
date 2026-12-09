@@ -666,6 +666,25 @@ body.sheet-open .diag-panel{display:none;}
 .shk-test .vp-checks{display:flex;justify-content:center;gap:14px;margin:0 0 14px;}
 .shk-test .vp-ck{width:40px;height:40px;border-radius:50%;border:2px solid var(--b3);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;color:transparent;}
 .shk-test .vp-ck.on{background:var(--grn);border-color:var(--grn);color:#fff;}
+.shk-test .vp-anim{display:flex;align-items:center;justify-content:center;gap:14px;margin:0 0 10px;}
+.shk-test .vp-anim svg{width:64px;height:104px;flex:0 0 auto;}
+#vol-test{max-height:calc(100vh - 32px - env(safe-area-inset-bottom,0px));overflow-y:auto;overscroll-behavior:contain;}
+.vp-anim .vp-btn{animation:vppress 3.6s steps(1,end) infinite;transform-box:fill-box;transform-origin:left center;}
+.vp-anim .vp-ring{opacity:0;animation:vpring 3.6s linear infinite;}
+.vp-anim .vp-n{position:relative;width:56px;height:56px;}
+.vp-anim .vp-n b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;border-radius:50%;background:var(--gd);border:2px solid var(--g3);color:var(--g4);font-size:28px;font-weight:900;opacity:0;animation:vpnum 3.6s steps(1,end) infinite;direction:ltr;}
+.vp-anim .vp-n b:nth-child(2){animation-delay:.4s}.vp-anim .vp-n b:nth-child(3){animation-delay:.8s}.vp-anim .vp-n b:nth-child(4){animation-delay:1.2s}
+.vp-anim .vp-n b:nth-child(5){animation-delay:1.6s;animation-name:vpnum5;background:var(--grn);border-color:var(--grn);color:#fff;}
+@keyframes vppress{0%,5%,11%,16%,22%,27%,33%,38%,44%,49%{transform:translateX(0)}2%,13%,24%,35%,46%{transform:translateX(5px)}50%,100%{transform:translateX(0)}}
+@keyframes vpring{0%{opacity:0}2%{opacity:.9}10%{opacity:0}11%{opacity:0}13%{opacity:.9}21%{opacity:0}22%{opacity:0}24%{opacity:.9}32%{opacity:0}33%{opacity:0}35%{opacity:.9}43%{opacity:0}44%{opacity:0}46%{opacity:.9}54%{opacity:0}100%{opacity:0}}
+@keyframes vpnum{0%{opacity:1}11%{opacity:0}100%{opacity:0}}
+@keyframes vpnum5{0%{opacity:1}55%{opacity:1}56%{opacity:0}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.vp-anim .vp-btn,.vp-anim .vp-ring{animation:none}.vp-anim .vp-n b{animation:none;opacity:0}.vp-anim .vp-n b:nth-child(5){opacity:1}}
+.shk-test .vp-say{display:inline-flex;align-items:center;gap:6px;margin:0 auto 12px;padding:8px 14px;min-height:40px;border-radius:999px;background:transparent;border:1px solid var(--b3);color:var(--tx0);font-size:14px;font-weight:700;}
+.shk-test .vp-say .ic{width:18px;height:18px;}
+.shk-test .vp-perm{margin:0 0 12px;padding:10px 12px;border-radius:var(--r16);border:1px solid var(--g3);background:var(--gd);text-align:start;}
+.shk-test .vp-perm p{margin:0 0 8px;font-size:13px;}
+.shk-test .vp-perm button{width:100%;min-height:44px;border-radius:999px;background:transparent;border:1px solid var(--g3);color:var(--g4);font-size:14px;font-weight:800;}
 .shk-test .vp-later{display:block;margin:10px auto 0;background:none;border:0;color:var(--tx2,var(--tx1));font-size:13px;text-decoration:underline;opacity:.8;}
 .shk-test .shk-later{width:100%;min-height:48px;margin-top:8px;border-radius:999px;background:transparent;border:1px solid var(--b3);color:var(--tx1);font-size:15px;font-weight:700;}
 .sos-cd{position:fixed;inset:0;z-index:9700;display:none;align-items:center;justify-content:center;padding:24px;background:rgba(6,15,30,.86);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);}
@@ -3884,7 +3903,7 @@ let SS={
                                                it off - shakeMigrate() only treats an explicit enabled:false as a choice. */
  /* v448: SOS by pressing volume 5 times (replaces button + shake). v:0 = the user has not chosen yet,
     so the default follows notification permission (on only if notifications are allowed). */
- volSos:{enabled:false,v:0},
+ volSos:{enabled:true,v:2},   /* v453: ON by default for everyone (Dave, 9 Dec) */
  dms:{interval:5,active:false,deadline:0},
  settings:{radius:5,toggles:{}},
  /* Safety PIN: required to cancel an ACTIVE SOS. NEVER biometric (an unconscious user must
@@ -4426,7 +4445,7 @@ function volSosSubText(){
 }
 function toggleVolSos(el){
   SS.volSos=SS.volSos||{};
-  SS.volSos.enabled=!(SS.volSos.enabled===true); SS.volSos.v=1;   /* v:1 = the user chose */
+  SS.volSos.enabled=!(SS.volSos.enabled===true); SS.volSos.v=3;   /* v453: v:3 = the user chose (after the v:2 switch-on) */
   saveStore(); volSosReflect();
   try{ volSosSync(); }catch(e){}
   var he=currentLang==='he', ar=currentLang==='ar';
@@ -4434,17 +4453,11 @@ function toggleVolSos(el){
   toast(SS.volSos.enabled?(he?'SOS בכפתור העוצמה פעיל. נסו אותו בבדיקה.':ar?'SOS بزرّ الصوت مفعّل. جرّبه في الاختبار.':'SOS by volume key is on. Try it with the test.')
                          :(he?'SOS בכפתור העוצמה כבוי':ar?'SOS بزرّ الصوت متوقف':'SOS by volume key is off'), SS.volSos.enabled?'grn':'');
 }
-/* Tell the app the switch. Before onboarding, or while the user has not chosen and notifications are
-   off, this sends "off". Until the user chooses, the default follows notification permission. */
+/* Tell the app the switch. Before onboarding this sends "off". v453: no longer follows notification
+   permission (that kept it off for most users); the answer's notif flag drives the ask in the practice card. */
 function volSosSync(){ try{ var p=shomerNativePlugin(); if(!p || !p.setVolSosConfig) return;
-  var send=function(){ return p.setVolSosConfig({enabled:volSosWanted(), test:!!window._volTest}); };
-  var r=send();
-  if(r && r.then) r.then(function(v){
-    if(SS.volSos && !(SS.volSos.v>=1) && v && typeof v.notif==='boolean' && SS.volSos.enabled!==v.notif){
-      SS.volSos.enabled=v.notif; saveStore(); try{ volSosReflect(); }catch(e){}
-      try{ send(); }catch(e){}
-    }
-  }).catch(function(){});
+  var r=p.setVolSosConfig({enabled:volSosWanted(), test:!!window._volTest});
+  if(r && r.then) r.then(function(v){ try{ window._volNotif=(v && typeof v.notif==='boolean')?v.notif:undefined; vpPermShow(); }catch(e){} }).catch(function(){});
 }catch(e){} }
 function volTyping(){ try{ if(document.hidden) return false; var a=document.activeElement; if(!a) return false;
   var tg=(a.tagName||'').toLowerCase(); return tg==='textarea' || a.isContentEditable || (tg==='input' && !/^(button|checkbox|radio|range|submit|reset|color|file)$/i.test(a.type||'')); }catch(e){ return false; } }
@@ -4483,7 +4496,10 @@ function volTipOpen(){
    the next app open until 3 passes are done. Waits for the update card, never shows mid-typing,
    during onboarding, an SOS, or over another card or dialog. */
 var VP_PASSES=3, _vpT=null;
-function volPracticeState(){ SS.volPractice=SS.volPractice||{passes:0}; return SS.volPractice; }
+function volPracticeState(){ SS.volPractice=SS.volPractice||{passes:0,v:453};
+  /* v453: everyone practises again after this update (the v451 practice could pass on a phone where the real SOS was off) */
+  if(!(SS.volPractice.v>=453)){ SS.volPractice.passes=0; SS.volPractice.v=453; try{ saveStore(); }catch(e){} }
+  return SS.volPractice; }
 function volPracticeNeeded(){ try{ var p=shomerNativePlugin(); return !!(SS && SS.onboarded && p && p.setVolSosConfig && volPracticeState().passes<VP_PASSES); }catch(e){ return false; } }
 function volPracticeClear(){
   try{
@@ -4509,6 +4525,36 @@ function volPracticeMaybe(){
     try{ volPracticeOpen(); }catch(e){}
   }, 2000);
 }
+/* v453: the practice card shows, speaks and asks. A drawn loop of the phone's side with the volume
+   button pressed 5 times and a counter 1..5; the instruction read aloud in the user's language
+   (Android TextToSpeech, Web Speech in a browser) with a replay button; the notification ask. */
+var VP_SAY={he:'כדי להזעיק עזרה, לחצו חמש פעמים מהר על אחד מכפתורי העוצמה.',
+            en:'To call for help, press any volume button five times, fast.',
+            ar:'لطلب المساعدة، اضغطوا على أيّ زرّ للصوت خمس مرات بسرعة.'};
+function vpSay(){ try{
+  var L=(currentLang==='he'||currentLang==='ar')?currentLang:'en', t=VP_SAY[L], p=shomerNativePlugin();
+  if(p && p.speak){ var r=p.speak({text:t, lang:L}); if(r && r.catch) r.catch(function(){}); return; }
+  if(window.speechSynthesis && window.SpeechSynthesisUtterance){ speechSynthesis.cancel();
+    var u=new SpeechSynthesisUtterance(t); u.lang=L==='he'?'he-IL':L==='ar'?'ar':'en-US'; u.rate=0.95; speechSynthesis.speak(u); }
+}catch(e){} }
+var VP_ANIM='<div class="vp-anim" aria-hidden="true"><svg viewBox="0 0 74 120"><rect x="20" y="4" width="30" height="112" rx="10" fill="var(--n2)" stroke="var(--g3)" stroke-width="2.5"/>'
+  +'<rect x="26" y="12" width="18" height="96" rx="5" fill="none" stroke="var(--b3)" stroke-width="1.5"/>'
+  +'<g class="vp-btn"><rect x="47" y="28" width="7" height="18" rx="3" fill="var(--g4)"/><rect x="47" y="50" width="7" height="18" rx="3" fill="var(--g3)"/></g>'
+  +'<path class="vp-ring" d="M60 26c5 6 5 16 0 22M66 20c8 9 8 25 0 34" fill="none" stroke="var(--g4)" stroke-width="2.5" stroke-linecap="round"/>'
+  +'</svg>'
+  +'<div class="vp-n"><b>1</b><b>2</b><b>3</b><b>4</b><b>5</b></div></div>';
+var VP_IC_SPK='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M16.5 8.5c1.6 2 1.6 5 0 7M19 6c3 3.5 3 8.5 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+/* Android 13+: without notification permission the SOS screen cannot come up over a locked phone
+   and the "SHOMER is guarding" notice is hidden. Asked here, with the reason. */
+function vpPermShow(){ try{
+  var box=document.getElementById('vp-perm'); if(!box) return;
+  box.hidden=!(window._volNotif===false);
+}catch(e){} }
+function vpPermAsk(){ try{
+  var p=shomerNativePlugin(), done=function(){ try{ volSosSync(); }catch(e){} };
+  if(p && p.requestNotifications){ var r=p.requestNotifications(); if(r && r.then) r.then(done,done); else setTimeout(done,1500); }
+  else if(_pn && _pn.requestPermissions){ _pn.requestPermissions().then(done,done); }
+}catch(e){} }
 function volPracticeOpen(){
   if(typeof sosPhase!=='undefined' && sosPhase!=='idle') return;
   var he=currentLang==='he', ar=currentLang==='ar', p=shomerNativePlugin();
@@ -4521,17 +4567,25 @@ function volPracticeOpen(){
   var d=document.createElement('div'); d.className='shk-test'; d.id='vol-test'; d.setAttribute('role','dialog'); d.setAttribute('aria-live','polite');
   d.innerHTML='<div class="shk-hd"><img src="SHOMER_logo_big.png" alt="" width="40" height="40"><h3>'+(he?'תרגלו את ה-SOS שלכם':ar?'تدرّبوا على الاستغاثة':'Practice your SOS')+'</h3></div>'
     +'<p class="vol-tip-s">'+(he?'לחצו 5 פעמים מהר על כפתור העוצמה (למעלה או למטה)':ar?'اضغطوا 5 مرات بسرعة على زرّ الصوت (للأعلى أو للأسفل)':'Press any volume button 5 times fast (up or down)')+'</p>'
-    +'<p>'+(he?'הצליחו 3 פעמים. שום דבר לא נשלח ואין אזעקה.':ar?'نجحوا 3 مرات. لا يُرسل شيء ولا يوجد إنذار.':'Get it right 3 times. Nothing is sent and there is no siren.')+'</p>'
+    +VP_ANIM
+    +'<button type="button" class="vp-say" id="vp-say">'+VP_IC_SPK+'<span>'+(he?'השמעה חוזרת':ar?'إعادة الاستماع':'Play again')+'</span></button>'
+    +'<p>'+(he?'הצליחו 3 פעמים כדי להמשיך. שום דבר לא נשלח ואין אזעקה.':ar?'انجحوا 3 مرات للمتابعة. لا يُرسل شيء ولا يوجد إنذار.':'Get it right 3 times to continue. Nothing is sent and there is no siren.')+'</p>'
+    +'<div class="vp-perm" id="vp-perm" hidden><p>'+(he?'כדי שמסך ה-SOS יעלה גם כשהטלפון נעול, SH✡MER צריך הרשאת התראות.':ar?'ليظهر شاشة الاستغاثة حتى والهاتف مقفل، يحتاج SH✡MER إذن الإشعارات.':'So the SOS screen can come up even when the phone is locked, SH✡MER needs notification permission.')+'</p>'
+    +'<button type="button" id="vp-perm-btn">'+(he?'אישור התראות':ar?'السماح بالإشعارات':'Allow notifications')+'</button></div>'
     +'<div class="shk-st" id="vol-st">'+SHK_IC_PHONE+'<span id="vol-st-tx">0 / 5</span></div>'
     +'<div class="vp-checks" id="vp-checks" aria-label="'+st.passes+' / '+VP_PASSES+'">'+ck+'</div>'
-    +'<button type="button" class="shk-done" id="vol-done" hidden>'+(he?'סיום':ar?'إنهاء':'Done')+'</button>'
-    +'<button type="button" class="vp-later" id="vp-later">'+(he?'אחר כך':ar?'لاحقًا':'Later')+'</button>';
+    +'<button type="button" class="shk-done" id="vol-done" hidden>'+(he?'סיום':ar?'إنهاء':'Done')+'</button>';
   document.body.appendChild(d);
-  d.querySelector('#vp-later').onclick=function(){ volTestClose(); };
   d.querySelector('#vol-done').onclick=function(){ volTestClose(); };
+  d.querySelector('#vp-say').onclick=function(){ vpSay(); };
+  d.querySelector('#vp-perm-btn').onclick=function(){ vpPermAsk(); };
   try{ var b=document.activeElement; if(b && b.blur) b.blur(); }catch(e){}
   try{ volSosSync(); }catch(e){}
-  _volTestT=setTimeout(function(){ volTestClose(); }, 85000);   /* native test mode lasts 90 s; back next open if unfinished */
+  setTimeout(vpSay, 400);
+  /* v453: no "later" and no time-out: the card stays until 3 passes (Dave, 9 Dec). The native test
+     mode lasts 90 s, so it is renewed every 60 s while the card is open. A real SOS (the SOS button)
+     still closes it (triggerSOS). */
+  _volTestT=setInterval(function(){ if(!document.getElementById('vol-test')||!window._volPractice){ clearInterval(_volTestT); _volTestT=null; return; } try{ volSosSync(); }catch(e){} }, 60000);
   try{ statsLogEvent('vol_practice_open',{p:st.passes}); }catch(e){}
 }
 /* One successful 5-press sequence inside the practice card. */
@@ -4600,7 +4654,7 @@ window.__shomerVolCount=function(n){ try{
   if(n>0) _volTestReset=setTimeout(function(){ if(document.getElementById('vol-test')) setText('vol-st-tx','0 / 5'); }, 5000);   /* v450: 5 s rolling window */
 }catch(e){} return 'ok'; };
 function volTestClose(){
-  if(_volTestT){ clearTimeout(_volTestT); _volTestT=null; }
+  if(_volTestT){ clearTimeout(_volTestT); clearInterval(_volTestT); _volTestT=null; }
   clearTimeout(_volTestReset); _volTestReset=null;
   var was=!!window._volTest; window._volTest=false; window._volPractice=false;
   var d=document.getElementById('vol-test'); if(d) d.remove();
@@ -13113,6 +13167,10 @@ try{ if(SS.shake && SS.shake.btnGate!==true){ SS.shake.btnGate=true; saveStore()
 /* v448: Shake-to-SOS is retired (failed twice on a real phone; Dave, 9 Dec). The code stays, dormant:
    switched off on every boot, its notice never shown, so neither the in-app nor the native detector runs. */
 try{ if(SS.shake && (SS.shake.enabled!==false || SS.shake.notice)){ SS.shake.enabled=false; SS.shake.notice=0; saveStore(); } }catch(e){}
+/* v453: volume SOS ON for every user after this update (Dave, 9 Dec: "pressing volume 5 times does
+   nothing" - it was off unless notifications were allowed or the user found the switch). Once: v:2.
+   A later switch-off by the user is v:3 and is kept. */
+try{ if(!(SS.volSos && SS.volSos.v>=2)){ SS.volSos=SS.volSos||{}; SS.volSos.enabled=true; SS.volSos.v=2; saveStore(); } }catch(e){}
 try{ volSosSync(); }catch(e){}   /* v448: before onboarding this sends "off", so nothing can fire there */
 /* v393: clear a stale shareTo:false left by the per-person "stop sharing" switch removed in v392.
    It never stopped anything, and leaving it would label those rows "No sharing" forever while the
@@ -13358,7 +13416,7 @@ try{ hydrateIcons(document); }catch(e){}
 /* Loaded-build version - shown in the diagnostic panel so a phone can prove
    whether it's on the latest build or a STALE cached one. Keep in lock-step
    with sw.js SW_VERSION on every deploy. */
-var APP_VER='v452';
+var APP_VER='v453';
 var FB={ready:false,uid:null,db:null,_presTimer:null,connected:false,listening:false,pushState:'default',near:0,swVer:'?',
   authState:'connecting',sdkLoaded:false,persist:'',permErr:null,err:null,wsProbe:'',csp:''};
 /* Always log connection diagnostics to the console so the real failure can be SEEN in Chrome. */
