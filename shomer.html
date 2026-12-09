@@ -4483,6 +4483,15 @@ function toggleLockOpt(k,onTx,offTx){
 }
 /* The 5-second lock-screen countdown ran out: the same gate as the volume SOS, except a practice
    card left open never swallows it (the tap went through 5 seconds and a Cancel on purpose). */
+/* Notifications off (Android 13+ permission): the lock-screen button cannot appear. Say so in the
+   row, in red, and a tap on it asks for the permission. */
+function lockSubText(){
+  var he=currentLang==='he', ar=currentLang==='ar', e=document.getElementById('lock-tog-sub'); if(!e) return;
+  var off=window._volNotif===false;
+  e.textContent=off?(he?'צריך הרשאת התראות. הקישו כאן כדי לאשר.':ar?'يلزم إذن الإشعارات. انقروا هنا للسماح.':'Needs notification permission. Tap here to allow.')
+                   :(he?'הקשה פותחת ספירה של 5 שניות. אפשר לבטל.':ar?'النقر يبدأ عدًّا من 5 ثوانٍ. يمكنك الإلغاء.':'A tap starts a 5-second countdown. You can cancel.');
+  e.style.color=off?'var(--r4)':''; e.style.cursor=off?'pointer':''; e.onclick=off?function(){ vpPermAsk(); }:null;
+}
 function lockSosFired(){ try{
   var refuse=function(){ try{ var p=shomerNativePlugin(); if(p && p.cancelPreAlarm) p.cancelPreAlarm(); }catch(_){} return 'ok'; };
   if(typeof SS==='undefined' || !SS) return 'wait';
@@ -4500,7 +4509,7 @@ function lockSosFired(){ try{
 function volSosSync(){ try{ var p=shomerNativePlugin(); if(!p || !p.setVolSosConfig) return;
   var L=(currentLang==='he'||currentLang==='ar')?currentLang:'en'; window._volLangSent=currentLang;
   var r=p.setVolSosConfig({enabled:volSosWanted(), test:!!window._volTest, lock:lockSosWanted(), reveal:shakeRevealWanted(), lang:L});   /* v454: + lock, reveal, lang */
-  if(r && r.then) r.then(function(v){ try{ window._volNotif=(v && typeof v.notif==='boolean')?v.notif:undefined; window._volNativeVer=(v && v.version)||0; vpPermShow();
+  if(r && r.then) r.then(function(v){ try{ window._volNotif=(v && typeof v.notif==='boolean')?v.notif:undefined; window._volNativeVer=(v && v.version)||0; vpPermShow(); try{ lockSubText(); }catch(_){}
     if(window._volNativeVer>=454 && lockStepNeeded()) volPracticeMaybe(); }catch(e){} }).catch(function(){});   /* v454: the version is known only now */
 }catch(e){} }
 function volTyping(){ try{ if(document.hidden) return false; var a=document.activeElement; if(!a) return false;
@@ -4683,8 +4692,12 @@ function lockStepOpen(){
     +VP_LOCK_ANIM.replace('%CANCEL%', he?'ביטול':ar?'إلغاء':'Cancel')
     +'<button type="button" class="vp-say" id="vp-say">'+VP_IC_SPK+'<span>'+(he?'השמעה חוזרת':ar?'إعادة الاستماع':'Play again')+'</span></button>'
     +'<p>'+(he?'יש 5 שניות לבטל לפני שמשהו נשלח. ניעור חזק מקפיץ את הכפתור. ניעור לבד לא שולח כלום.':ar?'لديكم 5 ثوانٍ للإلغاء قبل إرسال أي شيء. الهزّ القوي يُظهر الزرّ. الهزّ وحده لا يُرسل شيئًا.':'You get 5 seconds to cancel before anything is sent. A strong shake brings the button up. A shake alone sends nothing.')+'</p>'
+    +'<div class="vp-perm" id="vp-perm" hidden><p>'+(he?'בלי הרשאת התראות כפתור ה-SOS לא יופיע במסך הנעילה.':ar?'بدون إذن الإشعارات لن يظهر زرّ SOS على شاشة القفل.':'Without notification permission the SOS button cannot appear on the lock screen.')+'</p>'
+    +'<button type="button" id="vp-perm-btn">'+(he?'אישור התראות':ar?'السماح بالإشعارات':'Allow notifications')+'</button></div>'
     +'<button type="button" class="shk-done" id="vol-done">'+(he?'הבנתי':ar?'فهمت':'Got it')+'</button>';
   document.body.appendChild(d);
+  d.querySelector('#vp-perm-btn').onclick=function(){ vpPermAsk(); };
+  try{ vpPermShow(); }catch(e){}   /* shown only when notifications are off (the app's own answer) */
   d.querySelector('#vp-say').onclick=function(){ vpSay(VP_LOCK_SAY); };
   d.querySelector('#vol-done').onclick=function(){ try{ volPracticeState().lock=1; saveStore(); }catch(e){} volTestClose(); };
   setTimeout(function(){ vpSay(VP_LOCK_SAY); }, 400);
@@ -5222,7 +5235,7 @@ function applyTranslations(){
  try{ volSosSubText(); }catch(e){}
  /* v454: lock-screen SOS rows; the app's language also goes to the Android labels */
  setText('lock-tog-lbl',he?'כפתור SOS במסך הנעילה':ar?'زرّ SOS على شاشة القفل':'SOS button on the lock screen');
- setText('lock-tog-sub',he?'הקשה פותחת ספירה של 5 שניות. אפשר לבטל.':ar?'النقر يبدأ عدًّا من 5 ثوانٍ. يمكنك الإلغاء.':'A tap starts a 5-second countdown. You can cancel.');
+ try{ lockSubText(); }catch(e){}
  setText('reveal-tog-lbl',he?'ניעור חזק מציג את כפתור ה-SOS':ar?'الهزّ القوي يُظهر زرّ SOS':'A strong shake shows the SOS button');
  setText('reveal-tog-sub',he?'ניעור לבד לא שולח כלום.':ar?'الهزّ وحده لا يُرسل شيئًا.':'A shake alone sends nothing.');
  try{ if(window._volLangSent!==currentLang && SS && SS.onboarded){ volSosSync(); } }catch(e){}
