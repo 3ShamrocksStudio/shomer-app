@@ -108,6 +108,17 @@ final class VolumeSos {
   /** v453: a cancel: the next 5 presses may fire again at once. */
   static void unlock() { SEQ.unlock(); }
 
+  /** v455: the SOS went out: presses do nothing new for VolumeSeq.LOCKOUT_MS. */
+  static void broadcastDone() { SEQ.broadcast(SystemClock.elapsedRealtime()); }
+
+  /** v455: 5 more presses during the countdown: skip the rest of it. The lock-screen countdown if it is
+   *  open, otherwise the native pre-alarm (and the web layer's own countdown). */
+  private static void escalate(Context c) {
+    SosCountdownActivity a = SosCountdownActivity.sLive;
+    if (a != null && a.sendNow()) return;
+    try { ShakeService.escalateNow(c); } catch (Throwable e) {}
+  }
+
   /** v449: was this session callback the echo of a key the activity already counted? */
   static boolean fromActivity() {
     long t = lastActivityMs;
@@ -128,6 +139,7 @@ final class VolumeSos {
       if (typing()) { reset(); if (test) report(0); return; }
       long now = SystemClock.elapsedRealtime();
       int n = count(now, repeat);
+      if (n == VolumeSeq.ESCALATE && !test) { log("ESCALATE via " + route + ": still pressing, broadcast now"); escalate(c); return; }   // v455
       if (n <= 0) return;   // bounce, long press, or the rest of a sequence that already fired
       log("press " + n + "/" + PRESSES + " via " + route + (test ? " (test)" : ""));
       if (test) { tick(c, n >= PRESSES); report(n); if (n >= PRESSES) reset(); return; }

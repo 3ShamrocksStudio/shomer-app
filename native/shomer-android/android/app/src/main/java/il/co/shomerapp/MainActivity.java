@@ -83,6 +83,22 @@ public class MainActivity extends BridgeActivity {
     return true;
   }
 
+  /** v455: escalation (still pressing during the countdown): the web layer ends its countdown now.
+   *  Retried until the page answers, like the SOS itself. */
+  void sendWebNow() { deliverNow(0); }
+
+  private void deliverNow(final int attempt) {
+    runOnUiThread(() -> {
+      try {
+        if (getBridge() == null) return;
+        getBridge().eval("(typeof window.__shomerNativeSendNow==='function')?window.__shomerNativeSendNow():'wait'", (v) -> {
+          if (v != null && v.contains("ok")) { try { android.util.Log.i("ShomerVol", "web sent now"); } catch (Throwable t) {} return; }
+          if (attempt < 20) getWindow().getDecorView().postDelayed(() -> deliverNow(attempt + 1), 500);
+        });
+      } catch (Exception e) { if (attempt < 20) getWindow().getDecorView().postDelayed(() -> deliverNow(attempt + 1), 500); }
+    });
+  }
+
   /** v337: the notification STOP reached the live web app: run "Stop - I'm OK" there. */
   boolean stopWeb() {
     if (getBridge() == null) return false;

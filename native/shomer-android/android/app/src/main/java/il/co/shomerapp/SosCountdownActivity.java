@@ -32,6 +32,7 @@ public class SosCountdownActivity extends Activity {
   private static final int NAVY = 0xFF0A1628, GOLD = 0xFFE0A828, MIST = 0xFFC8D4E8;
 
   private SosCountdown cd;
+  static volatile SosCountdownActivity sLive;   // v455: escalation reaches the open countdown
   private final Handler h = new Handler(Looper.getMainLooper());
   private TextView num, sub;
   private Button cancel;
@@ -52,6 +53,7 @@ public class SosCountdownActivity extends Activity {
     } catch (Throwable e) {}
     LockSos.clearReveal(this);
     cd = new SosCountdown(LockSos.seconds(this));
+    sLive = this;
     buildUi();
     // The CPU must not sleep under the countdown if the screen is switched off mid-way.
     try {
@@ -104,7 +106,9 @@ public class SosCountdownActivity extends Activity {
 
   private long t0;
 
-  private void fire() {
+  private void fire() { fireUi(); }
+
+  private void fireUi() {
     h.removeCallbacks(tick);
     num.setText("0");
     sub.setText(LockSos.t(this, "ה-SOS יוצא עכשיו", "Starting your SOS now", "يبدأ نداء الاستغاثة الآن"));
@@ -115,8 +119,16 @@ public class SosCountdownActivity extends Activity {
     h.postDelayed(this::finish, 1500);   // the SOS screen comes up over this one
   }
 
+  /** v455: escalation. Returns true if a running countdown was ended here. */
+  boolean sendNow() {
+    if (!cd.fireNow()) return false;
+    LockSos.log("countdown escalated at " + (SystemClock.elapsedRealtime() - t0) + " ms: still pressing, broadcast now");
+    runOnUiThread(() -> { h.removeCallbacks(tick); fireUi(); });
+    return true;
+  }
+
   private void userCancel() {
-    if (cd.cancel()) LockSos.log("countdown cancelled at " + (SystemClock.elapsedRealtime() - t0) + " ms, nothing sent");
+    if (cd.cancel()) { LockSos.log("countdown cancelled at " + (SystemClock.elapsedRealtime() - t0) + " ms, nothing sent"); try { VolumeSos.unlock(); } catch (Throwable e) {} }
     h.removeCallbacks(tick);
     try { if (tts != null) tts.stop(); } catch (Throwable e) {}
     finish();
@@ -128,6 +140,7 @@ public class SosCountdownActivity extends Activity {
   @Override
   protected void onDestroy() {
     h.removeCallbacksAndMessages(null);
+    if (sLive == this) sLive = null;
     try { if (Build.VERSION.SDK_INT >= 33 && backCb != null) getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback((android.window.OnBackInvokedCallback) backCb); } catch (Throwable e) {}
     try { if (tts != null) { tts.stop(); tts.shutdown(); } } catch (Throwable e) {}
     try { if (wl != null && wl.isHeld()) wl.release(); } catch (Throwable e) {}

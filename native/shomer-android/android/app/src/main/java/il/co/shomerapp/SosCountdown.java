@@ -41,6 +41,13 @@ final class SosCountdown {
     return false;
   }
 
+  /** v455: escalation (still pressing): end now. True exactly once, only while running. */
+  synchronized boolean fireNow() {
+    if (state != RUNNING) return false;
+    state = FIRED;
+    return true;
+  }
+
   /** True if this cancel stopped a running countdown (nothing will be sent). */
   synchronized boolean cancel() {
     if (state != RUNNING) return false;

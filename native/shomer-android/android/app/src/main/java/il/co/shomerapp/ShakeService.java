@@ -138,6 +138,7 @@ public class ShakeService extends Service implements SensorEventListener {
            already-sounding path, which used to leave it held until the acquire timeout. */
         try { if (mine != null && mine.isHeld()) mine.release(); } catch (Throwable e) {}
         synchronized (ShakeService.class) { if (preWl == mine) preWl = null; }
+        try { VolumeSos.broadcastDone(); } catch (Throwable e) {}   // v455: the countdown is over
       }
     };
     PRE.postDelayed(preTask, PRE_ALARM_MS);
@@ -164,6 +165,15 @@ public class ShakeService extends Service implements SensorEventListener {
   /** v454: the lock-screen SOS fired (it broadcasts at once, so the native pre-alarm is not used): a
    *  volume or shake trigger in the next seconds must not start a second one. */
   static void markFired() { sLastFire = System.currentTimeMillis(); }
+
+  /** v455: escalation on the volume path: the native pre-alarm ends now (its task claims itself under
+   *  the lock, as at the normal end) and the web layer is told to send now. */
+  static void escalateNow(Context c) {
+    final Runnable t;
+    synchronized (ShakeService.class) { t = preTask; }
+    if (t != null) { PRE.removeCallbacks(t); PRE.post(t); }
+    try { MainActivity a = MainActivity.sActive; if (a != null) a.sendWebNow(); } catch (Throwable e) {}
+  }
   static boolean enabled(Context c) { return c.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean("shake_enabled", false); }
   static String sens(Context c) { String s = c.getSharedPreferences(PREFS, MODE_PRIVATE).getString("shake_sens", "medium"); return ("low".equals(s) || "high".equals(s)) ? s : "medium"; }
 

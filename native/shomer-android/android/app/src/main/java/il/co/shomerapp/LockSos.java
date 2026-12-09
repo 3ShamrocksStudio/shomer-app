@@ -171,6 +171,7 @@ final class LockSos {
   static void fire(Context c) {
     log("FIRE");
     try { ShakeService.markFired(); } catch (Throwable e) {}   // shake/volume re-fire guard
+    try { VolumeSos.broadcastDone(); } catch (Throwable e) {}   // v455: no second SOS for 15 s
     try {
       if (!AlarmForegroundService.isPlaying() && !AlarmPlayer.isPlayingSos()) {
         Intent a = new Intent(c, AlarmForegroundService.class);
