@@ -11,10 +11,13 @@ adb install -r -g "$APK"
 adb shell pm grant $P android.permission.POST_NOTIFICATIONS || true
 adb logcat -c
 adb shell am start -n $P/.MainActivity
-for i in 1 2 3 4; do sleep 10; adb get-state 2>/dev/null | grep -q device || { adb reconnect; adb wait-for-device; }; done
+# The adb link to the emulator can drop under load (seen in the first run): restart the server and wait.
+reup(){ adb get-state 2>/dev/null | grep -q device && return; for k in 1 2 3; do adb kill-server; sleep 2; adb start-server; timeout 90 adb wait-for-device && adb get-state | grep -q device && return; done; }
+for i in 1 2 3 4; do sleep 10; reup; done
+adb shell pidof il.co.shomerapp || adb shell am start -n $P/.MainActivity; sleep 8
 timeout 120 python3 -u .github/demo/locksos.py setup | tee $OUT/drive.log
 sleep 3
-mark(){ echo "=== $1 ===" | tee -a $OUT/steps.log; adb shell log -t ShomerLock "=== $1 ==="; }
+mark(){ reup; echo "=== $1 ===" | tee -a $OUT/steps.log; adb shell log -t ShomerLock "=== $1 ==="; }
 dump(){ adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml > $OUT/ui-$1.xml; }
 # centre of the first node whose text matches $2 in dump $1
 center(){ python3 - "$OUT/ui-$1.xml" "$2" <<'PY'
