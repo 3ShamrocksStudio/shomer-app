@@ -1,0 +1,53 @@
+"""v453 volume-SOS emulator test driver (WebView DevTools). setup | hits | cancel.
+No SOS ever leaves the emulator: setup swaps the web layer's triggerSOS for a counter.
+(c) 2026 3Shamrocks Studio (Dave Markovich). All rights reserved."""
+import json, subprocess, sys, time, urllib.request
+import websocket
+
+def sh(cmd):
+    return subprocess.run(cmd, shell=True, capture_output=True, text=True).stdout
+
+def page_ws():
+    for _ in range(25):
+        socks = [l.split()[-1].lstrip('@') for l in sh("adb shell cat /proc/net/unix").splitlines() if 'webview_devtools_remote' in l]
+        pid = sh("adb shell pidof il.co.shomerapp").strip()
+        if pid: socks = socks or ['webview_devtools_remote_' + pid.split()[0]]
+        print('sockets', socks, 'pid', pid)
+        if socks:
+            sh(f"adb forward tcp:9222 localabstract:{socks[-1]}")
+            try:
+                allp = json.load(urllib.request.urlopen("http://127.0.0.1:9222/json", timeout=5))
+                print('pages', [(p.get('type'), p.get('url', '')[:80]) for p in allp])
+                pages = [p for p in allp if p.get('type') == 'page']
+                if pages: return pages[0]['webSocketDebuggerUrl']
+            except Exception as e: print('devtools not ready', e)
+        time.sleep(3)
+    raise SystemExit('no webview page found')
+
+_id = [0]
+def ev(ws, js):
+    _id[0] += 1
+    ws.send(json.dumps({'id': _id[0], 'method': 'Runtime.evaluate', 'params': {'expression': js, 'awaitPromise': True, 'returnByValue': True}}))
+    while True:
+        m = json.loads(ws.recv())
+        if m.get('id') == _id[0]:
+            r = m.get('result', {}).get('result', {}); return r.get('value', r.get('description'))
+
+ws = websocket.create_connection(page_ws(), timeout=60, suppress_origin=True)
+step = sys.argv[1]
+if step == 'setup':
+    print(ev(ws, """(async()=>{
+      window.__sosHits=0; window.triggerSOS=function(t){ window.__sosHits++; console.log('TEST triggerSOS '+t); };
+      try{ ['tp-bar','upd-modal','vol-test','vol-tip'].forEach(i=>{var e=document.getElementById(i);if(e)e.remove()}); }catch(e){}
+      window.volPracticeMaybe=function(){}; window._volTest=false; window._volPractice=false;
+      SS.onboarded=true; SS.volSos={enabled:true,v:3}; saveStore();
+      const p=Capacitor.Plugins.ShomerNative;
+      const r=await p.setVolSosConfig({enabled:true,test:false});
+      await new Promise(r=>setTimeout(r,2500));
+      const r2=await p.setVolSosConfig({enabled:true,test:false});
+      return 'setup '+JSON.stringify(r2)+' web='+APP_VER; })()"""))
+elif step == 'hits':
+    print(ev(ws, "'web triggerSOS hits='+window.__sosHits"))
+elif step == 'cancel':
+    print(ev(ws, """(async()=>{ const p=Capacitor.Plugins.ShomerNative; try{ await p.cancelPreAlarm(); }catch(e){} try{ await p.stopAlarm(); }catch(e){}
+      window._shakeFiredAt=0; return 'cancelled, hits='+window.__sosHits; })()"""))
