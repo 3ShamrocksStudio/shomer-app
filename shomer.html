@@ -680,6 +680,7 @@ body.sheet-open .diag-panel{display:none;}
 @keyframes vpnum{0%{opacity:1}11%{opacity:0}100%{opacity:0}}
 @keyframes vpnum5{0%{opacity:1}55%{opacity:1}56%{opacity:0}100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){.vp-anim .vp-btn,.vp-anim .vp-ring{animation:none}.vp-anim .vp-n b{animation:none;opacity:0}.vp-anim .vp-n b:nth-child(5){opacity:1}}
+.shell-apk{display:block;margin:10px auto 0;font-size:13.5px;font-weight:700;color:var(--g4);text-decoration:underline;text-underline-offset:3px}
 .vp-lock .vp-cd{display:flex;flex-direction:column;align-items:center;gap:6px;}
 .vp-lock .vp-n b{animation-name:vpnum;}
 .vp-lock .vp-n b:nth-child(5){animation-name:vpnum5;background:var(--gd);border-color:var(--g3);color:var(--g4);}
@@ -4437,15 +4438,88 @@ window.__shomerShakeArmed=function(){ try{
    presses of either volume key (up/down mixed) inside a rolling 5 s window (v450) start the native 10 s pre-alarm and hand the SOS here,
    with the app open, in the background or with the screen off. A browser cannot see the volume
    keys, so outside the Android app this switch explains itself and does nothing. */
+/* v454 OLD NATIVE SHELL (Dave's phone, 9 Dec): web v453+ inside an app shell with no volume-SOS
+   plugin showed "Not available" and left him there. Now: one card that says what to do, one big
+   update button, a banner once per app open, and Settings never shows a switch as on when the app
+   underneath cannot run it. Play listing id = the one the Play upload uses (android-build.yml). */
+var SHELL_PLAY_ID='com.shamrocks.shomer', SHELL_LOCK_MIN=454;
+/* null = unknown (not native, or not answered yet); 0 = no volume-SOS plugin at all; else the plugin's version */
+function shellVer(){ try{ if(!shomerIsNative()) return null; var p=shomerNativePlugin(); if(!p || !p.setVolSosConfig) return 0;
+  var v=window._volNativeVer; return (typeof v==='number' && v>0)?v:null; }catch(e){ return null; } }
+function volNeedsUpdate(){ var v=shellVer(); return v!==null && v<NATIVE_MIN; }
+function lockNeedsUpdate(){ var v=shellVer(); return v!==null && v<SHELL_LOCK_MIN; }
+var SHELL_TX={
+  t:{he:'עדכנו את SH✡MER כדי להפעיל SOS',en:'Update SH✡MER to turn on SOS',ar:'حدّثوا SH✡MER لتفعيل SOS'},
+  b:{he:'הגרסה המותקנת אצלכם ישנה, ולכן SOS בכפתור העוצמה ובמסך הנעילה לא יעבוד בה. העדכון לוקח דקה ושומר את כל ההגדרות.',
+     en:'The version on your phone is too old for SOS by volume button and from the lock screen. Updating takes a minute and keeps all your settings.',
+     ar:'الإصدار المثبّت لديكم قديم، لذلك لا يعمل SOS بزرّ الصوت ومن شاشة القفل. التحديث يستغرق دقيقة ويحتفظ بكل إعداداتكم.'},
+  go:{he:'עדכון SH✡MER',en:'Update SH✡MER',ar:'تحديث SH✡MER'},
+  apk:{he:'התקנתם מהאתר שלנו? הורידו מכאן',en:'Installed from our website? Download here',ar:'ثبّتّم من موقعنا؟ نزّلوا من هنا'},
+  row:{he:'צריך עדכון של האפליקציה. הקישו כאן.',en:'Needs an app update. Tap here.',ar:'يلزم تحديث التطبيق. انقروا هنا.'}};
+function shellT(k){ var L=(currentLang==='he'||currentLang==='ar')?currentLang:'en'; return SHELL_TX[k][L]; }
+/* Play app (market://) inside the app, the Play web page as the fallback. */
+function shellOpenStore(){
+  var web='https://play.google.com/store/apps/details?id='+SHELL_PLAY_ID;
+  try{ if(shomerIsNative()){ var t=setTimeout(function(){ if(!document.hidden){ try{ window.open(web,'_blank'); }catch(e){ location.href=web; } } },1500);
+    document.addEventListener('visibilitychange',function v(){ if(document.hidden){ clearTimeout(t); document.removeEventListener('visibilitychange',v); } });
+    location.href='market://details?id='+SHELL_PLAY_ID; return; } }catch(e){}
+  try{ window.open(web,'_blank'); }catch(e){ location.href=web; }
+}
+function shellCardHtml(){
+  return '<div class="shk-hd"><img src="SHOMER_logo_big.png" alt="" width="40" height="40"><h3>'+shellT('t')+'</h3></div>'
+    +'<p>'+shellT('b')+'</p>'
+    +'<button type="button" class="shk-done" id="shell-go">'+shellT('go')+'</button>'
+    +'<a class="shell-apk" id="shell-apk" href="https://www.shomer-app.co.il/SHOMER.apk?v='+APP_VER+'" download>'+shellT('apk')+'</a>'
+    +'<button type="button" class="shk-later" id="shell-later">'+(currentLang==='he'?'אחר כך':currentLang==='ar'?'لاحقًا':'Later')+'</button>';
+}
+function shellWire(d){ d.querySelector('#shell-go').onclick=function(){ shellOpenStore(); };
+  d.querySelector('#shell-later').onclick=function(){ d.remove(); }; }
+/* the card (practice / test / a tap on a "needs update" row) */
+function shellCardOpen(){
+  try{ volTestClose(); }catch(e){}
+  var old=document.getElementById('shell-card'); if(old) old.remove();
+  var d=document.createElement('div'); d.className='shk-test'; d.id='shell-card'; d.setAttribute('role','dialog');
+  d.innerHTML=shellCardHtml(); document.body.appendChild(d); shellWire(d);
+}
+/* once per app open. A must-show card (like location-off and update-available): it does not take
+   the one-tip-per-session slot, so no tip can crowd it out; it still waits for typing, onboarding,
+   an emergency and any open dialog. */
+function shellBannerMaybe(){ try{
+  if(window._shellBannerQueued || window._staleShown || !(SS && SS.onboarded) || !lockNeedsUpdate()) return;
+  window._shellBannerQueued=true;
+  var n=0, t=setInterval(function(){ try{
+    if(++n>300 || !lockNeedsUpdate() || document.getElementById('shell-bar')){ clearInterval(t); return; }
+    if(_emergencyBusy() || popupTypingOrSetup() || popupBusy()) return;
+    if(document.querySelector('.shk-test,.nudge-bar,#upd-modal')) return;
+    clearInterval(t);
+    var d=document.createElement('div'); d.className='nudge-bar'; d.id='shell-bar'; d.setAttribute('role','dialog');
+    d.innerHTML='<span class="nudge-tx" style="font-weight:800">'+shellT('t')+'</span><span class="nudge-tx" style="font-size:14px">'+shellT('b')+'</span>'
+      +'<button class="nudge-cta" id="shell-go">'+shellT('go')+'</button>'
+      +'<a class="shell-apk" id="shell-apk" href="https://www.shomer-app.co.il/SHOMER.apk?v='+APP_VER+'" download>'+shellT('apk')+'</a>'
+      +'<button class="nudge-x" id="shell-later" aria-label="close">\u2715</button>';
+    document.body.appendChild(d); shellWire(d);
+  }catch(e){} }, 2000);
+}catch(e){} }
 function volSosWanted(){ try{ return !!(SS && SS.onboarded && SS.volSos && SS.volSos.enabled===true); }catch(e){ return false; } }
 function volSosReflect(){
-  var t=document.getElementById('vol-tog'), on=!!(SS.volSos && SS.volSos.enabled===true);
+  var t=document.getElementById('vol-tog'), on=!!(SS.volSos && SS.volSos.enabled===true) && !volNeedsUpdate();   /* v454: never "on" over a shell that cannot run it */
   if(t){ t.classList.toggle('on',on); t.setAttribute('aria-checked',String(on)); }
-  [['lock-tog',SS.lockSos],['reveal-tog',SS.shakeReveal]].forEach(function(x){ var e=document.getElementById(x[0]), o=!!(x[1] && x[1].enabled===true);   /* v454 */
+  [['lock-tog',SS.lockSos],['reveal-tog',SS.shakeReveal]].forEach(function(x){ var e=document.getElementById(x[0]), o=!!(x[1] && x[1].enabled===true) && !lockNeedsUpdate();   /* v454 */
     if(e){ e.classList.toggle('on',o); e.setAttribute('aria-checked',String(o)); } });
+  try{ shellRows(); }catch(e){}
   try{ volSosSubText(); }catch(e){}
 }
+/* v454: rows whose feature the installed app cannot run say so, and a tap opens the update card */
+function shellRows(){
+  [['vol-tog-sub',volNeedsUpdate()],['lock-tog-sub',lockNeedsUpdate()],['reveal-tog-sub',lockNeedsUpdate()]].forEach(function(x){
+    var e=document.getElementById(x[0]); if(!e) return;
+    if(x[1]){ e.textContent=shellT('row'); e.style.color='var(--r4)'; e.style.cursor='pointer'; e.onclick=function(){ shellCardOpen(); }; e.setAttribute('data-shell','1'); }
+    else if(e.getAttribute('data-shell')){ e.removeAttribute('data-shell'); e.style.color=''; e.style.cursor=''; e.onclick=null;
+      if(x[0]==='vol-tog-sub') volSosSubText(); else if(x[0]==='lock-tog-sub') lockSubText();
+      else e.textContent=currentLang==='he'?'ניעור לבד לא שולח כלום.':currentLang==='ar'?'الهزّ وحده لا يُرسل شيئًا.':'A shake alone sends nothing.'; } });
+}
 function volSosSubText(){
+  if(volNeedsUpdate()){ try{ shellRows(); }catch(e){} return; }
   var he=currentLang==='he', ar=currentLang==='ar', p=shomerNativePlugin();
   setText('vol-tog-sub', !p
     ? (he?'עובד באפליקציה לאנדרואיד בלבד - דפדפן לא רואה את כפתורי העוצמה':ar?'يعمل في تطبيق أندرويد فقط - المتصفّح لا يرى أزرار الصوت':'Works in the Android app only - a browser cannot see the volume keys')
@@ -4456,6 +4530,7 @@ function volSosSubText(){
       :'Starts a 10-second countdown. You can always cancel. The volume keys still change the volume as usual.'));
 }
 function toggleVolSos(el){
+  if(volNeedsUpdate()){ shellCardOpen(); return; }   /* v454 */
   SS.volSos=SS.volSos||{};
   SS.volSos.enabled=!(SS.volSos.enabled===true); SS.volSos.v=3;   /* v453: v:3 = the user chose (after the v:2 switch-on) */
   saveStore(); volSosReflect();
@@ -4476,6 +4551,7 @@ function toggleShakeReveal(){ toggleLockOpt('shakeReveal',
   ['ניעור חזק יציג את כפתור ה-SOS','الهزّ القوي سيُظهر زرّ SOS','A strong shake will show the SOS button'],
   ['ניעור לכפתור SOS כבוי','الهزّ لإظهار زرّ SOS متوقف','Shake for the SOS button is off']); }
 function toggleLockOpt(k,onTx,offTx){
+  if(lockNeedsUpdate()){ shellCardOpen(); return; }   /* v454 */
   SS[k]=SS[k]||{}; SS[k].enabled=!(SS[k].enabled===true); SS[k].v=2;   /* v:2 = the user chose (after the v:1 switch-on) */
   saveStore(); volSosReflect(); try{ volSosSync(); }catch(e){}
   var i=currentLang==='he'?0:currentLang==='ar'?1:2;
@@ -4486,6 +4562,7 @@ function toggleLockOpt(k,onTx,offTx){
 /* Notifications off (Android 13+ permission): the lock-screen button cannot appear. Say so in the
    row, in red, and a tap on it asks for the permission. */
 function lockSubText(){
+  if(lockNeedsUpdate()){ try{ shellRows(); }catch(e){} return; }   /* the update ask wins */
   var he=currentLang==='he', ar=currentLang==='ar', e=document.getElementById('lock-tog-sub'); if(!e) return;
   var off=window._volNotif===false;
   e.textContent=off?(he?'צריך הרשאת התראות. הקישו כאן כדי לאשר.':ar?'يلزم إذن الإشعارات. انقروا هنا للسماح.':'Needs notification permission. Tap here to allow.')
@@ -4506,10 +4583,10 @@ function lockSosFired(){ try{
 }catch(e){ return 'wait'; } }
 /* Tell the app the switch. Before onboarding this sends "off". v453: no longer follows notification
    permission (that kept it off for most users); the answer's notif flag drives the ask in the practice card. */
-function volSosSync(){ try{ var p=shomerNativePlugin(); if(!p || !p.setVolSosConfig) return;
+function volSosSync(){ try{ var p=shomerNativePlugin(); if(!p || !p.setVolSosConfig){ try{ volSosReflect(); shellBannerMaybe(); }catch(_){} return; }
   var L=(currentLang==='he'||currentLang==='ar')?currentLang:'en'; window._volLangSent=currentLang;
   var r=p.setVolSosConfig({enabled:volSosWanted(), test:!!window._volTest, lock:lockSosWanted(), reveal:shakeRevealWanted(), lang:L});   /* v454: + lock, reveal, lang */
-  if(r && r.then) r.then(function(v){ try{ window._volNotif=(v && typeof v.notif==='boolean')?v.notif:undefined; window._volNativeVer=(v && v.version)||0; vpPermShow(); try{ lockSubText(); }catch(_){}
+  if(r && r.then) r.then(function(v){ try{ window._volNotif=(v && typeof v.notif==='boolean')?v.notif:undefined; window._volNativeVer=(v && v.version)||0; vpPermShow(); try{ lockSubText(); volSosReflect(); shellBannerMaybe(); }catch(_){}
     if(window._volNativeVer>=454 && lockStepNeeded()) volPracticeMaybe(); }catch(e){} }).catch(function(){});   /* v454: the version is known only now */
 }catch(e){} }
 function volTyping(){ try{ if(document.hidden) return false; var a=document.activeElement; if(!a) return false;
@@ -4709,6 +4786,7 @@ function volTestOpen(){
   var he=currentLang==='he', ar=currentLang==='ar', p=shomerNativePlugin();
   volTestClose();
   var ok=!!(p && p.setVolSosConfig);
+  if(shomerIsNative() && (!ok || volNeedsUpdate())){ shellCardOpen(); return; }   /* v454: the app is too old - say what to do */
   window._volTest=ok;
   var d=document.createElement('div'); d.className='shk-test'; d.id='vol-test'; d.setAttribute('role','dialog'); d.setAttribute('aria-live','polite');
   d.innerHTML='<div class="shk-hd"><img src="SHOMER_logo_big.png" alt="" width="40" height="40"><h3>'+(he?'בדיקת SOS בכפתור העוצמה':ar?'اختبار SOS بزرّ الصوت':'Volume SOS test')+'</h3></div>'
