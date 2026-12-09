@@ -200,9 +200,20 @@ public class ShakeService extends Service implements SensorEventListener {
     }
   };
 
+  /** v447: a volume KEY seen by MainActivity (main thread). Always a human press - the key
+   *  event exists only when someone pushed the button - so no self-write check is needed, and it
+   *  works at full or zero volume, where VOLUME_CHANGED_ACTION is never sent. */
+  static void volumeKey() {
+    final ShakeService s = sInst;
+    if (s == null) return;
+    btnMs = System.currentTimeMillis();
+    s.armShake();
+  }
+
   private void armShake() {
     try {
       if (det == null || !sReady || sm == null || acc == null) return;   // switch off, or no sensor
+      try { MainActivity a = MainActivity.sActive; if (a != null) a.notifyShakeArmed(); } catch (Throwable e) {}   // v447
       PRE.removeCallbacks(disarmTask);
       PRE.postDelayed(disarmTask, BTN_WINDOW_MS + 2000);
       if (!accWake) {
@@ -443,7 +454,11 @@ public class ShakeService extends Service implements SensorEventListener {
            rewritten by Do-Not-Disturb schedules and other apps, each of which opened a ten-second
            window with nobody touching the phone. The broadcast above is the real signal; these
            two are the fallback for devices that do not send it. */
-        String[] keys = { "volume_music", "volume_ring" };
+        /* v447: Android 5+ stores the level per output device ("volume_music_speaker"...), so the
+           bare keys are no longer written on current phones and this fallback never fired. Watch
+           the per-device names too; same two streams, so no new source of false presses. */
+        String[] keys = { "volume_music", "volume_ring", "volume_music_speaker", "volume_music_headset",
+                          "volume_music_bt_a2dp", "volume_ring_speaker" };
         boolean obsOk = false;
         for (String k : keys) {
           try { getContentResolver().registerContentObserver(Settings.System.getUriFor(k), false, volObs); obsOk = true; }

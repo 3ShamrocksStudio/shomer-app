@@ -26,6 +26,30 @@ public class MainActivity extends BridgeActivity {
    *  the SOS straight into the running web app, even with the screen off and the phone locked. */
   static volatile MainActivity sActive;
 
+  /* v447: the volume KEY itself, while SHOMER is on screen. The service only heard about a press
+     through VOLUME_CHANGED_ACTION, which Android sends only when the level actually moves: at
+     full volume "up" (or at zero "down") nothing is sent, so button + shake did nothing at all.
+     A key event reaching this activity is always a real press, whatever the level. It is passed
+     on unchanged, so the volume still moves as usual. */
+  @Override
+  public boolean dispatchKeyEvent(android.view.KeyEvent ev) {
+    try {
+      int k = ev.getKeyCode();
+      if ((k == android.view.KeyEvent.KEYCODE_VOLUME_UP || k == android.view.KeyEvent.KEYCODE_VOLUME_DOWN)
+          && ev.getAction() == android.view.KeyEvent.ACTION_DOWN && ev.getRepeatCount() == 0) {
+        ShakeService.volumeKey();
+      }
+    } catch (Throwable e) {}
+    return super.dispatchKeyEvent(ev);
+  }
+
+  /** v447: tell the web layer the button window opened (the shake test shows "now shake"). */
+  void notifyShakeArmed() {
+    runOnUiThread(() -> {
+      try { if (getBridge() != null) getBridge().eval("(typeof window.__shomerShakeArmed==='function')&&window.__shomerShakeArmed()", null); } catch (Throwable e) {}
+    });
+  }
+
   @Override
   public void onResume() { super.onResume(); BeatTask.webForeground = true; }
 

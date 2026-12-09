@@ -4351,6 +4351,7 @@ function shakeTestOpen(){
    +'<button type="button" class="shk-done" id="shk-done">'+(he?'סיום':ar?'إنهاء':'Done')+'</button>';
  document.body.appendChild(d);
  d.querySelector('#shk-done').onclick=function(){ shakeTestClose(); };
+ try{ shakeNativeSync(); }catch(e){}   /* v447: arm the native detector for the test, even with the switch off */
  if(!window.DeviceMotionEvent){ setText('shk-st-tx',he?'הדפדפן הזה לא מוסר תנועה. נסו בטלפון.':ar?'هذا المتصفح لا يوفّر الحركة. جرّب على الهاتف.':'This browser gives no motion data. Try on a phone.'); }
  _shakeTestT=setTimeout(function(){ shakeTestClose(); }, 60000);
 }
@@ -4365,9 +4366,19 @@ function shakeTestHit(){
 }
 function shakeTestClose(){
  if(_shakeTestT){ clearTimeout(_shakeTestT); _shakeTestT=null; }
+ var was=!!window._shakeTest;
  window._shakeTest=false; _shakeDet=null;
  var d=document.getElementById('shk-test'); if(d) d.remove();
+ if(was){ try{ shakeNativeSync(); }catch(e){} }   /* v447: back to the user's own switch */
 }
+/* v447: the Android app reports a volume press (the 10 s window is open). Only the shake test
+   shows it, so someone checking the gesture can tell "the button was not seen" from "the shake
+   was too soft". Nothing else reacts: a volume press is an everyday action. */
+window.__shomerShakeArmed=function(){ try{
+  if(!window._shakeTest || !document.getElementById('shk-test')) return;
+  var he=currentLang==='he', ar=currentLang==='ar';
+  setText('shk-st-tx', he?'הכפתור זוהה. עכשיו נערו חזק, הלוך-חזור (10 שניות).':ar?'تمّ رصد الزرّ. الآن هزّوا بقوة ذهابًا وإيابًا (10 ثوانٍ).':'Button seen. Now shake hard, back and forth (10 seconds).');
+}catch(e){} return 'ok'; };
 
 
 /* ── Alarm settings persistence ── */
@@ -6049,7 +6060,12 @@ function shakeFired(src){
    /* v344: SS is a top-level `let`, so window.SS is ALWAYS undefined - this line returned 'wait' on every
       shake since v340 and no shake (web or native) ever started the SOS. Test the binding itself. */
    if(typeof SS==='undefined' || !SS || !SS.shake) return 'wait';   /* settings not loaded yet - the cold-start race: retry */
-   if(SS.shake.enabled!==true) return 'ok';                      /* switched off on purpose - nothing to retry */
+   if(SS.shake.enabled!==true){                                  /* switched off on purpose - nothing to retry */
+     /* v447: the native side armed its own countdown before telling us; drop it, or the siren
+        sounds ten seconds after a shake we refused (the shake test can run the detector while off). */
+     if(src==='native'){ try{ var p0=shomerNativePlugin(); if(p0 && p0.cancelPreAlarm) p0.cancelPreAlarm(); }catch(_){} }
+     return 'ok';
+   }
    /* v379: the last way a shake ALONE could still start an SOS. An app build older than the gate
       has no button check in its service at all: it detects a bare shake and reports it here, and
       this function never asked where the report came from. The web layer cannot see the buttons,
@@ -6594,7 +6610,10 @@ function shomerIsNative(){ try{ return !!(window.Capacitor && window.Capacitor.i
    the in-app detector works while the app is open. (v347 stopped ignoring old builds' shakes, so
    _nativeShakeOld is written but no longer read - the 8 s countdown guards a false start instead.) */
 function shakeNativeSync(){ try{ var p=shomerNativePlugin(); if(!p) return;
-  var on=!!(SS.shake && SS.shake.enabled===true);
+  /* v447: the shake TEST needs the native detector too - the in-app one can never see a volume key,
+     so with the switch off the test had nothing listening at all. shakeFired() sends a test hit
+     to the test only, and refuses anything else while the switch is off. */
+  var on=!!(SS.shake && SS.shake.enabled===true) || !!window._shakeTest;
   var en=function(){ try{ p.enableBackgroundShake && p.enableBackgroundShake(); }catch(e){} };
   /* v366: NEVER tear the service down while an emergency is running. Stopping it reaches
      ShakeService.onDestroy, which on a locked phone is holding the siren itself. */
