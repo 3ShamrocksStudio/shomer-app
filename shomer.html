@@ -715,7 +715,7 @@ body.sheet-open #ver-badge{opacity:0;pointer-events:none;}   /* v267: it sat on 
 .sos-rs-opt.real{background:linear-gradient(100deg,rgba(232,34,52,.18),rgba(232,34,52,.04));border-color:rgba(232,34,52,.5);color:#FF8089;}
 .sos-rs-opt .rs-ic{font-size:22px;flex-shrink:0;}
 /* Prevent accidental SOS progress ring around the SOS button */
-.sos-hold-ring{position:absolute;top:50%;left:50%;transform:translate(-50%,-58%);width:106px;height:106px;border-radius:50%;background:conic-gradient(var(--g3) 0deg, transparent 0deg);opacity:0;transition:opacity .15s;pointer-events:none;z-index:0;-webkit-mask:radial-gradient(circle, transparent 46px, #000 47px);mask:radial-gradient(circle, transparent 46px, #000 47px);}
+.sos-hold-ring{position:absolute;top:50%;left:50%;transform:translate(-50%,-58%);width:106px;height:106px;border-radius:50%;background:conic-gradient(#fff 0deg, transparent 0deg);opacity:0;transition:opacity .15s;pointer-events:none;z-index:0;-webkit-mask:radial-gradient(circle, transparent 46px, #000 47px);mask:radial-gradient(circle, transparent 46px, #000 47px);}
 .sos-hold-ring.on{opacity:1;}
 
 /* DMS strip */
@@ -754,11 +754,13 @@ body.sheet-open .ff-fab{opacity:0;pointer-events:none;}
 .sos-ring2{position:absolute;top:50%;left:50%;transform:translate(-50%,-58%);width:130px;height:130px;border-radius:50%;border:1px solid rgba(204,20,38,.16);animation:rng 2.2s ease-in-out .5s infinite;pointer-events:none;}
 @keyframes rng{0%,100%{opacity:1}50%{opacity:.18}}
 .sos-btn{width:90px;height:90px;border-radius:50%;background:radial-gradient(circle at 36% 28%,#FF3B50 0%,#E0182C 42%,#9A0F1E 100%);border:3.5px solid rgba(255,255,255,.2);box-shadow:0 0 0 4px rgba(204,20,38,.4),0 10px 40px rgba(204,20,38,.66),0 0 70px rgba(204,20,38,.22),inset 0 2px 6px rgba(255,255,255,.18),inset 0 -6px 14px rgba(0,0,0,.34);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:transform .12s,box-shadow .12s,filter .12s;position:relative;z-index:1;}
-.sos-btn:hover{filter:brightness(1.06);}
 .sos-btn:active{transform:scale(.9);}
 /* v312: SOS stays SH✡MER red in every state (it used to turn orange while active) - the active state is shown by a pulse + expanding ring */
 .sos-btn.active{background:radial-gradient(circle at 36% 28%,#FF3B50 0%,#E8182C 42%,#8A0E1A 100%);box-shadow:0 0 0 4px rgba(232,24,44,.5),0 10px 40px rgba(204,20,38,.7);animation:sa .9s ease-in-out infinite,sosring 1.2s ease-out infinite;}
 @keyframes sa{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+/* v448: the SOS button never changes colour (Dave's rule). A volume key press can switch the WebView
+   to keyboard focus, which drew the gold (orange-looking) focus ring around SOS; hover brightened it. */
+.sos-btn,.sos-btn:hover,.sos-btn:focus,.sos-btn:focus-visible,.sos-btn:active,.smp-sos,.smp-sos:focus,.smp-sos:focus-visible{outline:none;filter:none;}
 @keyframes sosring{0%{box-shadow:0 0 0 0 rgba(232,24,44,.8),0 10px 40px rgba(204,20,38,.7)}100%{box-shadow:0 0 0 24px rgba(232,24,44,0),0 10px 40px rgba(204,20,38,.7)}}
 .sos-txt{font-size:18px;font-weight:900;letter-spacing:3px;color:#fff;line-height:1;text-shadow:0 1px 4px rgba(0,0,0,.4);}
 .sos-sub{font-size:10px;font-weight:800;letter-spacing:.6px;color:#FF9aa3;text-transform:uppercase;}
@@ -2392,16 +2394,14 @@ body.otp-active .ob-steps{display:none!important;}
  <!-- v447 · Settings regrouped into six categories (Dave, 9 Dec): Safety & SOS, Alerts, Map &
       location, Accessibility & language, Account & privacy, About. Rows are unchanged, only moved. -->
  <div class="set-cat"><div class="set-cat-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3.4 8.5-7 10-3.6-1.5-7-5-7-10V6Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></div><div class="set-cat-t" data-he="בטיחות ו-SOS" data-en="Safety &amp; SOS" data-ar="الأمان وSOS">בטיחות ו-SOS</div></div>
- <div class="sec-cap mb12" id="shake-set-lbl">Shake-to-SOS</div>
+ <!-- v448 (Dave, 9 Dec): Shake-to-SOS is gone from the UI (code dormant, always off). In its place:
+      SOS by pressing a volume key 5 times, which also works for someone who cannot move their arms. -->
+ <div class="sec-cap mb12" id="vol-set-lbl">SOS: לחיצה 5 פעמים על כפתור עוצמה</div>
  <div class="set-grp">
- <div class="set-row"><div class="sr-l"><div class="sr-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h6l-1 8 9-12h-6Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></div><div><div class="sr-nm" id="shake-tog-lbl">ניעור ל-SOS</div><div class="sr-sb" id="shake-tog-sub">לחיצה על כפתור יחד עם ניעור חזק פותחת ספירה של 10 שניות. תמיד אפשר לבטל.</div></div></div><div class="tog" id="shake-tog" onclick="toggleShake(this)" role="switch" aria-checked="false"></div></div>
- <div class="set-row" id="shake-gate-row" style="cursor:default;background:transparent"><div class="sr-l"><div class="sr-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 9v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div><div><div class="sr-nm" id="shake-gate-lbl">איך מפעילים</div><div class="sr-sb" id="shake-gate-sub">כדי להפעיל SOS לוחצים על כפתור העוצמה ומנערים חזק - תוך 10 שניות. ניעור לבד לא מפעיל כלום. מונע הפעלה בכיס, בריצה או בריקוד.</div></div></div></div>
+ <div class="set-row"><div class="sr-l"><div class="sr-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 7v3M20 12v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div><div><div class="sr-nm" id="vol-tog-lbl">SOS: לחיצה 5 פעמים על כפתור עוצמה</div><div class="sr-sb" id="vol-tog-sub">5 לחיצות על כפתור העוצמה תוך 3 שניות פותחות ספירה של 10 שניות. תמיד אפשר לבטל.</div></div></div><div class="tog" id="vol-tog" onclick="toggleVolSos(this)" role="switch" aria-checked="false"></div></div>
  </div>
  <div class="sl-card mb20">
- <div class="vol-row"><span class="vol-lbl" id="shake-sens-lbl">רגישות</span><span class="vol-val" id="shake-sens-v">בינונית</span></div>
- <div class="shk-sens" id="shake-sens" role="radiogroup" aria-label="רגישות ניעור"><button type="button" class="chip" data-sens="low" role="radio" onclick="setShakeSens('low')">נמוכה</button><button type="button" class="chip on" data-sens="medium" role="radio" onclick="setShakeSens('medium')">בינונית</button><button type="button" class="chip" data-sens="high" role="radio" onclick="setShakeSens('high')">גבוהה</button></div>
- <div id="shake-sens-hint" style="font-size:12px;color:var(--tx3);margin-top:8px;line-height:1.5">ניעור חזק: 3 תנועות מהירות הלוך-חזור.</div>
- <button class="test-alarm-btn" style="margin-top:12px" onclick="shakeTestOpen()" id="sim-shake-btn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h6l-1 8 9-12h-6Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span id="sim-shake-lbl">בדיקת ניעור – לא נשלח כלום</span></button>
+ <button class="test-alarm-btn" onclick="volTestOpen()" id="vol-test-btn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 7v3M20 12v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span id="vol-test-lbl">בדיקה – לא נשלח כלום</span></button>
  </div>
  <div class="sec-cap mb12" id="sos-safety-cap">בטיחות SOS</div>
  <div class="sl-card">
@@ -2702,10 +2702,10 @@ body.otp-active .ob-steps{display:none!important;}
  <button class="call-btn" onclick="callNum('1201')"><div class="cc-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.6 6.7 19.5l1.2-6L3.4 9.3l6-.7Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg></div><div><div class="cc-nm" data-he="1201 - ער״ן" data-en="1201 - ERAN">1201 - ער״ן</div><div class="cc-sb" data-he="עזרה ראשונה נפשית - אנונימי" data-en="Emotional first aid - anonymous">עזרה ראשונה נפשית - אנונימי</div></div></button>
  <div class="lock-card">
  <div class="lc-t"><svg class="ic" style="color:var(--g3)" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg> <span data-he="SOS מנעילת מסך - ללא פתיחת אפליקציה" data-en="SOS from the lock screen - no need to open the app">SOS מנעילת מסך - ללא פתיחת אפליקציה</span></div>
- <div class="lc-b" data-i18n-html="1" data-he="<strong>iPhone:</strong> לחץ/י והחזק/י את כפתור הצד יחד עם כפתור עוצמת הקול → Emergency SOS. (או 5 לחיצות מהירות על כפתור הצד, אם הופעל בהגדרות.)<br><strong>Android:</strong> לחץ 5× על כפתור ההפעלה → Emergency SOS.<br><strong>ניעור ל-SOS:</strong> צריך לחיצה על כפתור העוצמה יחד עם ניעור חזק. תמיד יש 10 שניות לבטל.<br>Emergency SOS מחייג אוטומטית לשירותי החירום המקומיים." data-en="<strong>iPhone:</strong> press and hold the side button together with a volume button → Emergency SOS. (Or 5 rapid presses of the side button, if enabled in Settings.)<br><strong>Android:</strong> press the power button 5× → Emergency SOS.<br><strong>Shake-to-SOS:</strong> press the volume key while you shake. A shake alone does nothing. You always get 10 seconds to cancel.<br>Emergency SOS dials your local emergency services automatically.">
+ <div class="lc-b" data-i18n-html="1" data-he="<strong>iPhone:</strong> לחץ/י והחזק/י את כפתור הצד יחד עם כפתור עוצמת הקול → Emergency SOS. (או 5 לחיצות מהירות על כפתור הצד, אם הופעל בהגדרות.)<br><strong>Android:</strong> לחץ 5× על כפתור ההפעלה → Emergency SOS.<br><strong>SOS בכפתור העוצמה:</strong> 5 לחיצות על כפתור העוצמה תוך 3 שניות. תמיד יש 10 שניות לבטל.<br>Emergency SOS מחייג אוטומטית לשירותי החירום המקומיים." data-en="<strong>iPhone:</strong> press and hold the side button together with a volume button → Emergency SOS. (Or 5 rapid presses of the side button, if enabled in Settings.)<br><strong>Android:</strong> press the power button 5× → Emergency SOS.<br><strong>SOS by volume key:</strong> press a volume key 5 times within 3 seconds. You always get 10 seconds to cancel.<br>Emergency SOS dials your local emergency services automatically.">
  <strong>iPhone:</strong> לחץ/י והחזק/י את כפתור הצד יחד עם כפתור עוצמת הקול → Emergency SOS. (או 5 לחיצות מהירות על כפתור הצד, אם הופעל בהגדרות.)<br>
  <strong>Android:</strong> לחץ 5× על כפתור ההפעלה → Emergency SOS.<br>
- <strong>ניעור ל-SOS:</strong> צריך לחיצה על כפתור העוצמה יחד עם ניעור חזק. תמיד יש 10 שניות לבטל.<br>
+ <strong>SOS בכפתור העוצמה:</strong> 5 לחיצות על כפתור העוצמה תוך 3 שניות. תמיד יש 10 שניות לבטל.<br>
  Emergency SOS מחייג אוטומטית לשירותי החירום המקומיים.
  </div>
  </div>
@@ -3214,7 +3214,7 @@ const LANGS={
  geo_allow:'שתף מיקום',geo_next:'← כניסה למפה',geo_retry:' נסה שוב',geo_skip:'דלג – המשך בלי שיתוף מיקום',
  al1:'אזעקת SOS · שומר',al1d:'צליל החירום הייחודי - סירנה מתגברת, דיסוננטית ובלתי-נשכחת',al2:'',al2d:'',al3:'',al3d:'',
  vol:'עוצמת קול',test:'בדוק אזעקה',finish:'✓ כניסה לשומר',back:'← חזרה',
- shake:'<strong>ניעור ל-SOS:</strong> לחיצה על כפתור העוצמה יחד עם ניעור חזק מתחילה ספירה של 10 שניות שאפשר לבטל. ניעור לבד לא מפעיל כלום.',
+ shake:'<strong>SOS בכפתור העוצמה:</strong> 5 לחיצות על כפתור העוצמה תוך 3 שניות מתחילות ספירה של 10 שניות שאפשר לבטל.',
  dms_ob:'<strong>Dead Man\'s Switch:</strong> אם לא אישרת "הכל טוב?" תוך X דק׳ - SOS אוטומטי.',
  nav_map:'מפה',nav_sos:'חירום מיידי',nav_upd:'באזור שלי',
  dd_rep:'דיווח אירוע',dd_dms:"שומר אוטומטי",dd_alarm:'הגדרות אזעקה',dd_prof:'פרופיל',dd_set:'הגדרות',dd_em:'מספרי חירום',
@@ -3247,7 +3247,7 @@ const LANGS={
  geo_allow:'Share location',geo_next:'Enter the map →',geo_retry:' Retry',geo_skip:'Skip – continue without sharing',
  al1:'SHOMER SOS alarm',al1d:'Our signature emergency sound - escalating, dissonant, unmistakable',al2:'',al2d:'',al3:'',al3d:'',
  vol:'Volume',test:'Test alarm',finish:'✓ Enter Shomer',back:'← Back',
- shake:'<strong>Shake-to-SOS:</strong> a volume-key press together with a strong shake starts a 10-second countdown you can cancel. A shake alone does nothing.',
+ shake:'<strong>SOS by volume key:</strong> pressing a volume key 5 times within 3 seconds starts a 10-second countdown you can cancel.',
  dms_ob:"<strong>Auto-SHOMER:</strong> We ask 'All good?' every X min. No answer - we alert your SHOMERs.",
  nav_map:'Map',nav_sos:'Emergency',nav_upd:'Around me',
  dd_rep:'Report incident',dd_dms:"שומר אוטומטי",dd_alarm:'Alarm settings',dd_prof:'Profile',dd_set:'Settings',dd_em:'Emergency numbers',
@@ -3280,7 +3280,7 @@ const LANGS={
  geo_allow:'شارك الموقع',geo_next:'ادخل إلى الخريطة ←',geo_retry:' أعد المحاولة',geo_skip:'تخطّي - المتابعة بدون مشاركة الموقع',
  al1:'إنذار SOS · شومير',al1d:'صوت الطوارئ المميّز - تصاعدي، نشاز، لا يُنسى',al2:'',al2d:'',al3:'',al3d:'',
  vol:'مستوى الصوت',test:'اختبار الإنذار',finish:'✓ الدخول لشومير',back:'← رجوع',
- shake:'<strong>هز للاستغاثة:</strong> ضغط زرّ الصوت مع هزّ قوي يبدأ عدًّا تنازليًا من 10 ثوانٍ يمكن إلغاؤه. الهزّ وحده لا يفعل شيئًا.',
+ shake:'<strong>SOS بزرّ الصوت:</strong> 5 ضغطات على زرّ الصوت خلال 3 ثوانٍ تبدأ عدًّا تنازليًا من 10 ثوانٍ يمكن إلغاؤه.',
  dms_ob:'<strong>مفتاح الأمان الميت:</strong> إذا لم تؤكد خلال X دقائق - إرسال تلقائي لنداء الاستغاثة.',
  nav_map:'الخريطة',nav_sos:'طوارئ',nav_upd:'في منطقتي',
  dd_rep:'الإبلاغ عن حادثة',dd_dms:'مفتاح الأمان الميت',dd_alarm:'إعدادات الإنذار',dd_prof:'الملف الشخصي',dd_set:'الإعدادات',dd_em:'أرقام الطوارئ',
@@ -3313,7 +3313,7 @@ const LANGS={
  geo_allow:'Разрешить геолокацию',geo_next:'Далее →',geo_retry:' Повторить',geo_skip:'Пропустить',
  al1:'Полицейская сирена',al1d:'440→1800Hz - самый узнаваемый',al2:'Сигнал тревоги',al2d:'1200Hz вспышки',al3:'Быстрые импульсы',al3d:'2800Hz - самый резкий',
  vol:'Громкость',test:'Тест сигнала',finish:'✓ Войти в Shomer',back:'← Назад',
- shake:'<strong>Встряска для SOS:</strong> по умолчанию выключена. Если включить, сильная встряска запускает 8-секундный отсчёт, который можно отменить.',
+ shake:'<strong>SOS кнопкой громкости:</strong> 5 нажатий на кнопку громкости за 3 секунды запускают 10-секундный отсчёт, который можно отменить.',
  dms_ob:'<strong>Мёртвая рука:</strong> Нет ответа через X мин - автоматический SOS.',
  nav_map:'Карта',nav_sos:'Тревога',nav_upd:'Обновления',
  dd_rep:'Сообщить об инциденте',dd_dms:'Мёртвая рука',dd_alarm:'Настройки сигнала',dd_prof:'Профиль',dd_set:'Настройки',dd_em:'Экстренные номера',
@@ -3346,7 +3346,7 @@ const LANGS={
  geo_allow:'የቦታ ፍቃድ ፍቀድ',geo_next:'ቀጣይ →',geo_retry:' እንደገና ሞክር',geo_skip:'ዝለል',
  al1:'የፖሊስ ሳይረን',al1d:'440→1800Hz - በቀላሉ ይታወቃል',al2:'አደጋ ጊዜ ቀንድ',al2d:'1200Hz - ትኩረት ይስባል',al3:'ፈጣን ምቶች',al3d:'2800Hz - በጣም ጎርጓሪ',
  vol:'ድምፅ ደረጃ',test:'ማንቂያ ሙከራ',finish:'✓ ወደ Shomer ግባ',back:'← ተመለስ',
- shake:'<strong>Shake-to-SOS:</strong> a volume-key press together with a strong shake starts a 10-second countdown you can cancel. A shake alone does nothing.',
+ shake:'<strong>SOS by volume key:</strong> pressing a volume key 5 times within 3 seconds starts a 10-second countdown you can cancel.',
  dms_ob:'<strong>שומר אוטומטי:</strong> X ደቂቃ ውስጥ ካልተረጋገጠ - SOS ይላካል።',
  nav_map:'ካርታ',nav_sos:'አደጋ',nav_upd:'ዜናዎች',
  dd_rep:'ክስተት ሪፖርት',dd_dms:'שומר אוטומטי',dd_alarm:'የማንቂያ ቅንጅቶች',dd_prof:'መገለጫ',dd_set:'ቅንጅቶች',dd_em:'አደጋ ጊዜ ቁጥሮች',
@@ -3379,7 +3379,7 @@ const LANGS={
  geo_allow:'Autoriser la localisation',geo_next:'Continuer →',geo_retry:' Réessayer',geo_skip:'Ignorer',
  al1:'Sirène de police',al1d:'440→1800Hz - la plus reconnaissable',al2:'Klaxon d\'urgence',al2d:'1200Hz - capteur d\'attention',al3:'Impulsions rapides',al3d:'2800Hz - le plus agressif',
  vol:'Volume',test:'Tester l\'alarme',finish:'✓ Entrer dans Shomer',back:'← Retour',
- shake:'<strong>Secouer pour SOS:</strong> désactivé par défaut. Une fois activé, une forte secousse lance un compte à rebours de 8 secondes annulable.',
+ shake:'<strong>SOS par bouton de volume :</strong> 5 appuis sur un bouton de volume en 3 secondes lancent un compte à rebours de 10 secondes annulable.',
  dms_ob:"<strong>שומר אוטומטי:</strong> Si pas de confirmation en X min - SOS automatique.",
  nav_map:'Carte',nav_sos:'Urgence',nav_upd:'Mises à jour',
  dd_rep:'Signaler un incident',dd_dms:"שומר אוטומטי",dd_alarm:"Paramètres d'alarme",dd_prof:'Profil',dd_set:'Paramètres',dd_em:"Numéros d'urgence",
@@ -3494,7 +3494,7 @@ const AR={
  '102 - Fire & Rescue':'102 - الإطفاء والإنقاذ'/*SAFETY*/,'Fire / rescue':'حريق / إنقاذ'/*SAFETY*/,
  '1201 - ERAN':'1201 - عيران'/*SAFETY*/,'Emotional first aid - anonymous':'إسعاف نفسي أولي - مجهول الهوية'/*SAFETY*/,
  'SOS from the lock screen - no need to open the app':'استغاثة من شاشة القفل - دون فتح التطبيق'/*SAFETY*/,
- '<strong>iPhone:</strong> press and hold the side button together with a volume button → Emergency SOS. (Or 5 rapid presses of the side button, if enabled in Settings.)<br><strong>Android:</strong> press the power button 5× → Emergency SOS.<br><strong>Shake-to-SOS:</strong> press the volume key while you shake. A shake alone does nothing. You always get 10 seconds to cancel.<br>Emergency SOS dials your local emergency services automatically.':'<strong>آيفون:</strong> اضغط مع الاستمرار على الزر الجانبي مع زر الصوت ← استغاثة طارئة. (أو 5 ضغطات سريعة على الزر الجانبي إن فُعّلت في الإعدادات.)<br><strong>أندرويد:</strong> اضغط زر التشغيل 5 مرات ← استغاثة طارئة.<br><strong>الهزّ للاستغاثة:</strong> اضغط زرّ الصوت أثناء الهزّ. الهزّ وحده لا يفعل شيئًا. لديك دائمًا 10 ثوانٍ للإلغاء.<br>تطلب استغاثة الطوارئ خدمات الطوارئ المحلية تلقائيًا.'/*SAFETY*/,
+ '<strong>iPhone:</strong> press and hold the side button together with a volume button → Emergency SOS. (Or 5 rapid presses of the side button, if enabled in Settings.)<br><strong>Android:</strong> press the power button 5× → Emergency SOS.<br><strong>SOS by volume key:</strong> press a volume key 5 times within 3 seconds. You always get 10 seconds to cancel.<br>Emergency SOS dials your local emergency services automatically.':'<strong>آيفون:</strong> اضغط مع الاستمرار على الزر الجانبي مع زر الصوت ← استغاثة طارئة. (أو 5 ضغطات سريعة على الزر الجانبي إن فُعّلت في الإعدادات.)<br><strong>أندرويد:</strong> اضغط زر التشغيل 5 مرات ← استغاثة طارئة.<br><strong>SOS بزرّ الصوت:</strong> اضغط زرّ الصوت 5 مرات خلال 3 ثوانٍ. لديك دائمًا 10 ثوانٍ للإلغاء.<br>تطلب استغاثة الطوارئ خدمات الطوارئ المحلية تلقائيًا.'/*SAFETY*/,
  // ── Settings long-tail (deep labels) ──
  'Dead Man\'s Switch':'مفتاح الأمان الميت',
  'Show a live route + distance when responding to an SOS. For verified responders/SHOMERs - not a replacement for 100/101/102.':'أظهر مساراً مباشراً + المسافة عند الاستجابة لنداء استغاثة. للمستجيبين/الحُرّاس المُوثَّقين - وليس بديلاً عن 100/101/102.'/*SAFETY*/,
@@ -3869,6 +3869,9 @@ let SS={
                                                instead of a siren in public. A guardian feature nobody can find is a
                                                feature that does not exist. Anyone who switched it OFF on purpose keeps
                                                it off - shakeMigrate() only treats an explicit enabled:false as a choice. */
+ /* v448: SOS by pressing volume 5 times (replaces button + shake). v:0 = the user has not chosen yet,
+    so the default follows notification permission (on only if notifications are allowed). */
+ volSos:{enabled:false,v:0},
  dms:{interval:5,active:false,deadline:0},
  settings:{radius:5,toggles:{}},
  /* Safety PIN: required to cancel an ACTIVE SOS. NEVER biometric (an unconscious user must
@@ -4203,7 +4206,7 @@ function applyStoredSettings(){
  const le=document.getElementById(l);if(le)le.textContent=vp+'%';
  });
  // Shake UI
- const st=document.getElementById('shake-tog');if(st){st.classList.toggle('on',SS.shake.enabled===true);st.setAttribute('aria-checked',String(SS.shake.enabled===true));}
+ try{ volSosReflect(); }catch(e){}   /* v448: the shake switch is gone; this is the volume-SOS switch */
  /* v380: the shake-gate toggle element is gone - nothing to restore. */
  /* v360: only the Android app can see volume / power keys. In a browser the gate is unenforceable,
     so the row is not offered there rather than lying about what it does. */
@@ -4387,6 +4390,107 @@ window.__shomerShakeArmed=function(){ try{
 }catch(e){} return 'ok'; };
 
 
+/* ── v448 · SOS: press volume 5 times ────────────────────────────────────────────────────
+   Replaces button + shake (Dave, 9 Dec). Counting lives in the Android app (VolumeSos.java): five
+   presses of either volume key inside 3 s start the native 10 s pre-alarm and hand the SOS here,
+   with the app open, in the background or with the screen off. A browser cannot see the volume
+   keys, so outside the Android app this switch explains itself and does nothing. */
+function volSosWanted(){ try{ return !!(SS && SS.onboarded && SS.volSos && SS.volSos.enabled===true); }catch(e){ return false; } }
+function volSosReflect(){
+  var t=document.getElementById('vol-tog'), on=!!(SS.volSos && SS.volSos.enabled===true);
+  if(t){ t.classList.toggle('on',on); t.setAttribute('aria-checked',String(on)); }
+  try{ volSosSubText(); }catch(e){}
+}
+function volSosSubText(){
+  var he=currentLang==='he', ar=currentLang==='ar', p=shomerNativePlugin();
+  setText('vol-tog-sub', !p
+    ? (he?'עובד באפליקציה לאנדרואיד בלבד - דפדפן לא רואה את כפתורי העוצמה':ar?'يعمل في تطبيق أندرويد فقط - المتصفّح لا يرى أزرار الصوت':'Works in the Android app only - a browser cannot see the volume keys')
+    : !p.setVolSosConfig
+    ? (he?'צריך את גרסת האנדרואיד העדכנית כדי שזה יעבוד':ar?'يلزم إصدار أندرويد الحالي ليعمل هذا':'Needs the current Android build to work')
+    : (he?'5 לחיצות על כפתור העוצמה תוך 3 שניות פותחות ספירה של 10 שניות. תמיד אפשר לבטל. כשזה פעיל, כפתורי העוצמה סופרים לחיצות ולא משנים עוצמה (חוץ מבזמן שמתנגנת מוזיקה).'
+      :ar?'5 ضغطات على زرّ الصوت خلال 3 ثوانٍ تبدأ عدًّا من 10 ثوانٍ. يمكنك الإلغاء دائمًا. عند التفعيل تَعُدّ أزرار الصوت الضغطات ولا تغيّر مستوى الصوت (إلا أثناء تشغيل موسيقى).'
+      :'5 presses of a volume key within 3 seconds start a 10-second countdown. You can always cancel. While on, the volume keys count presses instead of changing the volume (except while music plays).'));
+}
+function toggleVolSos(el){
+  SS.volSos=SS.volSos||{};
+  SS.volSos.enabled=!(SS.volSos.enabled===true); SS.volSos.v=1;   /* v:1 = the user chose */
+  saveStore(); volSosReflect();
+  try{ volSosSync(); }catch(e){}
+  var he=currentLang==='he', ar=currentLang==='ar';
+  toast(SS.volSos.enabled?(he?'SOS בכפתור העוצמה פעיל. נסו אותו בבדיקה.':ar?'SOS بزرّ الصوت مفعّل. جرّبه في الاختبار.':'SOS by volume key is on. Try it with the test.')
+                         :(he?'SOS בכפתור העוצמה כבוי':ar?'SOS بزرّ الصوت متوقف':'SOS by volume key is off'), SS.volSos.enabled?'grn':'');
+}
+/* Tell the app the switch. Before onboarding, or while the user has not chosen and notifications are
+   off, this sends "off". Until the user chooses, the default follows notification permission. */
+function volSosSync(){ try{ var p=shomerNativePlugin(); if(!p || !p.setVolSosConfig) return;
+  var send=function(){ return p.setVolSosConfig({enabled:volSosWanted(), test:!!window._volTest}); };
+  var r=send();
+  if(r && r.then) r.then(function(v){
+    if(SS.volSos && !(SS.volSos.v>=1) && v && typeof v.notif==='boolean' && SS.volSos.enabled!==v.notif){
+      SS.volSos.enabled=v.notif; saveStore(); try{ volSosReflect(); }catch(e){}
+      try{ send(); }catch(e){}
+    }
+  }).catch(function(){});
+}catch(e){} }
+function volTyping(){ try{ if(document.hidden) return false; var a=document.activeElement; if(!a) return false;
+  var tg=(a.tagName||'').toLowerCase(); return tg==='textarea' || a.isContentEditable || (tg==='input' && !/^(button|checkbox|radio|range|submit|reset|color|file)$/i.test(a.type||'')); }catch(e){ return false; } }
+/* The native side counted 5 presses and armed its 10 s countdown. 'ok' = handled, 'wait' = not ready. */
+function volSosFired(){ try{
+  var refuse=function(){ try{ var p=shomerNativePlugin(); if(p && p.cancelPreAlarm) p.cancelPreAlarm(); }catch(_){} return 'ok'; };
+  if(typeof SS==='undefined' || !SS) return 'wait';
+  if(!SS.onboarded) return refuse();                                    /* never during onboarding */
+  if(!(SS.volSos && SS.volSos.enabled===true)) return refuse();         /* switched off */
+  if(window._volTest) return refuse();                                  /* the test never alarms */
+  if(volTyping()) return refuse();                                      /* never while typing */
+  if(typeof sosPhase!=='undefined' && sosPhase!=='idle') return 'ok';   /* never cancel or restart a running SOS */
+  var now=Date.now(); if(now-(window._shakeFiredAt||0)<(SOS_PRE_S*1000+2000)) return 'ok';
+  if(typeof triggerSOS!=='function') return 'wait';
+  try{ triggerSOS('volume'); }catch(e){ return 'wait'; }
+  window._shakeFiredAt=now;   /* shared re-fire guard; every cancel already clears it */
+  return 'ok';
+}catch(e){ return 'wait'; } }
+/* TEST: shows the live count 1..5 from the app. Nothing is sent, no siren, closes itself after 60 s. */
+var _volTestT=null, _volTestReset=null;
+function volTestOpen(){
+  if(typeof sosPhase!=='undefined' && sosPhase!=='idle') return;
+  var he=currentLang==='he', ar=currentLang==='ar', p=shomerNativePlugin();
+  volTestClose();
+  var ok=!!(p && p.setVolSosConfig);
+  window._volTest=ok;
+  var d=document.createElement('div'); d.className='shk-test'; d.id='vol-test'; d.setAttribute('role','dialog'); d.setAttribute('aria-live','polite');
+  d.innerHTML='<div class="shk-hd"><img src="SHOMER_logo_big.png" alt="" width="40" height="40"><h3>'+(he?'בדיקת SOS בכפתור העוצמה':ar?'اختبار SOS بزرّ الصوت':'Volume SOS test')+'</h3></div>'
+    +'<p>'+(!p?(he?'הבדיקה עובדת באפליקציה לאנדרואיד בלבד.':ar?'الاختبار يعمل في تطبيق أندرويد فقط.':'This test works in the Android app only.')
+      :!ok?(he?'צריך את גרסת האנדרואיד העדכנית.':ar?'يلزم إصدار أندرويد الحالي.':'Needs the current Android build.')
+      :(he?'לחצו 5 פעמים על כפתור העוצמה, תוך 3 שניות. שום דבר לא נשלח ואין אזעקה.':ar?'اضغطوا 5 مرات على زرّ الصوت خلال 3 ثوانٍ. لا يُرسل شيء ولا يوجد إنذار.':'Press a volume key 5 times within 3 seconds. Nothing is sent and there is no siren.'))+'</p>'
+    +'<div class="shk-st" id="vol-st">'+SHK_IC_PHONE+'<span id="vol-st-tx">'+(ok?'0 / 5':(he?'לא זמין':ar?'غير متاح':'Not available'))+'</span></div>'
+    +'<button type="button" class="shk-done" id="vol-done">'+(he?'סיום':ar?'إنهاء':'Done')+'</button>';
+  document.body.appendChild(d);
+  d.querySelector('#vol-done').onclick=function(){ volTestClose(); };
+  if(ok){ try{ var b=document.activeElement; if(b && b.blur) b.blur(); }catch(e){} try{ volSosSync(); }catch(e){} }
+  _volTestT=setTimeout(function(){ volTestClose(); }, 60000);
+}
+window.__shomerVolCount=function(n){ try{
+  if(!window._volTest || !document.getElementById('vol-test')) return 'ok';
+  var he=currentLang==='he', ar=currentLang==='ar', st=document.getElementById('vol-st');
+  clearTimeout(_volTestReset); _volTestReset=null;
+  if(n>=5){
+    try{ navigator.vibrate&&navigator.vibrate([120,80,120]); }catch(e){}
+    if(st){ st.classList.add('hit'); st.innerHTML=SHK_IC_OK+'<span id="vol-st-tx"></span>'; }
+    setText('vol-st-tx',(he?'5 / 5 · זוהה! במצב אמיתי עכשיו מתחילה ספירה של 10 שניות לביטול.':ar?'5 / 5 · تم الرصد! في الوضع الحقيقي يبدأ الآن عدّ 10 ثوانٍ للإلغاء.':'5 / 5 · Detected! For real, a 10-second cancel countdown would start now.'));
+    return 'ok';
+  }
+  if(st){ st.classList.remove('hit'); st.innerHTML=SHK_IC_PHONE+'<span id="vol-st-tx"></span>'; }
+  setText('vol-st-tx', n+' / 5');
+  if(n>0) _volTestReset=setTimeout(function(){ if(document.getElementById('vol-test')) setText('vol-st-tx','0 / 5'); }, 3000);
+}catch(e){} return 'ok'; };
+function volTestClose(){
+  if(_volTestT){ clearTimeout(_volTestT); _volTestT=null; }
+  clearTimeout(_volTestReset); _volTestReset=null;
+  var was=!!window._volTest; window._volTest=false;
+  var d=document.getElementById('vol-test'); if(d) d.remove();
+  if(was){ try{ volSosSync(); }catch(e){} }
+}
+
 /* ── Alarm settings persistence ── */
 function saveAlarmSettings(){
  SS.alarm.type=alarmType;SS.alarm.vol=alarmVol;saveStore();
@@ -4522,7 +4626,7 @@ function renderSosHistory(){
  d.textContent=(ev.lat!=null&&ev.lng!=null)?`${ev.lat.toFixed(4)}, ${ev.lng.toFixed(4)}`:(currentLang==='he'?'ללא מיקום':'no location');
  mid.appendChild(nm);mid.appendChild(d);
  const tg=document.createElement('span');tg.className='resp-st';tg.style.background='var(--rb)';tg.style.color='#FF7080';
- tg.textContent=ev.trigger==='shake'?(currentLang==='he'?'ניעור':'shake'):ev.trigger==='dms'?'DMS':(currentLang==='he'?'ידני':'manual');
+ tg.textContent=ev.trigger==='shake'?(currentLang==='he'?'ניעור':'shake'):ev.trigger==='volume'?(currentLang==='he'?'כפתור עוצמה':'volume key'):ev.trigger==='dms'?'DMS':(currentLang==='he'?'ידני':'manual');
  // Resolution / broadcast status - kept in the user's PRIVATE log; accidental/test are
  // still scrubbed from the public map + feed (see resolveAs).
  const he2=currentLang==='he';
@@ -4790,7 +4894,7 @@ function applyTranslations(){
  setText('sal1-nm',T('al1'));setText('sal1-ds',T('al1d'));
  setText('vol-lbl',T('vol'));
  const tl=document.getElementById('test-lbl');if(tl)tl.textContent=T('test');
- const dn=document.getElementById('ob-defaults-txt');if(dn)dn.innerHTML=currentLang==='he'?'<strong>ניעור ל-SOS</strong> כבוי · <strong>Dead Man\'s Switch</strong> כבוי. אפשר לשנות בכל עת בהגדרות.':'<strong>Shake-to-SOS</strong> off · <strong>Dead Man\'s Switch</strong> off. Change anytime in Settings.';
+ const dn=document.getElementById('ob-defaults-txt');if(dn)dn.innerHTML=currentLang==='he'?'<strong>Dead Man\'s Switch</strong> כבוי. <strong>SOS בכפתור העוצמה</strong> פעיל אם התראות מאושרות. אפשר לשנות בכל עת בהגדרות.':'<strong>Dead Man\'s Switch</strong> off. <strong>SOS by volume key</strong> on if notifications are allowed. Change anytime in Settings.';
  const stp=document.getElementById('ob-stop-lbl');if(stp)stp.textContent=currentLang==='he'?'עצור צליל':'Stop sound';
  const ath=document.getElementById('alarm-tap-hint');if(ath)ath.textContent=arTr(currentLang==='he'?'הקש על אזעקה למעלה כדי לשמוע אותה.':'Tap an alarm above to hear it.');
  // Nav
@@ -4864,18 +4968,11 @@ function applyTranslations(){
  setText('anon-lbl',T('anon'));setText('anon-sub',T('anon_sub'));
  // New controls (bilingual inline - fall back to he/en for all locales)
  const he=currentLang==='he', ar=currentLang==='ar';
- setText('shake-set-lbl',he?'ניעור ל-SOS':ar?'الهزّ للاستغاثة':'Shake-to-SOS');
- setText('shake-tog-lbl',he?'ניעור ל-SOS':ar?'الهزّ للاستغاثة':'Shake-to-SOS');
- /* v378: a button press and a shake together, then ten seconds. Only the Android app can tell
-    that apart from a shake alone, so in a browser the feature cannot run - say so on the switch
-    instead of leaving a control that quietly does nothing. */
- setText('shake-tog-sub', !shomerNativePlugin()
-   ? (he?'עובד באפליקציה לאנדרואיד בלבד - צריך לחיצה על כפתור יחד עם הניעור, ודפדפן לא רואה כפתורים':ar?'يعمل في تطبيق أندرويد فقط - يلزم ضغط زرّ مع الهزّ، والمتصفّح لا يرى الأزرار':'Works in the Android app only - it needs a button press with the shake, and a browser cannot see buttons')
-   : (he?'לחיצה על כפתור העוצמה יחד עם ניעור חזק פותחת ספירה של 10 שניות. תמיד אפשר לבטל.':ar?'ضغط زرّ الصوت مع هزّ قوي يبدأ عدًّا من 10 ثوانٍ. يمكنك الإلغاء دائمًا.':'A volume-key press together with a strong shake starts a 10-second countdown. You can always cancel.'));
- setText('shake-gate-lbl',he?'איך מפעילים':ar?'كيف يبدأ':'How it starts');
- setText('shake-gate-sub',he?'כדי להפעיל SOS לוחצים על כפתור העוצמה ומנערים חזק - תוך 10 שניות. ניעור לבד לא מפעיל כלום. מונע הפעלה בכיס, בריצה או בריקוד.':ar?'لبدء الاستغاثة اضغط زرّ الصوت وهزّ الهاتف بقوة خلال 10 ثوانٍ. الهزّ وحده لا يفعل شيئًا. يمنع البدء داخل الجيب أو أثناء الجري أو الرقص.':'To start an SOS, press a volume key and shake hard within 10 seconds. A shake alone does nothing. Stops it starting in a pocket, while running or dancing.');
- setText('shake-sens-lbl',he?'רגישות':ar?'الحساسية':'Sensitivity');
- setText('sim-shake-lbl',he?'בדיקת ניעור – לא נשלח כלום':ar?'اختبار الهزّ – لا يُرسل شيء':'Test your shake – nothing is sent');
+ /* v448: SOS by pressing volume 5 times (shake rows removed). */
+ setText('vol-set-lbl',he?'SOS: לחיצה 5 פעמים על כפתור עוצמה':ar?'SOS: الضغط 5 مرات على زرّ الصوت':'SOS: press volume 5 times');
+ setText('vol-tog-lbl',he?'SOS: לחיצה 5 פעמים על כפתור עוצמה':ar?'SOS: الضغط 5 مرات على زرّ الصوت':'SOS: press volume 5 times');
+ try{ volSosSubText(); }catch(e){}
+ setText('vol-test-lbl',he?'בדיקה – לא נשלח כלום':ar?'اختبار – لا يُرسل شيء':'Test it – nothing is sent');
  setText('set-radius-lbl',he?'רדיוס התראה':'Alert radius');
  setText('rad-u',he?' ק"מ':' km'); setText('rad-max',he?'25 ק"מ':'25 km');
  setText('set-notif-lbl',he?'התראות':'Notifications');
@@ -5678,6 +5775,7 @@ function enterApp(returning){
  // Best-effort setup - never let a failure here trap the user.
  try{ startShakeDetection(); }catch(e){}       // Android/desktop: live immediately
  try{ shakeNativeSync(); }catch(e){}           // native: locked-phone detector follows the saved switch
+ try{ volSosSync(); }catch(e){}                // v448: SOS by pressing volume 5 times
  try{ shakeArmOnFirstGesture(); }catch(e){}    // iOS: request motion permission on first tap
  try{ shakeNoticeMaybe(); }catch(e){}          // v337: one-time "shake is safer now" notice for users who had it on
  try{ shakeNativePendingStop(); }catch(e){}    // v337: a STOP tapped in the Android notification while the app was closed
@@ -6581,7 +6679,7 @@ function alarmResilienceStop(){
    Below this the shell is too old and a volume key + shake does nothing at all.
    COUPLED: ShomerNativePlugin.java returns this same number. Raising it here without raising it
    there turns every phone amber, fresh installs included. Move both or neither. */
-var NATIVE_MIN=387;
+var NATIVE_MIN=448;   /* v448: SOS by pressing volume 5 times needs this shell */
 /* true only when we KNOW the shell is too old: inside the app, with a version it reported.
    null/undefined means not asked yet or not native - never claim "too old" on a guess. */
 function nativeTooOld(){ try{ return shomerIsNative() && typeof window._nativePluginVer==='number' && window._nativePluginVer < NATIVE_MIN; }catch(e){ return false; } }
@@ -6593,9 +6691,9 @@ function nativeStaleNotice(){
   try{
     if(_staleShown || !nativeTooOld()) return;
     _staleShown=true;
-    var he='גרסת האנדרואיד שלכם ישנה.\n\nבגרסה הזו: ניעור לבד עלול להפעיל SOS, ולחיצה+ניעור שולחת הודעה בלי צפירה ובלי להתריע לשומרים.\n\nהתקינו את הגרסה העדכנית - ההתקנה תעדכן את האפליקציה הקיימת.';
-    var en='Your Android build is out of date.\n\nOn this build a shake alone can start an SOS, and a button + shake sends a message with no siren and no alert to your SHOMERs.\n\nInstall the current build - it updates the app you already have.';
-    var ar='إصدار أندرويد لديك قديم.\n\nفي هذا الإصدار: الهزّ وحده قد يُطلق استغاثة، ومفتاح+هزّ يرسل رسالة بلا صفّارة وبلا تنبيه لحُرّاسك.\n\nثبّت الإصدار الحالي - سيحدّث التطبيق الموجود لديك.';
+    var he='גרסת האנדרואיד שלכם ישנה.\n\nSOS בלחיצה 5 פעמים על כפתור העוצמה עובד רק בגרסה העדכנית.\n\nהתקינו את הגרסה העדכנית - ההתקנה תעדכן את האפליקציה הקיימת.';
+    var en='Your Android build is out of date.\n\nSOS by pressing volume 5 times works only on the current build.\n\nInstall the current build - it updates the app you already have.';
+    var ar='إصدار أندرويد لديك قديم.\n\nSOS بالضغط 5 مرات على زرّ الصوت يعمل فقط في الإصدار الحالي.\n\nثبّت الإصدار الحالي - سيحدّث التطبيق الموجود لديك.';
     var msg=currentLang==='en'?en:currentLang==='ar'?ar:he;
     var shown=false;
     /* v434: the only action this warning ever offered was a URL inside its own body text, which
@@ -6657,7 +6755,7 @@ function shakeNativeSync(){ try{ var p=shomerNativePlugin(); if(!p) return;
        retrying. A rejection leaves BOTH unknown, so the shake waits and retries. */
     window._nativeGateHard = hard===true ? false : undefined;
     window._nativeGateSupported = hard===true ? false : undefined;
-    if(on) en(); else off(); };
+    if(on || volSosWanted()) en(); else off(); };   /* v448: the service also carries the volume SOS */
   /* v359: btnGate - when on, the background detector only fires if a hardware button (volume or
      power) was pressed in the last 10 s. Stops a pocket, a jog or a dance floor starting an SOS. */
   var r=null; try{ r=p.setShakeConfig ? p.setShakeConfig({enabled:on, sens:shakeSens(), btnGate:!!(SS.shake&&SS.shake.btnGate)}) : null; }catch(e){ r=null; }
@@ -6722,6 +6820,7 @@ function nativeAlarmStop(){ try{ var p=shomerNativePlugin(); if(p&&p.stopAlarm) 
 window.__shomerNativeSOS=function(reason){ try{
   /* v337: a native shake goes through the same gate as the in-app one: switch on, no running SOS, 8 s apart,
      and it only ever starts the 8 s warning countdown */
+  if(reason==='volume'){ return volSosFired()||'wait'; }   /* v448: 5 volume presses */
   if((reason||'shake')==='shake'){ return shakeFired('native')||'wait'; }   /* v347: shakes from EVERY app build count again. v337 ignored the pre-v337 builds (the Play test build is one), which silently killed locked-phone shake for testers; the 8 s countdown guards false starts */
   if(typeof sosPhase!=='undefined' && sosPhase!=='idle') return 'ok';
   if(typeof triggerSOS!=='function') return 'wait';              /* v340: page still booting - tell native to retry */
@@ -6743,7 +6842,7 @@ window.__shomerNativeStop=function(){ try{ sosStopRequest('native'); }catch(e){}
       SS._fsiAsked=Date.now(); try{ saveStore(); }catch(e){}
       var he=currentLang==='he', ar=currentLang==='ar';
       var bar=document.createElement('div'); bar.className='nudge-bar'; bar.id='fsi-bar';
-      bar.innerHTML='<span class="nudge-tx" style="font-weight:800">'+(he?'ניעור ל-SOS גם כשהטלפון נעול':ar?'الهزّ للاستغاثة حتى والهاتف مقفل':'Shake-to-SOS on a locked phone')+'</span>'
+      bar.innerHTML='<span class="nudge-tx" style="font-weight:800">'+(he?'SOS גם כשהטלפון נעול':ar?'SOS حتى والهاتف مقفل':'SOS on a locked phone')+'</span>'
         +'<span class="nudge-tx" style="font-size:14px">'+(he?'כדי שמסך ה-SOS יופיע מעל מסך הנעילה, אשר/י ל-SHOMER "התראות במסך מלא".':ar?'ليظهر شاشة الاستغاثة فوق شاشة القفل، اسمح لـ SHOMER بـ"إشعارات ملء الشاشة".':'So the SOS screen can appear over the lock screen, allow SHOMER "full-screen notifications".')+'</span>'
         +'<button class="nudge-cta" id="fsi-go">'+(he?'פתח/י הגדרה':ar?'افتح الإعداد':'Open setting')+'</button><button class="nudge-x" aria-label="close">\u2715</button>';
       document.body.appendChild(bar);
@@ -6808,6 +6907,7 @@ function triggerSOS(trigger){
  /* v361: a real SOS closes the shake-test card. The card is not modal, so it could otherwise
     stay open over a live emergency and swallow shakes into the test path. */
  try{ if(window._shakeTest) shakeTestClose(); }catch(e){}
+ try{ if(window._volTest) volTestClose(); }catch(e){}   /* v448 */
  if(sosPhase==='countdown'){cancelCountdown('repress');return;}
  if(sosPhase==='active'&&window._sosSilent){ sosGoLoud(); return; }   /* v279: pressing SOS during a silent SOS turns it LOUD (never asks for a PIN first) */
  if(sosPhase==='active'){resolveSOS();return;}
@@ -6867,7 +6967,7 @@ let curSosTrigger='manual';
    Nothing is sent and nothing is loud until it runs out; then the siren and the alerts go together.
    sosPhase is already 'countdown', so every existing guard (no second trigger, no DMS re-fire) holds. */
 var SOS_PRE_S=10, _sosPreT=null, _sosPreLeft=0;   /* v378: ten seconds to cancel. MUST match PRE_ALARM_MS in ShakeService.java */
-function sosIsAuto(tr){ return tr==='shake'||tr==='dms'; }
+function sosIsAuto(tr){ return tr==='shake'||tr==='dms'||tr==='volume'; }   /* v448: 5 volume presses get the 10 s pre-alarm too */
 function sosPreStart(){
  window._sosPre=true; _sosPreLeft=SOS_PRE_S;
  var ov=document.getElementById('sos-pre'); if(ov){ ov.classList.add('on'); ov.setAttribute('aria-hidden','false'); }
@@ -6893,6 +6993,7 @@ function sosPreRender(){
  /* the ring always heads for the NEXT second, so it drains smoothly from 8 to 0 */
  try{ var bar=document.getElementById('sos-pre-bar'); if(bar) bar.style.strokeDashoffset=String(339.29*(1-Math.max(0,n-1)/SOS_PRE_S)); }catch(e){}
  setText('sos-pre-sub', dms?(he?'לא אישרת שהכל בסדר':ar?'لم تؤكد أنك بخير':'You did not confirm you are OK')
+   :curSosTrigger==='volume'?(he?'לחצת 5 פעמים על כפתור העוצמה':ar?'ضغطت 5 مرات على زرّ الصوت':'You pressed volume 5 times')
    :(he?'זיהינו ניעור חזק':ar?'رصدنا هزًّا قويًا':'We felt a strong shake'));
  setText('sos-pre-cancel-lbl', he?'ביטול – אני בסדר':ar?'إلغاء – أنا بخير':"Cancel – I'm OK");
  setText('sos-pre-now', he?'שלח עכשיו':ar?'أرسل الآن':'Send now');
@@ -7594,7 +7695,7 @@ function sosHoldStart(){
  cancelAnimationFrame(sosHoldRAF);
  const step=()=>{
  const p=Math.min(1,(Date.now()-t0)/SOS_HOLD_MS);
- if(ring)ring.style.background=`conic-gradient(var(--g3) ${p*360}deg, transparent 0deg)`;
+ if(ring)ring.style.background=`conic-gradient(#fff ${p*360}deg, transparent 0deg)`;   /* v448: white, never a colour change at the SOS button */
  if(p>=1){sosHoldEnd(false);sosHoldConsumed=true;beginSOS('manual');return;}
  sosHoldRAF=requestAnimationFrame(step);
  };
@@ -7603,7 +7704,7 @@ function sosHoldStart(){
 function sosHoldEnd(reset){
  cancelAnimationFrame(sosHoldRAF);
  const ring=document.getElementById('sos-hold-ring');
- if(ring){ring.classList.remove('on');ring.style.background='conic-gradient(var(--g3) 0deg, transparent 0deg)';}
+ if(ring){ring.classList.remove('on');ring.style.background='conic-gradient(#fff 0deg, transparent 0deg)';}
  // reset=true means the user let go early (no fire); onSosTap's hint handles messaging.
 }
 
@@ -8767,9 +8868,9 @@ var HOWTO=[
   en:['The SOS button','Press the big red button. A 10-second countdown starts and one tap cancels it. The siren begins a few seconds in; your SHOMERs are alerted at the end of the countdown.'],
   ar:['زر الاستغاثة','اضغط الزر الأحمر الكبير. يبدأ عدّ من 10 ثوانٍ ويمكن إلغاؤه بضغطة واحدة. تبدأ الصفّارة بعد ثوانٍ قليلة، ويصل التنبيه إلى حُرّاسك في نهاية العدّ.']},
  {ic:'shake',
-  he:['כפתור + ניעור','כשהטלפון בכיס: לוחצים על כפתור העוצמה ומנערים חזק יחד. ניעור לבד לא מפעיל כלום - כך זה לא קורה בטעות. גם כאן יש 10 שניות לבטל. עובד באפליקציה לאנדרואיד בלבד, כי רק היא רואה לחיצות על כפתורים.'],
-  en:['Button + shake','With the phone in your pocket: press the volume key and shake hard, together. A shake on its own does nothing, so it cannot happen by accident. You still get 10 seconds to cancel. This works in the Android app only, because only it can see button presses.'],
-  ar:['زر + هزّ','والهاتف في جيبك: اضغط زرّ الصوت وهزّ بقوة معًا. الهزّ وحده لا يفعل شيئًا، فلا يحدث بالخطأ. ولديك 10 ثوانٍ للإلغاء. يعمل في تطبيق أندرويد فقط، لأنه الوحيد الذي يرى ضغطات الأزرار.']},
+  he:['5 לחיצות על כפתור העוצמה','גם בכיס, גם כשהמסך כבוי: לוחצים 5 פעמים על כפתור העוצמה תוך 3 שניות. לחיצה ארוכה לא נספרת. גם כאן יש 10 שניות לבטל. עובד באפליקציה לאנדרואיד בלבד, כי רק היא רואה לחיצות על כפתורים.'],
+  en:['Press volume 5 times','In a pocket, even with the screen off: press a volume key 5 times within 3 seconds. Holding the key does not count. You still get 10 seconds to cancel. This works in the Android app only, because only it can see button presses.'],
+  ar:['5 ضغطات على زرّ الصوت','في الجيب وحتى والشاشة مطفأة: اضغط زرّ الصوت 5 مرات خلال 3 ثوانٍ. الضغط المطوّل لا يُحتسب. ولديك 10 ثوانٍ للإلغاء. يعمل في تطبيق أندرويد فقط، لأنه الوحيد الذي يرى ضغطات الأزرار.']},
  {ic:'people',
   he:['השומרים שלכם','הוסיפו את מי שתרצו שיקבל התראה - משפחה, חברים, שכנים. בלי שומרים, SOS לא מגיע לאף אחד. זה הדבר הראשון שכדאי להגדיר.'],
   en:['Your SHOMERs','Add the people you want alerted - family, friends, neighbours. With no SHOMERs an SOS reaches nobody. Set this up first.'],
@@ -8779,9 +8880,9 @@ var HOWTO=[
   en:['Check-in','You choose how often the app asks "All OK?". If you do not confirm within two minutes, your linked SHOMERs are alerted. With nobody linked, there is nobody to alert.'],
   ar:['تسجيل الوصول','تختار كل كم وقت يسأل التطبيق „هل كل شيء بخير؟". إن لم تؤكّد خلال دقيقتين يصل التنبيه إلى حُرّاسك المرتبطين. وبدون حُرّاس مرتبطين لا يوجد من يُنبَّه.']},
  {ic:'test',
-  he:['בדיקה בלי להפעיל','בהגדרות יש „בדיקת ניעור" - מרגישים איך זה עובד בלי לשלוח כלום ובלי צופר. כדאי לנסות פעם אחת, לפני שצריך.'],
-  en:['Try it without sending anything','Settings has a shake test - you feel how it works with nothing sent and no siren. Worth doing once, before you need it.'],
-  ar:['جرّب دون إرسال شيء','في الإعدادات يوجد اختبار الهزّ - تشعر كيف يعمل دون إرسال شيء ودون صفّارة. جرّبه مرّة قبل أن تحتاجه.']}
+  he:['בדיקה בלי להפעיל','בהגדרות יש בדיקה ל-SOS בכפתור העוצמה - רואים את הלחיצות נספרות בלי לשלוח כלום ובלי צופר. כדאי לנסות פעם אחת, לפני שצריך.'],
+  en:['Try it without sending anything','Settings has a volume-SOS test - you see the presses counted with nothing sent and no siren. Worth doing once, before you need it.'],
+  ar:['جرّب دون إرسال شيء','في الإعدادات يوجد اختبار SOS بزرّ الصوت - ترى الضغطات تُعدّ دون إرسال شيء ودون صفّارة. جرّبه مرّة قبل أن تحتاجه.']}
 ];
 var HOWTO_IC={
  sos:'<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 16h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
@@ -12890,6 +12991,10 @@ shakeMigrate();   /* v337: Shake-to-SOS off by default; existing users keep it a
    v:4, which the migration then skipped - and v379 removed the toggle, so there was no way back.
    Unconditional beats versioned for something that must never be false. */
 try{ if(SS.shake && SS.shake.btnGate!==true){ SS.shake.btnGate=true; saveStore(); } }catch(e){}
+/* v448: Shake-to-SOS is retired (failed twice on a real phone; Dave, 9 Dec). The code stays, dormant:
+   switched off on every boot, its notice never shown, so neither the in-app nor the native detector runs. */
+try{ if(SS.shake && (SS.shake.enabled!==false || SS.shake.notice)){ SS.shake.enabled=false; SS.shake.notice=0; saveStore(); } }catch(e){}
+try{ volSosSync(); }catch(e){}   /* v448: before onboarding this sends "off", so nothing can fire there */
 /* v393: clear a stale shareTo:false left by the per-person "stop sharing" switch removed in v392.
    It never stopped anything, and leaving it would label those rows "No sharing" forever while the
    presence record still reaches that SHOMER. The honest states are: paired (sharing), ghost mode
@@ -12942,7 +13047,7 @@ try{
      once per page load, so an OEM battery manager or a force-stop that killed ShakeService left
      shake dead for the rest of the session - and with the button gate on, silently so. This
      restarts it and re-confirms the gate; both calls are idempotent. */
-  document.addEventListener('visibilitychange', function(){ if(!document.hidden){ try{ shakeNativeSync(); }catch(e){} } });
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden){ try{ shakeNativeSync(); }catch(e){} try{ volSosSync(); }catch(e){} } });
 }catch(e){}
 applyStoredSettings();
 /* First launch: detect the device language (he/ar/en); fall back to Hebrew (primary
@@ -13134,7 +13239,7 @@ try{ hydrateIcons(document); }catch(e){}
 /* Loaded-build version - shown in the diagnostic panel so a phone can prove
    whether it's on the latest build or a STALE cached one. Keep in lock-step
    with sw.js SW_VERSION on every deploy. */
-var APP_VER='v447';
+var APP_VER='v448';
 var FB={ready:false,uid:null,db:null,_presTimer:null,connected:false,listening:false,pushState:'default',near:0,swVer:'?',
   authState:'connecting',sdkLoaded:false,persist:'',permErr:null,err:null,wsProbe:'',csp:''};
 /* Always log connection diagnostics to the console so the real failure can be SEEN in Chrome. */
@@ -16856,9 +16961,9 @@ function updateNotify(){
     try{ localStorage.setItem('shomer_upd_notify',String(Date.now())); }catch(e){}
     var he=currentLang==='he', ar=currentLang==='ar';
     var title = he?'SH✡MER · נדרש עדכון' : ar?'SH✡MER · التحديث مطلوب' : 'SH✡MER · update needed';
-    var body  = he?'בגרסה הזו כפתור+ניעור לא מפעיל SOS. הקישו כאן להורדת הגרסה העדכנית.'
-              : ar?'في هذا الإصدار لا يُفعّل زرّ+هزّ الاستغاثة. اضغط هنا لتنزيل الإصدار الحالي.'
-              : 'On this build, button+shake cannot start an SOS. Tap here to get the current build.';
+    var body  = he?'בגרסה הזו SOS בכפתור העוצמה לא עובד. הקישו כאן להורדת הגרסה העדכנית.'
+              : ar?'في هذا الإصدار لا يعمل SOS بزرّ الصوت. اضغط هنا لتنزيل الإصدار الحالي.'
+              : 'On this build, SOS by volume key does not work. Tap here to get the current build.';
     try{ pushNotifyQuiet(title, body, 'update'); }catch(e){}
     try{
       if(FB&&FB.uid){
@@ -16955,7 +17060,7 @@ function updCheck(manual){
     if(!navigator.onLine){ if(manual){ try{
       /* v414: the shell version is known without a network, so say the useful thing rather than
          "no internet" on the one phone whose Android build cannot fire the SOS gesture. */
-      if(nativeTooOld()) toast(currentLang==='he'?'גרסת האנדרואיד ישנה · עדכנו מגוגל פליי. עד אז לחיצה על כפתור + ניעור לא תפעיל SOS.':currentLang==='ar'?'إصدار أندرويد قديم · حدِّث من Google Play. حتى ذلك الحين لن يُفعّل مفتاح الصوت + الهزّ نداء استغاثة.':'The Android version is old \u00b7 update from Google Play. Until then a volume key + shake will not fire SOS.','amb');
+      if(nativeTooOld()) toast(currentLang==='he'?'גרסת האנדרואיד ישנה · עדכנו את האפליקציה. עד אז SOS בכפתור העוצמה לא יעבוד.':currentLang==='ar'?'إصدار أندرويد قديم · حدِّث التطبيق. حتى ذلك الحين لن يعمل SOS بزرّ الصوت.':'The Android version is old \u00b7 update the app. Until then SOS by volume key will not work.','amb');
       else toast(currentLang==='he'?'אין חיבור לרשת':currentLang==='ar'?'لا يوجد اتصال بالإنترنت':'No internet connection','amb');
     }catch(e){} } return; }
     try{ if('serviceWorker' in navigator) navigator.serviceWorker.getRegistration().then(function(r){ if(r){ var _u=r.update(); if(_u&&_u.catch)_u.catch(function(){}); } }).catch(function(){}); }catch(e){}
@@ -16984,7 +17089,7 @@ function updCheck(manual){
         else if(manual){ try{
           /* v414: "up to date" was only ever about the web layer. On a phone whose Android shell
              is below the floor, the SOS gesture cannot fire, and a green tick there is a lie. */
-          if(nativeTooOld()) toast(currentLang==='he'?'גרסת האנדרואיד ישנה · עדכנו מגוגל פליי. עד אז לחיצה על כפתור + ניעור לא תפעיל SOS.':currentLang==='ar'?'إصدار أندرويد قديم · حدِّث من Google Play. حتى ذلك الحين لن يُفعّل مفتاح الصوت + الهزّ نداء استغاثة.':'The Android version is old \u00b7 update from Google Play. Until then a volume key + shake will not fire SOS.','amb');
+          if(nativeTooOld()) toast(currentLang==='he'?'גרסת האנדרואיד ישנה · עדכנו את האפליקציה. עד אז SOS בכפתור העוצמה לא יעבוד.':currentLang==='ar'?'إصدار أندرويد قديم · حدِّث التطبيق. حتى ذلك الحين لن يعمل SOS بزرّ الصوت.':'The Android version is old \u00b7 update the app. Until then SOS by volume key will not work.','amb');
           else toast((currentLang==='he'?'✓ מעודכן - ':currentLang==='ar'?'✓ محدّث - ':'✓ Up to date - ')+pubVerLabel(),'grn');
         }catch(e){} }
       }).catch(function(){ if(manual){ try{ toast(currentLang==='he'?'בדיקת עדכון נכשלה':currentLang==='ar'?'فشل فحص التحديث':'Update check failed','amb'); }catch(e){} } });
@@ -18982,13 +19087,10 @@ function simpleRender(){
     :phase==='countdown'?smpT('לחצו לביטול','Tap to cancel','اضغطوا للإلغاء'):smpT('לחצו לעזרה','Tap for help','اضغطوا للمساعدة'));
   if(sb) sb.setAttribute('aria-label','SOS - '+(smpEl('smp-sos-sub')||{}).textContent);
   /* v379: and only where it can actually run - the gate needs the Android app's button signals. */
-  var shakeOn=!!(SS.shake&&SS.shake.enabled===true) && !(SS.shake&&SS.shake.btnGate&&!shomerNativePlugin());
-  /* v360: with the button gate on, a shake alone does nothing - say so here too, or Simple mode
-     promises something the phone will not do. */
-  var shakeGate=!!(SS.shake&&SS.shake.btnGate);
-  smpTxt('smp-shake', shakeOn?(shakeGate?smpT('📳 לחיצה על כפתור עוצמה ואז ניעור חזק שולחת גם SOS','📳 A volume-key press then a strong shake also sends SOS','📳 ضغط زرّ الصوت ثم هزّ قوي يرسل SOS أيضًا')
-      :smpT('📳 ניעור חזק של הטלפון שולח גם SOS','📳 A strong shake of the phone also sends SOS','📳 هزّ الهاتف بقوة يرسل SOS أيضًا'))
-    :smpT('ניעור ל-SOS כבוי','Shake-to-SOS is off','الهزّ لـ SOS متوقف'));
+  /* v448: shake is gone; the line now describes SOS by pressing volume 5 times. */
+  var volOn=!!(SS.volSos&&SS.volSos.enabled===true) && !!shomerNativePlugin();
+  smpTxt('smp-shake', volOn?smpT('📳 5 לחיצות על כפתור העוצמה שולחות גם SOS','📳 Pressing volume 5 times also sends SOS','📳 الضغط 5 مرات على زرّ الصوت يرسل SOS أيضًا')
+    :smpT('SOS בכפתור העוצמה כבוי','SOS by volume key is off','SOS بزرّ الصوت متوقف'));
   var done=st.okDay===d;
   var ok=smpEl('smp-ok'); if(ok){ ok.classList.toggle('done',done); ok.textContent='✓ '+smpT('אני בסדר',"I'm OK",'أنا بخير'); }
   var hh=('0'+st.hour).slice(-2)+':00', hasG=smpGuardianUids().length>0;
