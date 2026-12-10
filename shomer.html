@@ -687,6 +687,19 @@ body.sheet-open .diag-panel{display:none;}
 @media(prefers-reduced-motion:reduce){.vp-anim .vp-u,.vp-anim .vp-d,.vp-anim .vp-ring{animation:none}.vp-anim .vp-n b{animation:none;opacity:0}.vp-anim .vp-n b:nth-child(6){opacity:1}}
 .a11y-st{flex:0 0 auto;font-size:13px;font-weight:900;padding:6px 12px;border-radius:12px;border:1px solid var(--b3);color:var(--tx2)}
 .a11y-st.on{background:var(--grn);border-color:var(--grn);color:#fff}
+#tile-row,#lsc-row{cursor:pointer}
+.pwr-how{margin:4px 0 10px;padding:12px 14px;border:1px solid var(--b2);border-radius:14px;background:var(--n2);font-size:13.5px;line-height:1.5;color:var(--tx1)}
+.pwr-how b{color:var(--g3)}
+.pwr-anim{display:block;margin:6px auto 10px;width:132px;height:132px}
+.pwr-anim .ph{animation:pwrShake 3s infinite;transform-origin:66px 70px}
+.pwr-anim .pb{animation:pwrPress 3s infinite}
+@keyframes pwrPress{0%,8%{fill:var(--g3)}12%{fill:var(--g4);transform:translateX(-3px)}18%,100%{fill:var(--g3);transform:none}}
+@keyframes pwrShake{0%,30%{transform:none}35%{transform:rotate(-14deg)}42%{transform:rotate(14deg)}49%{transform:rotate(-14deg)}56%{transform:rotate(14deg)}63%,100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.pwr-anim .ph,.pwr-anim .pb{animation:none}}
+.ls-how{font-size:14px;color:var(--tx1)}
+.ls-steps{display:flex;flex-direction:column;gap:8px;margin:6px 0 10px}
+.ls-steps div{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--tx0)}
+.ls-steps svg,.ls-steps img{width:24px;height:24px;color:var(--g3);flex:0 0 auto}
 #a11y-row{cursor:pointer}
 .shell-apk{display:block;margin:10px auto 0;font-size:13.5px;font-weight:700;color:var(--g4);text-decoration:underline;text-underline-offset:3px}
 .vp-lock .vp-cd{display:flex;flex-direction:column;align-items:center;gap:6px;}
@@ -2447,6 +2460,10 @@ body.otp-active .ob-steps{display:none!important;}
  <div class="set-row"><div class="sr-l"><div class="sr-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="8" height="18" rx="2.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4.5 8.5c-1 2.2-1 4.8 0 7M19.5 8.5c1 2.2 1 4.8 0 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div><div><div class="sr-nm" id="reveal-tog-lbl">ניעור חזק מציג את כפתור ה-SOS</div><div class="sr-sb" id="reveal-tog-sub">ניעור לבד לא שולח כלום.</div></div></div><div class="tog" id="reveal-tog" onclick="toggleShakeReveal(this)" role="switch" aria-checked="false"></div></div>
  <!-- v455: Volume SOS anywhere (opt-in accessibility service). A status, not a switch: only Android's settings can turn it on or off. -->
  <div class="set-row" id="a11y-row" hidden onclick="a11yRowTap()" role="button" tabindex="0"><div class="sr-l"><div class="sr-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 7v3M20 12v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/></svg></div><div><div class="sr-nm" id="a11y-lbl">SOS בכפתור העוצמה מכל מקום</div><div class="sr-sb" id="a11y-sub"></div></div></div><span class="a11y-st" id="a11y-st"></span></div>
+ <div class="set-row" id="tile-row" hidden onclick="tileAdd()" role="button" tabindex="0"><div class="sr-l"><div class="sr-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13" y="3" width="8" height="8" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="3" y="13" width="8" height="8" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13" y="13" width="8" height="8" rx="2" fill="currentColor"/></svg></div><div><div class="sr-nm" id="tile-lbl"></div><div class="sr-sb" id="tile-sub"></div></div></div></div>
+ <div class="set-row" id="lsc-row" hidden onclick="lscOpen()" role="button" tabindex="0"><div class="sr-l"><div class="sr-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="18" r="1.4" fill="currentColor"/><circle cx="15" cy="18" r="1.4" fill="currentColor"/></svg></div><div><div class="sr-nm" id="lsc-lbl"></div><div class="sr-sb" id="lsc-sub"></div></div></div></div>
+ <div class="set-row" id="pwr-row" hidden><div class="sr-l"><div class="sr-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M19.5 6v4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M2.5 9.5l2 2.5-2 2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div><div><div class="sr-nm" id="pwr-lbl"></div><div class="sr-sb" id="pwr-sub"></div></div></div><div class="tog" id="pwr-tog" onclick="togglePwr()" role="switch" aria-checked="true"></div></div>
+ <div class="pwr-how" id="pwr-how" hidden></div>
  </div>
  <div class="sl-card mb20">
  <button class="test-alarm-btn" onclick="volTestOpen()" id="vol-test-btn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 7v3M20 12v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span id="vol-test-lbl">בדיקה – לא נשלח כלום</span></button>
@@ -4645,6 +4662,105 @@ function a11yReflect(){ try{
   var st=document.getElementById('a11y-st'); if(st){ st.textContent=on?(he?'פועל':ar?'يعمل':'ON'):(he?'כבוי':ar?'متوقف':'OFF'); st.classList.toggle('on',on); }
   var ps=document.getElementById('a11y-step-st'); if(ps){ ps.textContent=a11yT(on); ps.classList.toggle('hit',on); }
 }catch(e){} }
+/* ── v460: SOS straight from the lock screen (Dave, 10 Dec) ──────────────────────────────────────
+   A Quick Settings tile "SOS" (app 460+) opens the same countdown over the lock screen. Android 13+
+   adds it with one system prompt; older phones get two lines on how. On Samsung, the user can also put
+   SH✡MER in a lock-screen corner (apps cannot set that themselves): three lines and the settings. */
+function lsT(he,ar,en){ return currentLang==='he'?he:currentLang==='ar'?ar:en; }
+function lsRowsReflect(){
+  var t=document.getElementById('tile-row'), l=document.getElementById('lsc-row');
+  if(t) t.hidden=!window._tileOK; if(l) l.hidden=!(window._tileOK && window._samsung);
+  setText('tile-lbl',lsT('הוספת כפתור SOS להגדרות המהירות','إضافة زرّ SOS إلى الإعدادات السريعة','Add the SOS tile to Quick Settings'));
+  setText('tile-sub',lsT('החליקו למטה מראש המסך והקישו SOS, גם כשהטלפון נעול.','اسحبوا من أعلى الشاشة وانقروا SOS، حتى والهاتف مقفل.','Swipe down from the top and tap SOS, even on a locked phone.'));
+  setText('lsc-lbl',lsT('SH✡MER במסך הנעילה','SH✡MER على شاشة القفل','Put SH✡MER on your lock screen'));
+  setText('lsc-sub',lsT('בסמסונג אפשר לשים אותו בפינת המסך הנעול.','في سامسونج يمكن وضعه في زاوية شاشة القفل.','On Samsung you can put it in a lock-screen corner.'));
+}
+function lsStepNeeded(){ try{ return !!window._tileOK && !volPracticeState().ls; }catch(e){ return false; } }
+function tileHowHtml(){ return '<p class="ls-how">'+lsT('החליקו פעמיים למטה מראש המסך והקישו על העיפרון.','اسحبوا مرتين من أعلى الشاشة وانقروا على القلم.','Swipe down twice from the top and tap the pencil.')+'<br>'
+  +lsT('גררו את SOS אל הכפתורים שלכם.','اسحبوا SOS إلى أزراركم.','Drag SOS up into your tiles.')+'</p>'; }
+function tileAdd(btn){ try{ var p=shomerNativePlugin(); if(!(p && p.requestAddTile)) return;
+  if(!window._tileAsk){ var c=document.getElementById('ls-tile-how'); if(c){ c.innerHTML=tileHowHtml(); c.hidden=false; } else lsStepOpen(); return; }
+  p.requestAddTile().then(function(r){ var x=r&&r.result;
+    if(x==='added'||x==='already'){ toast(lsT('כפתור SOS נמצא בהגדרות המהירות','زرّ SOS موجود في الإعدادات السريعة','The SOS tile is in Quick Settings'),'grn'); try{ volPracticeState().tile=1; saveStore(); }catch(e){} }
+    else { var c=document.getElementById('ls-tile-how'); if(c){ c.innerHTML=tileHowHtml(); c.hidden=false; } }
+  }).catch(function(){}); }catch(e){} }
+function lscSteps(){ var ic=function(d){ return '<svg viewBox="0 0 24 24" aria-hidden="true">'+d+'</svg>'; };
+  return '<div class="ls-steps">'
+    +'<div>'+ic('<rect x="6" y="2" width="12" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><rect x="9.5" y="10" width="5" height="4.5" rx="1" fill="currentColor"/>')+'<span>'+lsT('הגדרות › מסך נעילה','الإعدادات › شاشة القفل','Settings › Lock screen')+'</span></div>'
+    +'<div>'+ic('<circle cx="7" cy="17" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="17" r="3" fill="none" stroke="currentColor" stroke-width="2"/>')+'<span>'+lsT('קיצורי דרך','الاختصارات','Shortcuts')+'</span></div>'
+    +'<div><img src="SHOMER_logo_big.png" alt="" width="24" height="24"><span>'+lsT('בחרו SH✡MER','اختاروا SH✡MER','Pick SH✡MER')+'</span></div></div>'; }
+function lscGo(){ try{ var p=shomerNativePlugin(); if(p && p.openLockShortcuts) p.openLockShortcuts(); }catch(e){} }
+function lscOpen(){ lsStepOpen(true); }
+function lsStepOpen(fromRow){
+  if(typeof sosPhase!=='undefined' && sosPhase!=='idle') return;
+  volTestClose();
+  var d=document.createElement('div'); d.className='shk-test'; d.id='vol-test'; d.setAttribute('role','dialog'); d.setAttribute('aria-live','polite');
+  d.innerHTML='<div class="shk-hd"><img src="SHOMER_logo_big.png" alt="" width="40" height="40"><h3>'+lsT('SOS ישר מהמסך הנעול','SOS مباشرة من شاشة القفل','SOS straight from the lock screen')+'</h3></div>'
+    +'<p>'+lsT('הוסיפו כפתור SOS להגדרות המהירות. הקשה עליו פותחת את הספירה, גם כשהטלפון נעול.','أضيفوا زرّ SOS إلى الإعدادات السريعة. النقر عليه يفتح العدّ، حتى والهاتف مقفل.','Add an SOS tile to Quick Settings. A tap on it opens the countdown, even on a locked phone.')+'</p>'
+    +'<button type="button" class="shk-done" id="ls-tile">'+lsT('הוספת כפתור SOS','إضافة زرّ SOS','Add the SOS tile')+'</button>'
+    +'<div id="ls-tile-how" hidden></div>'
+    +(window._samsung?'<p>'+lsT('בסמסונג אפשר גם לשים את SH✡MER בפינת המסך הנעול:','في سامسونج يمكن أيضًا وضع SH✡MER في زاوية شاشة القفل:','On Samsung you can also put SH✡MER in a lock-screen corner:')+'</p>'+lscSteps()
+       +'<button type="button" class="shk-later" id="ls-sam">'+lsT('פתיחת ההגדרות','فتح الإعدادات','Open settings')+'</button>':'')
+    +'<button type="button" class="shk-later" id="ls-done">'+lsT('סיום','إنهاء','Done')+'</button>';
+  document.body.appendChild(d);
+  d.querySelector('#ls-tile').onclick=function(){ tileAdd(); };
+  var sm=d.querySelector('#ls-sam'); if(sm) sm.onclick=function(){ lscGo(); };
+  d.querySelector('#ls-done').onclick=function(){ try{ volPracticeState().ls=1; saveStore(); }catch(e){} volTestClose(); if(pwrStepNeeded()) pwrStepOpen(); };
+}
+/* ── v461: POWER + SHAKE (Dave, 10 Dec) ───────────────────────────────────────────────────────────
+   Phone in a pocket, screen off or locked: press the power button once, then shake hard within 5 s.
+   App 461+ only (the app says pwr:true). On by default; a Settings switch; a practice step that sends
+   nothing (3 passes, spoken, animated); one card that says what to do in each situation. */
+var PWR_PASSES=3, _pwrPollT=null;
+function pwrWanted(){ try{ return !!(SS && SS.onboarded && !(SS.pwrShake && SS.pwrShake.enabled===false)); }catch(e){ return false; } }
+function pwrStepNeeded(){ try{ return !!window._pwrOK && pwrWanted() && !volPracticeState().pwr; }catch(e){ return false; } }
+function pwrReflect(){
+  var row=document.getElementById('pwr-row'), how=document.getElementById('pwr-how'), tg=document.getElementById('pwr-tog'), on=pwrWanted();
+  if(row) row.hidden=!window._pwrOK; if(how) how.hidden=!window._pwrOK;
+  if(tg){ tg.classList.toggle('on',on); tg.setAttribute('aria-checked',on?'true':'false'); }
+  setText('pwr-lbl',lsT('הטלפון בכיס? כפתור הפעלה ואז ניעור','الهاتف في الجيب؟ زر التشغيل ثم الهزّ','Phone in your pocket? Power, then shake'));
+  setText('pwr-sub',lsT('לחיצה אחת על כפתור ההפעלה, ואז ניעור חזק תוך 5 שניות. פותח את ספירת ה-SOS.','ضغطة واحدة على زر التشغيل، ثم هزّ قوي خلال 5 ثوانٍ. يفتح عدّ SOS.','Press the power button once, then shake hard within 5 seconds. Opens the SOS countdown.'));
+  if(how) how.innerHTML='<b>'+lsT('האפליקציה פתוחה:','التطبيق مفتوح:','App open:')+'</b> '+lsT('הקישו SOS, או לחצו על שני כפתורי העוצמה שוב ושוב.','انقروا SOS، أو اضغطوا على زرّي الصوت مرة بعد مرة.','tap SOS, or press both volume buttons again and again.')+'<br>'
+    +'<b>'+lsT('הטלפון נעול:','الهاتف مقفل:','Phone locked:')+'</b> '+lsT('הקישו "צריכים עזרה? הקישו כאן" במסך הנעילה.','انقروا "تحتاجون مساعدة؟ انقروا هنا" على شاشة القفل.','tap "Need help? Tap here" on the lock screen.')+'<br>'
+    +'<b>'+lsT('המסך כבוי, הטלפון בכיס:','الشاشة مطفأة، الهاتف في الجيب:','Screen off, phone in a pocket:')+'</b> '+lsT('לחיצה אחת על כפתור ההפעלה, ואז ניעור חזק.','ضغطة واحدة على زر التشغيل، ثم هزّ قوي.','press power once, then shake hard.');
+}
+function togglePwr(){ SS.pwrShake=SS.pwrShake||{}; SS.pwrShake.enabled=!pwrWanted(); saveStore(); pwrReflect(); try{ volSosSync(); }catch(e){}
+  toast(pwrWanted()?lsT('כפתור הפעלה + ניעור פעיל','زر التشغيل + الهزّ مفعّل','Power + shake is on'):lsT('כפתור הפעלה + ניעור כבוי','زر التشغيل + الهزّ متوقف','Power + shake is off'), pwrWanted()?'grn':''); }
+function pwrSay(){ return {he:'הטלפון בכיס? לחצו פעם אחת על כפתור ההפעלה, ואז נערו חזק.',
+  en:'Phone in your pocket? Press the power button once, then shake hard.',
+  ar:'الهاتف في الجيب؟ اضغطوا مرة واحدة على زر التشغيل، ثم هزّوا بقوة.'}; }
+var PWR_ANIM='<svg class="pwr-anim" viewBox="0 0 132 132" aria-hidden="true"><g class="ph"><rect x="40" y="16" width="52" height="100" rx="10" fill="var(--n3)" stroke="var(--p3)" stroke-width="3"/><rect class="pb" x="91" y="40" width="5" height="16" rx="2" fill="var(--g3)"/><rect x="48" y="28" width="36" height="72" rx="4" fill="var(--n1)"/></g>'
+  +'<path d="M18 58q-8 8 0 16M114 58q8 8 0 16" fill="none" stroke="var(--g3)" stroke-width="3" stroke-linecap="round"/></svg>';
+function pwrStepOpen(){
+  if(typeof sosPhase!=='undefined' && sosPhase!=='idle') return;
+  volTestClose();
+  var d=document.createElement('div'); d.className='shk-test'; d.id='vol-test'; d.setAttribute('role','dialog'); d.setAttribute('aria-live','polite');
+  d.innerHTML='<div class="shk-hd"><img src="SHOMER_logo_big.png" alt="" width="40" height="40"><h3>'+lsT('הטלפון בכיס?','الهاتف في الجيب؟','Phone in your pocket?')+'</h3></div>'
+    +'<p class="vol-tip-s">'+lsT('לחצו פעם אחת על כפתור ההפעלה, ואז נערו חזק','اضغطوا مرة واحدة على زر التشغيل، ثم هزّوا بقوة','Press the power button once, then shake hard')+'</p>'
+    +PWR_ANIM
+    +'<button type="button" class="vp-say" id="vp-say">'+VP_IC_SPK+'<span>'+lsT('השמעה חוזרת','إعادة الاستماع','Play again')+'</span></button>'
+    +'<p>'+lsT('תרגול: לא נשלח כלום. כבו את המסך בכפתור ההפעלה, לחצו עליו שוב פעם אחת ונערו חזק. שלוש פעמים.','تمرين: لن يُرسل شيء. أطفئوا الشاشة بزر التشغيل، اضغطوا عليه مرة أخرى وهزّوا بقوة. ثلاث مرات.','Practice: nothing is sent. Turn the screen off with the power button, press it once more and shake hard. Three times.')+'</p>'
+    +'<div class="vp-cks" id="pwr-cks"></div>'
+    +'<button type="button" class="shk-later" id="pwr-done">'+lsT('אחר כך','لاحقًا','Later')+'</button>';
+  document.body.appendChild(d);
+  window._pwrTest=true; try{ volSosSync(); }catch(e){}
+  pwrPaint(0);
+  d.querySelector('#vp-say').onclick=function(){ vpSay(pwrSay()); };
+  d.querySelector('#pwr-done').onclick=function(){ pwrStepEnd(false); };
+  clearInterval(_pwrPollT); _pwrPollT=setInterval(pwrPollHits,1500);
+  setTimeout(function(){ vpSay(pwrSay()); }, 400);
+}
+function pwrPaint(n){ var e=document.getElementById('pwr-cks'); if(!e) return; var h='';
+  for(var i=0;i<PWR_PASSES;i++) h+='<span class="vp-ck'+(i<n?' on':'')+'" aria-hidden="true">✓</span>';
+  e.innerHTML=h; e.setAttribute('aria-label',n+' / '+PWR_PASSES); }
+function pwrPollHits(){ try{ var p=shomerNativePlugin(); if(!(p && p.pwrTestStatus) || !document.getElementById('pwr-cks')){ clearInterval(_pwrPollT); return; }
+  p.pwrTestStatus().then(function(v){ var n=Math.min(PWR_PASSES,(v&&v.hits)||0); pwrPaint(n); if(n>=PWR_PASSES) pwrStepEnd(true); }).catch(function(){}); }catch(e){} }
+function pwrStepEnd(passed){ clearInterval(_pwrPollT); _pwrPollT=null; window._pwrTest=false; try{ volSosSync(); }catch(e){}
+  try{ volPracticeState().pwr=1; saveStore(); }catch(e){}   /* once, like the other steps; Settings keeps the switch */
+  if(passed){ var b=document.getElementById('pwr-done'); if(b){ b.textContent=lsT('סיום','إنهاء','Done'); b.onclick=function(){ volTestClose(); }; }
+    toast(lsT('מעולה. זה עובד גם כשהטלפון בכיס.','ممتاز. يعمل حتى والهاتف في الجيب.','Great. It works with the phone in your pocket too.'),'grn'); return; }
+  volTestClose(); }
+document.addEventListener('visibilitychange',function(){ if(!document.hidden && document.getElementById('pwr-cks')) pwrPollHits(); });
 function a11yRowTap(){ if(window._a11yOn){ try{ shomerNativePlugin().openA11ySettings(); }catch(e){} } else a11yDisclosureOpen(); }
 /* The prominent disclosure (Play AccessibilityService policy): what, why, nothing else. Accept is required. */
 function a11yDisclosureOpen(){
@@ -4678,7 +4794,7 @@ function a11yStepOpen(){
     +'<button type="button" class="shk-later" id="a11y-step-done">'+(he?'אחר כך':ar?'لاحقًا':'Later')+'</button>';
   document.body.appendChild(d);
   d.querySelector('#a11y-step-go').onclick=function(){ a11yDisclosureOpen(); };
-  d.querySelector('#a11y-step-done').onclick=function(){ try{ volPracticeState().a11y=1; saveStore(); }catch(e){} volTestClose(); };
+  d.querySelector('#a11y-step-done').onclick=function(){ try{ volPracticeState().a11y=1; saveStore(); }catch(e){} volTestClose(); if(lsStepNeeded()) lsStepOpen(); };
 }
 document.addEventListener('visibilitychange',function(){ if(!document.hidden) a11yRefresh(function(){
   try{ if(window._a11yOn && document.getElementById('a11y-step-st')){ volPracticeState().a11y=1; saveStore(); var b=document.getElementById('a11y-step-go'); if(b) b.hidden=true;
@@ -4688,8 +4804,8 @@ document.addEventListener('visibilitychange',function(){ if(!document.hidden) a1
 function volSosSync(){ try{ var p=shomerNativePlugin(); if(!p || !p.setVolSosConfig){ try{ volSosReflect(); shellBannerMaybe(); }catch(_){} return; }
   var L=(currentLang==='he'||currentLang==='ar')?currentLang:'en'; window._volLangSent=currentLang;
   var want=volSosWanted();
-  var r=p.setVolSosConfig({enabled:want, test:!!window._volTest && volReady(), lock:lockSosWanted(), reveal:shakeRevealWanted(), lang:L, cd:lockCdS()});   /* v454: + lock, reveal, lang, countdown */
-  if(r && r.then) r.then(function(v){ try{ window._volNotif=(v && typeof v.notif==='boolean')?v.notif:undefined; window._volNativeVer=(v && v.version)||0; vpPermShow(); try{ lockSubText(); volSosReflect(); shellBannerMaybe(); a11yRefresh(); }catch(_){}
+  var r=p.setVolSosConfig({enabled:want, test:!!window._volTest && volReady(), lock:lockSosWanted(), reveal:shakeRevealWanted(), lang:L, cd:lockCdS(), pwr:pwrWanted(), pwrTest:!!window._pwrTest});   /* v461: + power + shake */   /* v454: + lock, reveal, lang, countdown */
+  if(r && r.then) r.then(function(v){ try{ window._volNotif=(v && typeof v.notif==='boolean')?v.notif:undefined; window._volNativeVer=(v && v.version)||0; window._tileOK=!!(v && v.tile); window._tileAsk=!!(v && v.tileAsk); window._samsung=!!(v && v.samsung); window._pwrOK=!!(v && v.pwr); try{ lsRowsReflect(); pwrReflect(); }catch(_){} vpPermShow(); try{ lockSubText(); volSosReflect(); shellBannerMaybe(); a11yRefresh(); }catch(_){}
     if(volSosWanted()!==want) volSosSync();   /* hotfix: a safe build (457+) gets its switch back on the answer */
     if(window._volNativeVer>=454 && (lockStepNeeded() || a11yStepNeeded())) volPracticeMaybe(); }catch(e){} }).catch(function(){});   /* v454: the version is known only now */
 }catch(e){} }
@@ -4735,7 +4851,7 @@ function volPracticeState(){ SS.volPractice=SS.volPractice||{passes:0,v:453};
   /* v453: everyone practises again after this update (the v451 practice could pass on a phone where the real SOS was off) */
   if(!(SS.volPractice.v>=453)){ SS.volPractice.passes=0; SS.volPractice.v=453; try{ saveStore(); }catch(e){} }
   return SS.volPractice; }
-function volPracticeNeeded(){ try{ var p=shomerNativePlugin(); return !!(SS && SS.onboarded && p && p.setVolSosConfig && ((volReady() && volPracticeState().passes<VP_PASSES) || lockStepNeeded() || a11yStepNeeded())); }catch(e){ return false; } }
+function volPracticeNeeded(){ try{ var p=shomerNativePlugin(); return !!(SS && SS.onboarded && p && p.setVolSosConfig && ((volReady() && volPracticeState().passes<VP_PASSES) || lockStepNeeded() || a11yStepNeeded() || lsStepNeeded() || pwrStepNeeded())); }catch(e){ return false; } }
 /* v454: one more short step after the 3 passes: the lock-screen button and its countdown. Only on an
    app build that has it (native 454+), only while one of the two switches is on, once. */
 function lockStepNeeded(){ try{ return (window._volNativeVer||0)>=454 && !volPracticeState().lock && (lockSosWanted()||shakeRevealWanted()); }catch(e){ return false; } }
@@ -4801,6 +4917,8 @@ function volPracticeOpen(){
   var he=currentLang==='he', ar=currentLang==='ar', p=shomerNativePlugin();
   if(!(p && p.setVolSosConfig)) return;
   if((!volReady() || volPracticeState().passes>=VP_PASSES) && lockStepNeeded()){ lockStepOpen(); return; }   /* the lock step needs no volume SOS */
+  if((!volReady() || volPracticeState().passes>=VP_PASSES) && !a11yStepNeeded() && lsStepNeeded()){ lsStepOpen(); return; }   /* v460 */
+  if((!volReady() || volPracticeState().passes>=VP_PASSES) && !a11yStepNeeded() && !lsStepNeeded() && pwrStepNeeded()){ pwrStepOpen(); return; }   /* v461 */
   if(!volReady()) return;   /* hotfix: no volume practice before the safe build */
   if(volPracticeState().passes>=VP_PASSES && a11yStepNeeded()){ a11yStepOpen(); return; }   /* v455 */   /* v454: passes done earlier, only the new step is left */
   volTestClose();
@@ -4884,7 +5002,7 @@ function lockStepOpen(){
   d.querySelector('#vp-perm-btn').onclick=function(){ vpPermAsk(); };
   try{ vpPermShow(); }catch(e){}   /* shown only when notifications are off (the app's own answer) */
   d.querySelector('#vp-say').onclick=function(){ vpSay(vpLockSay()); };
-  d.querySelector('#vol-done').onclick=function(){ try{ volPracticeState().lock=1; saveStore(); }catch(e){} volTestClose(); if(a11yStepNeeded()) a11yStepOpen(); };
+  d.querySelector('#vol-done').onclick=function(){ try{ volPracticeState().lock=1; saveStore(); }catch(e){} volTestClose(); if(a11yStepNeeded()) a11yStepOpen(); else if(lsStepNeeded()) lsStepOpen(); };
   setTimeout(function(){ vpSay(vpLockSay()); }, 400);
 }
 /* TEST: shows the live count 1..5 from the app. Nothing is sent, no siren, closes itself after 60 s. */
@@ -4935,6 +5053,7 @@ function volTestClose(){
   if(_volTestT){ clearTimeout(_volTestT); clearInterval(_volTestT); _volTestT=null; }
   clearTimeout(_volTestReset); _volTestReset=null;
   var was=!!window._volTest; window._volTest=false; window._volPractice=false;
+  if(window._pwrTest){ window._pwrTest=false; clearInterval(_pwrPollT); _pwrPollT=null; try{ setTimeout(volSosSync,0); }catch(e){} }   /* v461: the practice never outlives its card */
   var d=document.getElementById('vol-test'); if(d) d.remove();
   if(was){ try{ volSosSync(); }catch(e){} }
 }
@@ -5422,6 +5541,7 @@ function applyTranslations(){
  /* v454: lock-screen SOS rows; the app's language also goes to the Android labels */
  setText('lock-tog-lbl',he?'כפתור SOS במסך הנעילה':ar?'زرّ SOS على شاشة القفل':'SOS button on the lock screen');
  try{ lockSubText(); }catch(e){}
+ try{ lsRowsReflect(); pwrReflect(); }catch(e){}   /* v460, v461 */
  setText('reveal-tog-lbl',he?'ניעור חזק מציג את כפתור ה-SOS':ar?'الهزّ القوي يُظهر زرّ SOS':'A strong shake shows the SOS button');
  setText('reveal-tog-sub',he?'ניעור לבד לא שולח כלום.':ar?'الهزّ وحده لا يُرسل شيئًا.':'A shake alone sends nothing.');
  try{ if(window._volLangSent!==currentLang && SS && SS.onboarded){ volSosSync(); } }catch(e){}
