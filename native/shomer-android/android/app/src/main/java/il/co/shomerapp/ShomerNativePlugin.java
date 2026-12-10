@@ -141,7 +141,7 @@ public class ShomerNativePlugin extends Plugin {
     c.getSharedPreferences(ShakeService.PREFS, Context.MODE_PRIVATE).edit()
         .putBoolean("shake_enabled", on != null && on).putString("shake_sens", sens)
         .putBoolean("shake_btn_gate", gate != null && gate).commit();
-    JSObject r = new JSObject(); r.put("ok", true); r.put("version", 459); r.put("btnGate", gate != null && gate);   // v448: plus SOS by pressing volume 5 times
+    JSObject r = new JSObject(); r.put("ok", true); r.put("version", 460); r.put("btnGate", gate != null && gate);   // v448: plus SOS by pressing volume 5 times
     /* v366: is the detector really running? v446: the sensor now sleeps until a volume press arms
        it, so this reports sReady - an accelerometer that registerListener accepted, armed on demand. */
     r.put("listening", ShakeService.sReady);
@@ -180,12 +180,14 @@ public class ShomerNativePlugin extends Plugin {
       }
     } catch (Throwable e) {}
     JSObject r = new JSObject();
-    r.put("ok", true); r.put("version", 459);
+    r.put("ok", true); r.put("version", 460);
     boolean notif = false;
     try { notif = androidx.core.app.NotificationManagerCompat.from(c).areNotificationsEnabled(); } catch (Throwable e) {}
     r.put("notif", notif);
     r.put("session", ShakeService.volSessionLive());
     r.put("lock", LockSos.lockOn(c)); r.put("reveal", LockSos.revealOn(c));   // v454
+    r.put("tile", true); r.put("tileAsk", Build.VERSION.SDK_INT >= 33);                  // v460: Quick Settings tile
+    r.put("samsung", "samsung".equalsIgnoreCase(Build.MANUFACTURER));                     // v460: lock-screen shortcut help
     call.resolve(r);
   }
 
@@ -214,6 +216,52 @@ public class ShomerNativePlugin extends Plugin {
       LockSos.log("countdown opened by the in-app SOS button");
       call.resolve();
     } catch (Throwable e) { call.reject("countdown open failed"); }
+  }
+
+  /** v460: ask the system to add the "SOS" Quick Settings tile (Android 13+: one system prompt).
+   *  Resolves {result}: "added", "already", "not_added", or "unsupported" below Android 13. */
+  @PluginMethod
+  public void requestAddTile(final PluginCall call) {
+    if (Build.VERSION.SDK_INT < 33) { JSObject r = new JSObject(); r.put("result", "unsupported"); call.resolve(r); return; }
+    try {
+      android.app.StatusBarManager sbm = getContext().getSystemService(android.app.StatusBarManager.class);
+      sbm.requestAddTileService(new android.content.ComponentName(getContext(), SosTileService.class), "SOS",
+          android.graphics.drawable.Icon.createWithResource(getContext(), R.drawable.ic_stat_shomer),
+          getContext().getMainExecutor(), code -> {
+            JSObject r = new JSObject();
+            r.put("result", code == android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED ? "added"
+                : code == android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED ? "already"
+                : code == android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_NOT_ADDED ? "not_added" : "error_" + code);
+            LockSos.log("tile request: " + r.getString("result"));
+            call.resolve(r);
+          });
+    } catch (Throwable e) { call.reject("tile request failed"); }
+  }
+
+  /** v460: Samsung lets the user put any app on the lock screen as a corner shortcut, but no app may set
+   *  it. Open the closest settings screen that exists on this phone: One UI's lock-screen screens first,
+   *  then the security settings, then Settings. Resolves {opened}. */
+  @PluginMethod
+  public void openLockShortcuts(PluginCall call) {
+    Context c = getContext();
+    Intent[] tries = {
+        new Intent().setClassName("com.android.settings", "com.samsung.android.settings.lockscreen.LockScreenShortcutActivity"),
+        new Intent().setClassName("com.android.settings", "com.android.settings.Settings$LockScreenSettingsActivity"),
+        new Intent().setClassName("com.android.settings", "com.android.settings.Settings$LockscreenMenuActivity"),
+        new Intent(Settings.ACTION_SECURITY_SETTINGS),
+        new Intent(Settings.ACTION_SETTINGS) };
+    String opened = "none";
+    for (Intent i : tries) {
+      try {
+        if (i.resolveActivity(c.getPackageManager()) == null) continue;
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        c.startActivity(i);
+        opened = i.getComponent() != null ? i.getComponent().getShortClassName() : i.getAction();
+        break;
+      } catch (Throwable e) {}
+    }
+    LockSos.log("lock shortcuts settings: " + opened);
+    JSObject r = new JSObject(); r.put("opened", opened); call.resolve(r);
   }
 
   /** v455: opens Android's accessibility settings (the web layer shows the disclosure first). */
