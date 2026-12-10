@@ -48,15 +48,19 @@ notifs(){ adb shell dumpsys notification --noredact > $OUT/notif-$SEG-$1.txt
 begin(){ reup; SEG=$1; echo "=== $1 ===" | tee -a $OUT/steps.log; timeout 60 python3 -u $D/locksos.py cancel >/dev/null 2>&1; adb shell am start -a android.intent.action.MAIN -c android.intent.category.HOME >/dev/null 2>&1; sleep 3; py ensure; adb logcat -c; adb shell log -t ShomerLock "=== $1 ==="; }
 end(){ sleep 1; adb logcat -d -s ShomerLock:I ShomerVol:I AndroidRuntime:E 2>/dev/null | grep -E "ShomerLock|ShomerVol|FATAL|AndroidRuntime" >> $OUT/seg/$SEG.txt; }
 tapEntry(){ dump $SEG-lock; XY=$(center $SEG-lock "$(entry $1)"); echo "[$SEG] entry at: $XY" | tee -a $OUT/seg/$SEG.txt; [ -n "$XY" ] && adb shell input tap $XY; }
-tapCancel(){ dump $SEG-cd; CXY=$(center $SEG-cd "$(cancelText $1)" $P); echo "[$SEG] cancel at: $CXY" | tee -a $OUT/seg/$SEG.txt; [ -n "$CXY" ] && adb shell input tap $CXY; }
+# uiautomator never sees the countdown (its animations never let the screen go idle), so Cancel is
+# tapped where the gold pill always is: centred, 347 px above the bottom (1080 wide, 420 dpi)
+scrH(){ adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | cut -dx -f2; }
+tapCancel(){ local y=$(( $(scrH) - 347 )); echo "[$SEG] cancel tapped at: 540 $y" | tee -a $OUT/seg/$SEG.txt; adb shell input tap 540 $y; }
 
 SEG=setup
 adb shell am start -n $P/.MainActivity; for i in 1 2 3 4; do sleep 8; reup; done
 py setup
-# Mute (Samsung "Mute" = ringer silent)
-adb shell cmd audio set-ringer-mode SILENT 2>&1 | tee -a $OUT/seg/setup.txt || true
-adb shell settings put global mode_ringer 0
-adb shell dumpsys audio | grep -m2 -iE "ringer mode" | tee -a $OUT/seg/setup.txt
+# Mute (Samsung "Mute" = ringer silent): ring volume to 0, then one more step down = silent
+adb shell cmd media_session volume --stream 2 --set 0 2>&1 | tail -1 | tee -a $OUT/seg/setup.txt || true
+adb shell media volume --stream 2 --set 0 2>&1 | tail -1 | tee -a $OUT/seg/setup.txt || true
+adb shell cmd media_session volume --stream 2 --adj lower 2>&1 | tail -1 | tee -a $OUT/seg/setup.txt || true
+adb shell dumpsys audio | grep -m2 -iE "mode \((internal|external)\)" | tee -a $OUT/seg/setup.txt
 adb shell locksettings set-pin 1234
 
 begin T1_mute_locked_tap_cancel
@@ -82,12 +86,16 @@ volMix 8; sleep 1.5; evidence; sleep 12; notifs after; end
 begin T5_locked_volume_playsafe_info
 adb shell locksettings set-pin 1234; lockphone; volMix 8; sleep 5; end
 
-# screenshots, he and en, 1080x2340
+# screenshots, he and en, 1080x2340: the language goes straight into the app's prefs (root) and the
+# countdown is started directly, so the web layer cannot switch the language back in between
 adb shell wm size 1080x2340; sleep 3
 for L in he en; do
-  SEG=shot_$L; timeout 60 python3 -u $D/locksos.py cancel >/dev/null 2>&1; adb shell am start -a android.intent.action.MAIN -c android.intent.category.HOME >/dev/null 2>&1; py ensure; py lang $L; sleep 3; lockphone; tapEntry $L; sleep 3.2; adb exec-out screencap -p > $OUT/shots/countdown-$L.png
-  dump shot-$L; grep -o 'text="[^"]*"' $OUT/ui-shot-$L.xml | grep -v 'text=""' | head -8 >> $OUT/seg/$SEG.txt
-  tapCancel $L; sleep 3
+  SEG=shot_$L
+  adb shell am force-stop $P; sleep 1
+  adb shell "sed -i -E 's#(<string name=\"app_lang\">)[a-z]+(</string>)#\\1$L\\2#' /data/data/$P/shared_prefs/shomer_native.xml; grep app_lang /data/data/$P/shared_prefs/shomer_native.xml" | tee -a $OUT/seg/$SEG.txt
+  lockphone; adb shell am start -n $P/.SosCountdownActivity | tee -a $OUT/seg/$SEG.txt; sleep 3.2
+  adb exec-out screencap -p > $OUT/shots/countdown-$L.png
+  tapCancel; sleep 2; adb logcat -d -s ShomerLock:I | grep -E "countdown (start|cancelled)" | tail -2 >> $OUT/seg/$SEG.txt
 done
 adb shell wm size reset
 adb shell locksettings clear --old 1234 || true
@@ -115,6 +123,6 @@ s=g('T4_mute_app_open_both_buttons'); au=num(s,'alarm-usage players started'); o
 print('%s  T4 mute, app open, both buttons -> countdown -> SOS | %s, alarm players %s'%('PASS' if ok else 'FAIL', re.findall(r'FIRE via \w+|countdown start[^\n]*|countdown done at \d+ ms|web took SOS: \w+',s), au))
 s=g('T5_locked_volume_playsafe_info'); print('INFO  T5 locked + volume on the play-safe build (no accessibility service) | presses %d, FIRE %d'%(c(s,'ShomerVol: press'),c(s,'ShomerVol: FIRE')))
 for L in ('he','en'):
-    s=g('shot_'+L); print('SHOT  %s: %s'%(L,' | '.join(re.findall(r'text="([^"]*)"',s)[:6])))
+    s=g('shot_'+L); print('SHOT  %s: %s'%(L,' | '.join(re.findall(r'app_lang">\w+|countdown start \([^)]*\)|countdown cancelled at \d+ ms',s))))
 PY
 ls -la $OUT/shots
