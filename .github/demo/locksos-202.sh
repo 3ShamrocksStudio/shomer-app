@@ -95,4 +95,9 @@ for L,(t1,t2) in want.items():
 s=open(os.path.join(o,'seg','TILE.txt'),encoding='utf-8',errors='ignore').read() if os.path.exists(os.path.join(o,'seg','TILE.txt')) else ''
 ok='tile tapped, locked: true' in s and 'countdown over the lock screen: true' in s and 'keyguard: isKeyguardShowing=true' in s.replace('mKeyguardShowing','isKeyguardShowing') and len(re.findall(r'countdown start \(',s))==1 and len(re.findall('countdown cancelled at',s))==1 and 'web took SOS' not in s
 print('%s  tile: tapped on the locked phone, countdown over the lock screen, Cancel sends nothing | %s'%('PASS' if ok else 'FAIL',re.findall(r'tile at: [^\n]*|used click-tile|tile tapped[^\n]*|countdown over the lock screen: \w+|keyguard: [^\n]*|countdown start[^\n]*|countdown cancelled at \d+ ms|tile open failed[^\n]*',s)))
+for L in ('he','en'):
+    p=os.path.join(o,'seg','E_'+L+'.txt'); t=open(p,encoding='utf-8',errors='ignore').read() if os.path.exists(p) else ''
+    g=[float(x) for x in re.findall(r'gain (\d\.\d\d)',t)]
+    ok=len(g)>=3 and abs(g[0]-0.30)<0.02 and all(b>a for a,b in zip(g,g[1:]))
+    print('%s  chime %s: louder each second from ~30%% | gains %s'%('PASS' if ok else 'FAIL',L,g))
 PY
