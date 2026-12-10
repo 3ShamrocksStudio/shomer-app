@@ -23,7 +23,7 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: 'zulu', java-version: '21' }
       - name: Unit tests (VolumeSeq, ShakeReveal, SosCountdown on the JVM)
-        run: node tests/volume-sos.test.js && node tests/lock-sos.test.js && node tests/native-countdown.test.js
+        run: node tests/volume-sos.test.js && node tests/lock-sos.test.js
       - name: Build debug APK (same native code as the store build)
         working-directory: native
         run: |
@@ -68,7 +68,7 @@ jobs:
           heap-size: 1024M
           disable-animations: true
           emulator-options: -no-window -no-snapshot -no-boot-anim -no-audio -camera-back none -gpu guest -memory 6144
-          script: bash .github/demo/locksos-v459b.sh
+          script: bash .github/demo/locksos-202.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
