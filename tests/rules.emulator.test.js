@@ -41,6 +41,12 @@ async function createAlert(uid, id, rec, subj) {
   return req('PATCH', '', uid, up);
 }
 
+/* audit 1210: app-format writes now carry a server rate stamp / current-row pointer in rl/<uid>, in the same write */
+async function sosNew(uid, rec) { const up = {}; up['sos/' + uid] = rec; up['rl/' + uid + '/sos'] = SV; return req('PATCH', '', uid, up); }
+async function feedRow(uid, id, row, kind) { await req('PUT', 'rl/' + uid + '/' + (kind || 'hb'), uid, {id, t: SV}); await req('PUT', 'dashown/' + id, uid, uid); return req('PUT', 'dashfeed/' + id, uid, row); }
+async function evNew(uid, id, ev, slot) { const up = {}; up['events/' + id] = Object.assign({rs: slot || 's0'}, ev); up['rl/' + uid + '/ev/' + (slot || 's0')] = SV; return req('PATCH', '', uid, up); }
+async function alarmNew(uid, id, a, slot) { const up = {}; up['alarms/' + id] = Object.assign({rs: slot || 's0'}, a); up['rl/' + uid + '/al/' + (slot || 's0')] = SV; return req('PATCH', '', uid, up); }
+
 (async () => {
   const set = await req('PUT', '.settings/rules', 'owner', JSON.parse(RULES));
   if (!set.ok) { console.log('could not load rules:', set.body); process.exit(2); }
@@ -96,31 +102,31 @@ async function createAlert(uid, id, rec, subj) {
 
   console.log('-- public dashboard feed');
   await expect('any signed-in app can delete a legacy row that names an account', 'ALLOW', req('DELETE', 'dashfeed/e_legacyRowWithUid', 'atk'));
-  await expect('ordinary rows cannot be deleted by strangers', 'DENY', (async () => { await req('PUT', 'dashown/hb_00000000000000aa', 'u20', 'u20'); await req('PUT', 'dashfeed/hb_00000000000000aa', 'u20', {type: 'presence', lat: 31.9, lng: 34.8, ts: now, status: 'v2:0123456789ab'}); return req('DELETE', 'dashfeed/hb_00000000000000aa', 'atk'); })());
+  await expect('ordinary rows cannot be deleted by strangers', 'DENY', (async () => { await feedRow('u20', 'hb_00000000000000aa', {type: 'presence', lat: 31.9, lng: 34.8, ts: now, status: 'v2:0123456789ab'}); return req('DELETE', 'dashfeed/hb_00000000000000aa', 'atk'); })());
   await expect('heartbeat row (app format) still allowed', 'ALLOW', req('PUT', 'dashfeed/hb_00000000000000aa', 'u20', {type: 'presence', lat: 31.9, lng: 34.8, ts: now, status: 'v2:0123456789ab'}));
-  await expect('daily marker row still allowed', 'ALLOW', (async () => { await req('PUT', 'dashown/hb_00000000000000bb', 'u21', 'u21'); return req('PUT', 'dashfeed/hb_00000000000000bb', 'u21', {type: 'presence', lat: 31.9, lng: 34.8, ts: now, status: 'd1:0123456789ab:2026-11-18'}); })());
+  await expect('daily marker row still allowed', 'ALLOW', feedRow('u21', 'hb_00000000000000bb', {type: 'presence', lat: 31.9, lng: 34.8, ts: now, status: 'd1:0123456789ab:2026-11-18'}, 'd1'));
   await expect('row with by (account id) rejected', 'DENY', req('PUT', 'dashfeed/hb_00000000000000aa', 'u20', {type: 'presence', lat: 31.9, lng: 34.8, ts: now, status: 'v2', by: 'u20'}));
-  await expect('event row (app format) still allowed', 'ALLOW', (async () => { await req('PUT', 'events/e_00000000000000cc', 'u22', {by: 'u22', ts: now, type: 'med'}); return req('PUT', 'dashfeed/e_00000000000000cc', 'u22', {type: 'med', lat: 31.9, lng: 34.8, ts: now, status: 'active'}); })());
+  await expect('event row (app format) still allowed', 'ALLOW', (async () => { await evNew('u22', 'e_00000000000000cc', {by: 'u22', ts: now, type: 'med'}); return req('PUT', 'dashfeed/e_00000000000000cc', 'u22', {type: 'med', lat: 31.9, lng: 34.8, ts: now, status: 'active'}); })());
   await expect('HTML in type rejected', 'DENY', req('PUT', 'dashfeed/e_00000000000000cc', 'u22', {type: '<img src=x onerror=alert(1)>', lat: 31.9, lng: 34.8, ts: now, status: 'active'}));
   await expect('HTML in status rejected', 'DENY', req('PUT', 'dashfeed/e_00000000000000cc', 'u22', {type: 'med', lat: 31.9, lng: 34.8, ts: now, status: '"><svg onload=alert(1)>'}));
   await expect('quote in row id rejected', 'DENY', (async () => { await req('PUT', "events/e_x'y", 'u23', {by: 'u23', ts: now, type: 'med'}); return req('PUT', "dashfeed/e_x'y", 'u23', {type: 'med', lat: 31.9, lng: 34.8, ts: now, status: 'active'}); })());
   await expect('SOS resolve status update still allowed', 'ALLOW', req('PATCH', 'dashfeed/e_00000000000000cc', 'u22', {status: 'resolved'}));
 
   console.log('-- SOS');
-  await expect('normal SOS still allowed', 'ALLOW', req('PUT', 'sos/s1', 's1', {uid: 's1', id: 'sos_1', lat: 31.9, lng: 34.8, type: 'unknown', typeState: 'self', ts: now, resolved: false}));
+  await expect('normal SOS still allowed', 'ALLOW', sosNew('s1', {uid: 's1', id: 'sos_1', lat: 31.9, lng: 34.8, type: 'unknown', typeState: 'self', ts: now, resolved: false}));
   await expect('SOS type update still allowed', 'ALLOW', req('PATCH', 'sos/s1', 's1', {type: 'viol', typeState: 'self'}));
   await expect('SOS resolve still allowed', 'ALLOW', req('PATCH', 'sos/s1', 's1', {resolved: true, resolvedTs: now, safe: true}));
   await expect('SOS free-text / HTML type rejected', 'DENY', req('PATCH', 'sos/s1', 's1', {type: 'Call me <a href=x>'}));
   await expect('SOS for another account rejected', 'DENY', req('PUT', 'sos/s1', 'atk', {uid: 'atk', lat: 1, lng: 1, ts: now}));
   /* theft alert map record (v349 client): sos/<ownUid>, type theft, no name */
-  await expect('theft map record (client v349 shape) allowed', 'ALLOW', req('PUT', 'sos/s1', 's1', {uid: 's1', id: 'theft1', lat: 31.9, lng: 34.8, type: 'theft', typeState: 'self', ts: now, resolved: false}));
+  await expect('theft map record (client v349 shape) allowed', 'ALLOW', sosNew('th1', {uid: 'th1', id: 'theft1', lat: 31.9, lng: 34.8, type: 'theft', typeState: 'self', ts: now, resolved: false}));
   await expect('old theft write (sos/<theftId> + name) still refused', 'DENY', req('PUT', 'sos/theft1', 's1', {uid: 's1', lat: 31.9, lng: 34.8, type: 'theft', typeState: 'self', ts: now, resolved: false, name: 'x'}));
   await expect('theft photo under own theft/<uid> allowed', 'ALLOW', req('PUT', 'theft/s1/theft1', 's1', {ts: now, lat: 31.9, lng: 34.8, photo: 'data:image/jpeg;base64,AA', name: 'x'}));
   await expect('theft photo of another account not readable', 'DENY', req('GET', 'theft/s1', 'atk'));
 
   console.log('-- SOS floor (v355): only on sos/<uid>, readable only by paired SHOMERs');
   const sosRec = (o) => Object.assign({uid: 'subj', id: 'sos_f1', lat: 31.9, lng: 34.8, type: 'unknown', typeState: 'self', ts: now, resolved: false}, o || {});
-  await expect('SOS with saved-place floor + apartment allowed', 'ALLOW', req('PUT', 'sos/subj', 'subj', sosRec({floor: 'f:3|a:12'})));
+  await expect('SOS with saved-place floor + apartment allowed', 'ALLOW', sosNew('subj', sosRec({floor: 'f:3|a:12'})));
   await expect('SOS with Hebrew floor text allowed', 'ALLOW', req('PATCH', 'sos/subj', 'subj', {floor: 'f:קרקע|a:4א'}));
   await expect('SOS barometer estimate added after send allowed', 'ALLOW', req('PATCH', 'sos/subj', 'subj', {floor: '~3'}));
   await expect('paired SHOMER can read the floor', 'ALLOW', req('GET', 'sos/subj/floor', 'guard'));
@@ -132,7 +138,7 @@ async function createAlert(uid, id, rec, subj) {
   await expect('floor as a number rejected', 'DENY', req('PATCH', 'sos/subj', 'subj', {floor: 3}));
   await expect('floor estimate of 3 digits rejected', 'DENY', req('PATCH', 'sos/subj', 'subj', {floor: '~123'}));
   await expect('someone else cannot write my floor', 'DENY', req('PATCH', 'sos/subj', 'guard', {floor: '~2'}));
-  await expect('floor cannot go into the public feed', 'DENY', (async () => { await req('PUT', 'events/e_00000000000000fl', 'u24', {by: 'u24', ts: now, type: 'med'}); return req('PUT', 'dashfeed/e_00000000000000fl', 'u24', {type: 'med', lat: 31.9, lng: 34.8, ts: now, status: 'active', floor: '~3'}); })());
+  await expect('floor cannot go into the public feed', 'DENY', (async () => { await evNew('u24', 'e_00000000000000fl', {by: 'u24', ts: now, type: 'med'}); return req('PUT', 'dashfeed/e_00000000000000fl', 'u24', {type: 'med', lat: 31.9, lng: 34.8, ts: now, status: 'active', floor: '~3'}); })());
   await expect('age cannot go into the public feed', 'DENY', req('PUT', 'dashfeed/hb_00000000000000aa', 'u20', {type: 'presence', lat: 31.9, lng: 34.8, ts: now, status: 'v2', age: '75p'}));
 
   console.log('-- private profile (v355): age range, owner only');
@@ -149,6 +155,80 @@ async function createAlert(uid, id, rec, subj) {
   await expect('missing ts rejected', 'DENY', req('PUT', 'profile/subj', 'subj', {age: '40_64'}));
   await expect('owner can change the range', 'ALLOW', req('PUT', 'profile/subj', 'subj', {age: '65_74', ts: now}));
   await expect('owner can delete it ("prefer not to say")', 'ALLOW', req('DELETE', 'profile/subj', 'subj'));
+
+  console.log('-- audit 1210: public feed timestamps');
+  await req('PUT', 'rl/atk/hb', 'atk', {id: 'hb_audit0000000001', t: SV}); await req('PUT', 'dashown/hb_audit0000000001', 'atk', 'atk');
+  await expect('feed row dated 10 years ahead rejected (would never expire, always "online")', 'DENY', req('PUT', 'dashfeed/hb_audit0000000001', 'atk', {type: 'presence', lat: 32.08, lng: 34.78, ts: now + 315360000000, status: 'v2'}));
+  await expect('feed row with a phone clock 5 min fast still allowed', 'ALLOW', req('PUT', 'dashfeed/hb_audit0000000001', 'atk', {type: 'presence', lat: 32.08, lng: 34.78, ts: now + 300000, status: 'v2'}));
+
+  console.log('-- audit 1210: push links in the alarm queue');
+  await req('PUT', 'pairs/vic/atk', 'owner', {name: 'A', ts: now});
+  await expect('alarm push with an outside link rejected (phishing)', 'DENY', req('PUT', 'alarms/au1', 'atk', {fromUid: 'atk', toUid: 'vic', ts: now, title: 'x', body: 'y', url: 'https://evil.example/login'}));
+  await expect('alarm push with a look-alike host rejected', 'DENY', req('PUT', 'alarms/au2', 'atk', {fromUid: 'atk', toUid: 'vic', ts: now, title: 'x', body: 'y', url: 'https://www.shomer-app.co.il.evil.example/'}));
+  await expect('update alarm to own APK link (app format) allowed', 'ALLOW', alarmNew('atk', 'atk_upd_1', {fromUid: 'atk', toUid: 'atk', ts: now, tag: 'update', title: 't', body: 'b', url: 'https://www.shomer-app.co.il/SHOMER.apk?v=v459'}, 's0'));
+  await expect('alarm without a link (app format) allowed', 'ALLOW', alarmNew('atk', 'au3', {fromUid: 'atk', toUid: 'vic', ts: now, tag: 'ga-alert', title: 'x', body: 'y'}, 's1'));
+
+  console.log('-- audit 1210: nature waitlist');
+  await expect('new waitlist entry allowed', 'ALLOW', req('PUT', 'nature-waitlist/w1', 'vic', {email: 'v@example.com', ts: now}));
+  await expect('someone else cannot overwrite a waitlist entry', 'DENY', req('PUT', 'nature-waitlist/w1', 'atk', {email: 'x@example.com', ts: now}));
+  await expect('someone else cannot delete a waitlist entry', 'DENY', req('DELETE', 'nature-waitlist/w1', 'atk'));
+  await expect('nobody can read the waitlist', 'DENY', req('GET', 'nature-waitlist', 'atk'));
+
+  console.log('-- audit 1210: abuse limits (server time, per account)');
+  const sr = (uid, id, o) => Object.assign({uid, id, lat: 32.08, lng: 34.78, type: 'unknown', typeState: 'self', ts: now, resolved: false}, o || {});
+  await expect('first SOS (app format, stamped) allowed', 'ALLOW', sosNew('rx', sr('rx', 'sos_a')));
+  await expect('second NEW SOS within 60 s rejected', 'DENY', sosNew('rx', sr('rx', 'sos_b')));
+  await expect('new SOS without the stamp rejected', 'DENY', req('PUT', 'sos/rx', 'rx', sr('rx', 'sos_c')));
+  await expect('same SOS: position / type updates still allowed', 'ALLOW', req('PATCH', 'sos/rx', 'rx', {lat: 32.081, lng: 34.781, ts: now + 1000, type: 'viol'}));
+  await expect('same SOS: resolve still allowed', 'ALLOW', req('PATCH', 'sos/rx', 'rx', {resolved: true, resolvedTs: now}));
+  await expect('re-opening a resolved SOS within 60 s rejected (would re-push)', 'DENY', req('PATCH', 'sos/rx', 'rx', {resolved: false}));
+  await expect('SOS with no id rejected (fan-out would treat each ts as new)', 'DENY', sosNew('rx2', {uid: 'rx2', lat: 1, lng: 1, ts: now}));
+  await expect('SOS resolved as a number rejected', 'DENY', sosNew('rx3', sr('rx3', 'sos_n', {resolved: 0})));
+  await expect('SOS rate stamp cannot be faked with a client time', 'DENY', (async () => { const up = {}; up['sos/rx4'] = sr('rx4', 'sos_f'); up['rl/rx4/sos'] = now - 120000; return req('PATCH', '', 'rx4', up); })());
+  await expect('SOS rate stamp cannot be deleted (reset)', 'DENY', req('DELETE', 'rl/rx/sos', 'rx'));
+  await expect('SOS rate stamp of another account not writable', 'DENY', req('PUT', 'rl/rx/sos', 'atk', SV));
+  await expect('owner can read own stamps (app checks the rules version)', 'ALLOW', req('GET', 'rl/rx', 'rx'));
+  await expect('stranger cannot read stamps', 'DENY', req('GET', 'rl/rx', 'atk'));
+  await expect('signed-out cannot read stamps', 'DENY', req('GET', 'rl/rx', null));
+  await req('PUT', 'rl/rold/sos', 'owner', now - 61000);
+  await expect('new SOS after the 60 s cooldown allowed', 'ALLOW', sosNew('rold', sr('rold', 'sos_late')));
+
+  let okR = 0; for (let i = 0; i < 10; i++) { const r = await evNew('rr', 'e_rate0000000' + String(i).padStart(3, '0'), {by: 'rr', ts: now, type: 'med'}, 's' + i); if (r.ok) okR++; }
+  await expect('10 reports in an hour allowed (' + okR + '/10)', okR === 10 ? 'ALLOW' : 'DENY', Promise.resolve({ok: true, body: ''}));
+  await expect('11th report in the same hour rejected (slot reuse)', 'DENY', evNew('rr', 'e_rate0000000010', {by: 'rr', ts: now, type: 'med'}, 's0'));
+  await expect('report with an invented slot rejected', 'DENY', evNew('rr', 'e_rate0000000011', {by: 'rr', ts: now, type: 'med'}, 's10'));
+  await expect('report without a slot rejected', 'DENY', req('PUT', 'events/e_rate0000000012', 'rr', {by: 'rr', ts: now, type: 'med'}));
+  await expect('confirming someone\'s report still allowed', 'ALLOW', req('PUT', 'events/e_rate0000000001/confirms/u30', 'u30', {ts: now}));
+
+  await req('PUT', 'pairs/g1/ra', 'owner', {name: 'A', ts: now});
+  let okA = 0; for (let i = 0; i < 20; i++) { const r = await alarmNew('ra', 'ar' + i, {fromUid: 'ra', toUid: 'g1', ts: now, tag: 'sos', title: 't', body: 'b'}, 's' + i); if (r.ok) okA++; }
+  await expect('20 pushes in 10 min allowed (' + okA + '/20)', okA === 20 ? 'ALLOW' : 'DENY', Promise.resolve({ok: true, body: ''}));
+  await expect('21st push in 10 min rejected', 'DENY', alarmNew('ra', 'ar20', {fromUid: 'ra', toUid: 'g1', ts: now, tag: 'sos', title: 't', body: 'b'}, 's3'));
+  await expect('push without a slot rejected', 'DENY', req('PUT', 'alarms/ar21', 'ra', {fromUid: 'ra', toUid: 'g1', ts: now, title: 't', body: 'b'}));
+
+  await expect('presence write with server stamp allowed', 'ALLOW', req('PUT', 'presence/rp', 'rp', {lat: 32.08, lng: 34.78, ts: now, st: SV}));
+  await expect('second presence write within 1 s rejected', 'DENY', req('PUT', 'presence/rp', 'rp', {lat: 32.08, lng: 34.78, ts: now, st: SV}));
+  await expect('presence write without server stamp rejected', 'DENY', req('PUT', 'presence/rp2', 'rp2', {lat: 32.08, lng: 34.78, ts: now}));
+  await expect('presence delete (going offline) allowed', 'ALLOW', req('DELETE', 'presence/rp', 'rp'));
+
+  const hbr = {type: 'presence', lat: 32.08, lng: 34.78, ts: now, status: 'v2:0123456789ab'};
+  await expect('session row (pointer + owner) allowed', 'ALLOW', feedRow('rh', 'hb_rh00000000000001', hbr));
+  await expect('same row can be refreshed (overwrite)', 'ALLOW', req('PUT', 'dashfeed/hb_rh00000000000001', 'rh', Object.assign({}, hbr, {ts: now + 1000})));
+  await expect('pointer cannot move to a 2nd row within the hour', 'DENY', req('PUT', 'rl/rh/hb', 'rh', {id: 'hb_rh00000000000002', t: SV}));
+  await expect('2nd "online user" row from the same account rejected', 'DENY', (async () => { await req('PUT', 'dashown/hb_rh00000000000002', 'rh', 'rh'); return req('PUT', 'dashfeed/hb_rh00000000000002', 'rh', hbr); })());
+  let okH = 0; for (let i = 3; i < 23; i++) { const id = 'hb_rh000000000000' + String(i).padStart(2, '0'); const r = await feedRow('rh', id, hbr); if (r.ok) okH++; }
+  await expect('flood: 20 extra presence rows from one account all rejected (' + okH + '/20 got in)', okH === 0 ? 'DENY' : 'ALLOW', Promise.resolve({ok: okH > 0, body: ''}));
+  await expect('daily marker slot cannot carry a live (non-d1) row', 'DENY', feedRow('rd', 'hb_rd00000000000001', hbr, 'd1'));
+  await expect('own current row can still be deleted', 'ALLOW', req('DELETE', 'dashfeed/hb_rh00000000000001', 'rh'));
+
+  const sfr = {type: 'sos', lat: 32.08, lng: 34.78, ts: now, status: 'active'};
+  await expect('SOS marker for own live SOS allowed', 'ALLOW', feedRow('rold', 'sf_rold000000000001', sfr, 'sf'));
+  await expect('2nd SOS marker within 60 s rejected', 'DENY', feedRow('rold', 'sf_rold000000000002', sfr, 'sf'));
+  await expect('SOS marker resolve still allowed', 'ALLOW', req('PATCH', 'dashfeed/sf_rold000000000001', 'rold', {status: 'resolved'}));
+  await sosNew('rq', sr('rq', 'sos_q')); await feedRow('rq', 'sf_rq00000000000001', sfr, 'sf'); await req('PUT', 'rl/rq/sf/t', 'owner', now - 61000); await feedRow('rq', 'sf_rq00000000000002', sfr, 'sf');
+  await expect('older SOS marker (no longer current) can still be resolved', 'ALLOW', req('PATCH', 'dashfeed/sf_rq00000000000001', 'rq', {status: 'resolved'}));
+  await expect('older SOS marker cannot be moved or re-activated', 'DENY', req('PATCH', 'dashfeed/sf_rq00000000000001', 'rq', {status: 'active', lat: 31.5}));
+  await expect('unknown stamp kinds rejected', 'DENY', req('PUT', 'rl/rx/zz', 'rx', SV));
 
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
