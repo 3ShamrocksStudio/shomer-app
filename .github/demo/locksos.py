@@ -52,6 +52,8 @@ elif step == 'ensure':
     print(ev(ws, """(()=>{ if(window.__sosHits===undefined){ window.__realTrigger=window.__realTrigger||triggerSOS; window.__sosHits=0;
       window.triggerSOS=function(t){ window.__sosHits++; console.log('TEST triggerSOS '+t); }; window.volPracticeMaybe=function(){};
       ['vol-test','vol-tip','upd-modal'].forEach(i=>{var e=document.getElementById(i);if(e)e.remove()}); return 'stub re-armed'; } return 'stub ok web='+APP_VER; })()"""))
+elif step == 'setpin':
+    print(ev(ws, "(()=>{ SS.security=SS.security||{}; SS.security.pin='1234'; saveStore(); return 'cancel code set: '+_pinHas(); })()"))
 elif step == 'lang':
     L = sys.argv[2]
     print(ev(ws, """(async()=>{ const p=Capacitor.Plugins.ShomerNative;

@@ -46,7 +46,7 @@ jobs:
           mkdir -p android/app/src/main/res/raw && cp -v shomer-android/android/app/src/main/res/raw/* android/app/src/main/res/raw/ || true
           mkdir -p android/app/src/main/res/drawable && cp -v shomer-android/android/app/src/main/res/drawable/ic_stat_shomer.xml android/app/src/main/res/drawable/ || true
           cp -v android-config/google-services.json android/app/google-services.json || true
-          for d in xml values values-iw values-ar; do mkdir -p android/app/src/main/res/$d; cp -v shomer-android/android/app/src/main/res/$d/shomer_* android/app/src/main/res/$d/ 2>/dev/null || true; done   # v455: a11y service config + strings
+          for d in xml values values-iw values-ar drawable-nodpi font; do mkdir -p android/app/src/main/res/$d; cp -v shomer-android/android/app/src/main/res/$d/shomer_* android/app/src/main/res/$d/ 2>/dev/null || true; done   # v455: a11y service config + strings
           SHOMER_PLAYSAFE=1 node scripts/apply-manifest.js   # v458: test the play-safe build
           grep -n "TTS_SERVICE\|SosCountdownActivity\|showWhenLocked" android/app/src/main/AndroidManifest.xml
           cd android && ./gradlew assembleDebug --stacktrace
@@ -68,7 +68,7 @@ jobs:
           heap-size: 1024M
           disable-animations: true
           emulator-options: -no-window -no-snapshot -no-boot-anim -no-audio -camera-back none -gpu guest -memory 6144
-          script: bash .github/demo/locksos-playsafe.sh
+          script: bash .github/demo/locksos-v459.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
