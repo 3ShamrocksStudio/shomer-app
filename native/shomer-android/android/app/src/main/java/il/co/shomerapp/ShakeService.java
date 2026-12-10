@@ -775,7 +775,7 @@ public class ShakeService extends Service implements SensorEventListener {
       if (SosCountdownActivity.sLive != null) { LockSos.log("power + shake: countdown screen opened"); return; }
       LockSos.log("power + shake: countdown screen blocked in the background, notification countdown instead");
       NotifCountdown.start(this);
-    }, 600);
+    }, 350);   // a blocked start never throws: look whether the screen came up
   }
 
   private void pwrPracticeNote() {
