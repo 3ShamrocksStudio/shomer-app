@@ -41,6 +41,8 @@ import androidx.core.app.NotificationCompat;
  *    second (CountdownAlarm), a pulsing red flash over the whole screen, the count spoken on the alarm
  *    stream (TTS).
  *  - A "Cancel, I'm OK" action on its own lock-screen notification as well.
+ *  - The colour moves from brand green (--grn) through amber (--amb) to SOS red (--r4) as time runs out:
+ *    background, glow, ring and the once-a-second flash.
  *  - SH✡MER's own look, the same as the in-app pre-alarm screen (shomer.html .sos-pre): navy with a red
  *    glow, the PNG logo, the red ring that drains each second around the number, the gold pill. Heebo.
  *    Text follows the APP language (he / en / ar; RTL for he and ar).
@@ -52,18 +54,23 @@ import androidx.core.app.NotificationCompat;
 public class SosCountdownActivity extends Activity {
   /* shomer.html tokens */
   private static final int N0 = 0xFF060F1E, N1 = 0xFF0A1628, N3 = 0xFF162440, G2 = 0xFFC09020, G3 = 0xFFC9A84C,
-      G4 = 0xFFF5C840, R3 = 0xFFCC1426, R4 = 0xFFE8182C, TX0 = 0xFFF0F4FF, TX1 = 0xFFC8D4E8, TX2 = 0xFF8898B8;
+      G4 = 0xFFF5C840, R3 = 0xFFCC1426, R4 = 0xFFE8182C, TX0 = 0xFFF0F4FF, TX1 = 0xFFC8D4E8, TX2 = 0xFF8898B8,
+      GRN = 0xFF0E8840, AMB = 0xFFC07808;   // v459: --grn / --amb: safe, then warning, then --r4 SOS red
   static final String EXTRA_CANCEL = "shomer_cd_cancel";
+  static final String EXTRA_TRIGGER = "shomer_cd_trigger";   // v459: "button" = the in-app SOS button
   private static final int NOTIF_ID = 12;
   private static final String CH = "shomer_countdown_v2";   // v459: default importance - no heads-up over this screen
 
   private SosCountdown cd;
+  private String trigger = "lock";
   static volatile SosCountdownActivity sLive;   // v455: escalation reaches the open countdown
   private final Handler h = new Handler(Looper.getMainLooper());
   private TextView sub, cancel, hint;
   private Ring ring;
   private View flash;
-  private ValueAnimator flashAnim;
+  private ValueAnimator flashAnim, hueAnim;
+  private GradientDrawable fallD, glowD;
+  private int cur = GRN;
   private int lastSaid = -1, step = 0;
   private PowerManager.WakeLock wl;
   private android.speech.tts.TextToSpeech tts;
@@ -86,6 +93,7 @@ public class SosCountdownActivity extends Activity {
     } catch (Throwable e) {}
     if (cancelIntent(getIntent())) { finish(); return; }   // a stale cancel tap with nothing running
     LockSos.clearReveal(this);
+    try { if ("button".equals(getIntent().getStringExtra(EXTRA_TRIGGER))) trigger = "button"; } catch (Throwable e) {}
     cd = new SosCountdown(LockSos.seconds(this));
     sLive = this;
     try { black = androidx.core.content.res.ResourcesCompat.getFont(this, R.font.shomer_heebo_black); } catch (Throwable e) { black = Typeface.DEFAULT_BOLD; }
@@ -118,7 +126,12 @@ public class SosCountdownActivity extends Activity {
     postNotification();
     t0 = SystemClock.elapsedRealtime();
     cd.start(t0);
-    LockSos.log("countdown start (" + cd.SECONDS + " s, " + LockSos.lang(this) + ")");
+    hueAnim = ValueAnimator.ofFloat(0f, 1f);   // green -> amber -> red over the whole window
+    hueAnim.setDuration(cd.SECONDS * 1000L);
+    hueAnim.setInterpolator(new android.view.animation.LinearInterpolator());
+    hueAnim.addUpdateListener(a -> paint((float) a.getAnimatedValue()));
+    hueAnim.start();
+    LockSos.log("countdown start (" + cd.SECONDS + " s, " + LockSos.lang(this) + ", " + trigger + ")");
     tick.run();
   }
 
@@ -139,7 +152,7 @@ public class SosCountdownActivity extends Activity {
       if (left != lastSaid && left > 0) {
         lastSaid = left;
         ring.set(left, cd.SECONDS);
-        alarm.tick(step++);
+        alarm.tick(step++, left);
         pulse();
         say(left == cd.SECONDS
             ? LockSos.t(SosCountdownActivity.this, "שולחים SOS בעוד " + left + " שניות", "Sending SOS in " + left + " seconds", "إرسال SOS خلال " + left + " ثوانٍ")
@@ -152,6 +165,8 @@ public class SosCountdownActivity extends Activity {
 
   private void fireUi() {
     h.removeCallbacks(tick);
+    if (hueAnim != null) hueAnim.cancel();
+    paint(1f);
     ring.set(0, cd.SECONDS);
     sub.setText(LockSos.t(this, "ה-SOS יוצא עכשיו", "Your SOS is going out now", "يُرسل SOS الآن"));
     cancel.setVisibility(View.GONE); hint.setVisibility(View.GONE);
@@ -159,7 +174,7 @@ public class SosCountdownActivity extends Activity {
     alarm.stop(false);   // the siren takes the alarm stream from here
     clearNotification();
     LockSos.log("countdown done at " + (SystemClock.elapsedRealtime() - t0) + " ms");
-    try { LockSos.fire(this); } catch (Throwable e) { LockSos.log("fire failed " + e.getClass().getSimpleName()); }
+    try { LockSos.fire(this, trigger); } catch (Throwable e) { LockSos.log("fire failed " + e.getClass().getSimpleName()); }
     h.postDelayed(this::finish, 1500);   // the SOS screen comes up over this one
   }
 
@@ -190,6 +205,7 @@ public class SosCountdownActivity extends Activity {
     h.removeCallbacksAndMessages(null);
     if (sLive == this) sLive = null;
     if (flashAnim != null) flashAnim.cancel();
+    if (hueAnim != null) hueAnim.cancel();
     if (alarm != null && cd != null && cd.state() != SosCountdown.FIRED) alarm.stop(true);
     clearNotification();
     try { if (Build.VERSION.SDK_INT >= 33 && backCb != null) getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback((android.window.OnBackInvokedCallback) backCb); } catch (Throwable e) {}
@@ -262,9 +278,27 @@ public class SosCountdownActivity extends Activity {
     return t;
   }
 
-  /** One red flash over the whole screen with each second. */
+  private static int mix(int a, int b, float t) {
+    t = Math.max(0f, Math.min(1f, t));
+    int ar = (a >> 16) & 255, ag = (a >> 8) & 255, ab = a & 255, br = (b >> 16) & 255, bg = (b >> 8) & 255, bb = b & 255;
+    return 0xFF000000 | ((int) (ar + (br - ar) * t) << 16) | ((int) (ag + (bg - ag) * t) << 8) | (int) (ab + (bb - ab) * t);
+  }
+
+  /** v459 (Dave, 10 Dec): the colour says how much time is left. {@code p} 0 = start (green), 0.5 amber, 1 = SOS red.
+   *  The whole background is that colour deepened into navy; the glow, ring and flash are the colour itself. */
+  private void paint(float p) {
+    cur = p < 0.5f ? mix(GRN, AMB, p * 2f) : mix(AMB, R4, (p - 0.5f) * 2f);
+    try {
+      if (fallD != null) fallD.setColors(new int[]{mix(cur, N1, 0.45f), mix(cur, N0, 0.78f)});
+      if (glowD != null) glowD.setColors(new int[]{(cur & 0x00FFFFFF) | 0x80000000, cur & 0x00FFFFFF});
+      if (ring != null) ring.tint(cur);
+    } catch (Throwable e) {}
+  }
+
+  /** One flash over the whole screen with each second, in the current colour. */
   private void pulse() {
     if (flashAnim != null) flashAnim.cancel();
+    flash.setBackgroundColor(cur);
     flashAnim = ValueAnimator.ofFloat(0.42f, 0f);
     flashAnim.setDuration(700);
     flashAnim.addUpdateListener(a -> flash.setAlpha((float) a.getAnimatedValue()));
@@ -278,6 +312,7 @@ public class SosCountdownActivity extends Activity {
     // .sos-pre background: a red glow over the navy fall
     GradientDrawable fall = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{N1, N0});
     root.setBackground(fall);
+    fallD = fall;
     View glow = new View(this);
     GradientDrawable g = new GradientDrawable();
     g.setGradientType(GradientDrawable.RADIAL_GRADIENT);
@@ -285,9 +320,10 @@ public class SosCountdownActivity extends Activity {
     g.setGradientRadius(getResources().getDisplayMetrics().widthPixels * 0.9f);
     g.setGradientCenter(0.5f, 0.42f);
     glow.setBackground(g);
+    glowD = g;
     root.addView(glow, new FrameLayout.LayoutParams(-1, -1));
     flash = new View(this);
-    flash.setBackgroundColor(R3);
+    flash.setBackgroundColor(GRN);
     flash.setAlpha(0f);
     root.addView(flash, new FrameLayout.LayoutParams(-1, -1));
 
@@ -342,6 +378,7 @@ public class SosCountdownActivity extends Activity {
     hp.topMargin = (int) dp(12);
     col.addView(hint, hp);
 
+    paint(0f);
     setContentView(root);
   }
 
@@ -368,6 +405,11 @@ public class SosCountdownActivity extends Activity {
       a.start();
     }
     void set(int l, int t) { left = l; total = Math.max(1, t); invalidate(); }
+    void tint(int col) {
+      bar.setColor(col); bar.setShadowLayer(dp(8), 0, 0, (col & 0x00FFFFFF) | 0xCC000000);
+      halo.setColor(col); num.setShadowLayer(dp(14), 0, dp(2), (col & 0x00FFFFFF) | 0x8C000000);
+      invalidate();
+    }
     @Override protected void onDraw(Canvas c) {
       float w = getWidth(), hgt = getHeight(), cx = w / 2, cy = hgt / 2, r = Math.min(w, hgt) / 2 - dp(14);
       halo.setAlpha((int) (150 * (1 - haloT)));

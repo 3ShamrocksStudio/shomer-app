@@ -16,7 +16,7 @@ import android.os.Vibrator;
 /**
  * v459 (Dave, 10 Dec: his Samsung was on Mute; the countdown gave no sound, no buzz, nothing on screen).
  * What the SOS countdown does each second so it cannot be missed, whatever the ringer mode:
- *  - a short RISING beep on the ALARM usage (plays in silent / vibrate / mute ringer modes). Do Not
+ *  - a short RISING beep (2, 3, then 4 quicker, higher beeps in the last 3 seconds) on the ALARM usage (plays in silent / vibrate / mute ringer modes). Do Not
  *    Disturb is not overridden: if the user's DND blocks alarms, that choice stands;
  *  - a strong vibration with ALARM usage (VibrationAttributes on API 33+, AudioAttributes below), so it
  *    vibrates in mute too;
@@ -57,16 +57,25 @@ final class CountdownAlarm {
     } catch (Throwable e) { torchId = null; }
   }
 
-  /** One second of the countdown: {@code step} counts up from 0, so the beep rises. */
-  void tick(int step) {
-    beep(660 + 90 * Math.min(step, 14));
+  /** One second of the countdown: {@code step} counts up from 0, so the beep rises. In the last 3 seconds
+   *  it rises faster and comes quicker: 2, 3, then 4 beeps in the second ({@code left} = seconds left). */
+  void tick(int step, int left) {
+    double f = 660 + 90 * Math.min(step, 14);
+    if (left <= 3 && left > 0) {
+      int beeps = 5 - left;                       // 3 -> 2, 2 -> 3, 1 -> 4
+      long gap = 1000L / beeps;
+      for (int i = 0; i < beeps; i++) {
+        final double fi = f + 140 * (3 - left) + 60 * i;
+        h.postDelayed(() -> beep(fi, 120), i * gap);
+      }
+    } else beep(f, 220);
     buzz();
     blink();
   }
 
-  private void beep(double f0) {
+  private void beep(double f0, int ms) {
     try {
-      final int rate = 44100, n = rate * 22 / 100;   // 220 ms
+      final int rate = 44100, n = rate * ms / 1000;
       short[] pcm = new short[n];
       for (int i = 0; i < n; i++) {
         double t = (double) i / rate, f = f0 * (1 + 0.25 * i / n);   // rising within the beep too
