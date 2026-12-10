@@ -124,6 +124,8 @@ public class SosCountdownActivity extends Activity {
     }
     postNotification();
     t0 = SystemClock.elapsedRealtime();
+    long fromNotif = NotifCountdown.takeOver();   // v461: opened from the notification countdown: keep its time
+    if (fromNotif > 0 && t0 - fromNotif < cd.SECONDS * 1000L) t0 = fromNotif;
     cd.start(t0);
     h.post(frame);   // colour and flash run on the countdown's own clock
     LockSos.log("countdown start (" + cd.SECONDS + " s, " + LockSos.lang(this) + ", " + trigger + ")");

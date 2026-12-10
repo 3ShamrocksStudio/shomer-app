@@ -12,6 +12,9 @@ import android.content.Intent;
  */
 public class CountdownCancelReceiver extends BroadcastReceiver {
   @Override public void onReceive(Context c, Intent i) {
+    String act = i == null ? null : i.getAction();
+    if (NotifCountdown.ACT_NOW.equals(act)) { NotifCountdown.sendNow(); return; }       // v461
+    if (NotifCountdown.ACT_CANCEL.equals(act)) { NotifCountdown.cancel(); return; }
     SosCountdownActivity a = SosCountdownActivity.sLive;
     if (a != null) a.runOnUiThread(a::cancelFromNotification);
     else { try { ((android.app.NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).cancel(12); } catch (Throwable e) {} }
