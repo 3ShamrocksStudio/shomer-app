@@ -1,0 +1,41 @@
+name: EXP screen-off volume probe
+# Scratch experiment only (branch exp-screenoff). Builds a tiny probe APK, no SHOMER code, no store upload.
+on:
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [33, 34, 35]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: 'zulu', java-version: '21' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.13' }
+      - name: Build probe
+        working-directory: exp/probe
+        run: gradle assembleDebug --no-daemon -q && ls -la app/build/outputs/apk/debug/
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          cores: 4
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -no-snapshot -no-boot-anim -no-audio -camera-back none -gpu swiftshader_indirect
+          script: bash exp/probe/run.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: probe-api${{ matrix.api }}
+          path: probe-out/
