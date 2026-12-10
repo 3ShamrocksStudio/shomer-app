@@ -18,9 +18,25 @@ firebase.initializeApp({
 
 const SHOMER_LINK = 'shomer.html';
 
-function showShomerAlert(payload) {
+/* v461 (Dave, 10 Dec): an EVENT push (data.ev) is shown once per real version - never the same
+   one twice, also after a restart (state kept in its own small cache, ids + hashes only).
+   SOS and every other push pass untouched. */
+try { importScripts('ev-dedupe.js?v=461'); } catch (e) {}
+const EVD_CACHE = 'shomer-evdedupe';
+async function evSwGate(d, n) {
+  if (!d || !d.ev || !self.EvDedupe) return { show: true };
+  const mem = {};
+  try { const c = await caches.open(EVD_CACHE); const r = await c.match('ev-state'); if (r) mem[self.EvDedupe.KEY] = await r.text(); } catch (e) {}
+  const D = self.EvDedupe.create({ get: k => (k in mem ? mem[k] : null), set: (k, v) => { mem[k] = v; } });
+  const res = D.decide('push:' + d.ev, d.evh ? String(d.evh) : { type: d.type || '', status: d.status || '', sum: (n && n.body) || d.body || '', area: d.area || '' });
+  try { const c = await caches.open(EVD_CACHE); await c.put('ev-state', new Response(mem[self.EvDedupe.KEY] || '{}')); } catch (e) {}
+  return res;
+}
+
+async function showShomerAlert(payload) {
   const n = (payload && payload.notification) || {};
   const d = (payload && payload.data) || {};
+  const g = await evSwGate(d, n); if (!g.show) return;   // v461: same event version = no popup
   const isSos = /sos/i.test(d.tag || '') || /SOS/.test(n.title || '');
   const title = n.title || (isSos ? '🚨 SH✡MER — SOS nearby' : 'SH✡MER');
   const options = {
@@ -32,8 +48,8 @@ function showShomerAlert(payload) {
     silent: false,
     requireInteraction: true,           // stays on screen until acted on — must not be missed
     renotify: true,
-    tag: d.tag || 'shomer-alert',
-    data: { url: d.url || SHOMER_LINK, tag: d.tag || 'shomer-alert' },
+    tag: g.tag || d.tag || 'shomer-alert',   // v461: event pushes use one stable tag per event
+    data: { url: d.url || SHOMER_LINK, tag: g.tag || d.tag || 'shomer-alert' },
     actions: isSos
       ? [{ action: 'open-sos', title: 'Open map' }, { action: 'call-100', title: 'Call 100' }]
       : [{ action: 'open-app', title: 'Open' }]

@@ -6320,6 +6320,7 @@ async function initFCM(){
  // Foreground messages → in-app notification + brand toast.
  messaging.onMessage(payload=>{
  const n=(payload&&payload.notification)||{};
+ if(!evPushGate(payload&&payload.data,n)) return;   /* v461: an event version already shown stays quiet */
  pushNotify(n.title||' SHMER', n.body||'', 'fcm');
  try{ toast((n.title||'SHMER')+(n.body?' - '+n.body:''),'red'); }catch(e){}
  });
@@ -6353,7 +6354,7 @@ async function initNativeAlerts(){
    try{ await _ln.createChannel({id:'shomer-alerts',name:'SH\u2721MER Alerts',description:'General safety alerts nearby',importance:4,visibility:1,sound:'default',vibration:true}); }catch(e){}
    try{ await _ln.createChannel({id:'shomer-updates',name:'SH\u2721MER Updates',description:'App updates & setup reminders',importance:3,visibility:1,vibration:false}); }catch(e){}
    try{ _ln.addListener('localNotificationActionPerformed',function(a){ try{ window.focus(); }catch(e){}
-     try{ var ex=a&&a.notification&&a.notification.extra; if(ex&&ex.ev) evOpenFromPush(String(ex.ev)); }catch(e){} }); }catch(e){}   /* v447: open the tapped event */
+     try{ var ex=a&&a.notification&&a.notification.extra; if(ex&&ex.ev) evOpenFromPush(String(ex.ev)); }catch(e){} }); }catch(e){}   /* (opening the card marks it seen - v461) */   /* v447: open the tapped event */
   }
  }catch(e){}
  /* Doze and the OEM battery managers (Xiaomi, Samsung, Huawei, Oppo - most of the
@@ -6388,6 +6389,7 @@ async function initNativeAlerts(){
          undid the quiet channel the server had already chosen. Read the tag and match it. */
       try{
         var tg=''; try{ tg=String((n&&n.data&&(n.data.tag||n.data.Tag))||''); }catch(_){}
+        if(!evPushGate(n&&n.data,n)) return;   /* v461: an event version already shown stays quiet */
         var quiet = tg && tg.indexOf('sos')!==0;
         if(quiet) pushNotifyQuiet((n&&n.title)||'SH\u2721MER',(n&&n.body)||'',tg||'fcm');
         else pushNotify((n&&n.title)||'SH\u2721MER',(n&&n.body)||'','fcm');
@@ -6398,6 +6400,15 @@ async function initNativeAlerts(){
   }
  }catch(e){}
 }
+/* v461: an incoming push about an EVENT (data.ev) goes through the same dedupe as the in-app ping:
+   shown once per real version, never again after a restart. Anything else (SOS, circle) passes. */
+function evPushGate(d,n){
+ try{
+  if(!d||!d.ev||!window.EvDedupe) return true;
+  var r=EvDedupe.shared().decide('push:'+String(d.ev), d.evh?String(d.evh):{type:d.type||'',status:d.status||'',sum:(n&&n.body)||d.body||'',area:d.area||''});
+  return !!r.show;
+ }catch(e){ return true; }
+}
 function pushNotifyQuiet(title,body,tag,more){
  /* Uses 'shomer-alerts' channel - standard priority, no alarm sound */
  /* v447: `more.ev` = the event to open when the notification is tapped (an event key, nothing personal) */
@@ -6405,7 +6416,7 @@ function pushNotifyQuiet(title,body,tag,more){
  if(_ln){
   try{
    _ln.schedule({notifications:[{
-    id:(_lnId=(_lnId%2000000)+1),
+    id:(more&&more.nid)?more.nid:(_lnId=(_lnId%2000000)+1),   /* v461: one stable id per event - a new version replaces the old one */
     title:title||'SH✡MER', body:body||'',
     channelId:'shomer-alerts', autoCancel:true, ongoing:false,
     extra:ev?{tag:tag||'shomer',ev:ev}:{tag:tag||'shomer'}
@@ -6414,7 +6425,8 @@ function pushNotifyQuiet(title,body,tag,more){
   }catch(e){}
  }
  if('Notification' in window && Notification.permission==='granted'){
-  try{ var n=new Notification(title,{body,tag:tag||'shomer',requireInteraction:false});
+  try{ var n=new Notification(title,{body,tag:tag||'shomer',renotify:!!(more&&more.renotify&&tag),requireInteraction:false});
+    if(ev) n.onclose=function(){ try{ if(window.EVP&&EVP.seen) EVP.seen(ev); }catch(_){} };   /* v461: swiped away = seen */
     if(ev) n.onclick=function(){ try{ window.focus(); }catch(_){} try{ n.close(); }catch(_){} evOpenFromPush(ev); }; }catch(e){}
  }
 }
@@ -15559,7 +15571,7 @@ function evpMaybeLoad(){
     var ok = !!(FB && FB.uid) && ((window._evpSrv && window._evpSrv[FB.uid]===true) || (isFounder() && !!(SS.security&&SS.security.phoneVerified)));
     if(window._evpLoaded){ if(ok && window.EVP && EVP.enablePreview) EVP.enablePreview(); else if(ok) window._evpPreview=true; return; }
     window._evpLoaded=true; window._evpPreview=ok;
-    var sc=document.createElement('script'); sc.src='events-preview.js?nosw&v=447'; sc.async=true; document.head.appendChild(sc);
+    var sc=document.createElement('script'); sc.src='events-preview.js?nosw&v=461'; sc.async=true; document.head.appendChild(sc);
   }catch(e){}
 }
 setTimeout(function(){ try{ evpMaybeLoad(); }catch(e){} },6000);   /* v322: also without a signed-in session */
@@ -19830,6 +19842,7 @@ function placeRender(keepInputs){
 
 <script src="native-bridge.js?v=351"></script>
 <script src="danger-zones.js?v=452"></script>
+<script src="ev-dedupe.js?v=461"></script>
 
 <script>
 /* Founder debug: add ?dbg=1 to the URL to outline+label every fixed/absolute element on screen.
