@@ -90,9 +90,9 @@ want={'he':('צריכים עזרה? הקישו כאן','נפתחת ספירה ק
 for L,(t1,t2) in want.items():
     p=os.path.join(o,'seg','E_'+L+'.txt'); s=open(p,encoding='utf-8',errors='ignore').read() if os.path.exists(p) else ''
     au=[int(x) for x in re.findall(r'alarm-usage players started: (\d+)',s)]; vb=[int(x) for x in re.findall(r'alarm-usage vibrations: (\d+)',s)]
-    ok=bool(au) and au[0]>0 and ('[lock text] '+t1) in s and ('[lock text] '+t2) in s and len(re.findall('countdown start',s))==1 and len(re.findall('countdown cancelled',s))==1 and 'web took SOS' not in s
+    ok=bool(au) and au[0]>0 and ('[lock text] '+t1) in s and ('[lock text] '+t2) in s and len(re.findall(r'countdown start \(',s))==1 and len(re.findall('countdown cancelled at',s))==1 and 'web took SOS' not in s
     print('%s  %s: lock screen shows "%s" / "%s", tap opens the countdown, chime on the alarm stream (players %s, vibrations %s), Cancel sends nothing | %s'%('PASS' if ok else 'FAIL',L,t1,t2,au,vb,re.findall(r'\[lock text\][^\n]*|entry at: [^\n]*|countdown start[^\n]*|countdown cancelled at \d+ ms',s)))
 s=open(os.path.join(o,'seg','TILE.txt'),encoding='utf-8',errors='ignore').read() if os.path.exists(os.path.join(o,'seg','TILE.txt')) else ''
-ok='tile tapped, locked: true' in s and 'countdown over the lock screen: true' in s and 'keyguard: isKeyguardShowing=true' in s.replace('mKeyguardShowing','isKeyguardShowing') and len(re.findall('countdown start',s))==1 and len(re.findall('countdown cancelled',s))==1 and 'web took SOS' not in s
+ok='tile tapped, locked: true' in s and 'countdown over the lock screen: true' in s and 'keyguard: isKeyguardShowing=true' in s.replace('mKeyguardShowing','isKeyguardShowing') and len(re.findall(r'countdown start \(',s))==1 and len(re.findall('countdown cancelled at',s))==1 and 'web took SOS' not in s
 print('%s  tile: tapped on the locked phone, countdown over the lock screen, Cancel sends nothing | %s'%('PASS' if ok else 'FAIL',re.findall(r'tile at: [^\n]*|used click-tile|tile tapped[^\n]*|countdown over the lock screen: \w+|keyguard: [^\n]*|countdown start[^\n]*|countdown cancelled at \d+ ms|tile open failed[^\n]*',s)))
 PY
