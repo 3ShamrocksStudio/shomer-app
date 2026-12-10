@@ -43,7 +43,7 @@ if step == 'setup':
       SS.onboarded=true; SS.volSos={enabled:true,v:3}; SS.lockSos={enabled:true,v:2}; SS.shakeReveal={enabled:true,v:2};
       try{ SS.volPractice={passes:3,v:453,lock:1}; }catch(e){} saveStore();
       const p=Capacitor.Plugins.ShomerNative;
-      const cfg={enabled:true,test:false,lock:true,reveal:true,lang:'en',cd:10};
+      const cfg={enabled:true,test:false,lock:true,reveal:true,lang:'en',cd:10,pwr:true};
       const r=await p.setVolSosConfig(cfg);
       await new Promise(r=>setTimeout(r,2500));
       const r2=await p.setVolSosConfig(cfg);
@@ -57,7 +57,7 @@ elif step == 'setpin':
 elif step == 'lang':
     L = sys.argv[2]
     print(ev(ws, """(async()=>{ const p=Capacitor.Plugins.ShomerNative; try{ currentLang='%s'; window._volLangSent=currentLang; }catch(e){}
-      const r=await p.setVolSosConfig({enabled:true,test:false,lock:true,reveal:true,lang:'%s',cd:10}); return 'lang %s '+JSON.stringify(r); })()""" % (L, L, L)))
+      const r=await p.setVolSosConfig({enabled:true,test:false,lock:true,reveal:true,lang:'%s',cd:10,pwr:true}); return 'lang %s '+JSON.stringify(r); })()""" % (L, L, L)))
 elif step == 'perm':
     print(ev(ws, """(async()=>{ try{ volSosSync(); }catch(e){} await new Promise(r=>setTimeout(r,2500));
       try{ lockStepOpen(); }catch(e){ return 'lockStepOpen threw '+e; } await new Promise(r=>setTimeout(r,800));
