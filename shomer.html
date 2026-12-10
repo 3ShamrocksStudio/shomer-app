@@ -4521,11 +4521,25 @@ function shellBannerMaybe(){ try{
   }catch(e){} }, 2000);
 }catch(e){} }
 /* v457: the app counts 6 presses with both buttons; an older app still counts 5. */
+/* main's v453-r2 HOTFIX, carried into v456+ (Dave, 9 Dec: false SOS while lowering a video's volume
+   in another app). App builds older than 197 (plugin 457) count any 5 volume steps, from any app, as
+   an SOS. On those builds the volume SOS is OFF, its switch, test, tips and practice are hidden and
+   the row says it comes in the next update. Unknown version (not answered yet) counts as old. */
+var VOL_SAFE_MIN=457;
+function volReady(){ try{ return (window._volNativeVer||0)>=VOL_SAFE_MIN; }catch(e){ return false; } }
+function volLabels(){ var he=currentLang==='he', ar=currentLang==='ar';
+  if(shomerNativePlugin() && !volReady()){ var t=he?'SOS בכפתורי העוצמה':ar?'SOS بأزرار الصوت':'SOS by the volume buttons'; setText('vol-set-lbl',t); setText('vol-tog-lbl',t); return; }
+  setText('vol-set-lbl',he?'SOS: לחצו על שני כפתורי העוצמה, שוב ושוב':ar?'SOS: اضغطوا على زرّي الصوت كليهما، مرة بعد مرة':'SOS: press both volume buttons, again and again');
+   setText('vol-tog-lbl',he?'SOS: לחצו על שני כפתורי העוצמה, שוב ושוב':ar?'SOS: اضغطوا على زرّي الصوت كليهما، مرة بعد مرة':'SOS: press both volume buttons, again and again');
+}
 function volN(){ return (window._volNativeVer||0)>=457?6:5; }
-function volSosWanted(){ try{ return !!(SS && SS.onboarded && SS.volSos && SS.volSos.enabled===true); }catch(e){ return false; } }
+function volSosWanted(){ try{ return !!(SS && SS.onboarded && SS.volSos && SS.volSos.enabled===true) && volReady(); }catch(e){ return false; } }
 function volSosReflect(){
-  var t=document.getElementById('vol-tog'), on=!!(SS.volSos && SS.volSos.enabled===true) && !volNeedsUpdate();   /* v454: never "on" over a shell that cannot run it */
-  if(t){ t.classList.toggle('on',on); t.setAttribute('aria-checked',String(on)); }
+  var t=document.getElementById('vol-tog'), on=!!(SS.volSos && SS.volSos.enabled===true) && !volNeedsUpdate() && volReady();   /* v454 + hotfix */
+  var hold=!!shomerNativePlugin() && !volReady();   /* hotfix: no switch, no test, until the safe build */
+  if(t){ t.classList.toggle('on',on); t.setAttribute('aria-checked',String(on)); t.style.display=hold?'none':''; }
+  try{ var tb=document.getElementById('vol-test-btn'); if(tb && tb.parentNode) tb.parentNode.style.display=hold?'none':''; }catch(e){}
+  try{ volLabels(); }catch(e){}
   [['lock-tog',SS.lockSos],['reveal-tog',SS.shakeReveal]].forEach(function(x){ var e=document.getElementById(x[0]), o=!!(x[1] && x[1].enabled===true) && !lockNeedsUpdate();   /* v454 */
     if(e){ e.classList.toggle('on',o); e.setAttribute('aria-checked',String(o)); } });
   try{ shellRows(); }catch(e){}
@@ -4545,6 +4559,7 @@ function shellRows(){
 function volSosSubText(){
   if(volNeedsUpdate()){ try{ shellRows(); }catch(e){} return; }
   var he=currentLang==='he', ar=currentLang==='ar', p=shomerNativePlugin();
+  if(p && !volReady()){ setText('vol-tog-sub', he?'מגיע בעדכון הבא':ar?'قادم في التحديث القادم':'Coming in the next update'); return; }   /* hotfix */
   setText('vol-tog-sub', !p
     ? (he?'עובד באפליקציה לאנדרואיד בלבד - דפדפן לא רואה את כפתורי העוצמה':ar?'يعمل في تطبيق أندرويد فقط - المتصفّح لا يرى أزرار الصوت':'Works in the Android app only - a browser cannot see the volume keys')
     : !p.setVolSosConfig
@@ -4555,6 +4570,7 @@ function volSosSubText(){
 }
 function toggleVolSos(el){
   if(volNeedsUpdate()){ shellCardOpen(); return; }   /* v454 */
+  if(shomerNativePlugin() && !volReady()) return;   /* hotfix */
   SS.volSos=SS.volSos||{};
   SS.volSos.enabled=!(SS.volSos.enabled===true); SS.volSos.v=3;   /* v453: v:3 = the user chose (after the v:2 switch-on) */
   saveStore(); volSosReflect();
@@ -4613,7 +4629,7 @@ function lockSosFired(){ try{
    there SHOMER shows the disclosure Play requires and the user must accept it. */
 var A11Y_MIN=455;
 /* v458: and only when this build has the service (the play-safe build has none: a11yStatus says so) */
-function a11ySupported(){ return (window._volNativeVer||0)>=A11Y_MIN && window._a11yAvail===true; }
+function a11ySupported(){ return (window._volNativeVer||0)>=A11Y_MIN && window._a11yAvail===true && volReady(); }   /* hotfix: 455/456 count the old way */
 function a11yRefresh(cb){ try{ var p=shomerNativePlugin(); if(!(p && p.a11yStatus) || (window._volNativeVer||0)<A11Y_MIN){ a11yReflect(); if(cb) cb(); return; }
   p.a11yStatus().then(function(v){ window._a11yAvail=!(v && v.available===false); window._a11yOn=!!(v && v.on); a11yReflect(); if(cb) cb(); else if(a11yStepNeeded()) try{ volPracticeMaybe(); }catch(_){} }).catch(function(){ if(cb) cb(); }); }catch(e){} }
 function a11yT(on){ var he=currentLang==='he', ar=currentLang==='ar';
@@ -4670,8 +4686,10 @@ document.addEventListener('visibilitychange',function(){ if(!document.hidden) a1
    permission (that kept it off for most users); the answer's notif flag drives the ask in the practice card. */
 function volSosSync(){ try{ var p=shomerNativePlugin(); if(!p || !p.setVolSosConfig){ try{ volSosReflect(); shellBannerMaybe(); }catch(_){} return; }
   var L=(currentLang==='he'||currentLang==='ar')?currentLang:'en'; window._volLangSent=currentLang;
-  var r=p.setVolSosConfig({enabled:volSosWanted(), test:!!window._volTest, lock:lockSosWanted(), reveal:shakeRevealWanted(), lang:L, cd:lockCdS()});   /* v454: + lock, reveal, lang, countdown */
+  var want=volSosWanted();
+  var r=p.setVolSosConfig({enabled:want, test:!!window._volTest && volReady(), lock:lockSosWanted(), reveal:shakeRevealWanted(), lang:L, cd:lockCdS()});   /* v454: + lock, reveal, lang, countdown */
   if(r && r.then) r.then(function(v){ try{ window._volNotif=(v && typeof v.notif==='boolean')?v.notif:undefined; window._volNativeVer=(v && v.version)||0; vpPermShow(); try{ lockSubText(); volSosReflect(); shellBannerMaybe(); a11yRefresh(); }catch(_){}
+    if(volSosWanted()!==want) volSosSync();   /* hotfix: a safe build (457+) gets its switch back on the answer */
     if(window._volNativeVer>=454 && (lockStepNeeded() || a11yStepNeeded())) volPracticeMaybe(); }catch(e){} }).catch(function(){});   /* v454: the version is known only now */
 }catch(e){} }
 function volTyping(){ try{ if(document.hidden) return false; var a=document.activeElement; if(!a) return false;
@@ -4681,6 +4699,7 @@ function volSosFired(){ try{
   var refuse=function(){ try{ var p=shomerNativePlugin(); if(p && p.cancelPreAlarm) p.cancelPreAlarm(); }catch(_){} return 'ok'; };
   if(typeof SS==='undefined' || !SS) return 'wait';
   if(!SS.onboarded) return refuse();                                    /* never during onboarding */
+  if(!volReady()) return refuse();                                      /* hotfix: old build, volume SOS is off */
   if(!(SS.volSos && SS.volSos.enabled===true)) return refuse();         /* switched off */
   if(window._volTest) return refuse();                                  /* the test never alarms */
   if(volTyping()) return refuse();                                      /* never while typing */
@@ -4715,7 +4734,7 @@ function volPracticeState(){ SS.volPractice=SS.volPractice||{passes:0,v:453};
   /* v453: everyone practises again after this update (the v451 practice could pass on a phone where the real SOS was off) */
   if(!(SS.volPractice.v>=453)){ SS.volPractice.passes=0; SS.volPractice.v=453; try{ saveStore(); }catch(e){} }
   return SS.volPractice; }
-function volPracticeNeeded(){ try{ var p=shomerNativePlugin(); return !!(SS && SS.onboarded && p && p.setVolSosConfig && (volPracticeState().passes<VP_PASSES || lockStepNeeded() || a11yStepNeeded())); }catch(e){ return false; } }
+function volPracticeNeeded(){ try{ var p=shomerNativePlugin(); return !!(SS && SS.onboarded && p && p.setVolSosConfig && ((volReady() && volPracticeState().passes<VP_PASSES) || lockStepNeeded() || a11yStepNeeded())); }catch(e){ return false; } }
 /* v454: one more short step after the 3 passes: the lock-screen button and its countdown. Only on an
    app build that has it (native 454+), only while one of the two switches is on, once. */
 function lockStepNeeded(){ try{ return (window._volNativeVer||0)>=454 && !volPracticeState().lock && (lockSosWanted()||shakeRevealWanted()); }catch(e){ return false; } }
@@ -4780,7 +4799,8 @@ function volPracticeOpen(){
   if(typeof sosPhase!=='undefined' && sosPhase!=='idle') return;
   var he=currentLang==='he', ar=currentLang==='ar', p=shomerNativePlugin();
   if(!(p && p.setVolSosConfig)) return;
-  if(volPracticeState().passes>=VP_PASSES && lockStepNeeded()){ lockStepOpen(); return; }
+  if((!volReady() || volPracticeState().passes>=VP_PASSES) && lockStepNeeded()){ lockStepOpen(); return; }   /* the lock step needs no volume SOS */
+  if(!volReady()) return;   /* hotfix: no volume practice before the safe build */
   if(volPracticeState().passes>=VP_PASSES && a11yStepNeeded()){ a11yStepOpen(); return; }   /* v455 */   /* v454: passes done earlier, only the new step is left */
   volTestClose();
   try{ var oldTip=document.getElementById('vol-tip'); if(oldTip) oldTip.remove(); }catch(e){}
@@ -4871,6 +4891,7 @@ var _volTestT=null, _volTestReset=null;
 function volTestOpen(){
   if(typeof sosPhase!=='undefined' && sosPhase!=='idle') return;
   var he=currentLang==='he', ar=currentLang==='ar', p=shomerNativePlugin();
+  if(p && !volReady()) return;   /* hotfix */
   volTestClose();
   var ok=!!(p && p.setVolSosConfig);
   if(shomerIsNative() && (!ok || volNeedsUpdate())){ shellCardOpen(); return; }   /* v454: the app is too old - say what to do */
@@ -5395,8 +5416,7 @@ function applyTranslations(){
  // New controls (bilingual inline - fall back to he/en for all locales)
  const he=currentLang==='he', ar=currentLang==='ar';
  /* v448: SOS by the volume buttons (shake rows removed). */
- setText('vol-set-lbl',he?'SOS: לחצו על שני כפתורי העוצמה, שוב ושוב':ar?'SOS: اضغطوا على زرّي الصوت كليهما، مرة بعد مرة':'SOS: press both volume buttons, again and again');
- setText('vol-tog-lbl',he?'SOS: לחצו על שני כפתורי העוצמה, שוב ושוב':ar?'SOS: اضغطوا على زرّي الصوت كليهما، مرة بعد مرة':'SOS: press both volume buttons, again and again');
+ try{ volLabels(); }catch(e){}   /* hotfix: the both-buttons wording only on a build that counts that way */
  try{ volSosSubText(); }catch(e){}
  /* v454: lock-screen SOS rows; the app's language also goes to the Android labels */
  setText('lock-tog-lbl',he?'כפתור SOS במסך הנעילה':ar?'زرّ SOS على شاشة القفل':'SOS button on the lock screen');
@@ -19544,7 +19564,7 @@ function simpleRender(){
   if(sb) sb.setAttribute('aria-label','SOS - '+(smpEl('smp-sos-sub')||{}).textContent);
   /* v379: and only where it can actually run - the gate needs the Android app's button signals. */
   /* v448: shake is gone; the line now describes SOS by the volume buttons. */
-  var volOn=!!(SS.volSos&&SS.volSos.enabled===true) && !!shomerNativePlugin();
+  var volOn=!!(SS.volSos&&SS.volSos.enabled===true) && !!shomerNativePlugin() && volReady();   /* hotfix */
   smpTxt('smp-shake', volOn?smpT('📳 לחיצות חוזרות על שני כפתורי העוצמה שולחות גם SOS','📳 Pressing both volume buttons again and again also sends SOS','📳 الضغط المتكرر على زرّي الصوت يرسل SOS أيضًا')
     :smpT('SOS בכפתור העוצמה כבוי','SOS by volume key is off','SOS بزرّ الصوت متوقف'));
   var done=st.okDay===d;
