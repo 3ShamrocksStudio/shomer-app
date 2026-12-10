@@ -681,7 +681,7 @@ public class ShakeService extends Service implements SensorEventListener {
 
 
   /* ── v461: POWER + SHAKE (Dave, 10 Dec) ─────────────────────────────────────────────────────────
-   * Phone in a pocket: one press of the power button (the screen turns on), then a hard shake within
+   * Phone in a pocket: one press of the power button (the display turns on), then a hard shake within
    * 5 s opens the SOS countdown. PowerShake holds the rule (several presses within 2 s never count, so
    * Samsung's and Android's own multi-press SOS stay theirs). The accelerometer runs ONLY inside the 5 s
    * window, at game rate and not batched; the rest of the time this costs nothing but a broadcast.
@@ -710,16 +710,44 @@ public class ShakeService extends Service implements SensorEventListener {
     try { return getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(PREF_PWR_TEST, 0) > android.os.SystemClock.elapsedRealtime(); } catch (Throwable e) { return false; }
   }
 
+  /* The display's own state changes are the presses: they arrive at once and one per change, where
+     SCREEN_ON/OFF broadcasts come late and quick on-off-on flips can be merged into one (emulator test:
+     3 quick presses looked like 1). The broadcasts are the fallback when no display listener can be added. */
+  private android.hardware.display.DisplayManager pwrDm;
+  private Boolean pwrLastOn;
+  private final android.hardware.display.DisplayManager.DisplayListener pwrDl = new android.hardware.display.DisplayManager.DisplayListener() {
+    @Override public void onDisplayAdded(int id) {}
+    @Override public void onDisplayRemoved(int id) {}
+    @Override public void onDisplayChanged(int id) {
+      if (id != android.view.Display.DEFAULT_DISPLAY || pwrDm == null) return;
+      android.view.Display d = pwrDm.getDisplay(id); if (d == null) return;
+      boolean on = d.getState() == android.view.Display.STATE_ON || d.getState() == android.view.Display.STATE_VR;
+      if (pwrLastOn != null && pwrLastOn == on) return;   // brightness etc., not a press
+      pwrLastOn = on;
+      pwrPress(on);
+    }
+  };
+
+  private void pwrPress(boolean on) {
+    int r = pwr.press(android.os.SystemClock.elapsedRealtime(), on);
+    LockSos.log("power press, screen " + (on ? "on" : "off") + (r == PowerShake.ARM ? ": window open 5 s" : r == PowerShake.DISARM ? ": window closed (another press)" : ""));
+    if (r == PowerShake.ARM) pwrArm(); else if (r == PowerShake.DISARM) pwrSensorOff();
+  }
+
   private void pwrSync() {
     if (!pwrOn(this) && !pwrTesting()) { stopPwr(); return; }
-    if (pwrRx != null) return;
+    if (pwrRx != null || pwrDm != null) return;
+    try {
+      android.hardware.display.DisplayManager dm = (android.hardware.display.DisplayManager) getSystemService(Context.DISPLAY_SERVICE);
+      android.view.Display d = dm.getDisplay(android.view.Display.DEFAULT_DISPLAY);
+      pwrLastOn = d != null && d.getState() == android.view.Display.STATE_ON;
+      dm.registerDisplayListener(pwrDl, new android.os.Handler(android.os.Looper.getMainLooper()));
+      pwrDm = dm;
+      LockSos.log("power + shake listening (display)");
+      return;
+    } catch (Throwable e) { pwrDm = null; }
     pwrRx = new BroadcastReceiver() {
-      @Override public void onReceive(Context c, Intent i) {
-        boolean on = Intent.ACTION_SCREEN_ON.equals(i.getAction());
-        int r = pwr.press(android.os.SystemClock.elapsedRealtime(), on);
-        LockSos.log("power press, screen " + (on ? "on" : "off") + (r == PowerShake.ARM ? ": window open 5 s" : r == PowerShake.DISARM ? ": window closed (another press)" : ""));
-        if (r == PowerShake.ARM) pwrArm(); else if (r == PowerShake.DISARM) pwrSensorOff();
-      }
+      @Override public void onReceive(Context c, Intent i) { pwrPress(Intent.ACTION_SCREEN_ON.equals(i.getAction())); }
     };
     IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_ON);
     f.addAction(Intent.ACTION_SCREEN_OFF);
@@ -729,6 +757,8 @@ public class ShakeService extends Service implements SensorEventListener {
   private void stopPwr() {
     try { if (pwrRx != null) unregisterReceiver(pwrRx); } catch (Throwable e) {}
     pwrRx = null;
+    try { if (pwrDm != null) pwrDm.unregisterDisplayListener(pwrDl); } catch (Throwable e) {}
+    pwrDm = null;
     pwrSensorOff();
   }
 
