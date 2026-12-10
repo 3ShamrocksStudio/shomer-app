@@ -88,11 +88,19 @@ final class BeatTask {
     String dk = dayKey();
     if (!dk.equals(sp.getString("day", ""))) {          // midnight: fresh unlinkable row, old one deleted
       String nk = "hb_" + hex(8);
-      if (rest(app, "PUT", "dashown/" + nk, JSONObject.quote(uid), t) / 100 != 2) return;
-      rest(app, "DELETE", "dashfeed/" + key, null, t);
-      rest(app, "DELETE", "dashown/" + key, null, t);
-      sp.edit().putString("key", nk).putString("day", dk).putBoolean("nativeKey", true).commit();
-      key = nk;
+      // audit 1210: newer rules allow one current row per account (pointer rl/<uid>/hb, server time).
+      // Move the pointer first; under the older rules this is refused and changes nothing.
+      boolean ptr = rest(app, "PUT", "rl/" + uid + "/hb", "{\"id\":" + JSONObject.quote(nk) + ",\"t\":{\".sv\":\"timestamp\"}}", t) / 100 == 2;
+      boolean newRules = ptr || get(app, "rl/" + uid, t) != null;
+      if (!newRules || ptr) {
+        if (rest(app, "PUT", "dashown/" + nk, JSONObject.quote(uid), t) / 100 != 2) return;
+        rest(app, "DELETE", "dashfeed/" + key, null, t);
+        rest(app, "DELETE", "dashown/" + key, null, t);
+        sp.edit().putString("key", nk).putString("day", dk).putBoolean("nativeKey", true).commit();
+        key = nk;
+      } else {   // pointer cannot move yet (moved within the hour): keep the current row, try again tomorrow
+        sp.edit().putString("day", dk).commit();
+      }
     }
     JSONObject row = new JSONObject();
     row.put("type", "presence");

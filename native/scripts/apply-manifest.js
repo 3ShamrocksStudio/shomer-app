@@ -83,5 +83,12 @@ if (qs && manifest.indexOf('android.intent.action.TTS_SERVICE') === -1) {
   manifest = manifest.replace('<application', qs + '\n    <application');
   console.log('applied <queries> (TTS_SERVICE)');
 }
+/* audit 1210: HTTPS only - point the app at SHOMER's network security config (cleartext off) and
+   drop any usesCleartextTraffic="true" the Capacitor template added. */
+manifest = manifest.replace(/\s+android:usesCleartextTraffic="true"/g, '');
+if (manifest.indexOf('android:networkSecurityConfig') === -1) {
+  manifest = manifest.replace(/<application\b/, '<application android:networkSecurityConfig="@xml/shomer_network_security_config" android:usesCleartextTraffic="false"');
+  console.log('applied network security config (cleartext off)');
+}
 fs.writeFileSync(manifestPath, manifest);
 console.log('applied', added, 'permission(s) and', svc, 'service(s) to AndroidManifest.xml');

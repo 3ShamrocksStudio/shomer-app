@@ -2,12 +2,16 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8">
+<meta name="copyright" content="© 2026 3Shamrocks Studio (Dave Markovich). All rights reserved.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://shomergency-default-rtdb.firebaseio.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebasedatabase.app wss://*.firebasedatabase.app https://*.googleapis.com https://www.gstatic.com https://nominatim.openstreetmap.org; frame-src 'self' https://shomergency.firebaseapp.com https://accounts.google.com https://www.google.com; worker-src 'self' blob:; manifest-src 'self'; upgrade-insecure-requests">
+<script>/* audit 1210: HTTPS only, never inside another site's frame */try{if(location.protocol==='http:'&&!/^(localhost|127\.|\[::1\])/.test(location.hostname)){location.replace('https:'+location.href.slice(5));}if(window.top!==window.self){window.top.location.replace(window.self.location.href);}}catch(e){}</script>
 <title>SH✡MER Command · Municipal Intelligence</title>
 <link rel="icon" href="logo-192.png">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous" referrerpolicy="no-referrer">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Alef:wght@400;700&family=Inter:wght@200;300;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -2376,6 +2380,16 @@ async function teamConfirm(tok,yes){
   if(yes&&v&&v.acceptedBy) await teamLink(v,tok); else if(v&&v.acceptedBy) await teamReject(tok,v); else teamDropInvite(tok);
 }
 /* ── check-in / alert / alarm ── */
+/* audit 1210: under the newer rules every push takes one of 20 rate slots (rl/<uid>/al, server time, 10 min)
+   in the same write. The older rules refuse to read rl, and then the push goes out exactly as before. */
+async function teamAlarm(rec){
+  var slot=null;
+  try{ var sn=await TEAM.db.ref('rl/'+TEAM.uid+'/al').once('value'); var o=sn.val()||{}, bt=Infinity;
+    for(var i=0;i<20;i++){ var k='s'+i, t=+o[k]||0; if(t<bt){ bt=t; slot=k; } } }catch(e){ slot=null; }
+  if(!slot) return TEAM.db.ref('alarms').push(rec);
+  rec.rs=slot; var up={}; up['alarms/'+TEAM.db.ref('alarms').push().key]=rec; up['rl/'+TEAM.uid+'/al/'+slot]={'.sv':'timestamp'};
+  return TEAM.db.ref().update(up);
+}
 async function teamSend(uid,level){
   var L=TEAM.leaders[uid]; if(!L) return;
   if(level==='alarm'&&!confirm('לשלוח אזעקת חירום מלאה ל'+(L.name||'ראש הצוות')+'? היא תיעצר רק בקוד הביטול שלו/ה או מכאן.')) return;
@@ -2383,7 +2397,7 @@ async function teamSend(uid,level){
   try{
     await TEAM.db.ref('ping/'+uid+'/'+TEAM.uid).set({name:teamName(),ts:now,level:level,id:id});
     TEAM.out[uid]={id:id,level:level,ts:now,st:'sent'}; teamLS('out',TEAM.out);
-    if(level!=='check'){ try{ await TEAM.db.ref('alarms').push({fromUid:TEAM.uid,toUid:uid,ts:now,tag:'ga-'+level,title:(level==='alarm'?'🚨 ':'🔔 ')+'SH✡MER - '+teamName(),body:level==='alarm'?'אזעקת חירום - פתח/י והזן/י קוד ביטול':'התראה דחופה - פתח/י והזן/י קוד ביטול'}); }catch(e){} }
+    if(level!=='check'){ try{ await teamAlarm({fromUid:TEAM.uid,toUid:uid,ts:now,tag:'ga-'+level,title:(level==='alarm'?'🚨 ':'🔔 ')+'SH✡MER - '+teamName(),body:level==='alarm'?'אזעקת חירום - פתח/י והזן/י קוד ביטול':'התראה דחופה - פתח/י והזן/י קוד ביטול'}); }catch(e){} }
     setTimeout(function(){ var o=TEAM.out[uid]; if(o&&o.id===id&&o.st==='sent'){ o.st='noans'; teamLS('out',TEAM.out); teamRender(); } },120000);
   }catch(e){ alert('השליחה נכשלה - ייתכן שראש הצוות ביטל את החיבור.'); }
   teamRender();

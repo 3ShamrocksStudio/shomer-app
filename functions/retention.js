@@ -30,6 +30,16 @@ async function runRetention(db, now = Date.now()) {
     updates['aeds/' + id + '/by'] = null;
     out.aedsStripped++;
   });
+  // 3. audit 1210: per-account rate stamps (rl/<uid>) untouched for 90 days are removed.
+  const rl = (await db.ref('rl').get()).val() || {};
+  out.rlDeleted = 0;
+  Object.keys(rl).forEach((uid) => {
+    const latest = JSON.stringify(rl[uid] || {}).match(/[0-9]{12,}/g);
+    const last = latest ? Math.max.apply(null, latest.map(Number)) : 0;
+    if (now - last <= KEEP) return;
+    updates['rl/' + uid] = null;
+    out.rlDeleted++;
+  });
   if (Object.keys(updates).length) await db.ref().update(updates);
   return out;
 }

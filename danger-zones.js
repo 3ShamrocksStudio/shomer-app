@@ -214,7 +214,7 @@ function dzShareStart(z,quiet){
   if(quiet||!canSend()) return;
   var nm=myName()||T('שומר/ת שלך','حارسك','Your SHOMER');
   linkedPairs().forEach(function(p){
-    try{ fbRestWrite('POST','alarms',{fromUid:FB.uid,toUid:p.partnerUid,ts:now,tag:'dz',
+    try{ (window.fbAlarmSend||function(r){ return fbRestWrite('POST','alarms',r); })({fromUid:FB.uid,toUid:p.partnerUid,ts:now,tag:'dz',
       title:'SH✡MER - '+nm,
       body:T(nm+' נכנס/ה ל'+(z.name&&z.name.he||'')+'. פתחו לראות איפה ואיך לעזור.', nm+' دخل/ت '+(z.name&&z.name.ar||'')+'. افتحوا لتروا أين وكيف تساعدون.', nm+' entered '+(z.name&&z.name.en||'')+'. Open to see where and how to help.')}).catch(function(){}); }catch(e){}
   });
@@ -224,7 +224,7 @@ function dzShareStop(left,z){
   if(!had||!left||!canSend()||!z) return;
   var nm=myName()||T('שומר/ת שלך','حارسك','Your SHOMER');
   linkedPairs().forEach(function(p){
-    try{ fbRestWrite('POST','alarms',{fromUid:FB.uid,toUid:p.partnerUid,ts:Date.now(),tag:'dz',
+    try{ (window.fbAlarmSend||function(r){ return fbRestWrite('POST','alarms',r); })({fromUid:FB.uid,toUid:p.partnerUid,ts:Date.now(),tag:'dz',
       title:'SH✡MER - '+nm,
       body:T(nm+' יצא/ה מ'+(z.name&&z.name.he||'')+'. שיתוף המיקום הופסק.', nm+' خرج/ت من '+(z.name&&z.name.ar||'')+'. توقفت مشاركة الموقع.', nm+' left '+(z.name&&z.name.en||'')+'. Location sharing stopped.')}).catch(function(){}); }catch(e){}
   });
