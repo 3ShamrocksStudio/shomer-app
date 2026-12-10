@@ -57,7 +57,11 @@ final class NotifCountdown {
         if (cd.tick(now)) { done(); return; }
         if (cd.state() != SosCountdown.RUNNING) return;
         int left = cd.left(now);
-        if (left != lastLeft && left > 0) { lastLeft = left; post(left); alarm.tick(step++, left); }
+        if (left != lastLeft && left > 0) {
+          if (lastLeft < 0) post(left);   // posted ONCE: the system counts down itself (chronometer). Re-posting every
+          lastLeft = left;                // second collapsed the expanded card under the user's finger (Cancel missed).
+          alarm.tick(step++, left);
+        }
         long ms = (cd.SECONDS * 1000L - (now - t0)) % 1000L;
         H.postDelayed(this, ms <= 0 ? 1000 : Math.min(ms, 1000));
       }
@@ -84,8 +88,10 @@ final class NotifCountdown {
       Notification n = new NotificationCompat.Builder(app, CH)
           .setSmallIcon(R.drawable.ic_stat_shomer)
           .setColor(0xFFE8182C)
-          .setContentTitle(LockSos.t(app, "שולחים SOS בעוד " + left, "Sending SOS in " + left, "إرسال SOS خلال " + left))
+          .setContentTitle(LockSos.t(app, "שולחים SOS בעוד", "Sending SOS in", "إرسال SOS خلال"))
           .setContentText(LockSos.t(app, "עוד לא נשלח כלום", "Nothing has been sent yet", "لم يُرسل شيء بعد"))
+          .setShowWhen(true).setWhen(System.currentTimeMillis() + left * 1000L)
+          .setUsesChronometer(true).setChronometerCountDown(true)
           .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
           .setPriority(NotificationCompat.PRIORITY_MAX)
           .setCategory(NotificationCompat.CATEGORY_ALARM)
