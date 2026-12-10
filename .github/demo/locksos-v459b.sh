@@ -19,6 +19,14 @@ for l in open(sys.argv[1],errors='ignore'):
 PY
 )
 adb shell settings put system screen_off_timeout 1800000
+# Ringer SILENT (Samsung "Mute"): the emulator has no shell command that reaches SILENT, so persist it
+# and restart the Android framework, which reads it back at start
+adb shell cmd audio help > $OUT/cmd-audio-help.txt 2>&1 || true
+adb shell settings put global mode_ringer 0; sleep 4; adb shell sync
+echo "[setup] persisted mode_ringer=$(adb shell settings get global mode_ringer)" | tee -a $OUT/seg/setup.txt
+adb shell stop; sleep 3; adb shell start
+for i in $(seq 1 40); do sleep 5; reup; adb shell dumpsys audio 2>/dev/null | grep -q "mode (internal) = SILENT" && break; done
+adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard
 adb install -r -g "$APK"; adb shell pm grant $P android.permission.POST_NOTIFICATIONS
 volMix(){ local n=$1; adb shell "for i in \$(seq 1 $n); do k=115; [ \$((i % 2)) -eq 0 ] && k=114; sendevent $VOLDEV 1 \$k 1; sendevent $VOLDEV 0 0 0; sleep 0.06; sendevent $VOLDEV 1 \$k 0; sendevent $VOLDEV 0 0 0; sleep 0.14; done"; }
 py(){ timeout 150 python3 -u $D/locksos.py "$@" 2>&1 | grep -v "^sockets\|^pages\|devtools not ready" | tee -a $OUT/seg/$SEG.txt; }
@@ -56,14 +64,6 @@ tapCancel(){ local y=$(( $(scrH) - 347 )); echo "[$SEG] cancel tapped at: 540 $y
 # ── v459b (Dave's review): ringer SILENT, both volume buttons with the app open, and the in-app SOS
 # button: the native screen within 1 s, alarm beeps + vibration, colour green -> amber -> red. ──
 SEG=setup
-# Ringer SILENT (Samsung "Mute"): the emulator has no shell command that reaches SILENT, so persist it
-# and restart the Android framework, which reads it back at start
-adb shell cmd audio help > $OUT/cmd-audio-help.txt 2>&1 || true
-adb shell settings put global mode_ringer 0; sleep 4; adb shell sync
-echo "[setup] persisted mode_ringer=$(adb shell settings get global mode_ringer)" | tee -a $OUT/seg/setup.txt
-adb shell stop; sleep 3; adb shell start
-for i in $(seq 1 40); do sleep 5; reup; adb shell dumpsys audio 2>/dev/null | grep -q "mode (internal) = SILENT" && break; done
-adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard
 # the restart can drop runtime grants: grant every permission the app asks for, so no dialog covers a test
 for pm in $(adb shell dumpsys package $P | sed -n '/requested permissions:/,/install permissions:/p' | grep -oE 'android\.permission\.[A-Z_]+'); do adb shell pm grant $P $pm 2>/dev/null; done
 adb shell dumpsys package $P | grep -E "POST_NOTIFICATIONS: granted|ACCESS_FINE_LOCATION: granted|CAMERA: granted" | tr -s ' ' | tee -a $OUT/seg/setup.txt
@@ -86,7 +86,7 @@ adb logcat -d -v epoch -s ShomerLock:I ShomerVol:I | grep -E "FIRE via|countdown
 
 begin T6_sos_button_in_app
 adb shell am start -n $P/.MainActivity; sleep 5; py lang he
-shots btn 1.6; py sosbtn; py webcd; wait; evidence; pullshots btn; sleep 4; py btnhits; notifs after
+py sosbtn; shots btn 0.6; py webcd; wait; evidence; pullshots btn; sleep 4; py btnhits; notifs after
 adb logcat -d -v epoch -s ShomerLock:I | grep -E "in-app SOS button|countdown start|countdown done|FIRE \(|web took" > $OUT/seg/$SEG-times.txt; end
 
 adb shell wm size reset
