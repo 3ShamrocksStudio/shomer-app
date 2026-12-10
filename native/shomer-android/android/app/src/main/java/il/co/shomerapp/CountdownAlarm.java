@@ -16,8 +16,8 @@ import android.os.Vibrator;
 /**
  * v459 (Dave, 10 Dec: his Samsung was on Mute; the countdown gave no sound, no buzz, nothing on screen).
  * What the SOS countdown does each second so it cannot be missed, whatever the ringer mode:
- *  - v460 (Dave, 10 Dec: the beep was too startling): a soft two-note chime, warm sine, half amplitude,
- *    a little closer and higher in the last 3 seconds, on the ALARM usage (plays in silent / vibrate / mute ringer modes). Do Not
+ *  - v460 (Dave, 10 Dec: the beep was too startling): a soft two-note chime, warm sine, getting louder (~30% to ~85%),
+ *    a little closer and higher in the last 3 seconds, rising smoothly from ~30% to ~85% loudness, on the ALARM usage (plays in silent / vibrate / mute ringer modes). Do Not
  *    Disturb is not overridden: if the user's DND blocks alarms, that choice stands;
  *  - two short, gentle vibration pulses with ALARM usage (VibrationAttributes on API 33+, AudioAttributes below), so it
  *    vibrates in mute too;
@@ -64,14 +64,20 @@ final class CountdownAlarm {
   void tick(int step, int left) {
     int k = (left <= 3 && left > 0) ? 4 - left : 0;          // 0, then 1, 2, 3 in the last three seconds
     double lift = Math.pow(1.04, k);                          // +4% per step: slightly higher, never shrill
-    chime(622 * lift, 784 * lift, 190 - 20 * k);              // D#5 then G5 (~600..800 Hz), notes 190..130 ms apart
+    /* Dave, 10 Dec: louder little by little, from ~30% of the alarm stream at the start to ~85% in the
+       last second (smooth curve), the tone stays the same soft chime. */
+    int total = Math.max(2, step + left);
+    float p = Math.min(1f, (float) step / (total - 1));
+    float gain = 0.30f + 0.55f * (p * p * (3 - 2 * p));       // smoothstep 0.30 -> 0.85
+    LockSos.log(String.format(java.util.Locale.US, "chime %d s left, gain %.2f", left, gain));
+    chime(622 * lift, 784 * lift, 190 - 20 * k, gain);        // D#5 then G5 (~600..800 Hz), notes 190..130 ms apart
     buzz();
     blink();
   }
 
   /** Two warm sine notes (a touch of 2nd harmonic, no square or saw), 8 ms attack and a soft exponential
-   *  decay, mixed into one short buffer at half amplitude. */
-  private void chime(double f1, double f2, int gapMs) {
+   *  decay, mixed into one short buffer at {@code gain} of full scale. */
+  private void chime(double f1, double f2, int gapMs, float gain) {
     try {
       final int rate = 44100, noteN = rate * 340 / 1000, gap = rate * gapMs / 1000, n = gap + noteN;
       float[] mix = new float[n];
@@ -85,7 +91,7 @@ final class CountdownAlarm {
         }
       }
       short[] pcm = new short[n];
-      for (int i = 0; i < n; i++) pcm[i] = (short) (Math.max(-1f, Math.min(1f, mix[i] * 0.5f / 1.12f)) * 32767);
+      for (int i = 0; i < n; i++) pcm[i] = (short) (Math.max(-1f, Math.min(1f, mix[i] * gain / 1.12f)) * 32767);
       final AudioTrack tr = new AudioTrack.Builder()
           .setAudioAttributes(alarm)
           .setAudioFormat(new AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(rate)
