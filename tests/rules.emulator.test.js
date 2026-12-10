@@ -150,6 +150,11 @@ async function createAlert(uid, id, rec, subj) {
   await expect('owner can change the range', 'ALLOW', req('PUT', 'profile/subj', 'subj', {age: '65_74', ts: now}));
   await expect('owner can delete it ("prefer not to say")', 'ALLOW', req('DELETE', 'profile/subj', 'subj'));
 
+  console.log('-- audit 1210: public feed timestamps');
+  await req('PUT', 'dashown/hb_audit0000000001', 'atk', 'atk');
+  await expect('feed row dated 10 years ahead rejected (would never expire, always "online")', 'DENY', req('PUT', 'dashfeed/hb_audit0000000001', 'atk', {type: 'presence', lat: 32.08, lng: 34.78, ts: now + 315360000000, status: 'v2'}));
+  await expect('feed row with a phone clock 5 min fast still allowed', 'ALLOW', req('PUT', 'dashfeed/hb_audit0000000001', 'atk', {type: 'presence', lat: 32.08, lng: 34.78, ts: now + 300000, status: 'v2'}));
+
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });
