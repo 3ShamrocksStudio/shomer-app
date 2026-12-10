@@ -155,6 +155,13 @@ async function createAlert(uid, id, rec, subj) {
   await expect('feed row dated 10 years ahead rejected (would never expire, always "online")', 'DENY', req('PUT', 'dashfeed/hb_audit0000000001', 'atk', {type: 'presence', lat: 32.08, lng: 34.78, ts: now + 315360000000, status: 'v2'}));
   await expect('feed row with a phone clock 5 min fast still allowed', 'ALLOW', req('PUT', 'dashfeed/hb_audit0000000001', 'atk', {type: 'presence', lat: 32.08, lng: 34.78, ts: now + 300000, status: 'v2'}));
 
+  console.log('-- audit 1210: push links in the alarm queue');
+  await req('PUT', 'pairs/vic/atk', 'owner', {name: 'A', ts: now});
+  await expect('alarm push with an outside link rejected (phishing)', 'DENY', req('PUT', 'alarms/au1', 'atk', {fromUid: 'atk', toUid: 'vic', ts: now, title: 'x', body: 'y', url: 'https://evil.example/login'}));
+  await expect('alarm push with a look-alike host rejected', 'DENY', req('PUT', 'alarms/au2', 'atk', {fromUid: 'atk', toUid: 'vic', ts: now, title: 'x', body: 'y', url: 'https://www.shomer-app.co.il.evil.example/'}));
+  await expect('update alarm to own APK link (app format) allowed', 'ALLOW', req('PUT', 'alarms/atk_upd_1', 'atk', {fromUid: 'atk', toUid: 'atk', ts: now, tag: 'update', title: 't', body: 'b', url: 'https://www.shomer-app.co.il/SHOMER.apk?v=v459'}));
+  await expect('alarm without a link (app format) allowed', 'ALLOW', req('PUT', 'alarms/au3', 'atk', {fromUid: 'atk', toUid: 'vic', ts: now, tag: 'ga-alert', title: 'x', body: 'y'}));
+
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });

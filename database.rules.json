@@ -116,7 +116,10 @@
       ".read": false,
       "$id": {
         ".write": "auth != null && (!data.exists() || data.child('fromUid').val() === auth.uid)",
-        ".validate": "newData.hasChildren(['fromUid','toUid','ts']) && newData.child('fromUid').val() === auth.uid && (newData.child('toUid').val() === auth.uid || root.child('pairs').child(newData.child('toUid').val()).child(auth.uid).exists())"
+        ".validate": "newData.hasChildren(['fromUid','toUid','ts']) && newData.child('fromUid').val() === auth.uid && (newData.child('toUid').val() === auth.uid || root.child('pairs').child(newData.child('toUid').val()).child(auth.uid).exists())",
+        "url": {
+          ".validate": "newData.isString() && newData.val().length <= 300 && newData.val().beginsWith('https://www.shomer-app.co.il/')"
+        }
       }
     },
     "founders": {
