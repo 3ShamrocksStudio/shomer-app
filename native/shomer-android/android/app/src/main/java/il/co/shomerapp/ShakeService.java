@@ -603,7 +603,7 @@ public class ShakeService extends Service implements SensorEventListener {
     boolean lock = LockSos.lockOn(this);
     if (lock) b.addAction(LockSos.sosAction(this));
     return b
-        .setContentTitle(lock ? LockSos.t(this, "SOS: הקישו כאן לעזרה", "SOS: tap here for help", "SOS: انقروا هنا للمساعدة")
+        .setContentTitle(lock ? LockSos.t(this, "SH\u2721MER פעיל. הקישו ל-SOS", "SH\u2721MER is on. Tap for SOS", "SH\u2721MER يعمل. انقروا لـ SOS")   // v459
             : on ? "SH\u2721MER – SOS בכפתור העוצמה פעיל" : "SH\u2721MER פועל ברקע")
         /* v379: this is the one line visible the entire time shake is armed, and it still promised
              the old behaviour - that a shake on its own opens the countdown. Someone who believed

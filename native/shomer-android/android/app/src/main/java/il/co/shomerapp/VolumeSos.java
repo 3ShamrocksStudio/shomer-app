@@ -155,7 +155,7 @@ final class VolumeSos {
       if (n <= 0) return;   // bounce, long press, or the rest of a sequence that already fired
       log("press " + (up ? "UP " : "DOWN ") + n + "/" + PRESSES + " via " + route + (test ? " (test)" : ""));
       if (test) { tick(c, n >= PRESSES); report(n); if (n >= PRESSES) reset(); return; }
-      if (n >= PRESSES) { SEQ.fired(now); log("FIRE via " + route); if ("a11y".equals(route)) LockSos.openCountdown(c); else fire(c); }
+      if (n >= PRESSES) { SEQ.fired(now); log("FIRE via " + route); LockSos.openCountdown(c); }   // v459: every route opens the same countdown screen
     } catch (Throwable e) {}
   }
 
