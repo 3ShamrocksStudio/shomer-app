@@ -61,7 +61,7 @@ py setup
 py lang en
 adb shell locksettings set-pin 1234
 screenOn(){ adb shell dumpsys power | grep -m1 -oE 'mWakefulness=[A-Za-z]+'; }
-off(){ [ "$(screenOn)" = "mWakefulness=Awake" ] && adb shell input keyevent 26; sleep 3.5; echo "[$SEG] before: $(screenOn)" | tee -a $OUT/seg/$SEG.txt; }
+off(){ [ "$(screenOn)" = "mWakefulness=Awake" ] && adb shell input keyevent 26; sleep 6; echo "[$SEG] before: $(screenOn)" | tee -a $OUT/seg/$SEG.txt; }
 press(){ adb shell input keyevent 26; }
 shk(){ python3 -u $D/shake.py ${1:-1.6} ${2:-shake} >> $OUT/seg/$SEG.txt 2>&1; }
 shot(){ adb exec-out screencap -p > $OUT/shots/$1.png; }
