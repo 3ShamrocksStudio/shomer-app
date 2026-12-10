@@ -4615,7 +4615,7 @@ function lockSosFired(){ try{
   var refuse=function(){ try{ var p=shomerNativePlugin(); if(p && p.cancelPreAlarm) p.cancelPreAlarm(); }catch(_){} return 'ok'; };
   if(typeof SS==='undefined' || !SS) return 'wait';
   if(!SS.onboarded) return refuse();
-  if(!(lockSosWanted() || shakeRevealWanted())) return refuse();
+  if(!(lockSosWanted() || shakeRevealWanted() || volSosWanted())) return refuse();   /* v459: the volume buttons open the same native countdown */
   if(typeof sosPhase!=='undefined' && sosPhase!=='idle') return 'ok';
   var now=Date.now(); if(now-(window._shakeFiredAt||0)<(SOS_PRE_S*1000+2000)) return 'ok';
   if(typeof triggerSOS!=='function') return 'wait';
@@ -13713,7 +13713,7 @@ try{ hydrateIcons(document); }catch(e){}
 /* Loaded-build version - shown in the diagnostic panel so a phone can prove
    whether it's on the latest build or a STALE cached one. Keep in lock-step
    with sw.js SW_VERSION on every deploy. */
-var APP_VER='v458';
+var APP_VER='v459';
 var FB={ready:false,uid:null,db:null,_presTimer:null,connected:false,listening:false,pushState:'default',near:0,swVer:'?',
   authState:'connecting',sdkLoaded:false,persist:'',permErr:null,err:null,wsProbe:'',csp:''};
 /* Always log connection diagnostics to the console so the real failure can be SEEN in Chrome. */
