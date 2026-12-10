@@ -171,6 +171,8 @@ public class SosCountdownActivity extends Activity {
     return true;
   }
 
+  void cancelFromNotification() { LockSos.log("cancel from the notification"); userCancel(); }
+
   private void userCancel() {
     if (cd != null && cd.cancel()) { LockSos.log("countdown cancelled at " + (SystemClock.elapsedRealtime() - t0) + " ms, nothing sent"); try { VolumeSos.unlock(); } catch (Throwable e) {} }
     h.removeCallbacks(tick);
@@ -207,9 +209,9 @@ public class SosCountdownActivity extends Activity {
         nm.createNotificationChannel(ch);
       }
       Intent open = new Intent(this, SosCountdownActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-      Intent stop = new Intent(this, SosCountdownActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra(EXTRA_CANCEL, true);
+      Intent stop = new Intent(this, CountdownCancelReceiver.class);   // a broadcast: no keyguard, no new screen
       PendingIntent piOpen = PendingIntent.getActivity(this, 56, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-      PendingIntent piStop = PendingIntent.getActivity(this, 57, stop, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+      PendingIntent piStop = PendingIntent.getBroadcast(this, 57, stop, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
       NotificationCompat.Action.Builder ab = new NotificationCompat.Action.Builder(0, LockSos.t(this, "ביטול, אני בסדר", "Cancel, I'm OK", "إلغاء، أنا بخير"), piStop);
       try { ab.setAuthenticationRequired(false); } catch (Throwable e) {}
       Notification n = new NotificationCompat.Builder(this, CH)
