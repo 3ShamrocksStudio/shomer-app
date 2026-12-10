@@ -4975,7 +4975,7 @@ function deleteAccount(){
  try{
    if(FB&&FB.db&&uid){
      var db=FB.db;
-     ['presence/','positions/','tokens/','geo/','checkin/','profile/'].forEach(function(p){ try{ db.ref(p+uid).remove(); }catch(e){} });
+     ['presence/','positions/','tokens/','geo/','checkin/','profile/','sos/','theft/','analytics/installs/'].forEach(function(p){ try{ db.ref(p+uid).remove(); }catch(e){} });   /* audit 1210: + my SOS record, theft photos, install record (the sos-tree scan below is refused by the rules, so sos/<uid> was never erased) */
      // remove my hashed-phone registry entry (so I'm no longer discoverable as a SHOMER)
      try{ if(FB._myPhoneHash) db.ref('registry/'+FB._myPhoneHash).remove(); }catch(e){}
      // TOMBSTONE - a durable "deleted" marker keyed on MY uid (a node I'm allowed to
