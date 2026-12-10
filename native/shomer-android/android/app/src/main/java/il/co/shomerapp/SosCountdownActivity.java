@@ -1,6 +1,5 @@
 package il.co.shomerapp;
 
-import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.app.KeyguardManager;
 import android.app.Notification;
@@ -68,7 +67,7 @@ public class SosCountdownActivity extends Activity {
   private TextView sub, cancel, hint;
   private Ring ring;
   private View flash;
-  private ValueAnimator flashAnim, hueAnim;
+  private long flashAt = -1;   // when the last once-a-second flash started
   private GradientDrawable fallD, glowD;
   private int cur = GRN;
   private int lastSaid = -1, step = 0;
@@ -126,11 +125,7 @@ public class SosCountdownActivity extends Activity {
     postNotification();
     t0 = SystemClock.elapsedRealtime();
     cd.start(t0);
-    hueAnim = ValueAnimator.ofFloat(0f, 1f);   // green -> amber -> red over the whole window
-    hueAnim.setDuration(cd.SECONDS * 1000L);
-    hueAnim.setInterpolator(new android.view.animation.LinearInterpolator());
-    hueAnim.addUpdateListener(a -> paint((float) a.getAnimatedValue()));
-    hueAnim.start();
+    h.post(frame);   // colour and flash run on the countdown's own clock
     LockSos.log("countdown start (" + cd.SECONDS + " s, " + LockSos.lang(this) + ", " + trigger + ")");
     tick.run();
   }
@@ -165,7 +160,7 @@ public class SosCountdownActivity extends Activity {
 
   private void fireUi() {
     h.removeCallbacks(tick);
-    if (hueAnim != null) hueAnim.cancel();
+    h.removeCallbacks(frame); flash.setAlpha(0f);
     paint(1f);
     ring.set(0, cd.SECONDS);
     sub.setText(LockSos.t(this, "ה-SOS יוצא עכשיו", "Your SOS is going out now", "يُرسل SOS الآن"));
@@ -204,8 +199,6 @@ public class SosCountdownActivity extends Activity {
   protected void onDestroy() {
     h.removeCallbacksAndMessages(null);
     if (sLive == this) sLive = null;
-    if (flashAnim != null) flashAnim.cancel();
-    if (hueAnim != null) hueAnim.cancel();
     if (alarm != null && cd != null && cd.state() != SosCountdown.FIRED) alarm.stop(true);
     clearNotification();
     try { if (Build.VERSION.SDK_INT >= 33 && backCb != null) getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback((android.window.OnBackInvokedCallback) backCb); } catch (Throwable e) {}
@@ -296,14 +289,24 @@ public class SosCountdownActivity extends Activity {
   }
 
   /** One flash over the whole screen with each second, in the current colour. */
-  private void pulse() {
-    if (flashAnim != null) flashAnim.cancel();
-    flash.setBackgroundColor(cur);
-    flashAnim = ValueAnimator.ofFloat(0.42f, 0f);
-    flashAnim.setDuration(700);
-    flashAnim.addUpdateListener(a -> flash.setAlpha((float) a.getAnimatedValue()));
-    flashAnim.start();
-  }
+  private void pulse() { flashAt = SystemClock.elapsedRealtime(); flash.setBackgroundColor(cur); }
+
+  /** v459: about 30 frames a second from the countdown's own clock, NOT a ValueAnimator: with Android's
+   *  "Remove animations" (or animator scale 0) an animator jumps straight to its end, which showed red from
+   *  the first second and no flash at all. Colour: green -> amber -> red over the window. Flash: 0.42 -> 0
+   *  over 700 ms from each second's start, in the current colour. */
+  private final Runnable frame = new Runnable() {
+    @Override public void run() {
+      if (cd == null || cd.state() != SosCountdown.RUNNING) return;
+      long now = SystemClock.elapsedRealtime();
+      paint(Math.min(1f, (now - t0) / (cd.SECONDS * 1000f)));
+      long f = flashAt < 0 ? 9999 : now - flashAt;
+      flash.setAlpha(f >= 700 ? 0f : 0.42f * (1f - f / 700f));
+      float b = 1f + 0.035f * (float) (0.5 - 0.5 * Math.cos(now % 2000L / 2000.0 * 2 * Math.PI));   // the pill breathes
+      cancel.setScaleX(b); cancel.setScaleY(b);
+      h.postDelayed(this, 33);
+    }
+  };
 
   private void buildUi() {
     String l = LockSos.lang(this);
@@ -368,10 +371,6 @@ public class SosCountdownActivity extends Activity {
     cancel.setOnClickListener(v -> userCancel());
     LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-1, (int) dp(92));
     col.addView(cancel, cp);
-    ValueAnimator breathe = ValueAnimator.ofFloat(1f, 1.035f);
-    breathe.setDuration(1000); breathe.setRepeatMode(ValueAnimator.REVERSE); breathe.setRepeatCount(ValueAnimator.INFINITE);
-    breathe.addUpdateListener(a -> { float s = (float) a.getAnimatedValue(); cancel.setScaleX(s); cancel.setScaleY(s); });
-    breathe.start();
 
     hint = text(LockSos.t(this, "לחצו כדי לעצור", "Tap to stop", "انقروا للإيقاف"), 15, TX2, medium);
     LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, -2);
@@ -399,10 +398,6 @@ public class SosCountdownActivity extends Activity {
       num.setShadowLayer(dp(14), 0, dp(2), 0x8CCC1426);
       halo.setStyle(Paint.Style.STROKE); halo.setColor(R3); halo.setStrokeWidth(dp(2));
       setLayerType(View.LAYER_TYPE_SOFTWARE, null);   // shadows on the arc and the number
-      ValueAnimator a = ValueAnimator.ofFloat(0f, 1f);
-      a.setDuration(1100); a.setRepeatCount(ValueAnimator.INFINITE);
-      a.addUpdateListener(x -> { haloT = (float) x.getAnimatedValue(); invalidate(); });
-      a.start();
     }
     void set(int l, int t) { left = l; total = Math.max(1, t); invalidate(); }
     void tint(int col) {
@@ -412,6 +407,7 @@ public class SosCountdownActivity extends Activity {
     }
     @Override protected void onDraw(Canvas c) {
       float w = getWidth(), hgt = getHeight(), cx = w / 2, cy = hgt / 2, r = Math.min(w, hgt) / 2 - dp(14);
+      haloT = (SystemClock.elapsedRealtime() % 1100L) / 1100f;   // redrawn every frame by tint()
       halo.setAlpha((int) (150 * (1 - haloT)));
       c.drawCircle(cx, cy, r + dp(4) + dp(10) * haloT, halo);
       RectF o = new RectF(cx - r, cy - r, cx + r, cy + r);
