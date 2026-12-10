@@ -36,7 +36,7 @@ PY
 }
 lockphone(){ adb shell input keyevent KEYCODE_SLEEP; sleep 2; adb shell input keyevent KEYCODE_WAKEUP; sleep 3; }
 # any app language: the app may switch it back to its own (the web layer sends it)
-entry(){ echo 'צריכים עזרה מיידית\?|Need help right now\?|تحتاجون مساعدة فورية؟'; }
+entry(){ echo 'צריכים עזרה\? הקישו כאן|Need help\? Tap here|تحتاجون مساعدة؟ انقروا هنا'; }
 cancelText(){ echo "ביטול, אני בסדר|Cancel, I.m OK|إلغاء، أنا بخير"; }
 evidence(){ adb shell dumpsys audio > $OUT/audio-$SEG.txt; adb shell dumpsys vibrator_manager > $OUT/vib-$SEG.txt
   echo "[$SEG] alarm-usage players started: $(grep -cE 'usage=USAGE_ALARM' $OUT/audio-$SEG.txt)" | tee -a $OUT/seg/$SEG.txt
@@ -67,19 +67,32 @@ for L in he en; do
 import re,sys
 x=open(sys.argv[1],encoding='utf-8',errors='ignore').read()
 for t in re.findall(r' text="([^"]*)"[^>]*package="com.android.systemui"',x):
-    if any(k in t for k in ('עזרה','SOS','help','مساعدة')): print('[lock text] '+t)
+    if any(k in t for k in ('עזרה','ספירה','help','countdown','مساعدة')): print('[lock text] '+t)
 PY
   tapEntry $L; sleep 2.5; evidence; adb exec-out screencap -p > $OUT/shots/countdown-$L.png
   tapCancel; sleep 3; notifs after; end
 done
+# v460: the Quick Settings tile, tapped with the phone locked
+begin TILE
+py lang he; sleep 2
+adb shell cmd statusbar add-tile $P/.SosTileService 2>&1 | tee -a $OUT/seg/$SEG.txt
+lockphone; adb shell cmd statusbar expand-settings; sleep 3
+dump tile-qs; adb exec-out screencap -p > $OUT/shots/tile-qs-locked.png
+TXY=$(center tile-qs 'SOS' com.android.systemui); echo "[$SEG] tile at: $TXY" | tee -a $OUT/seg/$SEG.txt
+if [ -n "$TXY" ]; then adb shell input tap $TXY; else adb shell cmd statusbar click-tile $P/.SosTileService; echo "[$SEG] used click-tile" | tee -a $OUT/seg/$SEG.txt; fi
+sleep 2.5; evidence; adb exec-out screencap -p > $OUT/shots/tile-countdown-locked.png
+tapCancel; sleep 3; notifs after; end
 adb shell locksettings clear --old 1234 || true
 python3 - $OUT <<'PY' | tee $OUT/RESULTS.txt
 import os,re,sys
 o=sys.argv[1]
-want={'he':('צריכים עזרה מיידית?','הקישו כאן להפעלת SOS'),'en':('Need help right now?','Tap here to start SOS')}
+want={'he':('צריכים עזרה? הקישו כאן','נפתחת ספירה קצרה, ואז השומרים שלכם מקבלים התראה עם המיקום. אפשר לבטל בלחיצה.'),'en':('Need help? Tap here','A short countdown starts, then your SHOMERs get an alert with your location. One tap cancels.')}
 for L,(t1,t2) in want.items():
     p=os.path.join(o,'seg','E_'+L+'.txt'); s=open(p,encoding='utf-8',errors='ignore').read() if os.path.exists(p) else ''
     au=[int(x) for x in re.findall(r'alarm-usage players started: (\d+)',s)]; vb=[int(x) for x in re.findall(r'alarm-usage vibrations: (\d+)',s)]
     ok=bool(au) and au[0]>0 and ('[lock text] '+t1) in s and ('[lock text] '+t2) in s and len(re.findall('countdown start',s))==1 and len(re.findall('countdown cancelled',s))==1 and 'web took SOS' not in s
     print('%s  %s: lock screen shows "%s" / "%s", tap opens the countdown, chime on the alarm stream (players %s, vibrations %s), Cancel sends nothing | %s'%('PASS' if ok else 'FAIL',L,t1,t2,au,vb,re.findall(r'\[lock text\][^\n]*|entry at: [^\n]*|countdown start[^\n]*|countdown cancelled at \d+ ms',s)))
+s=open(os.path.join(o,'seg','TILE.txt'),encoding='utf-8',errors='ignore').read() if os.path.exists(os.path.join(o,'seg','TILE.txt')) else ''
+ok='tile tapped, locked: true' in s and 'countdown over the lock screen: true' in s and 'keyguard: isKeyguardShowing=true' in s.replace('mKeyguardShowing','isKeyguardShowing') and len(re.findall('countdown start',s))==1 and len(re.findall('countdown cancelled',s))==1 and 'web took SOS' not in s
+print('%s  tile: tapped on the locked phone, countdown over the lock screen, Cancel sends nothing | %s'%('PASS' if ok else 'FAIL',re.findall(r'tile at: [^\n]*|used click-tile|tile tapped[^\n]*|countdown over the lock screen: \w+|keyguard: [^\n]*|countdown start[^\n]*|countdown cancelled at \d+ ms|tile open failed[^\n]*',s)))
 PY
