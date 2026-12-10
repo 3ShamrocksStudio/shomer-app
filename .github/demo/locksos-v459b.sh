@@ -64,6 +64,9 @@ echo "[setup] persisted mode_ringer=$(adb shell settings get global mode_ringer)
 adb shell stop; sleep 3; adb shell start
 for i in $(seq 1 40); do sleep 5; reup; adb shell dumpsys audio 2>/dev/null | grep -q "mode (internal) = SILENT" && break; done
 adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard
+# the restart can drop runtime grants: grant every permission the app asks for, so no dialog covers a test
+for pm in $(adb shell dumpsys package $P | sed -n '/requested permissions:/,/install permissions:/p' | grep -oE 'android\.permission\.[A-Z_]+'); do adb shell pm grant $P $pm 2>/dev/null; done
+adb shell dumpsys package $P | grep -E "POST_NOTIFICATIONS: granted|ACCESS_FINE_LOCATION: granted|CAMERA: granted" | tr -s ' ' | tee -a $OUT/seg/setup.txt
 adb shell dumpsys deviceidle whitelist +$P | tee -a $OUT/seg/setup.txt   # no battery dialog over the test
 adb shell am start -n $P/.MainActivity; for i in 1 2 3 4; do sleep 8; reup; done
 py setup
