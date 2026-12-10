@@ -12,7 +12,14 @@ top = y
 while y < H and light(im.getpixel((x, y))) or (y < H and light(im.getpixel((int(W * 0.08), y)))): y += 2
 bot = y
 if len(sys.argv) > 2 and sys.argv[2] == 'action':
-    print(int(W * 0.22), bot - 55)
+    # expanded in the shade: the red SOS icon marks the card; "Cancel, I'm OK" sits 263 px (420 dpi) below it
+    red = None
+    for yy in range(int(H * 0.1), int(H * 0.8), 3):
+        for xx in range(60, 170, 4):
+            r, g, b = im.getpixel((xx, yy))
+            if r > 200 and g < 70 and b < 90: red = yy; break
+        if red: break
+    print(int(W * 0.27), (red or top) + 263 + 20)
 else:
     mid = top + min(110, (bot - top) // 2)
     print(W // 2, mid, int(W * 0.89), mid)

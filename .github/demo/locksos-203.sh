@@ -70,13 +70,13 @@ stamp(){ adb logcat -d -v epoch -s ShomerLock:I | grep -E "power|countdown|FIRE|
 waitlog(){ for k in $(seq 1 20); do adb logcat -d -s ShomerLock:I | grep -q "$1" && return 0; sleep 0.5; done; return 1; }
 dumpTry(){ for k in 1 2 3 4; do dump $1; grep -q 'text="' $OUT/ui-$1.xml && return 0; sleep 1; done; }
 begin P1_off_press_shake_cancel
-off; press; sleep 0.3; shk 1.6; waitlog "countdown start"; sleep 1; shot p1-alert; evidence; stamp
+off; press; sleep 0.8; shk 2.0; waitlog "countdown start"; sleep 1; shot p1-alert; evidence; stamp
 # uiautomator never goes idle while the notification updates every second: positions come from the screenshot
 read BX BY CX CY <<< "$(python3 $D/notifpos.py $OUT/shots/p1-alert.png)"; echo "[$SEG] notification body at: $BX $BY" | tee -a $OUT/seg/$SEG.txt
 adb shell input tap $BX $BY; sleep 1.5; shot p1-screen; tapCancel; sleep 3; notifs after; end
 
 begin P7_notification_cancel_action
-off; press; sleep 0.3; shk 1.6; waitlog "countdown start"; sleep 0.5
+off; press; sleep 0.8; shk 2.0; waitlog "countdown start"; sleep 0.5
 shot p7-before; read BX BY CX CY <<< "$(python3 $D/notifpos.py $OUT/shots/p7-before.png)"
 adb shell input tap $CX $CY; sleep 1.2; shot p7-actions   # the chevron expands it: the actions show
 read AX AY <<< "$(python3 $D/notifpos.py $OUT/shots/p7-actions.png action)"; echo "[$SEG] notification cancel action at: $AX $AY" | tee -a $OUT/seg/$SEG.txt
