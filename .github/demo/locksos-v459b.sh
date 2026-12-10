@@ -59,7 +59,8 @@ SEG=setup
 # Ringer SILENT (Samsung "Mute"): the emulator has no shell command that reaches SILENT, so persist it
 # and restart the Android framework, which reads it back at start
 adb shell cmd audio help > $OUT/cmd-audio-help.txt 2>&1 || true
-adb shell settings put global mode_ringer 0
+adb shell settings put global mode_ringer 0; sleep 4; adb shell sync
+echo "[setup] persisted mode_ringer=$(adb shell settings get global mode_ringer)" | tee -a $OUT/seg/setup.txt
 adb shell stop; sleep 3; adb shell start
 for i in $(seq 1 40); do sleep 5; reup; adb shell dumpsys audio 2>/dev/null | grep -q "mode (internal) = SILENT" && break; done
 adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard
@@ -77,7 +78,7 @@ pullshots(){ wait; for t in early mid late; do adb pull /sdcard/s_$t.png $OUT/sh
 
 begin T4_silent_app_open_both_buttons
 adb shell am start -n $P/.MainActivity; sleep 5; py lang he
-volMix 8 & shots vol 1.0; wait; evidence; pullshots vol; sleep 4; py hits; notifs after
+volMix 8 & shots vol 2.8; wait; evidence; pullshots vol; sleep 4; py hits; notifs after
 adb logcat -d -v epoch -s ShomerLock:I ShomerVol:I | grep -E "FIRE via|countdown opened|countdown start|countdown done|FIRE \(|web took" > $OUT/seg/$SEG-times.txt; end
 
 begin T6_sos_button_in_app
