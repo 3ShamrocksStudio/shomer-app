@@ -168,8 +168,12 @@ final class LockSos {
 
   /** The countdown reached 0: broadcast now. Siren at once (this activity is in front, so the
    *  foreground service may start), the SOS handed to the web layer, the app brought up. */
-  static void fire(Context c) {
-    log("FIRE");
+  static void fire(Context c) { fire(c, "lock"); }
+
+  /** v459: {@code reason} "button" when the in-app SOS button opened the countdown, otherwise "lock". */
+  static void fire(Context c, String reason) {
+    if (!"button".equals(reason)) reason = "lock";
+    log("FIRE (" + reason + ")");
     try { ShakeService.markFired(); } catch (Throwable e) {}   // shake/volume re-fire guard
     try { VolumeSos.broadcastDone(); } catch (Throwable e) {}   // v455: no second SOS for 15 s
     try {
@@ -182,14 +186,14 @@ final class LockSos {
       try { AlarmPlayer.start(c, true); } catch (Throwable t) { AlarmForegroundService.note(t, "lock-fallback"); }
     }
     boolean fired = false;
-    try { MainActivity a = MainActivity.sActive; if (a != null) fired = a.fireWebSos("lock"); } catch (Throwable e) {}
+    try { MainActivity a = MainActivity.sActive; if (a != null) fired = a.fireWebSos(reason); } catch (Throwable e) {}
     try {
       android.content.SharedPreferences sp = c.getSharedPreferences(ShakeService.PREFS, Context.MODE_PRIVATE);
       String k = sp.getString("sos_key", null);
       if (k == null) { k = java.util.UUID.randomUUID().toString(); sp.edit().putString("sos_key", k).commit(); }
       Intent open = new Intent(c, MainActivity.class);
       open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-      open.putExtra("shomer_sos", "lock");
+      open.putExtra("shomer_sos", reason);
       open.putExtra("shomer_sos_fired", fired);
       open.putExtra("shomer_sos_key", k);
       c.startActivity(open);

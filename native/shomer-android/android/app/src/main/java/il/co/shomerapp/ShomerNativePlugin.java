@@ -202,6 +202,20 @@ public class ShomerNativePlugin extends Plugin {
     call.resolve(r);
   }
 
+  /** v459 (Dave, 10 Dec): the in-app SOS button opens the same native countdown screen as every other
+   *  trigger. Nothing is sent from here: the screen hands the SOS to the web layer only when it runs out. */
+  @PluginMethod
+  public void openSosCountdown(PluginCall call) {
+    try {
+      Intent i = new Intent(getContext(), SosCountdownActivity.class);
+      i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+      i.putExtra(SosCountdownActivity.EXTRA_TRIGGER, "button");
+      getContext().startActivity(i);
+      LockSos.log("countdown opened by the in-app SOS button");
+      call.resolve();
+    } catch (Throwable e) { call.reject("countdown open failed"); }
+  }
+
   /** v455: opens Android's accessibility settings (the web layer shows the disclosure first). */
   @PluginMethod
   public void openA11ySettings(PluginCall call) {

@@ -7275,7 +7275,11 @@ window.__shomerNativeSOS=function(reason){ try{
   /* v337: a native shake goes through the same gate as the in-app one: switch on, no running SOS, 8 s apart,
      and it only ever starts the 8 s warning countdown */
   if(reason==='volume'){ return volSosFired()||'wait'; }   /* v448: 5 volume presses */
-  if(reason==='lock'){ return lockSosFired()||'wait'; }     /* v454: lock-screen SOS button, after its 5 s countdown */
+  if(reason==='lock'){ return lockSosFired()||'wait'; }
+  if(reason==='button'){   /* v459: the native countdown the SOS button opened has run out: send now */
+    if(typeof sosPhase!=='undefined' && sosPhase!=='idle') return 'ok';
+    if(typeof beginSOS!=='function') return 'wait';
+    beginSOS('button'); return 'ok'; }     /* v454: lock-screen SOS button, after its 5 s countdown */
   if((reason||'shake')==='shake'){ return shakeFired('native')||'wait'; }   /* v347: shakes from EVERY app build count again. v337 ignored the pre-v337 builds (the Play test build is one), which silently killed locked-phone shake for testers; the 8 s countdown guards false starts */
   if(typeof sosPhase!=='undefined' && sosPhase!=='idle') return 'ok';
   if(typeof triggerSOS!=='function') return 'wait';              /* v340: page still booting - tell native to retry */
@@ -7402,6 +7406,13 @@ function beginSOS(trigger){
  try{ if(isReviewAccount()) window._sosPractice=true; }catch(e){}   /* v290: the store-review/test account runs the full SOS on the phone but never alerts real people */
  /* Guard: DMS-triggered SOS only fires if DMS is actually running this session */
  if(trigger==='dms'&&!dmsActive)return;
+ /* v459 (Dave, 10 Dec): on app 459+ the SOS button opens the same native countdown screen as the volume
+    buttons and the lock screen (over the lock screen, alarm-stream beeps, colour from green to red).
+    No web countdown: when that screen runs out it hands the SOS back here as 'button' and it goes out
+    at once. Practice and the review account keep the web flow (they must never send). */
+ if(trigger==='manual' && sosNativeCdOK()){ try{ var _cdr=shomerNativePlugin().openSosCountdown();
+     if(_cdr && _cdr.catch) _cdr.catch(function(){ window._nativeCdFail=1; beginSOS('manual'); }); return; }catch(e){ window._nativeCdFail=1; } }
+ var _fromNativeCd=(trigger==='button'); if(_fromNativeCd) trigger='manual';
  try{ popupClearLow(); }catch(e){}   // nothing may sit on top of an emergency
  /* v362: ...and the shake-test card is one of those things. beginSOS is the real chokepoint -
     onSosTap, hold-to-arm, practice and a guardian check-in all come here without triggerSOS.
@@ -7419,7 +7430,7 @@ function beginSOS(trigger){
     It gets the 8 s pre-alarm first: vibration and soft beeps only, nothing sent, one huge Cancel. */
  /* v454 (decision 9 Dec): the lock-screen button already ran its own countdown, as long as the cancel
     window. No second window: siren and broadcast now. */
- if(curSosTrigger==='lock'){ try{ startSosAlarm(); }catch(e){} activateSOS(); return; }
+ if(curSosTrigger==='lock' || _fromNativeCd){ try{ startSosAlarm(); }catch(e){} activateSOS(); return; }
  if(sosIsAuto(curSosTrigger)){ sosPreStart(); return; }
  /* A deliberate press keeps its fast path - the broadcast countdown starts now, unchanged - but the
     siren waits 3 s (hard vibration meanwhile), so a mistaken tap is cancelled before anyone hears it.
@@ -7428,6 +7439,10 @@ function beginSOS(trigger){
  startCountdown();
 }
 let curSosTrigger='manual';
+var NATIVE_CD_MIN=459;
+function sosNativeCdOK(){ try{ var p=shomerNativePlugin();
+  return !!(p && p.openSosCountdown) && (window._volNativeVer||0)>=NATIVE_CD_MIN && !window._sosPractice && !window._nativeCdFail && !isReviewAccount();
+}catch(e){ return false; } }
 /* v337 PRE-ALARM - every AUTOMATIC trigger (shake, Dead Man's Switch) starts here, never with the siren.
    8 s full screen: vibration + soft beeps, "Sending SOS in 8…", one huge "Cancel - I'm OK" button.
    Nothing is sent and nothing is loud until it runs out; then the siren and the alerts go together.
