@@ -55,7 +55,7 @@ public class SosCountdownActivity extends Activity {
       G4 = 0xFFF5C840, R3 = 0xFFCC1426, R4 = 0xFFE8182C, TX0 = 0xFFF0F4FF, TX1 = 0xFFC8D4E8, TX2 = 0xFF8898B8;
   static final String EXTRA_CANCEL = "shomer_cd_cancel";
   private static final int NOTIF_ID = 12;
-  private static final String CH = "shomer_countdown";
+  private static final String CH = "shomer_countdown_v2";   // v459: default importance - no heads-up over this screen
 
   private SosCountdown cd;
   static volatile SosCountdownActivity sLive;   // v455: escalation reaches the open countdown
@@ -201,7 +201,7 @@ public class SosCountdownActivity extends Activity {
     try {
       NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
       if (Build.VERSION.SDK_INT >= 26) {
-        NotificationChannel ch = new NotificationChannel(CH, "SHOMER SOS countdown", NotificationManager.IMPORTANCE_HIGH);
+        NotificationChannel ch = new NotificationChannel(CH, "SHOMER SOS countdown", NotificationManager.IMPORTANCE_DEFAULT);
         ch.setSound(null, null); ch.enableVibration(false);   // this screen beeps and buzzes itself
         ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
         nm.createNotificationChannel(ch);
@@ -217,7 +217,7 @@ public class SosCountdownActivity extends Activity {
           .setContentTitle(LockSos.t(this, "שולחים SOS בעוד " + cd.SECONDS + " שניות", "Sending SOS in " + cd.SECONDS + " seconds", "إرسال SOS خلال " + cd.SECONDS + " ثوانٍ"))
           .setContentText(LockSos.t(this, "עוד לא נשלח כלום", "Nothing has been sent yet", "لم يُرسل شيء بعد"))
           .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-          .setPriority(NotificationCompat.PRIORITY_MAX)
+          .setPriority(NotificationCompat.PRIORITY_DEFAULT)
           .setCategory(NotificationCompat.CATEGORY_ALARM)
           .setOngoing(false).setOnlyAlertOnce(true).setAutoCancel(true)   // v459: never sticks after Cancel or send
           .setContentIntent(piOpen)
@@ -295,6 +295,7 @@ public class SosCountdownActivity extends Activity {
     int pad = (int) dp(22);
     col.setPadding(pad, (int) dp(40), pad, (int) dp(28));
     root.addView(col, new FrameLayout.LayoutParams(-1, -1));
+    root.setClipChildren(false); col.setClipChildren(false); col.setClipToPadding(false);   // the pill's pulse is never cut
 
     ImageView logo = new ImageView(this);
     logo.setImageResource(R.drawable.shomer_logo_big);
