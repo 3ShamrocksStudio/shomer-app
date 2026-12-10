@@ -2380,6 +2380,16 @@ async function teamConfirm(tok,yes){
   if(yes&&v&&v.acceptedBy) await teamLink(v,tok); else if(v&&v.acceptedBy) await teamReject(tok,v); else teamDropInvite(tok);
 }
 /* ── check-in / alert / alarm ── */
+/* audit 1210: under the newer rules every push takes one of 20 rate slots (rl/<uid>/al, server time, 10 min)
+   in the same write. The older rules refuse to read rl, and then the push goes out exactly as before. */
+async function teamAlarm(rec){
+  var slot=null;
+  try{ var sn=await TEAM.db.ref('rl/'+TEAM.uid+'/al').once('value'); var o=sn.val()||{}, bt=Infinity;
+    for(var i=0;i<20;i++){ var k='s'+i, t=+o[k]||0; if(t<bt){ bt=t; slot=k; } } }catch(e){ slot=null; }
+  if(!slot) return TEAM.db.ref('alarms').push(rec);
+  rec.rs=slot; var up={}; up['alarms/'+TEAM.db.ref('alarms').push().key]=rec; up['rl/'+TEAM.uid+'/al/'+slot]={'.sv':'timestamp'};
+  return TEAM.db.ref().update(up);
+}
 async function teamSend(uid,level){
   var L=TEAM.leaders[uid]; if(!L) return;
   if(level==='alarm'&&!confirm('לשלוח אזעקת חירום מלאה ל'+(L.name||'ראש הצוות')+'? היא תיעצר רק בקוד הביטול שלו/ה או מכאן.')) return;
@@ -2387,7 +2397,7 @@ async function teamSend(uid,level){
   try{
     await TEAM.db.ref('ping/'+uid+'/'+TEAM.uid).set({name:teamName(),ts:now,level:level,id:id});
     TEAM.out[uid]={id:id,level:level,ts:now,st:'sent'}; teamLS('out',TEAM.out);
-    if(level!=='check'){ try{ await TEAM.db.ref('alarms').push({fromUid:TEAM.uid,toUid:uid,ts:now,tag:'ga-'+level,title:(level==='alarm'?'🚨 ':'🔔 ')+'SH✡MER - '+teamName(),body:level==='alarm'?'אזעקת חירום - פתח/י והזן/י קוד ביטול':'התראה דחופה - פתח/י והזן/י קוד ביטול'}); }catch(e){} }
+    if(level!=='check'){ try{ await teamAlarm({fromUid:TEAM.uid,toUid:uid,ts:now,tag:'ga-'+level,title:(level==='alarm'?'🚨 ':'🔔 ')+'SH✡MER - '+teamName(),body:level==='alarm'?'אזעקת חירום - פתח/י והזן/י קוד ביטול':'התראה דחופה - פתח/י והזן/י קוד ביטול'}); }catch(e){} }
     setTimeout(function(){ var o=TEAM.out[uid]; if(o&&o.id===id&&o.st==='sent'){ o.st='noans'; teamLS('out',TEAM.out); teamRender(); } },120000);
   }catch(e){ alert('השליחה נכשלה - ייתכן שראש הצוות ביטל את החיבור.'); }
   teamRender();

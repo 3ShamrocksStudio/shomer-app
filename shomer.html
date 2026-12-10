@@ -11413,7 +11413,7 @@ function gaSend(m,level){
   var rec={name:gaMyName(),ts:now,level:level,id:id};
   gaWrite(m.partnerUid,rec).then(function(){
     gaOut()[m.partnerUid]={id:id,level:level,ts:now,st:'sent',name:m.name||''}; try{saveStore();}catch(e){}
-    if(level!=='check'){ try{ fbRestWrite('POST','alarms',{fromUid:FB.uid,toUid:m.partnerUid,ts:now,tag:'ga-'+level,
+    if(level!=='check'){ try{ fbAlarmSend({fromUid:FB.uid,toUid:m.partnerUid,ts:now,tag:'ga-'+level,
         title:(level==='alarm'?'🚨 ':'🔔 ')+'SH✡MER - '+gaMyName(),
         body:level==='alarm'?gaT('אזעקת חירום - פתח/י והזן/י קוד ביטול','إنذار طوارئ - افتح وأدخل رمز الإلغاء','Emergency alarm - open and enter your cancel code'):gaT('התראה דחופה - פתח/י והזן/י קוד ביטול','تنبيه عاجل - افتح وأدخل رمز الإلغاء','Urgent alert - open and enter your cancel code')}); }catch(e){} }
     toast(level==='check'?gaT('✓ נשאל/ה „הכל טוב?” - '+(m.name||''),'✓ تم السؤال «كل شيء بخير؟» - '+(m.name||''),'✓ Asked "All good?" - '+(m.name||''))
@@ -11610,7 +11610,7 @@ function assistAsk(wide,why){
         .then(function(){ sent++; done++; _report(); })
         .catch(function(){ done++; _report(); });
       /* tag 'assist' - the fanout picks the quiet channel for anything not starting with 'sos' */
-      fbRestWrite('POST','alarms',{fromUid:FB.uid,toUid:m.partnerUid,ts:now,tag:'assist',
+      fbAlarmSend({fromUid:FB.uid,toUid:m.partnerUid,ts:now,tag:'assist',
         title:'SH✡MER - '+(nm||gaT('שומר/ת','حارس','a SHOMER')),
         body:assistWhyLong(why)+' \u00b7 '+gaT('לא חירום','ليست حالة طوارئ','not an emergency')}).catch(function(){});
     }catch(e){}
@@ -14140,9 +14140,8 @@ function fbSosWrite(rec){
 /* Queue one push (alarmFanout). Under the newer rules each push takes a rate slot in the same write. */
 function fbAlarmSend(rec,id){
   return fbRlSlot('al',20).catch(function(){ return null; }).then(function(slot){
-    id=id||fbDashKey('al_');
-    if(!slot) return fbRestWrite('PUT','alarms/'+id,rec);
-    rec.rs=slot; var up={}; up['alarms/'+id]=rec; up['rl/'+FB.uid+'/al/'+slot]=FB_SV;
+    if(!slot) return id?fbRestWrite('PUT','alarms/'+id,rec):fbRestWrite('POST','alarms',rec);   /* older rules: exactly as before */
+    id=id||fbDashKey('al_'); rec.rs=slot; var up={}; up['alarms/'+id]=rec; up['rl/'+FB.uid+'/al/'+slot]=FB_SV;
     return fbRestWrite('PATCH','',up).catch(function(e){ fbRlForget(); throw e; });
   });
 }
@@ -14601,9 +14600,9 @@ function fbPublishPresence(){
   try{ var _dzp=window.dzPresence&&dzPresence(); if(_dzp) _pres.dz=_dzp; }catch(e){}   /* v452: opt-in danger-zone position - presence is readable ONLY by my linked SHOMERs; never in dashfeed */
   if(FB._presRk!==_pres.rk){ FB._presRk=_pres.rk; FB._presAt=0; }
   _pres.st=FB_SV;   /* audit 1210: server time - the rules allow one presence write per second per account */
-  if(FB._presWr && (Date.now()-FB._presWr)<1100){ clearTimeout(FB._presDefer); FB._presDefer=setTimeout(function(){ FB._presAt=0; FB._presKey=null; fbPublishPresence(); },1200); return; }   /* never drop the latest state: send it 1.2 s later */
-  FB._presWr=Date.now();
-  FB.db.ref('presence/'+FB.uid).set(_pres).then(function(){ if(FB.permErr){FB.permErr=null;renderFbStatus();} }).catch(function(e){ FB.permErr=(e&&e.code)||'write-denied'; fbLog('presence WRITE denied:', FB.permErr, e); renderFbStatus(); });
+  FB.db.ref('presence/'+FB.uid).set(_pres).then(function(){ FB._presRetried=0; if(FB.permErr){FB.permErr=null;renderFbStatus();} }).catch(function(e){ FB.permErr=(e&&e.code)||'write-denied'; fbLog('presence WRITE denied:', FB.permErr, e); renderFbStatus();
+    /* audit 1210: newer rules allow one presence write per second - a refused write is resent once, 1.2 s later, so the latest state always lands */
+    if(!FB._presRetried){ FB._presRetried=1; clearTimeout(FB._presRetry); FB._presRetry=setTimeout(function(){ FB._presAt=0; FB._presKey=null; try{ fbPublishPresence(); }catch(_e){} },1200); } });   /* once until the next success - never a loop while offline */
   /* Sanitized, PII-free presence heartbeat for the municipal dashboard — coarse ~1km coords,
      anonymous uid, no name/phone. Written to the public /dashfeed path (same place as events),
      so the dashboard can count online users network-wide and per-territory WITHOUT ever reading
@@ -19686,7 +19685,7 @@ function smpNotify(kind){
   var body=kind==='miss'
     ?smpT(nm+' עוד לא לחצו „אני בסדר” היום. כדאי להתקשר ולבדוק מה שלומם.',nm+' has not tapped “I\'m OK” today yet. A quick call to check in would be good.','لم يضغط '+nm+' «أنا بخير» اليوم بعد. يُستحسن الاتصال للاطمئنان.')
     :smpT('✓ '+nm+' לחצו „אני בסדר”.','✓ '+nm+' tapped “I\'m OK”.','✓ ضغط '+nm+' «أنا بخير».');
-  return Promise.all(uids.map(function(u){ return fbRestWrite('POST','alarms',{fromUid:FB.uid,toUid:u,ts:Date.now(),tag:'daily-'+kind,title:'SH✡MER - '+nm,body:body}); }));
+  return Promise.all(uids.map(function(u){ return fbAlarmSend({fromUid:FB.uid,toUid:u,ts:Date.now(),tag:'daily-'+kind,title:'SH✡MER - '+nm,body:body}); }));
 }
 function simpleTick(){
   if(!simpleOn()) return;
