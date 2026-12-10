@@ -16,12 +16,13 @@ import android.os.Vibrator;
 /**
  * v459 (Dave, 10 Dec: his Samsung was on Mute; the countdown gave no sound, no buzz, nothing on screen).
  * What the SOS countdown does each second so it cannot be missed, whatever the ringer mode:
- *  - a short RISING beep (2, 3, then 4 quicker, higher beeps in the last 3 seconds) on the ALARM usage (plays in silent / vibrate / mute ringer modes). Do Not
+ *  - v460 (Dave, 10 Dec: the beep was too startling): a soft two-note chime, warm sine, half amplitude,
+ *    a little closer and higher in the last 3 seconds, on the ALARM usage (plays in silent / vibrate / mute ringer modes). Do Not
  *    Disturb is not overridden: if the user's DND blocks alarms, that choice stands;
- *  - a strong vibration with ALARM usage (VibrationAttributes on API 33+, AudioAttributes below), so it
+ *  - two short, gentle vibration pulses with ALARM usage (VibrationAttributes on API 33+, AudioAttributes below), so it
  *    vibrates in mute too;
  *  - one torch blink if the phone has a flash (CameraManager.setTorchMode, no camera permission).
- * The alarm stream is raised to at least 80% for the countdown if it was lower, and put back after.
+ * The alarm stream is raised to at least 50% for the countdown if it was lower, and put back after.
  * Logcat tag "ShomerLock" (no personal data). (c) 2026 3Shamrocks Studio (Dave Markovich). All rights reserved.
  */
 final class CountdownAlarm {
@@ -41,10 +42,10 @@ final class CountdownAlarm {
     try {
       AudioManager am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
       int max = am.getStreamMaxVolume(AudioManager.STREAM_ALARM), cur = am.getStreamVolume(AudioManager.STREAM_ALARM);
-      if (cur < max * 0.8) {
+      if (cur < max * 0.5) {
         savedVol = cur;
         try { ShakeService.markSelfVolume(); } catch (Throwable e) {}   // our own write never counts as a press
-        am.setStreamVolume(AudioManager.STREAM_ALARM, (int) Math.ceil(max * 0.8), 0);
+        am.setStreamVolume(AudioManager.STREAM_ALARM, (int) Math.ceil(max * 0.5), 0);
       }
       LockSos.log("countdown alarm: ringer mode " + am.getRingerMode() + ", alarm volume " + am.getStreamVolume(AudioManager.STREAM_ALARM) + "/" + max);
     } catch (Throwable e) { LockSos.log("alarm volume: " + e.getClass().getSimpleName()); }
@@ -57,31 +58,34 @@ final class CountdownAlarm {
     } catch (Throwable e) { torchId = null; }
   }
 
-  /** One second of the countdown: {@code step} counts up from 0, so the beep rises. In the last 3 seconds
-   *  it rises faster and comes quicker: 2, 3, then 4 beeps in the second ({@code left} = seconds left). */
+  /** One second of the countdown: a soft two-note chime (Dave, 10 Dec: the old rising beep was too
+   *  startling; this is an "attention" cue, not an alarm). In the last 3 seconds the two notes come a
+   *  little closer together and a little higher ({@code left} = seconds left). */
   void tick(int step, int left) {
-    double f = 660 + 90 * Math.min(step, 14);
-    if (left <= 3 && left > 0) {
-      int beeps = 5 - left;                       // 3 -> 2, 2 -> 3, 1 -> 4
-      long gap = 1000L / beeps;
-      for (int i = 0; i < beeps; i++) {
-        final double fi = f + 140 * (3 - left) + 60 * i;
-        h.postDelayed(() -> beep(fi, 120), i * gap);
-      }
-    } else beep(f, 220);
+    int k = (left <= 3 && left > 0) ? 4 - left : 0;          // 0, then 1, 2, 3 in the last three seconds
+    double lift = Math.pow(1.04, k);                          // +4% per step: slightly higher, never shrill
+    chime(622 * lift, 784 * lift, 190 - 20 * k);              // D#5 then G5 (~600..800 Hz), notes 190..130 ms apart
     buzz();
     blink();
   }
 
-  private void beep(double f0, int ms) {
+  /** Two warm sine notes (a touch of 2nd harmonic, no square or saw), 8 ms attack and a soft exponential
+   *  decay, mixed into one short buffer at half amplitude. */
+  private void chime(double f1, double f2, int gapMs) {
     try {
-      final int rate = 44100, n = rate * ms / 1000;
-      short[] pcm = new short[n];
-      for (int i = 0; i < n; i++) {
-        double t = (double) i / rate, f = f0 * (1 + 0.25 * i / n);   // rising within the beep too
-        double env = Math.min(1, Math.min(i, n - i) / (rate * 0.012));
-        pcm[i] = (short) (Math.sin(2 * Math.PI * f * t) * 0.85 * 32767 * env);
+      final int rate = 44100, noteN = rate * 340 / 1000, gap = rate * gapMs / 1000, n = gap + noteN;
+      float[] mix = new float[n];
+      double[][] notes = {{f1, 0}, {f2, gap}};
+      for (double[] nt : notes) {
+        int off = (int) nt[1];
+        for (int i = 0; i < noteN; i++) {
+          double t = (double) i / rate;
+          double env = Math.min(1.0, t / 0.008) * Math.exp(-t / 0.11);
+          mix[off + i] += (float) ((Math.sin(2 * Math.PI * nt[0] * t) + 0.12 * Math.sin(4 * Math.PI * nt[0] * t)) * env);
+        }
       }
+      short[] pcm = new short[n];
+      for (int i = 0; i < n; i++) pcm[i] = (short) (Math.max(-1f, Math.min(1f, mix[i] * 0.5f / 1.12f)) * 32767);
       final AudioTrack tr = new AudioTrack.Builder()
           .setAudioAttributes(alarm)
           .setAudioFormat(new AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(rate)
@@ -89,8 +93,8 @@ final class CountdownAlarm {
           .setTransferMode(AudioTrack.MODE_STATIC).setBufferSizeInBytes(n * 2).build();
       tr.write(pcm, 0, n);
       tr.play();
-      h.postDelayed(() -> { try { tr.stop(); } catch (Throwable e) {} try { tr.release(); } catch (Throwable e) {} }, 450);
-    } catch (Throwable e) { LockSos.log("beep: " + e.getClass().getSimpleName()); }
+      h.postDelayed(() -> { try { tr.stop(); } catch (Throwable e) {} try { tr.release(); } catch (Throwable e) {} }, gapMs + 500);
+    } catch (Throwable e) { LockSos.log("chime: " + e.getClass().getSimpleName()); }
   }
 
   private void buzz() {
@@ -99,7 +103,7 @@ final class CountdownAlarm {
       if (Build.VERSION.SDK_INT >= 31) v = ((android.os.VibratorManager) c.getSystemService(Context.VIBRATOR_MANAGER_SERVICE)).getDefaultVibrator();
       else v = (Vibrator) c.getSystemService(Context.VIBRATOR_SERVICE);
       if (v == null) return;
-      VibrationEffect e = VibrationEffect.createWaveform(new long[]{0, 320, 90, 320}, new int[]{0, 255, 0, 255}, -1);
+      VibrationEffect e = VibrationEffect.createWaveform(new long[]{0, 60, 110, 60}, new int[]{0, 170, 0, 170}, -1);   // two short, gentle pulses
       if (Build.VERSION.SDK_INT >= 33) v.vibrate(e, android.os.VibrationAttributes.createForUsage(android.os.VibrationAttributes.USAGE_ALARM));
       else v.vibrate(e, alarm);
     } catch (Throwable e) { LockSos.log("buzz: " + e.getClass().getSimpleName()); }
