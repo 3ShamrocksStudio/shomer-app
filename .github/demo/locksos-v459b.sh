@@ -56,30 +56,33 @@ tapCancel(){ local y=$(( $(scrH) - 347 )); echo "[$SEG] cancel tapped at: 540 $y
 # ── v459b (Dave's review): ringer SILENT, both volume buttons with the app open, and the in-app SOS
 # button: the native screen within 1 s, alarm beeps + vibration, colour green -> amber -> red. ──
 SEG=setup
+# Ringer SILENT (Samsung "Mute"): the emulator has no shell command that reaches SILENT, so persist it
+# and restart the Android framework, which reads it back at start
+adb shell cmd audio help > $OUT/cmd-audio-help.txt 2>&1 || true
+adb shell settings put global mode_ringer 0
+adb shell stop; sleep 3; adb shell start
+for i in $(seq 1 40); do sleep 5; reup; adb shell dumpsys audio 2>/dev/null | grep -q "mode (internal) = SILENT" && break; done
+adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard
 adb shell dumpsys deviceidle whitelist +$P | tee -a $OUT/seg/setup.txt   # no battery dialog over the test
 adb shell am start -n $P/.MainActivity; for i in 1 2 3 4; do sleep 8; reup; done
 py setup
 py lang he
-adb shell cmd audio set-ringer-mode SILENT 2>&1 | tail -1 | tee -a $OUT/seg/setup.txt || true
-adb shell media volume --stream 2 --set 0 2>&1 | tail -1 | tee -a $OUT/seg/setup.txt || true
-echo "[setup] ringer: $(adb shell cmd audio get-ringer-mode 2>&1 | tail -1) / $(adb shell dumpsys audio | grep -m1 -iE 'mode \(internal\)' | tr -s ' ')" | tee -a $OUT/seg/setup.txt
+echo "[setup] ringer: $(adb shell dumpsys audio | grep -m1 -iE 'mode \(internal\)' | tr -s ' ')" | tee -a $OUT/seg/setup.txt
 adb shell wm size 1080x2340; sleep 3
 adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; sleep 1
 
-shots(){ # early / mid / late frames, timed from the countdown start
-  sleep 1.2; adb exec-out screencap -p > $OUT/shots/$1-early.png
-  sleep 2.6; adb exec-out screencap -p > $OUT/shots/$1-mid.png
-  sleep 2.8; adb exec-out screencap -p > $OUT/shots/$1-late.png; }
+# early / mid / late frames, taken ON the device (fast) with their times, pulled afterwards
+shots(){ adb shell "sleep $2; for t in early mid late; do echo \$t \$(date +%s.%N); screencap -p /sdcard/s_\$t.png; [ \$t = late ] || sleep 2.4; done" > $OUT/seg/$SEG-shots.txt 2>&1 & }
+pullshots(){ wait; for t in early mid late; do adb pull /sdcard/s_$t.png $OUT/shots/$1-$t.png >/dev/null; done; cat $OUT/seg/$SEG-shots.txt >> $OUT/seg/$SEG.txt; }
 
 begin T4_silent_app_open_both_buttons
 adb shell am start -n $P/.MainActivity; sleep 5; py lang he
-echo "[$SEG] ringer: $(adb shell cmd audio get-ringer-mode 2>&1 | tail -1)" | tee -a $OUT/seg/$SEG.txt
-volMix 8; shots vol; evidence; sleep 8; py hits; notifs after
+volMix 8 & shots vol 1.0; wait; evidence; pullshots vol; sleep 4; py hits; notifs after
 adb logcat -d -v epoch -s ShomerLock:I ShomerVol:I | grep -E "FIRE via|countdown opened|countdown start|countdown done|FIRE \(|web took" > $OUT/seg/$SEG-times.txt; end
 
 begin T6_sos_button_in_app
 adb shell am start -n $P/.MainActivity; sleep 5; py lang he
-py sosbtn; shots btn; py webcd; evidence; sleep 8; py btnhits; notifs after
+shots btn 1.6; py sosbtn; py webcd; wait; evidence; pullshots btn; sleep 4; py btnhits; notifs after
 adb logcat -d -v epoch -s ShomerLock:I | grep -E "in-app SOS button|countdown start|countdown done|FIRE \(|web took" > $OUT/seg/$SEG-times.txt; end
 
 adb shell wm size reset
@@ -93,10 +96,18 @@ def num(s,label): return [int(x) for x in re.findall(re.escape(label)+r': (\d+)'
 def lat(t,a,b):
     ta=re.search(r'^\s*([\d.]+).*'+a,t,re.M); tb=re.search(r'^\s*([\d.]+).*'+b,t,re.M)
     return round(float(tb.group(1))-float(ta.group(1)),3) if ta and tb else None
-print(g('setup').strip().splitlines()[-1] if g('setup') else '')
+print([l for l in g('setup').splitlines() if 'ringer' in l][-1:])
+def shotsec(name, startpat):
+    t=g(name+'-times'); st=re.search(r'^\s*([\d.]+).*'+startpat,t,re.M); out=[]
+    for m in re.finditer(r'^(early|mid|late) ([\d.]+)',g(name),re.M):
+        out.append('%s %.1fs'%(m.group(1),float(m.group(2))-float(st.group(1))) if st else m.group(1)+' ?')
+    return out
+print('SHOTS vol (seconds into the countdown):', shotsec('T4_silent_app_open_both_buttons','countdown start'))
+print('SHOTS btn (seconds into the countdown):', shotsec('T6_sos_button_in_app','countdown start'))
 s=g('T4_silent_app_open_both_buttons'); t=g('T4_silent_app_open_both_buttons-times')
 au=num(s,'alarm-usage players started'); vb=num(s,'alarm-usage vibrations'); L=lat(t,'FIRE via','countdown start')
-ok=c(s,'FIRE via activity')==1 and c(s,'countdown start')==1 and c(s,'countdown done')==1 and c(s,'web took SOS: lock')==1 and L is not None and L<1.0 and au and au[0]>0 and vb and vb[0]>0
+rs='mode (internal) = SILENT' in s
+ok=rs and c(s,'FIRE via activity')==1 and c(s,'countdown start')==1 and c(s,'countdown done')==1 and c(s,'web took SOS: lock')==1 and L is not None and L<1.0 and au and au[0]>0 and vb and vb[0]>0
 print('%s  T4 silent, app open, both buttons -> native screen in %ss -> SOS | alarm players %s, alarm vibrations %s | %s'%('PASS' if ok else 'FAIL',L,au,vb,re.findall(r'ringer: [^\n]*|FIRE via \w+|countdown start[^\n]*|countdown done at \d+ ms|web took SOS: \w+|web triggerSOS hits=\d+',s)))
 s=g('T6_sos_button_in_app'); t=g('T6_sos_button_in_app-times'); L=lat(t,'in-app SOS button','countdown start')
 au=num(s,'alarm-usage players started')
