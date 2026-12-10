@@ -69,10 +69,16 @@ stamp(){ adb logcat -d -v epoch -s ShomerLock:I | grep -E "power|countdown|FIRE|
 
 begin P1_off_press_shake_cancel
 off; press; sleep 0.3; shk 1.6; sleep 1.2; shot p1-alert; evidence; stamp
-adb shell cmd statusbar expand-notifications; sleep 2; dump p1-shade; shot p1-shade
-NXY=$(center p1-shade "Cancel, I.m OK" com.android.systemui); echo "[$SEG] notification cancel at: $NXY" | tee -a $OUT/seg/$SEG.txt
-if [ -n "$NXY" ]; then adb shell input tap $NXY; else tapCancel; fi
-sleep 3; adb shell cmd statusbar collapse; notifs after; end
+dump p1-lock; BXY=$(center p1-lock "Sending SOS in [0-9]+" com.android.systemui); echo "[$SEG] notification body at: $BXY" | tee -a $OUT/seg/$SEG.txt
+[ -n "$BXY" ] && adb shell input tap $BXY; sleep 1.5; shot p1-screen; tapCancel; sleep 3; notifs after; end
+
+begin P7_notification_cancel_action
+off; press; sleep 0.3; shk 1.6; sleep 1.5
+adb shell cmd statusbar expand-notifications; sleep 1.5; dump p7-shade
+BXY=$(center p7-shade "Sending SOS in [0-9]+" com.android.systemui)
+[ -n "$BXY" ] && adb shell input swipe $BXY $(echo $BXY | awk '{print $1, $2+500}') 300; sleep 1.5; dump p7-shade2; shot p7-actions
+NXY=$(center p7-shade2 "Cancel, I.m OK" com.android.systemui); echo "[$SEG] notification cancel action at: $NXY" | tee -a $OUT/seg/$SEG.txt
+[ -n "$NXY" ] && adb shell input tap $NXY; sleep 3; adb shell cmd statusbar collapse; notifs after; end
 
 begin P2_shake_alone
 off; shk 1.6; sleep 4; end
@@ -98,7 +104,9 @@ f=ts('power \\+ shake: FIRE'); a=ts('countdown start') or ts('notification count
 lat=round(a-f,3) if f and a else None
 how='screen' if 'countdown screen opened' in s else 'notification' if 'notification countdown start' in s else 'none'
 ok=c(s,'window open 5 s')>=1 and c(s,'power \\+ shake: FIRE')==1 and lat is not None and lat<1.0 and c(s,'cancelled at \\d+ ms, nothing sent')==1 and 'web took SOS' not in s
-print('%s  P1 screen off, 1 press + shake -> countdown (%s) %ss after the trigger, Cancel sends nothing | %s'%('PASS' if ok else 'FAIL',how,lat,re.findall(r'before: \S+|power press[^\n]*|power \+ shake[^\n]*|notification countdown[^\n]*|countdown start[^\n]*|countdown over the lock screen: \w+|notification cancel at: [^\n]*|cancelled at \d+ ms[^\n]*|alarm-usage players started: \d+',s)))
+print('%s  P1 screen off, 1 press + shake -> countdown (%s) %ss after the trigger, Cancel sends nothing | %s'%('PASS' if ok else 'FAIL',how,lat,re.findall(r'before: \S+|power press[^\n]*|power \+ shake[^\n]*|notification countdown[^\n]*|countdown start[^\n]*|countdown over the lock screen: \w+|notification body at: [^\n]*|cancelled at \d+ ms[^\n]*|alarm-usage players started: \d+',s)))
+s=g('P7_notification_cancel_action'); ok=c(s,'power \\+ shake: FIRE')==1 and c(s,'notification countdown cancelled at \\d+ ms, nothing sent')==1 and 'web took SOS' not in s
+print('%s  P7 "Cancel, I\'m OK" action on the countdown notification | %s'%('PASS' if ok else 'FAIL',re.findall(r'notification cancel action at: [^\n]*|notification countdown[^\n]*',s)))
 for n,lbl in (('P2_shake_alone','shake alone'),('P3_power_alone','power alone'),('P4_power_then_walking','power, then walking'),('P5_power_then_running','power, then running'),('P6_three_presses_shake','3 quick presses + shake')):
     s=g(n); ok=c(s,'FIRE')==0 and c(s,'countdown start')==0 and c(s,'notification countdown start')==0
     print('%s  %s -> nothing | %s'%('PASS' if ok else 'FAIL',lbl,re.findall(r'before: \S+|power press[^\n]*|power window closed[^\n]*|power \+ shake[^\n]*|shake peaks sent \d+',s)))
