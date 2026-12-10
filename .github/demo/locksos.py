@@ -72,6 +72,16 @@ elif step == 'stop':
     print(ev(ws, """(async()=>{ try{ sosStopRequest('native'); }catch(e){} try{ cancelCountdown && cancelCountdown('test'); }catch(e){} const p=Capacitor.Plugins.ShomerNative; try{ await p.stopAlarm(); }catch(e){} return 'stopped sosPhase='+sosPhase; })()"""))
 elif step == 'hits':
     print(ev(ws, "'web triggerSOS hits='+window.__sosHits"))
+elif step == 'sosbtn':
+    print(ev(ws, """(async()=>{ const p=Capacitor.Plugins.ShomerNative; const r=await p.setVolSosConfig({enabled:true,test:false,lock:true,reveal:true,lang:'he',cd:10});
+      window._volNativeVer=(r&&r.version)||0; window.__act=0; window.__siren=0;
+      window.activateSOS=function(){ window.__act++; console.log('TEST activateSOS'); }; window.startSosAlarm=function(){ window.__siren++; };
+      try{ SS.sos.holdToArm=false; }catch(e){} onSosTap(); return 'SOS button tapped, app='+window._volNativeVer+' nativeCdOK='+sosNativeCdOK(); })()"""))
+elif step == 'webcd':
+    print(ev(ws, """(()=>{ const ov=document.getElementById('sos-cd'), pre=document.getElementById('sos-pre');
+      return 'web countdown='+!!((ov&&ov.classList.contains('on'))||(pre&&pre.classList.contains('on')))+' sosPhase='+sosPhase; })()"""))
+elif step == 'btnhits':
+    print(ev(ws, "'activate='+window.__act+' siren='+window.__siren+' sosPhase='+sosPhase"))
 elif step == 'cancel':
     print(ev(ws, """(async()=>{ const p=Capacitor.Plugins.ShomerNative; try{ await p.cancelPreAlarm(); }catch(e){} try{ await p.stopAlarm(); }catch(e){}
       window._shakeFiredAt=0; return 'cancelled, hits='+window.__sosHits; })()"""))
