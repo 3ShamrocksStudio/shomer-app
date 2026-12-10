@@ -71,16 +71,16 @@ waitlog(){ for k in $(seq 1 20); do adb logcat -d -s ShomerLock:I | grep -q "$1"
 dumpTry(){ for k in 1 2 3 4; do dump $1; grep -q 'text="' $OUT/ui-$1.xml && return 0; sleep 1; done; }
 begin P1_off_press_shake_cancel
 off; press; sleep 0.3; shk 1.6; waitlog "countdown start"; sleep 1; shot p1-alert; evidence; stamp
-dumpTry p1-lock; BXY=$(center p1-lock "Sending SOS in [0-9]+" com.android.systemui); echo "[$SEG] notification body at: $BXY" | tee -a $OUT/seg/$SEG.txt
-[ -n "$BXY" ] && adb shell input tap $BXY; sleep 1.5; shot p1-screen; tapCancel; sleep 3; notifs after; end
+# uiautomator never goes idle while the notification updates every second: positions come from the screenshot
+read BX BY CX CY <<< "$(python3 $D/notifpos.py $OUT/shots/p1-alert.png)"; echo "[$SEG] notification body at: $BX $BY" | tee -a $OUT/seg/$SEG.txt
+adb shell input tap $BX $BY; sleep 1.5; shot p1-screen; tapCancel; sleep 3; notifs after; end
 
 begin P7_notification_cancel_action
 off; press; sleep 0.3; shk 1.6; waitlog "countdown start"; sleep 0.5
-dumpTry p7-shade
-BXY=$(center p7-shade "Sending SOS in [0-9]+" com.android.systemui); echo "[$SEG] notification at: $BXY" | tee -a $OUT/seg/$SEG.txt
-[ -n "$BXY" ] && adb shell input swipe $BXY $(echo $BXY | awk '{print $1, $2+400}') 400; sleep 1.2; dumpTry p7-shade2; shot p7-actions
-NXY=$(center p7-shade2 "Cancel, I.m OK" com.android.systemui); echo "[$SEG] notification cancel action at: $NXY" | tee -a $OUT/seg/$SEG.txt
-[ -n "$NXY" ] && adb shell input tap $NXY; sleep 3; adb shell cmd statusbar collapse; notifs after; end
+shot p7-before; read BX BY CX CY <<< "$(python3 $D/notifpos.py $OUT/shots/p7-before.png)"
+adb shell input tap $CX $CY; sleep 1.2; shot p7-actions   # the chevron expands it: the actions show
+read AX AY <<< "$(python3 $D/notifpos.py $OUT/shots/p7-actions.png action)"; echo "[$SEG] notification cancel action at: $AX $AY" | tee -a $OUT/seg/$SEG.txt
+adb shell input tap $AX $AY; sleep 3; adb shell cmd statusbar collapse; notifs after; end
 
 begin P2_shake_alone
 off; shk 1.6; sleep 4; end
@@ -91,7 +91,7 @@ off; press; sleep 0.3; shk 5 walk; sleep 2; end
 begin P5_power_then_running
 off; press; sleep 0.3; shk 5 run; sleep 2; end
 begin P6_three_presses_shake
-off; press; sleep 0.25; press; sleep 0.25; press; sleep 0.3; shk 1.6; sleep 4; end
+off; adb shell input keyevent 26 26 26; sleep 0.3; shk 1.6; sleep 4; end
 
 adb shell locksettings clear --old 1234 || true
 python3 - $OUT <<'PY' | tee $OUT/RESULTS.txt
