@@ -73,7 +73,7 @@ begin P1_off_press_shake_cancel
 off; press; sleep 0.8; shk 2.0; waitlog "countdown start"; sleep 1; shot p1-alert; evidence; stamp
 # uiautomator never goes idle while the notification updates every second: positions come from the screenshot
 read BX BY CX CY <<< "$(python3 $D/notifpos.py $OUT/shots/p1-alert.png)"; echo "[$SEG] notification body at: $BX $BY" | tee -a $OUT/seg/$SEG.txt
-adb shell input tap $BX $BY; waitlog "handed to the screen"; sleep 1.2; shot p1-screen; tapCancel; sleep 3; notifs after; end
+adb shell input tap $BX $BY; waitlog "handed to the screen"; sleep 2.5; shot p1-screen; tapCancel; waitlog "cancelled at" || { sleep 1; tapCancel; }; sleep 2; notifs after; end
 
 begin P7_notification_cancel_action
 off; press; sleep 0.8; shk 2.0; waitlog "countdown start"; sleep 0.5
