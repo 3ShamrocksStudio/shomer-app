@@ -67,16 +67,18 @@ shk(){ python3 -u $D/shake.py ${1:-1.6} ${2:-shake} >> $OUT/seg/$SEG.txt 2>&1; }
 shot(){ adb exec-out screencap -p > $OUT/shots/$1.png; }
 stamp(){ adb logcat -d -v epoch -s ShomerLock:I | grep -E "power|countdown|FIRE|notification countdown|web took" > $OUT/seg/$SEG-times.txt; }
 
+waitlog(){ for k in $(seq 1 20); do adb logcat -d -s ShomerLock:I | grep -q "$1" && return 0; sleep 0.5; done; return 1; }
+dumpTry(){ for k in 1 2 3 4; do dump $1; grep -q 'text="' $OUT/ui-$1.xml && return 0; sleep 1; done; }
 begin P1_off_press_shake_cancel
-off; press; sleep 0.3; shk 1.6; sleep 1.2; shot p1-alert; evidence; stamp
-dump p1-lock; BXY=$(center p1-lock "Sending SOS in [0-9]+" com.android.systemui); echo "[$SEG] notification body at: $BXY" | tee -a $OUT/seg/$SEG.txt
+off; press; sleep 0.3; shk 1.6; waitlog "countdown start"; sleep 1; shot p1-alert; evidence; stamp
+dumpTry p1-lock; BXY=$(center p1-lock "Sending SOS in [0-9]+" com.android.systemui); echo "[$SEG] notification body at: $BXY" | tee -a $OUT/seg/$SEG.txt
 [ -n "$BXY" ] && adb shell input tap $BXY; sleep 1.5; shot p1-screen; tapCancel; sleep 3; notifs after; end
 
 begin P7_notification_cancel_action
-off; press; sleep 0.3; shk 1.6; sleep 1.5
-adb shell cmd statusbar expand-notifications; sleep 1.5; dump p7-shade
-BXY=$(center p7-shade "Sending SOS in [0-9]+" com.android.systemui)
-[ -n "$BXY" ] && adb shell input swipe $BXY $(echo $BXY | awk '{print $1, $2+500}') 300; sleep 1.5; dump p7-shade2; shot p7-actions
+off; press; sleep 0.3; shk 1.6; waitlog "countdown start"; sleep 0.5
+dumpTry p7-shade
+BXY=$(center p7-shade "Sending SOS in [0-9]+" com.android.systemui); echo "[$SEG] notification at: $BXY" | tee -a $OUT/seg/$SEG.txt
+[ -n "$BXY" ] && adb shell input swipe $BXY $(echo $BXY | awk '{print $1, $2+400}') 400; sleep 1.2; dumpTry p7-shade2; shot p7-actions
 NXY=$(center p7-shade2 "Cancel, I.m OK" com.android.systemui); echo "[$SEG] notification cancel action at: $NXY" | tee -a $OUT/seg/$SEG.txt
 [ -n "$NXY" ] && adb shell input tap $NXY; sleep 3; adb shell cmd statusbar collapse; notifs after; end
 
