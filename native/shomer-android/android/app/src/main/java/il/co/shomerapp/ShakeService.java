@@ -192,6 +192,7 @@ public class ShakeService extends Service implements SensorEventListener {
     if (on) listen(); else unlisten();
     volSessionSync();   // v448: SOS by pressing volume 5 times
     revealSync();       // v454: shake to reveal the lock-screen SOS button
+    pwrSync();          // v461: one power press + a hard shake, screen off or locked
     try { BeatTask.start(this); } catch (Throwable e) {}   // keep this phone visible on the dashboard while the app is off-screen
     return START_STICKY;
   }
@@ -643,7 +644,8 @@ public class ShakeService extends Service implements SensorEventListener {
       try {
         if (!reveal.push(e.timestamp / 1000000L, e.values[0], e.values[1], e.values[2])) return;
         LockSos.log("shake detected");
-        if (BeatTask.webForeground && !locked()) { LockSos.log("reveal skipped: SHOMER on screen"); return; }   // behind the lock screen it is not on screen
+        if (BeatTask.webForeground && !locked()) { LockSos.log("reveal skipped: SHOMER on screen"); return; }
+        if (android.os.SystemClock.elapsedRealtime() - pwrArmedAt < 9000) { LockSos.log("reveal skipped: power + shake window"); return; }   // v461   // behind the lock screen it is not on screen
         if (AlarmForegroundService.isPlaying() || AlarmPlayer.isPlaying()) return;   // an SOS or an alert is already sounding
         LockSos.reveal(ShakeService.this);
       } catch (Throwable t) {}
@@ -675,6 +677,120 @@ public class ShakeService extends Service implements SensorEventListener {
   private void stopReveal() {
     try { if (rsm != null) rsm.unregisterListener(revealL); } catch (Throwable e) {}
     rsm = null;
+  }
+
+
+  /* ── v461: POWER + SHAKE (Dave, 10 Dec) ─────────────────────────────────────────────────────────
+   * Phone in a pocket: one press of the power button (the screen turns on), then a hard shake within
+   * 5 s opens the SOS countdown. PowerShake holds the rule (several presses within 2 s never count, so
+   * Samsung's and Android's own multi-press SOS stay theirs). The accelerometer runs ONLY inside the 5 s
+   * window, at game rate and not batched; the rest of the time this costs nothing but a broadcast.
+   * Android may refuse to open the countdown screen from the background: then the countdown runs as a
+   * heads-up notification (NotifCountdown) with Cancel and Send now. */
+  static final String PREF_PWR = "pwr_shake_enabled", PREF_PWR_TEST = "pwr_test_until", PREF_PWR_HITS = "pwr_test_hits";
+  private final PowerShake pwr = new PowerShake();
+  private BroadcastReceiver pwrRx;
+  private SensorManager psm;
+  private volatile long pwrArmedAt = -100000;
+  private final android.os.Handler pwrH = new android.os.Handler(android.os.Looper.getMainLooper());
+  private final Runnable pwrPoll = () -> pwrResult(pwr.poll(android.os.SystemClock.elapsedRealtime()), "timer");
+  private final SensorEventListener pwrL = new SensorEventListener() {
+    @Override public void onSensorChanged(SensorEvent e) {
+      long now = android.os.SystemClock.elapsedRealtime(), t = e.timestamp / 1000000L;
+      if (Math.abs(t - now) > 10000) t = now;   // a sensor on another clock: use arrival time
+      pwrResult(pwr.sample(t, e.values[0], e.values[1], e.values[2]), "shake");
+    }
+    @Override public void onAccuracyChanged(Sensor s, int a) {}
+  };
+
+  static boolean pwrOn(Context c) {
+    try { return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(PREF_PWR, true); } catch (Throwable e) { return false; }
+  }
+  private boolean pwrTesting() {
+    try { return getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(PREF_PWR_TEST, 0) > android.os.SystemClock.elapsedRealtime(); } catch (Throwable e) { return false; }
+  }
+
+  private void pwrSync() {
+    if (!pwrOn(this) && !pwrTesting()) { stopPwr(); return; }
+    if (pwrRx != null) return;
+    pwrRx = new BroadcastReceiver() {
+      @Override public void onReceive(Context c, Intent i) {
+        boolean on = Intent.ACTION_SCREEN_ON.equals(i.getAction());
+        int r = pwr.press(android.os.SystemClock.elapsedRealtime(), on);
+        LockSos.log("power press, screen " + (on ? "on" : "off") + (r == PowerShake.ARM ? ": window open 5 s" : r == PowerShake.DISARM ? ": window closed (another press)" : ""));
+        if (r == PowerShake.ARM) pwrArm(); else if (r == PowerShake.DISARM) pwrSensorOff();
+      }
+    };
+    IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_ON);
+    f.addAction(Intent.ACTION_SCREEN_OFF);
+    try { registerReceiver(pwrRx, f); LockSos.log("power + shake listening"); } catch (Throwable e) { pwrRx = null; }
+  }
+
+  private void stopPwr() {
+    try { if (pwrRx != null) unregisterReceiver(pwrRx); } catch (Throwable e) {}
+    pwrRx = null;
+    pwrSensorOff();
+  }
+
+  private void pwrArm() {
+    pwrArmedAt = android.os.SystemClock.elapsedRealtime();
+    try {
+      SensorManager m = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
+      Sensor a = m == null ? null : m.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
+      if (a != null && m.registerListener(pwrL, a, SensorManager.SENSOR_DELAY_GAME)) psm = m;
+    } catch (Throwable e) { LockSos.log("power window: no accelerometer"); }
+    pwrH.removeCallbacks(pwrPoll);
+    pwrH.postDelayed(pwrPoll, PowerShake.MULTI_MS + 30);
+    pwrH.postDelayed(pwrPoll, PowerShake.WINDOW_MS + 60);
+  }
+
+  private void pwrSensorOff() {
+    pwrH.removeCallbacks(pwrPoll);
+    try { if (psm != null) psm.unregisterListener(pwrL); } catch (Throwable e) {}
+    psm = null;
+  }
+
+  private void pwrResult(int r, String why) {
+    if (r == PowerShake.DISARM) { pwrSensorOff(); LockSos.log("power window closed, no shake"); }
+    else if (r == PowerShake.FIRE) { pwrSensorOff(); pwrFire(); }
+  }
+
+  private void pwrFire() {
+    long dt = android.os.SystemClock.elapsedRealtime() - pwrArmedAt;
+    if (pwrTesting()) {   // practice: nothing is sent
+      try { android.content.SharedPreferences sp = getSharedPreferences(PREFS, Context.MODE_PRIVATE); sp.edit().putInt(PREF_PWR_HITS, sp.getInt(PREF_PWR_HITS, 0) + 1).commit(); } catch (Throwable e) {}
+      LockSos.log("power + shake (practice) detected " + dt + " ms after the press, nothing sent");
+      LockSos.buzz(this, 120); pwrH.postDelayed(() -> LockSos.buzz(this, 120), 220);
+      pwrPracticeNote();
+      return;
+    }
+    if (!pwrOn(this)) return;
+    if (AlarmForegroundService.isPlaying() || AlarmPlayer.isPlayingSos() || SosCountdownActivity.sLive != null || NotifCountdown.running()) { LockSos.log("power + shake ignored: an SOS is already running"); return; }
+    LockSos.log("power + shake: FIRE " + dt + " ms after the press");
+    try {
+      Intent i = new Intent(this, SosCountdownActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+      startActivity(i);
+    } catch (Throwable e) { LockSos.log("countdown screen start threw " + e.getClass().getSimpleName()); }
+    pwrH.postDelayed(() -> {
+      if (SosCountdownActivity.sLive != null) { LockSos.log("power + shake: countdown screen opened"); return; }
+      LockSos.log("power + shake: countdown screen blocked in the background, notification countdown instead");
+      NotifCountdown.start(this);
+    }, 600);
+  }
+
+  private void pwrPracticeNote() {
+    try {
+      NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+      LockSos.guardChannel(this);
+      Notification n = new NotificationCompat.Builder(this, LockSos.CH_GUARD)
+          .setSmallIcon(R.drawable.ic_stat_shomer)
+          .setContentTitle(LockSos.t(this, "תרגול: זה עבד", "Practice: that worked", "تمرين: نجح ذلك"))
+          .setContentText(LockSos.t(this, "כאן הייתה נפתחת ספירת ה-SOS. לא נשלח כלום.", "This is where the SOS countdown would open. Nothing was sent.", "هنا كان سيبدأ عدّ SOS. لم يُرسل شيء."))
+          .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+          .setTimeoutAfter(10000).setAutoCancel(true)
+          .build();
+      nm.notify(14, n);
+    } catch (Throwable e) {}
   }
 
   /* ── v448: SOS by pressing volume 5 times ────────────────────────────────────────────────
@@ -773,6 +889,7 @@ public class ShakeService extends Service implements SensorEventListener {
     stopVolSession();   // v448
     stopVolLevelWatch();   // v453
     stopReveal();          // v454
+    stopPwr();             // v461
     unlisten();
     if (sInst == this) sInst = null;   // v446
     // v366: NEVER silence a sounding alarm on the way out. On a locked phone AlarmPlayer IS the

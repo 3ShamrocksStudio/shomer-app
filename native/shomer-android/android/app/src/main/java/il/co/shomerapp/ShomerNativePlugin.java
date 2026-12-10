@@ -141,7 +141,7 @@ public class ShomerNativePlugin extends Plugin {
     c.getSharedPreferences(ShakeService.PREFS, Context.MODE_PRIVATE).edit()
         .putBoolean("shake_enabled", on != null && on).putString("shake_sens", sens)
         .putBoolean("shake_btn_gate", gate != null && gate).commit();
-    JSObject r = new JSObject(); r.put("ok", true); r.put("version", 460); r.put("btnGate", gate != null && gate);   // v448: plus SOS by pressing volume 5 times
+    JSObject r = new JSObject(); r.put("ok", true); r.put("version", 461); r.put("btnGate", gate != null && gate);   // v448: plus SOS by pressing volume 5 times
     /* v366: is the detector really running? v446: the sensor now sleeps until a volume press arms
        it, so this reports sReady - an accelerometer that registerListener accepted, armed on demand. */
     r.put("listening", ShakeService.sReady);
@@ -163,6 +163,12 @@ public class ShomerNativePlugin extends Plugin {
         .putBoolean(VolumeSos.PREF, on != null && on);
     if (call.getData().has("lock")) ed.putBoolean(LockSos.PREF_LOCK, Boolean.TRUE.equals(call.getBoolean("lock", false)));
     if (call.getData().has("reveal")) ed.putBoolean(LockSos.PREF_REVEAL, Boolean.TRUE.equals(call.getBoolean("reveal", false)));
+    if (call.getData().has("pwr")) ed.putBoolean(ShakeService.PREF_PWR, Boolean.TRUE.equals(call.getBoolean("pwr", false)));   // v461
+    if (call.getData().has("pwrTest")) {
+      boolean pt = Boolean.TRUE.equals(call.getBoolean("pwrTest", false));
+      ed.putLong(ShakeService.PREF_PWR_TEST, pt ? android.os.SystemClock.elapsedRealtime() + 180000L : 0L);
+      if (pt) ed.putInt(ShakeService.PREF_PWR_HITS, 0);
+    }
     if (call.getData().has("cd")) { Integer cdS = call.getInt("cd"); if (cdS != null) ed.putInt(LockSos.PREF_CD, Math.max(5, Math.min(15, cdS))); }   // v454: lock countdown = cancel window
     String lang = call.getString("lang", null);
     if ("he".equals(lang) || "en".equals(lang) || "ar".equals(lang)) ed.putString(LockSos.PREF_LANG, lang);
@@ -173,14 +179,15 @@ public class ShomerNativePlugin extends Plugin {
     // started just to say "off" (before onboarding nothing should appear in the status bar).
     try {
       boolean want = (on != null && on) || (test != null && test) || ShakeService.sInst != null
-          || Boolean.TRUE.equals(call.getBoolean("lock", false)) || Boolean.TRUE.equals(call.getBoolean("reveal", false));   // v454
+          || Boolean.TRUE.equals(call.getBoolean("lock", false)) || Boolean.TRUE.equals(call.getBoolean("reveal", false))   // v454
+          || Boolean.TRUE.equals(call.getBoolean("pwr", false)) || Boolean.TRUE.equals(call.getBoolean("pwrTest", false));   // v461
       Intent i = new Intent(c, ShakeService.class);
       if (want) {
         if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i); else c.startService(i);
       }
     } catch (Throwable e) {}
     JSObject r = new JSObject();
-    r.put("ok", true); r.put("version", 460);
+    r.put("ok", true); r.put("version", 461);
     boolean notif = false;
     try { notif = androidx.core.app.NotificationManagerCompat.from(c).areNotificationsEnabled(); } catch (Throwable e) {}
     r.put("notif", notif);
@@ -188,6 +195,7 @@ public class ShomerNativePlugin extends Plugin {
     r.put("lock", LockSos.lockOn(c)); r.put("reveal", LockSos.revealOn(c));   // v454
     r.put("tile", true); r.put("tileAsk", Build.VERSION.SDK_INT >= 33);                  // v460: Quick Settings tile
     r.put("samsung", "samsung".equalsIgnoreCase(Build.MANUFACTURER));                     // v460: lock-screen shortcut help
+    r.put("pwr", true); r.put("pwrOn", ShakeService.pwrOn(c));                              // v461: power + shake
     call.resolve(r);
   }
 
@@ -216,6 +224,16 @@ public class ShomerNativePlugin extends Plugin {
       LockSos.log("countdown opened by the in-app SOS button");
       call.resolve();
     } catch (Throwable e) { call.reject("countdown open failed"); }
+  }
+
+  /** v461: practice of power + shake: how many were detected since the practice started (nothing is sent). */
+  @PluginMethod
+  public void pwrTestStatus(PluginCall call) {
+    android.content.SharedPreferences sp = getContext().getSharedPreferences(ShakeService.PREFS, Context.MODE_PRIVATE);
+    JSObject r = new JSObject();
+    r.put("hits", sp.getInt(ShakeService.PREF_PWR_HITS, 0));
+    r.put("on", sp.getLong(ShakeService.PREF_PWR_TEST, 0) > android.os.SystemClock.elapsedRealtime());
+    call.resolve(r);
   }
 
   /** v460: ask the system to add the "SOS" Quick Settings tile (Android 13+: one system prompt).
