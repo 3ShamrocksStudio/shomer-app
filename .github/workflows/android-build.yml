@@ -246,8 +246,8 @@ jobs:
           grep -q 'xmlns:tools' "$M" || sed -i 's#<manifest #<manifest xmlns:tools="http://schemas.android.com/tools" #' "$M"
           # KEPT in the Play build (owner requirement - shake must fire an SOS on a locked phone):
           #   FOREGROUND_SERVICE, FOREGROUND_SERVICE_SPECIAL_USE (ShakeService), FOREGROUND_SERVICE_MEDIA_PLAYBACK
-          #   (AlarmForegroundService), USE_FULL_SCREEN_INTENT (SOS screen over the lock screen), WAKE_LOCK.
-          for P in ACCESS_BACKGROUND_LOCATION FOREGROUND_SERVICE_LOCATION SCHEDULE_EXACT_ALARM REQUEST_IGNORE_BATTERY_OPTIMIZATIONS HIGH_SAMPLING_RATE_SENSORS; do
+          #   (AlarmForegroundService), WAKE_LOCK. 203: USE_FULL_SCREEN_INTENT removed (Play: calling/alarm apps only).
+          for P in ACCESS_BACKGROUND_LOCATION FOREGROUND_SERVICE_LOCATION SCHEDULE_EXACT_ALARM REQUEST_IGNORE_BATTERY_OPTIMIZATIONS HIGH_SAMPLING_RATE_SENSORS USE_FULL_SCREEN_INTENT; do
             sed -i "/android.permission.$P\"/d" "$M"
             sed -i "s#<application#    <uses-permission android:name=\"android.permission.$P\" tools:node=\"remove\" />\n    <application#" "$M"
           done
@@ -278,6 +278,8 @@ jobs:
           A2=$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1)aapt2
           $A2 dump xmltree --file AndroidManifest.xml app/build/outputs/apk/release/app-release.apk > merged-manifest.txt
           echo "BIND_ACCESSIBILITY_SERVICE lines: $(grep -c BIND_ACCESSIBILITY_SERVICE merged-manifest.txt || true)"
+          echo "USE_FULL_SCREEN_INTENT lines: $(grep -c USE_FULL_SCREEN_INTENT merged-manifest.txt || true)"
+          if grep -q USE_FULL_SCREEN_INTENT merged-manifest.txt; then echo "::error::USE_FULL_SCREEN_INTENT is still declared"; exit 1; fi
           echo "VolumeA11yService lines: $(grep -c VolumeA11yService merged-manifest.txt || true)"
           grep -E "versionCode|versionName" merged-manifest.txt | head -2
           if [ "${{ inputs.playsafe }}" = "true" ] && grep -q -E "BIND_ACCESSIBILITY_SERVICE|VolumeA11yService" merged-manifest.txt; then echo "::error::play-safe build still has the accessibility service"; exit 1; fi

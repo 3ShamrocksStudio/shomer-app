@@ -157,7 +157,7 @@ final class BeatTask {
           .setContentText("Open and enter your cancel code / פתח/י והזן/י קוד ביטול")
           .setPriority(androidx.core.app.NotificationCompat.PRIORITY_MAX)
           .setCategory(androidx.core.app.NotificationCompat.CATEGORY_ALARM)
-          .setFullScreenIntent(pi, true).setContentIntent(pi).setOngoing(true).setAutoCancel(false).build();
+          .extend(LockSos.fsExtender(app, pi)).setContentIntent(pi).setOngoing(true).setAutoCancel(false).build();
       nm.notify(11, n);
     } catch (Throwable e) {}
   }

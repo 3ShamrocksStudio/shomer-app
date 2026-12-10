@@ -572,7 +572,7 @@ public class ShakeService extends Service implements SensorEventListener {
         .setTimeoutAfter(10 * 60 * 1000L)
         .setPriority(NotificationCompat.PRIORITY_MAX)
         .setCategory(NotificationCompat.CATEGORY_ALARM)
-        .setFullScreenIntent(pi, true)
+        .extend(LockSos.fsExtender(this, pi))   // 203: only where allowed (no USE_FULL_SCREEN_INTENT)
         .setContentIntent(pi)
         .setAutoCancel(true)
         .setOngoing(false)

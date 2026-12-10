@@ -230,7 +230,7 @@ public class AlarmForegroundService extends Service {
         .setSmallIcon(R.drawable.ic_stat_shomer)
         .setOngoing(true)
         .setContentIntent(pi)
-        .setFullScreenIntent(pi, true)
+        .extend(LockSos.fsExtender(this, pi))   // 203: only where allowed (no USE_FULL_SCREEN_INTENT)
         .addAction(0, "עצור – אני בסדר", stopPi)
         .setPriority(NotificationCompat.PRIORITY_MAX)
         .setCategory(NotificationCompat.CATEGORY_ALARM)

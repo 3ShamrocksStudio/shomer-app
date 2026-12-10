@@ -67,6 +67,27 @@ final class LockSos {
     return "he".equals(l) ? he : "ar".equals(l) ? ar : en;
   }
 
+  /** 203 (Play review): SHOMER no longer declares USE_FULL_SCREEN_INTENT (Play keeps it for calling and
+   *  alarm-clock apps). A full-screen intent is attached only where the system says it may be used, so
+   *  without the permission the notification is simply a high-priority heads-up with its actions. */
+  static void fullScreen(Context c, NotificationCompat.Builder b, PendingIntent pi) {
+    try {
+      boolean ok;
+      if (Build.VERSION.SDK_INT >= 34) {
+        NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+        ok = nm != null && nm.canUseFullScreenIntent();
+      } else if (Build.VERSION.SDK_INT >= 29) {
+        ok = c.checkSelfPermission("android.permission.USE_FULL_SCREEN_INTENT") == android.content.pm.PackageManager.PERMISSION_GRANTED;
+      } else ok = true;
+      if (ok) b.setFullScreenIntent(pi, true);
+    } catch (Throwable e) {}
+  }
+
+  /** For a builder chain: {@code .extend(LockSos.fsExtender(c, pi))} in place of setFullScreenIntent. */
+  static NotificationCompat.Extender fsExtender(final Context c, final PendingIntent pi) {
+    return b -> { fullScreen(c, b, pi); return b; };
+  }
+
   static void log(String m) { try { android.util.Log.i("ShomerLock", m); } catch (Throwable e) {} }
 
   /** v455: five presses seen by the accessibility route: open the countdown screen (the user's cancel
