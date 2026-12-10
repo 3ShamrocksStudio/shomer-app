@@ -69,7 +69,7 @@ x=open(sys.argv[1],encoding='utf-8',errors='ignore').read()
 for t in re.findall(r' text="([^"]*)"[^>]*package="com.android.systemui"',x):
     if any(k in t for k in ('עזרה','SOS','help','مساعدة')): print('[lock text] '+t)
 PY
-  tapEntry $L; sleep 2; adb exec-out screencap -p > $OUT/shots/countdown-$L.png
+  tapEntry $L; sleep 2.5; evidence; adb exec-out screencap -p > $OUT/shots/countdown-$L.png
   tapCancel; sleep 3; notifs after; end
 done
 adb shell locksettings clear --old 1234 || true
@@ -79,6 +79,7 @@ o=sys.argv[1]
 want={'he':('צריכים עזרה מיידית?','הקישו כאן להפעלת SOS'),'en':('Need help right now?','Tap here to start SOS')}
 for L,(t1,t2) in want.items():
     p=os.path.join(o,'seg','E_'+L+'.txt'); s=open(p,encoding='utf-8',errors='ignore').read() if os.path.exists(p) else ''
-    ok=('[lock text] '+t1) in s and ('[lock text] '+t2) in s and len(re.findall('countdown start',s))==1 and len(re.findall('countdown cancelled',s))==1 and 'web took SOS' not in s
-    print('%s  %s: lock screen shows "%s" / "%s", tap opens the countdown | %s'%('PASS' if ok else 'FAIL',L,t1,t2,re.findall(r'\[lock text\][^\n]*|entry at: [^\n]*|countdown start[^\n]*|countdown cancelled at \d+ ms',s)))
+    au=[int(x) for x in re.findall(r'alarm-usage players started: (\d+)',s)]; vb=[int(x) for x in re.findall(r'alarm-usage vibrations: (\d+)',s)]
+    ok=bool(au) and au[0]>0 and ('[lock text] '+t1) in s and ('[lock text] '+t2) in s and len(re.findall('countdown start',s))==1 and len(re.findall('countdown cancelled',s))==1 and 'web took SOS' not in s
+    print('%s  %s: lock screen shows "%s" / "%s", tap opens the countdown, chime on the alarm stream (players %s, vibrations %s), Cancel sends nothing | %s'%('PASS' if ok else 'FAIL',L,t1,t2,au,vb,re.findall(r'\[lock text\][^\n]*|entry at: [^\n]*|countdown start[^\n]*|countdown cancelled at \d+ ms',s)))
 PY
