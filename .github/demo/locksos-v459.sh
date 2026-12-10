@@ -34,17 +34,18 @@ for m in re.finditer(r'<node [^>]*>',x):
 PY
 }
 lockphone(){ adb shell input keyevent KEYCODE_SLEEP; sleep 2; adb shell input keyevent KEYCODE_WAKEUP; sleep 3; }
-entry(){ case "$1" in he) echo 'SH✡MER פעיל. הקישו ל-SOS';; ar) echo 'SH✡MER يعمل. انقروا لـ SOS';; *) echo 'SH✡MER is on. Tap for SOS';; esac; }
-cancelText(){ case "$1" in he) echo 'ביטול, אני בסדר';; ar) echo 'إلغاء، أنا بخير';; *) echo "Cancel, I.m OK";; esac; }
+# any app language: the app may switch it back to its own (the web layer sends it)
+entry(){ echo 'SH✡MER פעיל. הקישו ל-SOS|SH✡MER is on. Tap for SOS|SH✡MER يعمل. انقروا لـ SOS'; }
+cancelText(){ echo "ביטול, אני בסדר|Cancel, I.m OK|إلغاء، أنا بخير"; }
 evidence(){ adb shell dumpsys audio > $OUT/audio-$SEG.txt; adb shell dumpsys vibrator_manager > $OUT/vib-$SEG.txt
-  echo "[$SEG] alarm-usage players started: $(grep -E 'usage=USAGE_ALARM' $OUT/audio-$SEG.txt | grep -ciE 'state:started')" | tee -a $OUT/seg/$SEG.txt
+  echo "[$SEG] alarm-usage players started: $(grep -cE 'usage=USAGE_ALARM' $OUT/audio-$SEG.txt)" | tee -a $OUT/seg/$SEG.txt
   echo "[$SEG] alarm-usage vibrations: $(grep -ciE 'usage[=: ]*(ALARM|USAGE_ALARM)' $OUT/vib-$SEG.txt)" | tee -a $OUT/seg/$SEG.txt
-  echo "[$SEG] ringer mode: $(grep -m1 -iE 'ringer mode' $OUT/audio-$SEG.txt | tr -s ' ')" | tee -a $OUT/seg/$SEG.txt
+  echo "[$SEG] ringer mode: $(grep -m2 -iE 'mode \((internal|external)\)|ringer.?mode' $OUT/audio-$SEG.txt | tr -s ' ' | tr '\n' ' ')" | tee -a $OUT/seg/$SEG.txt
   echo "[$SEG] keyguard: $(adb shell dumpsys window | grep -m1 -oE 'isKeyguardShowing=[a-z]+|mKeyguardShowing=[a-z]+')" | tee -a $OUT/seg/$SEG.txt
   echo "[$SEG] top: $(adb shell dumpsys activity activities | grep -m1 -oE 'topResumedActivity=[^ ]+ [^ ]+ [^ ]+')" | tee -a $OUT/seg/$SEG.txt; }
 notifs(){ adb shell dumpsys notification --noredact > $OUT/notif-$SEG-$1.txt
   echo "[$SEG] $1: permanent entry (id=2) $(grep -cF 'pkg=il.co.shomerapp user=UserHandle{0} id=2 ' $OUT/notif-$SEG-$1.txt), countdown (id=12) $(grep -cF 'pkg=il.co.shomerapp user=UserHandle{0} id=12 ' $OUT/notif-$SEG-$1.txt)" | tee -a $OUT/seg/$SEG.txt; }
-begin(){ reup; SEG=$1; echo "=== $1 ===" | tee -a $OUT/steps.log; timeout 60 python3 -u $D/locksos.py cancel >/dev/null 2>&1; sleep 3; py ensure; adb logcat -c; adb shell log -t ShomerLock "=== $1 ==="; }
+begin(){ reup; SEG=$1; echo "=== $1 ===" | tee -a $OUT/steps.log; timeout 60 python3 -u $D/locksos.py cancel >/dev/null 2>&1; adb shell am start -a android.intent.action.MAIN -c android.intent.category.HOME >/dev/null 2>&1; sleep 3; py ensure; adb logcat -c; adb shell log -t ShomerLock "=== $1 ==="; }
 end(){ sleep 1; adb logcat -d -s ShomerLock:I ShomerVol:I AndroidRuntime:E 2>/dev/null | grep -E "ShomerLock|ShomerVol|FATAL|AndroidRuntime" >> $OUT/seg/$SEG.txt; }
 tapEntry(){ dump $SEG-lock; XY=$(center $SEG-lock "$(entry $1)"); echo "[$SEG] entry at: $XY" | tee -a $OUT/seg/$SEG.txt; [ -n "$XY" ] && adb shell input tap $XY; }
 tapCancel(){ dump $SEG-cd; CXY=$(center $SEG-cd "$(cancelText $1)" $P); echo "[$SEG] cancel at: $CXY" | tee -a $OUT/seg/$SEG.txt; [ -n "$CXY" ] && adb shell input tap $CXY; }
@@ -84,7 +85,7 @@ adb shell locksettings set-pin 1234; lockphone; volMix 8; sleep 5; end
 # screenshots, he and en, 1080x2340
 adb shell wm size 1080x2340; sleep 3
 for L in he en; do
-  SEG=shot_$L; py lang $L; sleep 3; lockphone; tapEntry $L; sleep 2.5; adb exec-out screencap -p > $OUT/shots/countdown-$L.png
+  SEG=shot_$L; timeout 60 python3 -u $D/locksos.py cancel >/dev/null 2>&1; adb shell am start -a android.intent.action.MAIN -c android.intent.category.HOME >/dev/null 2>&1; py ensure; py lang $L; sleep 3; lockphone; tapEntry $L; sleep 3.2; adb exec-out screencap -p > $OUT/shots/countdown-$L.png
   dump shot-$L; grep -o 'text="[^"]*"' $OUT/ui-shot-$L.xml | grep -v 'text=""' | head -8 >> $OUT/seg/$SEG.txt
   tapCancel $L; sleep 3
 done

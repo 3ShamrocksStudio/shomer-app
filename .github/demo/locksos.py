@@ -56,8 +56,8 @@ elif step == 'setpin':
     print(ev(ws, "(()=>{ SS.security=SS.security||{}; SS.security.pin='1234'; saveStore(); return 'cancel code set: '+_pinHas(); })()"))
 elif step == 'lang':
     L = sys.argv[2]
-    print(ev(ws, """(async()=>{ const p=Capacitor.Plugins.ShomerNative;
-      const r=await p.setVolSosConfig({enabled:true,test:false,lock:true,reveal:true,lang:'%s'}); return 'lang %s '+JSON.stringify(r); })()""" % (L, L)))
+    print(ev(ws, """(async()=>{ const p=Capacitor.Plugins.ShomerNative; try{ currentLang='%s'; window._volLangSent=currentLang; }catch(e){}
+      const r=await p.setVolSosConfig({enabled:true,test:false,lock:true,reveal:true,lang:'%s',cd:10}); return 'lang %s '+JSON.stringify(r); })()""" % (L, L, L)))
 elif step == 'perm':
     print(ev(ws, """(async()=>{ try{ volSosSync(); }catch(e){} await new Promise(r=>setTimeout(r,2500));
       try{ lockStepOpen(); }catch(e){ return 'lockStepOpen threw '+e; } await new Promise(r=>setTimeout(r,800));
