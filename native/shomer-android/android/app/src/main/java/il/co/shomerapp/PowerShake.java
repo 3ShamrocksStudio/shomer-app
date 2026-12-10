@@ -1,0 +1,52 @@
+package il.co.shomerapp;
+
+/**
+ * v461 (Dave, 10 Dec): SOS with the phone in a pocket, screen off or locked: ONE press of the power
+ * button, then a hard shake within 5 s. Kept free of Android classes so tests/power-shake.test.js runs
+ * it on a plain JVM.
+ *  - A press that turns the screen ON opens a 5 s window; the accelerometer runs only inside it.
+ *  - Inside the window the existing hard-shake rule must be met (ShakeReveal: 3 peaks > 2.7 g within
+ *    1.5 s, gait and drops rejected).
+ *  - Several presses within 2 s never count (Samsung's 3-4 press SOS, Android's 5-press Emergency SOS,
+ *    a quick off-on): a press within 2 s of another opens nothing, and any further press ends an open
+ *    window. So a shake that completes early waits until 2 s after the press, then fires.
+ *  - A shake without a press, or a press without a shake, does nothing.
+ * (c) 2026 3Shamrocks Studio (Dave Markovich). All rights reserved.
+ */
+final class PowerShake {
+  static final long WINDOW_MS = 5000, MULTI_MS = 2000;
+  static final int NONE = 0, ARM = 1, DISARM = 2, FIRE = 3;
+
+  private long armedAt = -1, shakeAt = -1, lastPress = Long.MIN_VALUE / 4;
+  private ShakeReveal det = new ShakeReveal();
+
+  /** A power press: {@code screenOn} true when it turned the screen on. Returns ARM, DISARM or NONE. */
+  synchronized int press(long t, boolean screenOn) {
+    boolean multi = t - lastPress < MULTI_MS;
+    lastPress = t;
+    if (armedAt >= 0) { clear(); return DISARM; }       // a second press ends the window
+    if (!screenOn || multi) return NONE;
+    armedAt = t; shakeAt = -1; det = new ShakeReveal();
+    return ARM;
+  }
+
+  /** One accelerometer sample (ms on the same clock as the presses). FIRE, DISARM (window over) or NONE. */
+  synchronized int sample(long t, double x, double y, double z) {
+    if (armedAt < 0) return NONE;
+    if (shakeAt < 0 && t - armedAt <= WINDOW_MS && det.push(t, x, y, z)) shakeAt = t;
+    return poll(t);
+  }
+
+  /** Time passing without samples (a timer): FIRE once 2 s have gone by after the press if the shake
+   *  is already there; DISARM when the window closes without one. */
+  synchronized int poll(long t) {
+    if (armedAt < 0) return NONE;
+    if (shakeAt >= 0 && t - armedAt >= MULTI_MS) { clear(); return FIRE; }
+    if (t - armedAt > WINDOW_MS && shakeAt < 0) { clear(); return DISARM; }
+    return NONE;
+  }
+
+  synchronized boolean armed() { return armedAt >= 0; }
+  synchronized long armedAt() { return armedAt; }
+  private void clear() { armedAt = -1; shakeAt = -1; }
+}
