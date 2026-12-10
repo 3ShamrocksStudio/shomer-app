@@ -7925,7 +7925,7 @@ function fbBroadcastTheft(id,lat,lng){
      SHOMERs) and never a name in it - the old sos/<theftId> + name write was always refused.
      A live SOS keeps its id (same event, now typed theft) so SHOMERs are not alerted twice. */
   var live=(sosPhase==='active'&&curSosId)?curSosId:null;
-  try{ FB.db.ref('sos/'+FB.uid).set({uid:FB.uid,id:live||id,lat:lat,lng:lng,type:'theft',typeState:'self',ts:Date.now(),resolved:false})
+  try{ fbSosWrite({uid:FB.uid,id:live||id,lat:lat,lng:lng,type:'theft',typeState:'self',ts:Date.now(),resolved:false})
     .catch(function(e){ fbLog('theft map record refused:',(e&&e.code)||e); }); }catch(e){}
 }
 function fbAttachTheftPhoto(id,lat,lng,photo){
@@ -8048,10 +8048,10 @@ function checkinMiss(){ var he=currentLang==='he'; SS.checkin.awaiting=false; sa
  if(uids.length && typeof FB!=='undefined' && FB.ready){
   var _nm=(SS.user&&SS.user.name)||'שומר';
   uids.forEach(function(guid){ try{
-   FB.db.ref('alarms').push({toUid:guid, fromUid:FB.uid,
+   fbAlarmSend({toUid:guid, fromUid:FB.uid,
     title:(he?'שומר - צ׳ק-אין הוחמץ':'SHOMER - missed check-in'),
     body:(_nm+(he?' לא אישר/ה „הכל טוב?”':" didn't confirm they're OK")),
-    tag:'checkin-miss', ts:Date.now()});
+    tag:'checkin-miss', ts:Date.now()}).catch(function(){});
    sent++;
   }catch(e){} });
  }
@@ -13731,7 +13731,7 @@ try{ hydrateIcons(document); }catch(e){}
 /* Loaded-build version - shown in the diagnostic panel so a phone can prove
    whether it's on the latest build or a STALE cached one. Keep in lock-step
    with sw.js SW_VERSION on every deploy. */
-var APP_VER='v459';
+var APP_VER='v460';
 var FB={ready:false,uid:null,db:null,_presTimer:null,connected:false,listening:false,pushState:'default',near:0,swVer:'?',
   authState:'connecting',sdkLoaded:false,persist:'',permErr:null,err:null,wsProbe:'',csp:''};
 /* Always log connection diagnostics to the console so the real failure can be SEEN in Chrome. */
@@ -14093,6 +14093,58 @@ function fbRestGet(path){
   }).then(function(v){ return fbSnap(v); });
   pr.catch(function(e){ fbLog('REST GET failed',path,(e&&(e.code||e.message))||e); });   // fire-and-forget callers must not raise unhandled rejections
   return pr;
+}
+/* audit 1210: database abuse limits. The newer rules keep private per-account stamps in rl/<uid> written
+   with SERVER time: one new SOS per 60 s, 10 reports per hour, 20 pushes per 10 min, one current public
+   presence row (plus one daily marker) and one SOS marker per 60 s. The app checks once which rules are live:
+   the older rules have no rl node and refuse to read it, so the app then writes exactly as before. */
+var FB_SV={'.sv':'timestamp'};
+function fbRlMode(){
+  if(FB._rlMode) return FB._rlMode;
+  var p=fbRestFetch('rl/'+FB.uid,{method:'GET',cache:'no-store'}).then(function(r){
+    if(r.ok) return r.json().then(function(v){ FB._rl=(v&&typeof v==='object')?v:{}; return 'new'; });
+    if(r.status===401||r.status===403){ FB._rl={}; return 'old'; }
+    throw new Error('http '+r.status);
+  });
+  FB._rlMode=p; p.catch(function(){ if(FB._rlMode===p) FB._rlMode=null; });
+  return p;
+}
+function fbRlForget(){ FB._rlMode=null; }
+/* Pick the oldest of n slots for this kind ('ev' reports, 'al' pushes). null = older rules (no slot needed). */
+function fbRlSlot(kind,n){
+  var p=(FB._rlQ||Promise.resolve()).then(function(){ return fbRlMode(); }).then(function(m){
+    if(m!=='new') return null;
+    var o=(FB._rl[kind]=(FB._rl[kind]&&typeof FB._rl[kind]==='object')?FB._rl[kind]:{}), best='s0', bt=Infinity;
+    for(var i=0;i<n;i++){ var k='s'+i, t=+o[k]||0; if(t<bt){ bt=t; best=k; } }
+    o[best]=Date.now(); return best;
+  });
+  FB._rlQ=p.catch(function(){}); return p;
+}
+/* Make id this account's current public row of a kind ('hb' session, 'd1' daily marker, 'sf' SOS marker).
+   true = done, false = refused (limit: keep the current row), null = older rules. */
+function fbRlPoint(kind,id){
+  return fbRlMode().then(function(m){
+    if(m!=='new') return null;
+    return fbRestWrite('PUT','rl/'+FB.uid+'/'+kind,{id:id,t:FB_SV}).then(function(){ FB._rl[kind]={id:id,t:Date.now()}; return true; },function(){ return false; });
+  },function(){ return null; });
+}
+/* A NEW SOS (new id, or re-opened) needs the rl/<uid>/sos stamp in the same write under the newer rules.
+   Both writes go out together: under the newer rules the stamped one lands (the plain one is then a
+   harmless rewrite, or is refused if it arrives first); under the older rules the plain one lands. */
+function fbSosWrite(rec){
+  var up={}; up['sos/'+FB.uid]=rec; up['rl/'+FB.uid+'/sos']=FB_SV;
+  var a=fbRestWrite('PATCH','',up).then(function(){ return 1; },function(){ return 0; });
+  var b=fbRestWrite('PUT','sos/'+FB.uid,rec).then(function(){ return 1; },function(){ return 0; });
+  return Promise.all([a,b]).then(function(r){ if(r[0]||r[1]) return true; var e=new Error('sos-denied'); e.code='PERMISSION_DENIED'; throw e; });
+}
+/* Queue one push (alarmFanout). Under the newer rules each push takes a rate slot in the same write. */
+function fbAlarmSend(rec,id){
+  return fbRlSlot('al',20).catch(function(){ return null; }).then(function(slot){
+    id=id||fbDashKey('al_');
+    if(!slot) return fbRestWrite('PUT','alarms/'+id,rec);
+    rec.rs=slot; var up={}; up['alarms/'+id]=rec; up['rl/'+FB.uid+'/al/'+slot]=FB_SV;
+    return fbRestWrite('PATCH','',up).catch(function(e){ fbRlForget(); throw e; });
+  });
 }
 function fbRestWrite(method,path,val){
   var opt={ method:method, keepalive:true };
@@ -14548,6 +14600,9 @@ function fbPublishPresence(){
   try{ if(SS.drill&&SS.drill.start) _pres.rk=drillRank().i; }catch(e){}   // rank badge for MY circle only (presence is paired-only)
   try{ var _dzp=window.dzPresence&&dzPresence(); if(_dzp) _pres.dz=_dzp; }catch(e){}   /* v452: opt-in danger-zone position - presence is readable ONLY by my linked SHOMERs; never in dashfeed */
   if(FB._presRk!==_pres.rk){ FB._presRk=_pres.rk; FB._presAt=0; }
+  _pres.st=FB_SV;   /* audit 1210: server time - the rules allow one presence write per second per account */
+  if(FB._presWr && (Date.now()-FB._presWr)<1100){ clearTimeout(FB._presDefer); FB._presDefer=setTimeout(function(){ FB._presAt=0; FB._presKey=null; fbPublishPresence(); },1200); return; }   /* never drop the latest state: send it 1.2 s later */
+  FB._presWr=Date.now();
   FB.db.ref('presence/'+FB.uid).set(_pres).then(function(){ if(FB.permErr){FB.permErr=null;renderFbStatus();} }).catch(function(e){ FB.permErr=(e&&e.code)||'write-denied'; fbLog('presence WRITE denied:', FB.permErr, e); renderFbStatus(); });
   /* Sanitized, PII-free presence heartbeat for the municipal dashboard — coarse ~1km coords,
      anonymous uid, no name/phone. Written to the public /dashfeed path (same place as events),
@@ -14577,7 +14632,7 @@ function fbDayMark(lat,lng){
   var dk=fbDayKey(), tag=fbDayTag(); if(!tag) return;   /* today's unlinkable tag (ready after the first beat) */
   try{ if(localStorage.getItem('shomerDayMk')===dk) return; }catch(e){ return; }
   st._dayBusy=1; var mid=fbDashKey('hb_');
-  fbRestWrite('PUT','dashown/'+mid, FB.uid)
+  fbRlPoint('d1',mid).then(function(ok){ if(ok===false){ try{ localStorage.setItem('shomerDayMk',dk); }catch(e){} throw new Error('day marker already set'); } return fbRestWrite('PUT','dashown/'+mid, FB.uid); })   /* audit 1210: one daily marker per account per day (rules) */
     .then(function(){ return fbRestWrite('PUT','dashfeed/'+mid,{type:'presence',lat:Math.round(lat*10)/10,lng:Math.round(lng*10)/10,ts:Date.now(),status:'d1:'+tag+':'+dk});   /* ~10 km area only */ })
     .then(function(){ try{ localStorage.setItem('shomerDayMk',dk); var L=JSON.parse(localStorage.getItem('shomerDayIds')||'[]'); L.push([mid,Date.now()]);
         /* keep ~90 days (the 12-week trend); delete older ones - feed row first, then my ownership */
@@ -14591,7 +14646,13 @@ function fbDashInit(){
   if(st.ready) return st.ready;
   st.id=fbDashKey('hb_');
   var prev=null; try{ prev=localStorage.getItem('shomerHbPrev'); }catch(e){}
-  st.ready=fbRestWrite('PUT','dashown/'+st.id, FB.uid).then(function(){
+  /* audit 1210: the rules allow ONE current session row per account (pointer rl/<uid>/hb, moved at most hourly).
+     If the pointer cannot move yet, keep using the account's current row instead of opening another. */
+  st.ready=fbRlPoint('hb',st.id).then(function(ok){
+    var cur=FB._rl&&FB._rl.hb&&FB._rl.hb.id;
+    if(ok===false && cur){ st.id=cur; prev=null; }
+    return fbRestWrite('PUT','dashown/'+st.id, FB.uid);
+  }).then(function(){
     st.mode='new';
     try{ localStorage.setItem('shomerHbPrev', st.id); }catch(e){}
     if(prev && prev!==st.id){ fbRestWrite('DELETE','dashfeed/'+prev).catch(function(){}).then(function(){ fbRestWrite('DELETE','dashown/'+prev).catch(function(){}); }); }
@@ -14670,7 +14731,9 @@ function fbPublishSOS(){ if(!FB.ready||!curSosId)return; try{ if(window._sosPrac
   var _rec={uid:FB.uid,id:curSosId,lat:userLat,lng:userLng,type:curSosType||'unknown',typeState:'self',ts:Date.now(),resolved:false};
   if(window._sosRepeated) _rec.repeated=true;
   try{ var _fl=sosFloorValue(); if(_fl){ _rec.floor=_fl; window._sosFloorSent=_fl; } }catch(e){}   /* v355: floor / apartment - sos/<uid> only, never dashfeed */
-  try{ FB.db.ref('sos/'+FB.uid).set(_rec).then(function(){ fbTriggerPush(curSosId); try{ fbDashSos(curSosType||'sos',(userLat!=null?userLat:null),(userLng!=null?userLng:null)); }catch(e){} },function(e){ FB.permErr=(e&&e.code)||'sos-denied'; fbLog('SOS write denied:', FB.permErr); renderFbStatus(); }); }catch(e){} }
+  try{ fbSosWrite(_rec).then(function(){ fbTriggerPush(curSosId); try{ fbDashSos(curSosType||'sos',(userLat!=null?userLat:null),(userLng!=null?userLng:null)); }catch(e){} },function(e){ FB.permErr=(e&&e.code)||'sos-denied'; fbLog('SOS write denied:', FB.permErr); renderFbStatus();
+    /* audit 1210: refused = a new SOS within 60 s of the last one (rules limit). Retry until it lands while this SOS is live. */
+    fbRlForget(); if(!FB._sosRetry) FB._sosRetry=setTimeout(function(){ FB._sosRetry=null; if(curSosId&&sosPhase==='active') fbPublishSOS(); },15000); }); }catch(e){} }
 /* Fire the FREE background-push fan-out (Cloudflare Worker) for this SOS so paired /
    nearby SHOMERs get a notification even when their app is closed or the phone is
    locked. No-op (and no error) until window.SHOMER_PUSH_URL is configured. The live
@@ -14686,7 +14749,7 @@ function fbDashSos(type, lat, lng){
     if(FB._hb.mode!=='new'){ return; }   /* v301: without an anonymous key, skip the public feed rather than key it by my account id */
     var k=fbDashKey('sf_'); FB._sosFeedKey=k;
     try{ if(SS.sosLive&&SS.sosLive.id===curSosId){ SS.sosLive.fk=k; saveStore(); } }catch(e){}   /* v268: a reload must still resolve THIS dashboard row */
-    fbRestWrite('PUT','dashown/'+k, FB.uid).then(function(){
+    fbRlPoint('sf',k).then(function(ok){ if(ok===false) throw new Error('sos marker limit'); return fbRestWrite('PUT','dashown/'+k, FB.uid); }).then(function(){   /* audit 1210: one new SOS marker per 60 s (rules) */
       return fbRestWrite('PUT','dashfeed/'+k,{type:String(type||'sos'),lat:+(+lat).toFixed(2),lng:+(+lng).toFixed(2),ts:Date.now(),status:'active'});
     }).catch(function(){});
   });
@@ -14940,7 +15003,7 @@ function fbRegisterToken(token){
 }
 /* Queue a targeted alarm - alarmFanout Cloud Function pushes it to the recipient even when their
    app is CLOSED (used by geofence arrival; check-in cross-device needs SHOMER-uid pairing). */
-function fbQueueAlarm(toUid,title,body,tag){ if(!FB.ready||!toUid)return; try{ FB.db.ref('alarms').push({fromUid:FB.uid,toUid:toUid,title:title,body:body,tag:tag||'shomer',ts:Date.now()}); }catch(e){} }
+function fbQueueAlarm(toUid,title,body,tag){ if(!FB.ready||!toUid)return; try{ fbAlarmSend({fromUid:FB.uid,toUid:toUid,title:title,body:body,tag:tag||'shomer',ts:Date.now()}).catch(function(){}); }catch(e){} }
 
 /* ══ REAL backend pairing (item 3): a mutual account link in RTDB so SOS + location
    flow between paired SHOMERs. Each side writes only its OWN pairs node; the shared
@@ -15886,7 +15949,10 @@ async function evtCreate(type, note){
     status:'pending'           /* pending → confirmed → (or) disputed */
   };
   var ok=false;
-  try{ var w=await fbRestWrite('PUT','events/'+id, ev); ok=(w!==false); }catch(e){}
+  try{ var _slot=null; try{ _slot=await fbRlSlot('ev',10); }catch(_e){}   /* audit 1210: newer rules - 10 reports per hour per account, stamped with server time */
+    var w; if(_slot){ ev.rs=_slot; var _up={}; _up['events/'+id]=ev; _up['rl/'+FB.uid+'/ev/'+_slot]=FB_SV; w=await fbRestWrite('PATCH','',_up).catch(function(e){ fbRlForget(); throw e; }); }
+    else w=await fbRestWrite('PUT','events/'+id, ev);
+    ok=(w!==false); }catch(e){}
   if(ok){
     try{ dashFeedPush(id,ev.type,ev.lat,ev.lng); }catch(e){}
     var r=repState(); r.made=(r.made||0)+1; r._posts=(r._posts||[]); r._posts.push(Date.now()); saveStore();
@@ -16184,7 +16250,7 @@ function sosHeartbeat(force){ try{ if(isReviewAccount()) return; }catch(_rv){}
     busWrite(sosChan(FB.uid, sosSalt()), {fromUid:FB.uid, ts:now, name:packSOS(true,invName()||(SS.user&&SS.user.name)||'',p?p.lat:null,p?p.lng:null,FB.uid)});
     SOSBUS.chan=sosChan(FB.uid, sosSalt());
     var up={ts:now, resolved:false}; if(p){ up.lat=p.lat; up.lng=p.lng; }
-    fbRestGet('sos/'+FB.uid).then(function(sn){ var r=sn&&sn.val(); if(r&&r.uid===FB.uid&&r.id===curSosId) return fbRestWrite('PATCH','sos/'+FB.uid, up); if(p&&curSosId){ return fbRestWrite('PUT','sos/'+FB.uid,{uid:FB.uid,id:curSosId,lat:p.lat,lng:p.lng,type:curSosType||'unknown',typeState:'self',ts:now,resolved:false}); } }).catch(function(){});
+    fbRestGet('sos/'+FB.uid).then(function(sn){ var r=sn&&sn.val(); if(r&&r.uid===FB.uid&&r.id===curSosId) return fbRestWrite('PATCH','sos/'+FB.uid, up); if(p&&curSosId){ return fbSosWrite({uid:FB.uid,id:curSosId,lat:p.lat,lng:p.lng,type:curSosType||'unknown',typeState:'self',ts:now,resolved:false}); } }).catch(function(){});
     if(SS.sosLive){ SS.sosLive.ts=now; saveStore(); }
   }catch(e){}
 }
@@ -17461,9 +17527,9 @@ function updateNotify(){
     try{ pushNotifyQuiet(title, body, 'update'); }catch(e){}
     try{
       if(FB&&FB.uid){
-        fbRestWrite('PUT','alarms/'+FB.uid+'_upd_'+Date.now(),
+        fbAlarmSend(
           {fromUid:FB.uid, toUid:FB.uid, ts:Date.now(), tag:'update',
-           title:title, body:body, url:'https://www.shomer-app.co.il/SHOMER.apk?v='+APP_VER});
+           title:title, body:body, url:'https://www.shomer-app.co.il/SHOMER.apk?v='+APP_VER}).catch(function(){});
       }
     }catch(e){}
   }catch(e){}
