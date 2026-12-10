@@ -603,15 +603,13 @@ public class ShakeService extends Service implements SensorEventListener {
     boolean lock = LockSos.lockOn(this);
     if (lock) b.addAction(LockSos.sosAction(this));
     return b
-        .setContentTitle(lock ? LockSos.t(this, "SH\u2721MER פעיל. הקישו ל-SOS", "SH\u2721MER is on. Tap for SOS", "SH\u2721MER يعمل. انقروا لـ SOS")   // v459
+        .setContentTitle(lock ? LockSos.t(this, "צריכים עזרה מיידית?", "Need help right now?", "تحتاجون مساعدة فورية؟")   // v460 (Dave, 10 Dec)
             : on ? "SH\u2721MER – SOS בכפתור העוצמה פעיל" : "SH\u2721MER פועל ברקע")
         /* v379: this is the one line visible the entire time shake is armed, and it still promised
              the old behaviour - that a shake on its own opens the countdown. Someone who believed
              it would shake without pressing anything in a real emergency and nothing would
              happen. */
-        .setContentText(lock ? LockSos.t(this, "יש " + LockSos.seconds(this) + " שניות לבטל. גם לחיצות חוזרות על שני כפתורי העוצמה מזעיקות עזרה.",
-                "You get " + LockSos.seconds(this) + " seconds to cancel. Pressing both volume buttons, again and again, also calls for help.",
-                "لديكم " + LockSos.seconds(this) + " ثوانٍ للإلغاء. الضغط المتكرر على زرّي الصوت يطلب المساعدة أيضًا.")
+        .setContentText(lock ? LockSos.t(this, "הקישו כאן להפעלת SOS", "Tap here to start SOS", "انقروا هنا لتشغيل SOS")
             : on ? LockSos.t(this, "לחיצות חוזרות על שני כפתורי העוצמה פותחות ספירה של " + (PRE_ALARM_MS / 1000) + " שניות לביטול.",
                 "Pressing both volume buttons, again and again, starts a " + (PRE_ALARM_MS / 1000) + "-second cancel countdown.",
                 "الضغط المتكرر على زرّي الصوت يبدأ عدًّا من " + (PRE_ALARM_MS / 1000) + " ثوانٍ للإلغاء.")
