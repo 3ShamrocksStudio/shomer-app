@@ -14098,10 +14098,11 @@ function fbRestGet(path){
    the older rules have no rl node and refuse to read it, so the app then writes exactly as before. */
 var FB_SV={'.sv':'timestamp'};
 function fbRlMode(){
-  if(FB._rlMode) return FB._rlMode;
+  if(FB._rlMode && !(FB._rlOldAt && Date.now()-FB._rlOldAt>60000)) return FB._rlMode;   /* 'old' is re-checked after 60 s: a session open while the rules were published must not stay on the old write shape */
+  FB._rlOldAt=0;
   var p=fbRestFetch('rl/'+FB.uid,{method:'GET',cache:'no-store'}).then(function(r){
     if(r.ok) return r.json().then(function(v){ FB._rl=(v&&typeof v==='object')?v:{}; return 'new'; });
-    if(r.status===401||r.status===403){ FB._rl={}; return 'old'; }
+    if(r.status===401||r.status===403){ FB._rl={}; FB._rlOldAt=Date.now(); return 'old'; }
     throw new Error('http '+r.status);
   });
   FB._rlMode=p; p.catch(function(){ if(FB._rlMode===p) FB._rlMode=null; });
@@ -14625,7 +14626,7 @@ function fbDayTag(){ var dk=fbDayKey(), c=fbDayTag._c;
   if(!fbDayTag._busy){ fbDayTag._busy=1; var dev=fbDevTag(); if(dev) sha256Hex(dev+':'+dk).then(function(h){ fbDayTag._c={dk:dk,t:String(h).slice(0,12)}; }).catch(function(){}).then(function(){ fbDayTag._busy=0; }); else fbDayTag._busy=0; }
   return ''; }
 function fbDayMark(lat,lng){
-  var st=FB._hb||{}; if(st.mode!=='new'||st._dayBusy) return;
+  var st=FB._hb||{}; if(st.mode!=='new'||st._dayBusy||(st._dayNext&&Date.now()<st._dayNext)) return;
   var dk=fbDayKey(), tag=fbDayTag(); if(!tag) return;   /* today's unlinkable tag (ready after the first beat) */
   try{ if(localStorage.getItem('shomerDayMk')===dk) return; }catch(e){ return; }
   st._dayBusy=1; var mid=fbDashKey('hb_');
@@ -14636,7 +14637,8 @@ function fbDayMark(lat,lng){
         var cut=Date.now()-90*864e5; localStorage.setItem('shomerDayIds',JSON.stringify(L));
         L.forEach(function(x){ if(x[1]<cut){ fbRestWrite('DELETE','dashfeed/'+x[0]).then(function(){ return fbRestWrite('DELETE','dashown/'+x[0]); }).then(function(){
           try{ var L2=JSON.parse(localStorage.getItem('shomerDayIds')||'[]').filter(function(y){ return y[0]!==x[0]; }); localStorage.setItem('shomerDayIds',JSON.stringify(L2)); }catch(e){} }).catch(function(){}); } });   /* removed from my list only once really deleted */ }catch(e){} })
-    .catch(function(){}).then(function(){ st._dayBusy=0; });
+    .then(function(){ st._dayWait=0; },function(){ st._dayWait=Math.min((st._dayWait||15000)*2,300000); st._dayNext=Date.now()+st._dayWait; })   /* refused: wait 30 s, doubling to 5 min - never a new row id every beat */
+    .then(function(){ st._dayBusy=0; });
 }
 function fbDashInit(){
   var st=FB._hb||(FB._hb={});
@@ -14688,6 +14690,7 @@ function fbDashBeat(hide, lat, lng){
   /* v279: automated/test browsers (navigator.webdriver) never count toward the public dashboard */
   try{ if(navigator.webdriver || isReviewAccount()) return; }catch(e){}
   try{ setTimeout(fbDashPurge, 20000); }catch(e){}
+  if(!hide && FB._hb && FB._hb.holdUntil && Date.now()<FB._hb.holdUntil) return;   /* backing off after a refused row write (see below) */
   fbDashInit().then(function(){
     var st=FB._hb, dk=fbDayKey();
     if(st.mode==='new' && st.day && st.day!==dk){ st.day=dk; st.ready=null; return fbDashInit(); }   /* v280: midnight = fresh row (old one deleted) */
@@ -14701,7 +14704,10 @@ function fbDashBeat(hide, lat, lng){
     /* v422: a dead `_fd = isFounder()` sat here, computed and never used. It leaked nothing, but
        an unused founder flag one line above the public-feed write is a loaded gun - the next
        person to add a field to _hb has it sitting right there. Removed. */
-    fbRestWrite('PUT','dashfeed/'+key,_hb).catch(function(){});   /* v300: no founder flag in the public feed - it pinpointed the founder's live area */
+    fbRestWrite('PUT','dashfeed/'+key,_hb).then(function(){ st.backoff=0; },function(e){   /* v300: no founder flag in the public feed - it pinpointed the founder's live area */
+      /* Refused (this row is not the account's current row under the rules): stop writing it, wait 30 s doubling
+         to 5 min, then re-open the session row with a fresh rules check - never a refusal on every beat. */
+      if(e&&(e.code==='PERMISSION_DENIED'||e.code==='unauthenticated')){ st.backoff=Math.min((st.backoff||15000)*2,300000); st.holdUntil=Date.now()+st.backoff; st.ready=null; fbRlForget(); } });
     if(st.mode==='new') fbNativeBeat({on:true,key:key,lat:lat,lng:lng});   /* v299: the background service keeps this row alive while the app is off-screen */
     try{ fbDayMark(lat,lng); }catch(e){}
   });
