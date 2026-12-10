@@ -6374,6 +6374,7 @@ async function initFCM(){
  // Foreground messages → in-app notification + brand toast.
  messaging.onMessage(payload=>{
  const n=(payload&&payload.notification)||{};
+ if(!evPushGate(payload&&payload.data,n)) return;   /* v461: an event version already shown stays quiet */
  pushNotify(n.title||' SHMER', n.body||'', 'fcm');
  try{ toast((n.title||'SHMER')+(n.body?' - '+n.body:''),'red'); }catch(e){}
  });
@@ -6407,7 +6408,7 @@ async function initNativeAlerts(){
    try{ await _ln.createChannel({id:'shomer-alerts',name:'SH\u2721MER Alerts',description:'General safety alerts nearby',importance:4,visibility:1,sound:'default',vibration:true}); }catch(e){}
    try{ await _ln.createChannel({id:'shomer-updates',name:'SH\u2721MER Updates',description:'App updates & setup reminders',importance:3,visibility:1,vibration:false}); }catch(e){}
    try{ _ln.addListener('localNotificationActionPerformed',function(a){ try{ window.focus(); }catch(e){}
-     try{ var ex=a&&a.notification&&a.notification.extra; if(ex&&ex.ev) evOpenFromPush(String(ex.ev)); }catch(e){} }); }catch(e){}   /* v447: open the tapped event */
+     try{ var ex=a&&a.notification&&a.notification.extra; if(ex&&ex.ev) evOpenFromPush(String(ex.ev)); }catch(e){} }); }catch(e){}   /* (opening the card marks it seen - v461) */   /* v447: open the tapped event */
   }
  }catch(e){}
  /* Doze and the OEM battery managers (Xiaomi, Samsung, Huawei, Oppo - most of the
@@ -6442,6 +6443,7 @@ async function initNativeAlerts(){
          undid the quiet channel the server had already chosen. Read the tag and match it. */
       try{
         var tg=''; try{ tg=String((n&&n.data&&(n.data.tag||n.data.Tag))||''); }catch(_){}
+        if(!evPushGate(n&&n.data,n)) return;   /* v461: an event version already shown stays quiet */
         var quiet = tg && tg.indexOf('sos')!==0;
         if(quiet) pushNotifyQuiet((n&&n.title)||'SH\u2721MER',(n&&n.body)||'',tg||'fcm');
         else pushNotify((n&&n.title)||'SH\u2721MER',(n&&n.body)||'','fcm');
@@ -6452,6 +6454,15 @@ async function initNativeAlerts(){
   }
  }catch(e){}
 }
+/* v461: an incoming push about an EVENT (data.ev) goes through the same dedupe as the in-app ping:
+   shown once per real version, never again after a restart. Anything else (SOS, circle) passes. */
+function evPushGate(d,n){
+ try{
+  if(!d||!d.ev||!window.EvDedupe) return true;
+  var r=EvDedupe.shared().decide('push:'+String(d.ev), d.evh?String(d.evh):{type:d.type||'',status:d.status||'',sum:(n&&n.body)||d.body||'',area:d.area||''});
+  return !!r.show;
+ }catch(e){ return true; }
+}
 function pushNotifyQuiet(title,body,tag,more){
  /* Uses 'shomer-alerts' channel - standard priority, no alarm sound */
  /* v447: `more.ev` = the event to open when the notification is tapped (an event key, nothing personal) */
@@ -6459,7 +6470,7 @@ function pushNotifyQuiet(title,body,tag,more){
  if(_ln){
   try{
    _ln.schedule({notifications:[{
-    id:(_lnId=(_lnId%2000000)+1),
+    id:(more&&more.nid)?more.nid:(_lnId=(_lnId%2000000)+1),   /* v461: one stable id per event - a new version replaces the old one */
     title:title||'SH✡MER', body:body||'',
     channelId:'shomer-alerts', autoCancel:true, ongoing:false,
     extra:ev?{tag:tag||'shomer',ev:ev}:{tag:tag||'shomer'}
@@ -6468,7 +6479,8 @@ function pushNotifyQuiet(title,body,tag,more){
   }catch(e){}
  }
  if('Notification' in window && Notification.permission==='granted'){
-  try{ var n=new Notification(title,{body,tag:tag||'shomer',requireInteraction:false});
+  try{ var n=new Notification(title,{body,tag:tag||'shomer',renotify:!!(more&&more.renotify&&tag),requireInteraction:false});
+    if(ev) n.onclose=function(){ try{ if(window.EVP&&EVP.seen) EVP.seen(ev); }catch(_){} };   /* v461: swiped away = seen */
     if(ev) n.onclick=function(){ try{ window.focus(); }catch(_){} try{ n.close(); }catch(_){} evOpenFromPush(ev); }; }catch(e){}
  }
 }
@@ -14152,10 +14164,11 @@ function fbRestGet(path){
    the older rules have no rl node and refuse to read it, so the app then writes exactly as before. */
 var FB_SV={'.sv':'timestamp'};
 function fbRlMode(){
-  if(FB._rlMode) return FB._rlMode;
+  if(FB._rlMode && !(FB._rlOldAt && Date.now()-FB._rlOldAt>60000)) return FB._rlMode;   /* 'old' is re-checked after 60 s: a session open while the rules were published must not stay on the old write shape */
+  FB._rlOldAt=0;
   var p=fbRestFetch('rl/'+FB.uid,{method:'GET',cache:'no-store'}).then(function(r){
     if(r.ok) return r.json().then(function(v){ FB._rl=(v&&typeof v==='object')?v:{}; return 'new'; });
-    if(r.status===401||r.status===403){ FB._rl={}; return 'old'; }
+    if(r.status===401||r.status===403){ FB._rl={}; FB._rlOldAt=Date.now(); return 'old'; }
     throw new Error('http '+r.status);
   });
   FB._rlMode=p; p.catch(function(){ if(FB._rlMode===p) FB._rlMode=null; });
@@ -14679,7 +14692,7 @@ function fbDayTag(){ var dk=fbDayKey(), c=fbDayTag._c;
   if(!fbDayTag._busy){ fbDayTag._busy=1; var dev=fbDevTag(); if(dev) sha256Hex(dev+':'+dk).then(function(h){ fbDayTag._c={dk:dk,t:String(h).slice(0,12)}; }).catch(function(){}).then(function(){ fbDayTag._busy=0; }); else fbDayTag._busy=0; }
   return ''; }
 function fbDayMark(lat,lng){
-  var st=FB._hb||{}; if(st.mode!=='new'||st._dayBusy) return;
+  var st=FB._hb||{}; if(st.mode!=='new'||st._dayBusy||(st._dayNext&&Date.now()<st._dayNext)) return;
   var dk=fbDayKey(), tag=fbDayTag(); if(!tag) return;   /* today's unlinkable tag (ready after the first beat) */
   try{ if(localStorage.getItem('shomerDayMk')===dk) return; }catch(e){ return; }
   st._dayBusy=1; var mid=fbDashKey('hb_');
@@ -14690,7 +14703,8 @@ function fbDayMark(lat,lng){
         var cut=Date.now()-90*864e5; localStorage.setItem('shomerDayIds',JSON.stringify(L));
         L.forEach(function(x){ if(x[1]<cut){ fbRestWrite('DELETE','dashfeed/'+x[0]).then(function(){ return fbRestWrite('DELETE','dashown/'+x[0]); }).then(function(){
           try{ var L2=JSON.parse(localStorage.getItem('shomerDayIds')||'[]').filter(function(y){ return y[0]!==x[0]; }); localStorage.setItem('shomerDayIds',JSON.stringify(L2)); }catch(e){} }).catch(function(){}); } });   /* removed from my list only once really deleted */ }catch(e){} })
-    .catch(function(){}).then(function(){ st._dayBusy=0; });
+    .then(function(){ st._dayWait=0; },function(){ st._dayWait=Math.min((st._dayWait||15000)*2,300000); st._dayNext=Date.now()+st._dayWait; })   /* refused: wait 30 s, doubling to 5 min - never a new row id every beat */
+    .then(function(){ st._dayBusy=0; });
 }
 function fbDashInit(){
   var st=FB._hb||(FB._hb={});
@@ -14742,6 +14756,7 @@ function fbDashBeat(hide, lat, lng){
   /* v279: automated/test browsers (navigator.webdriver) never count toward the public dashboard */
   try{ if(navigator.webdriver || isReviewAccount()) return; }catch(e){}
   try{ setTimeout(fbDashPurge, 20000); }catch(e){}
+  if(!hide && FB._hb && FB._hb.holdUntil && Date.now()<FB._hb.holdUntil) return;   /* backing off after a refused row write (see below) */
   fbDashInit().then(function(){
     var st=FB._hb, dk=fbDayKey();
     if(st.mode==='new' && st.day && st.day!==dk){ st.day=dk; st.ready=null; return fbDashInit(); }   /* v280: midnight = fresh row (old one deleted) */
@@ -14755,7 +14770,10 @@ function fbDashBeat(hide, lat, lng){
     /* v422: a dead `_fd = isFounder()` sat here, computed and never used. It leaked nothing, but
        an unused founder flag one line above the public-feed write is a loaded gun - the next
        person to add a field to _hb has it sitting right there. Removed. */
-    fbRestWrite('PUT','dashfeed/'+key,_hb).catch(function(){});   /* v300: no founder flag in the public feed - it pinpointed the founder's live area */
+    fbRestWrite('PUT','dashfeed/'+key,_hb).then(function(){ st.backoff=0; },function(e){   /* v300: no founder flag in the public feed - it pinpointed the founder's live area */
+      /* Refused (this row is not the account's current row under the rules): stop writing it, wait 30 s doubling
+         to 5 min, then re-open the session row with a fresh rules check - never a refusal on every beat. */
+      if(e&&(e.code==='PERMISSION_DENIED'||e.code==='unauthenticated')){ st.backoff=Math.min((st.backoff||15000)*2,300000); st.holdUntil=Date.now()+st.backoff; st.ready=null; fbRlForget(); } });
     if(st.mode==='new') fbNativeBeat({on:true,key:key,lat:lat,lng:lng});   /* v299: the background service keeps this row alive while the app is off-screen */
     try{ fbDayMark(lat,lng); }catch(e){}
   });
@@ -15607,7 +15625,7 @@ function evpMaybeLoad(){
     var ok = !!(FB && FB.uid) && ((window._evpSrv && window._evpSrv[FB.uid]===true) || (isFounder() && !!(SS.security&&SS.security.phoneVerified)));
     if(window._evpLoaded){ if(ok && window.EVP && EVP.enablePreview) EVP.enablePreview(); else if(ok) window._evpPreview=true; return; }
     window._evpLoaded=true; window._evpPreview=ok;
-    var sc=document.createElement('script'); sc.src='events-preview.js?nosw&v=447'; sc.async=true; document.head.appendChild(sc);
+    var sc=document.createElement('script'); sc.src='events-preview.js?nosw&v=461'; sc.async=true; document.head.appendChild(sc);
   }catch(e){}
 }
 setTimeout(function(){ try{ evpMaybeLoad(); }catch(e){} },6000);   /* v322: also without a signed-in session */
@@ -19878,6 +19896,7 @@ function placeRender(keepInputs){
 
 <script src="native-bridge.js?v=351"></script>
 <script src="danger-zones.js?v=452"></script>
+<script src="ev-dedupe.js?v=461"></script>
 
 <script>
 /* Founder debug: add ?dbg=1 to the URL to outline+label every fixed/absolute element on screen.

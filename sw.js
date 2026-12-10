@@ -8,7 +8,7 @@
 // (a) uses network-first for navigations so a stale shell can never trap the
 // user, and (b) deletes every cache it does not own on activate.
 
-const CACHE_NAME = 'shomer-ctapad-cache-v460-r3';
+const CACHE_NAME = 'shomer-ctapad-cache-v460-r3-n1';
 // Derived from CACHE_NAME so the two can never drift apart (a hard-coded 'v247' made every
 // page load think its worker was stale and fire a self-heal reload mid-connect).
 const SW_VERSION = CACHE_NAME.replace(/^.*-(v\d+)$/, '$1');
@@ -24,6 +24,7 @@ const urlsToCache = [
   '3shamrocks.png',
   'SHOMER_logo_big.png',
   'SHOMER-bg.jpg',
+  'ev-dedupe.js?v=461',
   'danger-zones.js?v=452','zones/danger-zones.json',   // v452: danger-zone warning works offline
   // Emergency-guide topic illustrations â precached so the (offline-capable) guide shows
   // its pictograms with no network.
@@ -48,7 +49,7 @@ self.addEventListener('activate', event => {
     // Purge ALL other caches on this (shared) origin â including any left by
     // sibling org projects â so nothing stale or foreign can be served.
     const keys = await caches.keys();
-    await Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)));
+    await Promise.all(keys.filter(k => k !== CACHE_NAME && k !== EVD_CACHE).map(k => caches.delete(k)));   // v461: keep the event-alert memory
     await self.clients.claim();
   })());
 });
@@ -140,16 +141,32 @@ self.addEventListener('message', event => {
   }
 });
 
+/* v461 (Dave, 10 Dec): an EVENT push (data.ev) is shown once per real version - never the same
+   one twice, also after a restart (state kept in its own small cache, ids + hashes only).
+   SOS and every other push pass untouched. */
+try { importScripts('ev-dedupe.js?v=461'); } catch (e) {}
+const EVD_CACHE = 'shomer-evdedupe';
+async function evSwGate(d, n) {
+  if (!d || !d.ev || !self.EvDedupe) return { show: true };
+  const mem = {};
+  try { const c = await caches.open(EVD_CACHE); const r = await c.match('ev-state'); if (r) mem[self.EvDedupe.KEY] = await r.text(); } catch (e) {}
+  const D = self.EvDedupe.create({ get: k => (k in mem ? mem[k] : null), set: (k, v) => { mem[k] = v; } });
+  const res = D.decide('push:' + d.ev, d.evh ? String(d.evh) : { type: d.type || '', status: d.status || '', sum: (n && n.body) || d.body || '', area: d.area || '' });
+  try { const c = await caches.open(EVD_CACHE); await c.put('ev-state', new Response(mem[self.EvDedupe.KEY] || '{}')); } catch (e) {}
+  return res;
+}
+
 // Push notification handler (for SOS / emergency alerts)
 self.addEventListener('push', event => {
-  const data = event.data ? event.data.json() : {};
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch (e) { data = {}; }
   const title = data.title || 'ð¨ SHâ¡MER Emergency Alert';
   const options = {
     body: data.body || 'Immediate help needed nearby. Tap to open map.',
     icon: 'logo-192.png',
     badge: 'logo-192.png',
     vibrate: [200, 100, 200],
-    tag: data.tag || 'shomer-emergency',
+    tag: (data.ev && self.EvDedupe) ? self.EvDedupe.tag(data.ev) : (data.tag || 'shomer-emergency'),   // v461: one stable tag per event
     requireInteraction: true,
     actions: [
       { action: 'open-map', title: 'Open Map' },
@@ -157,7 +174,7 @@ self.addEventListener('push', event => {
     ]
   };
 
-  event.waitUntil(self.registration.showNotification(title, options));
+  event.waitUntil(evSwGate(data, data).then(g => g.show ? self.registration.showNotification(title, options) : null));
 });
 
 self.addEventListener('notificationclick', event => {

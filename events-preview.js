@@ -163,36 +163,45 @@ function paint(){
    for the next pass), at most 3 a pass. The payload is the public event text only - no account, no
    position of the reader. Tapping it opens that event's card. */
 var PING_NEW=14*DAY;
-function evVer(e){
-  var s=[e.type||'',e.at||e.ts||0,e.lat,e.lng,JSON.stringify(e.area||''),JSON.stringify(e.sum||''),e.status||'',e.mem?1:0].join('|'), h=5381;
-  for(var i=0;i<s.length;i++) h=((h*33)^s.charCodeAt(i))>>>0;
-  return h.toString(36);
+/* v461 (Dave, 10 Dec: "the same Kfar Ruth update keeps popping up"): the v447 version hash took
+   area/sum as JSON in whatever key order arrived. The seed file sends {he,en}, the database sends
+   {en,he}, so every refresh flipped the hash and re-announced the same event as an "update". Now
+   ev-dedupe.js decides: new to this device, or a real content change (type, status, severity,
+   description, area, resolved) on a canonical copy; never the same version twice, across restarts;
+   opened / dismissed = seen; >3 updates in 30 min = one collapsed notification; one stable tag per
+   event so a new version replaces the old one. */
+function evVer(e){ return (window.EvDedupe?EvDedupe.hash(e):''); }
+var EVD=null;
+function evd(){
+  if(EVD||!window.EvDedupe) return EVD;
+  EVD=EvDedupe.shared();
+  if(!EVD.size()){   /* first run on v461: what v446/v447 already announced stays quiet */
+    var old={}; try{ var o2=JSON.parse(ls('shomer_evp_pinged2')||'null'); if(o2&&typeof o2==='object') Object.keys(o2).forEach(function(x){ old[x]=1; }); }catch(e){}
+    try{ JSON.parse(ls('shomer_evp_pinged')||'[]').forEach(function(x){ old[x]=1; }); }catch(e){}
+    EVP.order.forEach(function(k){ var e=EVP.items[k]; if(e&&old[e.sid||k]) EVD.prime(e.sid||k,e); });
+  }
+  return EVD;
 }
 EVP.ver=evVer; EVP.pingNear=function(){ pingNear(); };   /* read by tests */
+EVP.seen=function(k){ try{ var e=EVP.items[k], d=evd(); if(e&&d) d.ack(e.sid||k,e); }catch(_){} };   /* opened / swiped / dismissed */
 function pingNear(){
   try{ if((typeof sosActive!=='undefined'&&sosActive) || (typeof sosPhase!=='undefined'&&sosPhase&&sosPhase!=='idle')) return; }catch(e){}   /* not over the user's own SOS */
   var me=(typeof _myPos==='function')?_myPos():null; if(!me||typeof distMeters!=='function') return;
-  var radM=((typeof SS!=='undefined'&&SS.settings&&SS.settings.radius)||5)*1000, done=null, old={};
-  try{ done=JSON.parse(ls('shomer_evp_pinged2')||'null'); }catch(e){ done=null; }
-  var migrate=!done||typeof done!=='object';
-  if(migrate){ done={}; try{ JSON.parse(ls('shomer_evp_pinged')||'[]').forEach(function(x){ old[x]=1; }); }catch(e){} }
+  var D=evd(); if(!D) return;   /* no dedupe module = no pings (never risk repeats) */
+  var radM=((typeof SS!=='undefined'&&SS.settings&&SS.settings.radius)||5)*1000;
   var hit=[], now=Date.now();
   EVP.order.forEach(function(k){ var e=EVP.items[k]; if(!e||e.mem||typeof e.lat!=='number') return;
-    var id=e.sid||k, v=evVer(e), was=done[id];
-    if(was===v) return;
-    if(migrate && old[id]){ done[id]=v; return; }   /* pinged by v446 already: take its version silently */
     var t=Math.max(e.pub||0, e.at||e.ts||0); if(now-t>PING_NEW) return;
     if(distMeters(me.lat,me.lng,e.lat,e.lng)>radM) return;
-    done[id]=v; hit.push({e:e,k:k,v:v,upd:typeof was==='string'}); });
-  var ks=Object.keys(done); if(ks.length>300){ var keep={}; ks.slice(-300).forEach(function(x){ keep[x]=done[x]; }); done=keep; }
-  ls('shomer_evp_pinged2',JSON.stringify(done));
+    var r=D.decide(e.sid||k, e, now); if(r.show) hit.push({e:e,k:k,r:r}); });
   if(!hit.length||typeof pushNotifyQuiet!=='function') return;
   var lang=(typeof currentLang!=='undefined'?currentLang:'he'), ar=lang==='ar';
-  hit.slice(0,3).forEach(function(h){ var e=h.e, c=CATS[e.type]||CATS.other;
-    var title=(h.upd?(he()?'עדכון: אירוע באזור שלך · ':ar?'تحديث: حدث في منطقتك · ':'Update: event in your area · ')
+  hit.slice(0,3).forEach(function(h){ var e=h.e, r=h.r, c=CATS[e.type]||CATS.other;
+    var title=(r.collapsed?(he()?'כמה עדכונים: אירוע באזור שלך · ':ar?'عدة تحديثات: حدث في منطقتك · ':'Several updates: event in your area · ')
+              :r.upd?(he()?'עדכון: אירוע באזור שלך · ':ar?'تحديث: حدث في منطقتك · ':'Update: event in your area · ')
                      :(he()?'אירוע באזור שלך · ':ar?'حدث في منطقتك · ':'Event in your area · '))+(he()?c.he:c.en);
-    pushNotifyQuiet(title, (e.area?tr(e.area)+': ':'')+(e.sum?tr(e.sum):''), 'evnear_'+(e.sid||h.k)+'_'+h.v, {ev:h.k}); });
-  if(hit.length>3) pushNotifyQuiet('SH\u2721MER', he()?('עוד '+(hit.length-3)+' אירועים באזור שלך במפה'):ar?('هناك '+(hit.length-3)+' أحداث أخرى في منطقتك على الخريطة'):((hit.length-3)+' more events in your area on the map'), 'evnear_more');
+    pushNotifyQuiet(title, (e.area?tr(e.area)+': ':'')+(e.sum?tr(e.sum):''), r.tag, {ev:h.k, nid:r.nid, renotify:true}); });
+  if(hit.length>3) pushNotifyQuiet('SH\u2721MER', he()?('עוד '+(hit.length-3)+' אירועים באזור שלך במפה'):ar?('هناك '+(hit.length-3)+' أحداث أخرى في منطقتك على الخريطة'):((hit.length-3)+' more events in your area on the map'), 'evnear_more', {nid:EvDedupe.nid('more')});
 }
 
 /* ── card ── */
@@ -214,6 +223,7 @@ function ago(ev){
 function myVote(ev){ var u=FB.uid; if(ev.confirms&&ev.confirms[u]) return 'c'; if(ev.disputes&&ev.disputes[u]) return 'd'; return ''; }
 function openCard(k,quiet){
   var ev=EVP.items[k]; if(!ev) return; if(EVP.cur!==k) EVP.full=null; EVP.cur=k;
+  try{ EVP.seen(k); }catch(_){}   /* v461: opened = seen at this version */
   var c=CATS[ev.type]||CATS.other, q=confidence(ev), v=myVote(ev);
   var el=document.getElementById('evp-card');
   if(!el){ el=document.createElement('div'); el.id='evp-card'; el.className='evp-card'; document.body.appendChild(el); }
@@ -260,7 +270,7 @@ function openCard(k,quiet){
   el.querySelectorAll('.evp-vb[data-v]').forEach(function(b){ b.onclick=function(){ vote_(k,b.getAttribute('data-v')); }; });
   var rb=el.querySelector('[data-rep]'); if(rb) rb.onclick=function(){ closeCard(); if(typeof openReport==='function') openReport(); };
 }
-function closeCard(){ var el=document.getElementById('evp-card'); if(el) el.classList.remove('open','full'); document.body.classList.remove('evp-on'); EVP.cur=null; EVP.full=null; }
+function closeCard(){ try{ if(EVP.cur) EVP.seen(EVP.cur); }catch(_){} var el=document.getElementById('evp-card'); if(el) el.classList.remove('open','full'); document.body.classList.remove('evp-on'); EVP.cur=null; EVP.full=null; }
 function go(k){ var ev=EVP.items[k]; if(!ev) return; try{ MAP.flyTo([ev.lat,ev.lng], Math.max(12, Math.min(14, MAP.getZoom()||12)), {duration:.8}); }catch(e){} openCard(k); }
 EVP.go=go; EVP.close=closeCard; EVP.CATS=CATS;   /* read by the באזור שלי list */
 
