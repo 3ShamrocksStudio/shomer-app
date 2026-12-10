@@ -584,6 +584,13 @@ public class ShakeService extends Service implements SensorEventListener {
 
   @Override public void onAccuracyChanged(Sensor sensor, int accuracy) {}
 
+  /** v460 (Dave, 10 Dec): what a tap on the lock-screen entry does, in plain words. */
+  private String lockBody() {
+    return LockSos.t(this, "נפתחת ספירה קצרה, ואז השומרים שלכם מקבלים התראה עם המיקום. אפשר לבטל בלחיצה.",
+        "A short countdown starts, then your SHOMERs get an alert with your location. One tap cancels.",
+        "يبدأ عدّ قصير، ثم يتلقى حُرّاسكم تنبيهًا بموقعكم. نقرة واحدة تلغي.");
+  }
+
   /* v448: on = SOS by pressing volume 5 times is on (shake is dormant and no longer named here).
      v454: on the lock screen (public, its own non-silent channel without sound) with one "SOS" action
      that opens the countdown (LockSos), unless the user switched the lock-screen SOS off. */
@@ -603,18 +610,19 @@ public class ShakeService extends Service implements SensorEventListener {
     boolean lock = LockSos.lockOn(this);
     if (lock) b.addAction(LockSos.sosAction(this));
     return b
-        .setContentTitle(lock ? LockSos.t(this, "צריכים עזרה מיידית?", "Need help right now?", "تحتاجون مساعدة فورية؟")   // v460 (Dave, 10 Dec)
+        .setContentTitle(lock ? LockSos.t(this, "צריכים עזרה? הקישו כאן", "Need help? Tap here", "تحتاجون مساعدة؟ انقروا هنا")   // v460 (Dave, 10 Dec)
             : on ? "SH\u2721MER – SOS בכפתור העוצמה פעיל" : "SH\u2721MER פועל ברקע")
         /* v379: this is the one line visible the entire time shake is armed, and it still promised
              the old behaviour - that a shake on its own opens the countdown. Someone who believed
              it would shake without pressing anything in a real emergency and nothing would
              happen. */
-        .setContentText(lock ? LockSos.t(this, "הקישו כאן להפעלת SOS", "Tap here to start SOS", "انقروا هنا لتشغيل SOS")
+        .setContentText(lock ? lockBody()
             : on ? LockSos.t(this, "לחיצות חוזרות על שני כפתורי העוצמה פותחות ספירה של " + (PRE_ALARM_MS / 1000) + " שניות לביטול.",
                 "Pressing both volume buttons, again and again, starts a " + (PRE_ALARM_MS / 1000) + "-second cancel countdown.",
                 "الضغط المتكرر على زرّي الصوت يبدأ عدًّا من " + (PRE_ALARM_MS / 1000) + " ثوانٍ للإلغاء.")
                            : "כדי שהתראות מהשומרים שלך יגיעו גם כשהטלפון נעול")
         .setSmallIcon(R.drawable.ic_stat_shomer)
+        .setStyle(lock ? new NotificationCompat.BigTextStyle().bigText(lockBody()) : null)   // v460: the whole sentence when expanded
         .setOngoing(true)
         .setContentIntent(lock ? LockSos.countdownIntent(this) : pi)
         .setPriority(NotificationCompat.PRIORITY_DEFAULT)
