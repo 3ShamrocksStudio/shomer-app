@@ -33,8 +33,24 @@ public class Svc extends Service {
       sess.setPlaybackState(new PlaybackState.Builder().setState(PlaybackState.STATE_PLAYING, 0, 1f).build());
       sess.setActive(true);
     }
+    if ("silent".equals(mode) || "session".equals(mode)) startPoll();
+    getContentResolver().registerContentObserver(android.provider.Settings.System.CONTENT_URI, true, obs);
+    if (sess != null) { ctl = new MediaController(this, sess.getSessionToken()); ctl.registerCallback(ccb, new Handler(Looper.getMainLooper())); }
     android.util.Log.i("EXP", "mode " + mode + " started");
     return START_NOT_STICKY;
+  }
+  MediaController ctl; Thread poller;
+  final MediaController.Callback ccb = new MediaController.Callback() { @Override public void onAudioInfoChanged(MediaController.PlaybackInfo i) {
+    android.util.Log.i("EXP", "SESSINFO vol=" + i.getCurrentVolume() + " interactive=" + interactive(Svc.this)); } };
+  final android.database.ContentObserver obs = new android.database.ContentObserver(new Handler(Looper.getMainLooper())) {
+    @Override public void onChange(boolean self, android.net.Uri u) { if (u != null && String.valueOf(u).contains("volume_music")) android.util.Log.i("EXP", "OBS " + u.getLastPathSegment() + " interactive=" + interactive(Svc.this)); } };
+  void startPoll() {
+    final AudioManager am = getSystemService(AudioManager.class);
+    poller = new Thread(() -> { int last = am.getStreamVolume(AudioManager.STREAM_MUSIC);
+      while (run) { try { Thread.sleep(20); } catch (InterruptedException e) { return; }
+        int v = am.getStreamVolume(AudioManager.STREAM_MUSIC);
+        if (v != last) { android.util.Log.i("EXP", "POLL " + last + "->" + v + " interactive=" + interactive(Svc.this)); last = v; } } });
+    poller.start();
   }
   void startSilent() {
     int rate = 8000, buf = Math.max(AudioTrack.getMinBufferSize(rate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT), 4096);
@@ -48,6 +64,8 @@ public class Svc extends Service {
   }
   void teardown() {
     try { unregisterReceiver(rx); } catch (Throwable e) {}
+    try { getContentResolver().unregisterContentObserver(obs); } catch (Throwable e) {}
+    try { if (ctl != null) ctl.unregisterCallback(ccb); } catch (Throwable e) {} ctl = null;
     run = false; try { if (track != null) { track.stop(); track.release(); } } catch (Throwable e) {} track = null;
     try { if (sess != null) { sess.setActive(false); sess.release(); } } catch (Throwable e) {} sess = null;
   }

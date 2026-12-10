@@ -26,19 +26,19 @@ scen(){ # mode label screen vol
   echo "=== $lab mode=$mode screen=$scr vol_before=$(vget)" | tee -a $OUT/all.txt
   adb shell dumpsys power | grep -m1 -E "mWakefulness=" | tee -a $OUT/all.txt
   adb shell dumpsys audio | grep -m2 -iE "^\s*(mMusicActive|isMusicActive|Stream volumes)" | tee -a $OUT/all.txt
-  mix 8; sleep 2
+  if [ -n "$FAST" ]; then mixf 12; else mix 8; fi; sleep 2
   adb logcat -d -s EXP:I | grep EXP | tee -a $OUT/all.txt
   adb logcat -d | grep -iE "no associated routing session|MediaSessionService.*volume" | head -5 | tee -a $OUT/all.txt
   echo "vol_after=$(vget)" | tee -a $OUT/all.txt
   adb shell dumpsys power | grep -m1 -E "mWakefulness=" | tee -a $OUT/all.txt
 }
-for m in none remote silent session; do
-  scen $m "${m}_on" on 7
-  scen $m "${m}_off" off 7
-done
-scen session session_off_at_max off 25
-scen silent silent_off_at_max off 25
+mixf(){ adb shell "for i in \$(seq 1 $1); do k=115; [ \$((i % 2)) -eq 0 ] && k=114; sendevent $VOLDEV 1 \$k 1; sendevent $VOLDEV 0 0 0; sleep 0.05; sendevent $VOLDEV 1 \$k 0; sendevent $VOLDEV 0 0 0; sleep 0.07; done"; }
+scen none none_off off 7
+scen silent silent_off off 7
+scen session session_off off 7
+scen silent silent_off_at_max off 15
 scen silent silent_off_at_zero off 0
+FAST=1 scen silent silent_off_fast_12 off 7
 # a secure lock (PIN) on, screen off
 adb shell locksettings set-pin 1234
 adb shell input keyevent KEYCODE_WAKEUP; sleep 1
@@ -54,7 +54,7 @@ import re
 t=open('probe-out/all.txt',errors='ignore').read().split('=== ')[1:]
 for s in t:
     head=s.splitlines()[0]
-    print(head[:70].ljust(72), 'VOLUME_CHANGED:',len(re.findall('VOLUME_CHANGED',s)),'(screen-off:',len(re.findall('VOLUME_CHANGED.*interactive=false',s)),')',
+    print(head[:60].ljust(62),'POLL:',len(re.findall('POLL',s)),'SESSINFO:',len(re.findall('SESSINFO',s)),'OBS:',len(re.findall('OBS volume_music',s)), 'VOLUME_CHANGED:',len(re.findall('VOLUME_CHANGED',s)),'(screen-off:',len(re.findall('VOLUME_CHANGED.*interactive=false',s)),')',
           'a11y keys:',len(re.findall('A11Y key',s)),'(screen-off:',len(re.findall('A11Y key.*interactive=false',s)),')',
           'remote cb:',len(re.findall('REMOTE onAdjust',s)), re.findall(r'vol_after=\S*',s))
 PY
