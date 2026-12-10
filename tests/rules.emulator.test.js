@@ -162,6 +162,12 @@ async function createAlert(uid, id, rec, subj) {
   await expect('update alarm to own APK link (app format) allowed', 'ALLOW', req('PUT', 'alarms/atk_upd_1', 'atk', {fromUid: 'atk', toUid: 'atk', ts: now, tag: 'update', title: 't', body: 'b', url: 'https://www.shomer-app.co.il/SHOMER.apk?v=v459'}));
   await expect('alarm without a link (app format) allowed', 'ALLOW', req('PUT', 'alarms/au3', 'atk', {fromUid: 'atk', toUid: 'vic', ts: now, tag: 'ga-alert', title: 'x', body: 'y'}));
 
+  console.log('-- audit 1210: nature waitlist');
+  await expect('new waitlist entry allowed', 'ALLOW', req('PUT', 'nature-waitlist/w1', 'vic', {email: 'v@example.com', ts: now}));
+  await expect('someone else cannot overwrite a waitlist entry', 'DENY', req('PUT', 'nature-waitlist/w1', 'atk', {email: 'x@example.com', ts: now}));
+  await expect('someone else cannot delete a waitlist entry', 'DENY', req('DELETE', 'nature-waitlist/w1', 'atk'));
+  await expect('nobody can read the waitlist', 'DENY', req('GET', 'nature-waitlist', 'atk'));
+
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });
