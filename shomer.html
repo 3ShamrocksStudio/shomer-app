@@ -4801,12 +4801,17 @@ document.addEventListener('visibilitychange',function(){ if(!document.hidden) a1
        var l=document.getElementById('a11y-step-done'); if(l) l.textContent=currentLang==='he'?'סיום':currentLang==='ar'?'إنهاء':'Done'; } }catch(e){} }); });
 /* Tell the app the switch. Before onboarding this sends "off". v453: no longer follows notification
    permission (that kept it off for most users); the answer's notif flag drives the ask in the practice card. */
+/* v461-h1 (Dave 11 Dec: odd volume slider + an SOS from volume taps outside the app): the volume route runs only
+   while SH✡MER is on screen. Hidden: the native volume session closes (no remote-volume slider, no key counting).
+   Never closed during a live SOS (mashing escalates the countdown). Power + shake and the lock-screen SOS are separate. */
+function volWantNow(){ try{ var live=(typeof sosPhase!=='undefined' && sosPhase!=='idle'); return volSosWanted() && (!document.hidden || live); }catch(e){ return volSosWanted(); } }
+try{ document.addEventListener('visibilitychange',function(){ try{ volSosSync(); }catch(e){} }); }catch(e){}
 function volSosSync(){ try{ var p=shomerNativePlugin(); if(!p || !p.setVolSosConfig){ try{ volSosReflect(); shellBannerMaybe(); }catch(_){} return; }
   var L=(currentLang==='he'||currentLang==='ar')?currentLang:'en'; window._volLangSent=currentLang;
-  var want=volSosWanted();
+  var want=volWantNow();   /* v461-h1: volume route only while SH✡MER is on screen */
   var r=p.setVolSosConfig({enabled:want, test:!!window._volTest && volReady(), lock:lockSosWanted(), reveal:shakeRevealWanted(), lang:L, cd:lockCdS(), pwr:pwrWanted(), pwrTest:!!window._pwrTest});   /* v461: + power + shake */   /* v454: + lock, reveal, lang, countdown */
   if(r && r.then) r.then(function(v){ try{ window._volNotif=(v && typeof v.notif==='boolean')?v.notif:undefined; window._volNativeVer=(v && v.version)||0; window._tileOK=!!(v && v.tile); window._tileAsk=!!(v && v.tileAsk); window._samsung=!!(v && v.samsung); window._pwrOK=!!(v && v.pwr); try{ lsRowsReflect(); pwrReflect(); }catch(_){} vpPermShow(); try{ lockSubText(); volSosReflect(); shellBannerMaybe(); a11yRefresh(); }catch(_){}
-    if(volSosWanted()!==want) volSosSync();   /* hotfix: a safe build (457+) gets its switch back on the answer */
+    if(volWantNow()!==want) volSosSync();   /* hotfix: a safe build (457+) gets its switch back on the answer */
     if(window._volNativeVer>=454 && (lockStepNeeded() || a11yStepNeeded())) volPracticeMaybe(); }catch(e){} }).catch(function(){});   /* v454: the version is known only now */
 }catch(e){} }
 function volTyping(){ try{ if(document.hidden) return false; var a=document.activeElement; if(!a) return false;
