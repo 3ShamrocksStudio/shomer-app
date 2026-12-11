@@ -32,6 +32,10 @@ Before reporting ANY finding or completed fix:
 - Only report PASS if verifier independently confirms
 - Disagreement → fix discrepancy first, never report until both passes agree
 
+### 3S Guard (before every push)
+- Run `node tools/3s-guard.js` before pushing; it blocks known regressions (app CSP, broken scripts, menu anchor, stale SW cache, native gate, copyright meta, unit tests). Install the hook once per clone: `node tools/3s-guard.js --install`.
+- Every new incident becomes a new rule in tools/3s-guard.js.
+
 ### Fix loop cap
 - Same bug survives 2 consecutive fix attempts with no measurable progress → STOP
 - Report what was tried, what failed, current code state
