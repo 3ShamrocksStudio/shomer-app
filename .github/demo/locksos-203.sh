@@ -69,6 +69,14 @@ stamp(){ adb logcat -d -v epoch -s ShomerLock:I | grep -E "power|countdown|FIRE|
 
 waitlog(){ for k in $(seq 1 20); do adb logcat -d -s ShomerLock:I | grep -q "$1" && return 0; sleep 0.5; done; return 1; }
 dumpTry(){ for k in 1 2 3 4; do dump $1; grep -q 'text="' $OUT/ui-$1.xml && return 0; sleep 1; done; }
+# 206: after an app update, without opening SHOMER, power + shake must still work
+SEG=U1_update_no_open; echo "=== $SEG ===" | tee -a $OUT/steps.log
+adb shell am start -a android.intent.action.MAIN -c android.intent.category.HOME >/dev/null 2>&1; sleep 2
+adb logcat -c; adb install -r "$APK" 2>&1 | tail -1 | tee -a $OUT/seg/$SEG.txt; sleep 10
+echo "[$SEG] ShakeService after update: $(adb shell dumpsys activity services $P | grep -c 'ShakeService')" | tee -a $OUT/seg/$SEG.txt
+off; press; sleep 0.8; shk 2.0; waitlog "countdown start"; sleep 1; shot u1-after-update
+timeout 60 python3 -u $D/locksos.py cancel >/dev/null 2>&1; sleep 2; end
+
 begin P1_off_press_shake_cancel
 off; press; sleep 0.8; shk 2.0; waitlog "countdown start"; sleep 1; shot p1-alert; evidence; stamp
 # uiautomator never goes idle while the notification updates every second: positions come from the screenshot
@@ -99,6 +107,8 @@ import os,re,sys
 o=sys.argv[1]
 def g(n): p=os.path.join(o,'seg',n+'.txt'); return open(p,encoding='utf-8',errors='ignore').read() if os.path.exists(p) else ''
 c=lambda s,p: len(re.findall(p,s))
+s=g('U1_update_no_open'); ok=('service restart after android.intent.action.MY_PACKAGE_REPLACED' in s) and ('power + shake: FIRE' in s)
+print('%s  U1 after an app update, app not opened: 1 press + shake -> countdown | %s'%('PASS' if ok else 'FAIL',re.findall(r'ShakeService after update: \d+|service restart after \S+|power press[^\n]*|power \+ shake[^\n]*|countdown start[^\n]*',s)))
 s=g('P1_off_press_shake_cancel'); t=g('P1_off_press_shake_cancel-times')
 def ts(p):
     m=re.search(r'^\s*([\d.]+).*'+p,t,re.M); return float(m.group(1)) if m else None
