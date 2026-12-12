@@ -64,7 +64,7 @@ public class SosCountdownActivity extends Activity {
   private String trigger = "lock";
   static volatile SosCountdownActivity sLive;   // v455: escalation reaches the open countdown
   private final Handler h = new Handler(Looper.getMainLooper());
-  private TextView sub, cancel, hint;
+  private TextView sub, cancel, hint, sendBtn;
   private Ring ring;
   private View flash;
   private long flashAt = -1;   // when the last once-a-second flash started
@@ -98,6 +98,7 @@ public class SosCountdownActivity extends Activity {
     try { black = androidx.core.content.res.ResourcesCompat.getFont(this, R.font.shomer_heebo_black); } catch (Throwable e) { black = Typeface.DEFAULT_BOLD; }
     try { medium = androidx.core.content.res.ResourcesCompat.getFont(this, R.font.shomer_heebo_medium); } catch (Throwable e) { medium = Typeface.DEFAULT; }
     buildUi();
+    long fromNotif = NotifCountdown.takeOver();   // v461: opened from the notification countdown: keep its time (204: before our chime starts)
     alarm = new CountdownAlarm(this);
     alarm.start();
     try {
@@ -124,7 +125,6 @@ public class SosCountdownActivity extends Activity {
     }
     postNotification();
     t0 = SystemClock.elapsedRealtime();
-    long fromNotif = NotifCountdown.takeOver();   // v461: opened from the notification countdown: keep its time
     if (fromNotif > 0 && t0 - fromNotif < cd.SECONDS * 1000L) t0 = fromNotif;
     cd.start(t0);
     h.post(frame);   // colour and flash run on the countdown's own clock
@@ -166,7 +166,7 @@ public class SosCountdownActivity extends Activity {
     paint(1f);
     ring.set(0, cd.SECONDS);
     sub.setText(LockSos.t(this, "ה-SOS יוצא עכשיו", "Your SOS is going out now", "يُرسل SOS الآن"));
-    cancel.setVisibility(View.GONE); hint.setVisibility(View.GONE);
+    cancel.setVisibility(View.GONE); hint.setVisibility(View.GONE); if (sendBtn != null) sendBtn.setVisibility(View.GONE);
     try { if (tts != null) tts.stop(); } catch (Throwable e) {}
     alarm.stop(false);   // the siren takes the alarm stream from here
     clearNotification();
@@ -186,10 +186,10 @@ public class SosCountdownActivity extends Activity {
   void cancelFromNotification() { LockSos.log("cancel from the notification"); userCancel(); }
 
   private void userCancel() {
-    if (cd != null && cd.cancel()) { LockSos.log("countdown cancelled at " + (SystemClock.elapsedRealtime() - t0) + " ms, nothing sent"); try { VolumeSos.unlock(); } catch (Throwable e) {} }
     h.removeCallbacks(tick);
+    if (alarm != null) alarm.stop(true);   // 204: silence first, the moment Cancel is tapped
     try { if (tts != null) tts.stop(); } catch (Throwable e) {}
-    if (alarm != null) alarm.stop(true);
+    if (cd != null && cd.cancel()) { LockSos.log("countdown cancelled at " + (SystemClock.elapsedRealtime() - t0) + " ms, nothing sent"); try { VolumeSos.unlock(); } catch (Throwable e) {} }
     clearNotification();
     finish();
   }
@@ -304,7 +304,7 @@ public class SosCountdownActivity extends Activity {
       paint(Math.min(1f, (now - t0) / (cd.SECONDS * 1000f)));
       long f = flashAt < 0 ? 9999 : now - flashAt;
       flash.setAlpha(f >= 700 ? 0f : 0.42f * (1f - f / 700f));
-      float b = 1f + 0.035f * (float) (0.5 - 0.5 * Math.cos(now % 2000L / 2000.0 * 2 * Math.PI));   // the pill breathes
+      float b = 1f + 0.02f * (float) (0.5 - 0.5 * Math.cos(now % 2000L / 2000.0 * 2 * Math.PI));   // the pill breathes
       cancel.setScaleX(b); cancel.setScaleY(b);
       h.postDelayed(this, 33);
     }
@@ -332,52 +332,81 @@ public class SosCountdownActivity extends Activity {
     flash.setAlpha(0f);
     root.addView(flash, new FrameLayout.LayoutParams(-1, -1));
 
+    /* 204 (Dave, 12 Dec: "a clear, undeniable, on screen option for shut down"): the screen is split in
+       two. Top 58%: logo, title, ring, "nothing sent yet". Bottom 42%: ONE huge Cancel, edge to edge,
+       gold on navy, under the thumb. "Send now" is small and kept apart in the top corner. */
+    LinearLayout page = new LinearLayout(this);
+    page.setOrientation(LinearLayout.VERTICAL);
+    root.addView(page, new FrameLayout.LayoutParams(-1, -1));
+    root.setClipChildren(false); page.setClipChildren(false);
+
     LinearLayout col = new LinearLayout(this);
     col.setOrientation(LinearLayout.VERTICAL);
     col.setGravity(Gravity.CENTER_HORIZONTAL);
     int pad = (int) dp(22);
-    col.setPadding(pad, (int) dp(40), pad, (int) dp(28));
-    root.addView(col, new FrameLayout.LayoutParams(-1, -1));
-    root.setClipChildren(false); col.setClipChildren(false); col.setClipToPadding(false);   // the pill's pulse is never cut
+    col.setPadding(pad, (int) dp(28), pad, (int) dp(8));
+    page.addView(col, new LinearLayout.LayoutParams(-1, 0, 58f));
+    col.setClipChildren(false); col.setClipToPadding(false);
 
     ImageView logo = new ImageView(this);
     logo.setImageResource(R.drawable.shomer_logo_big);
     logo.setScaleType(ImageView.ScaleType.FIT_CENTER);   // whole logo, never cropped
     logo.setAdjustViewBounds(true);
-    logo.setContentDescription("SH✡MER");
-    col.addView(logo, new LinearLayout.LayoutParams((int) dp(72), (int) dp(72)));
+    logo.setContentDescription("SH\u2721MER");
+    col.addView(logo, new LinearLayout.LayoutParams((int) dp(56), (int) dp(56)));
 
     col.addView(new View(this), new LinearLayout.LayoutParams(1, 0, 1f));
-    col.addView(text(LockSos.t(this, "שולחים SOS בעוד", "Sending SOS in", "إرسال SOS خلال"), 26, TX0, black),
+    col.addView(text(LockSos.t(this, "שולחים SOS בעוד", "Sending SOS in", "إرسال SOS خلال"), 24, TX0, black),
         new LinearLayout.LayoutParams(-1, -2));
 
     ring = new Ring(this);
-    int rs = (int) Math.min(dp(250), getResources().getDisplayMetrics().widthPixels * 0.62f);
+    android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
+    int rs = (int) Math.min(Math.min(dp(220), dm.widthPixels * 0.56f), dm.heightPixels * 0.58f * 0.42f);
     LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(rs, rs);
-    rp.topMargin = (int) dp(16); rp.bottomMargin = (int) dp(14);
+    rp.topMargin = (int) dp(10); rp.bottomMargin = (int) dp(8);
     col.addView(ring, rp);
     ring.set(cd.SECONDS, cd.SECONDS);
 
-    sub = text(LockSos.t(this, "עוד לא נשלח כלום", "Nothing has been sent yet", "لم يُرسل شيء بعد"), 18, TX1, medium);
+    sub = text(LockSos.t(this, "עוד לא נשלח כלום", "Nothing has been sent yet", "لم يُرسل شيء بعد"), 17, TX1, medium);
     col.addView(sub, new LinearLayout.LayoutParams(-1, -2));
     col.addView(new View(this), new LinearLayout.LayoutParams(1, 0, 1f));
 
-    // .sos-pre-btn: the gold pill, pulsing
-    cancel = text(LockSos.t(this, "ביטול, אני בסדר", "Cancel, I'm OK", "إلغاء، أنا بخير"), 26, N0, black);
+    // The huge Cancel: the whole lower 42%, high contrast (navy on gold), the label in the app language.
+    FrameLayout cancelBox = new FrameLayout(this);
+    cancelBox.setPadding((int) dp(12), (int) dp(6), (int) dp(12), (int) dp(14));
+    cancelBox.setClipChildren(false); cancelBox.setClipToPadding(false);
+    page.addView(cancelBox, new LinearLayout.LayoutParams(-1, 0, 42f));
+    cancel = text(LockSos.t(this, "ביטול, אני בסדר", "Cancel, I'm OK", "إلغاء، أنا بخير"), 38, N0, black);
     GradientDrawable pill = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{G2, G3, G4});
-    pill.setCornerRadius(dp(999));
+    pill.setCornerRadius(dp(36));
+    pill.setStroke((int) dp(3), TX0);
     cancel.setBackground(pill);
     cancel.setElevation(dp(10));
+    cancel.setPadding((int) dp(16), (int) dp(16), (int) dp(16), (int) dp(16));
     cancel.setClickable(true); cancel.setFocusable(true);
     cancel.setContentDescription(cancel.getText());
     cancel.setOnClickListener(v -> userCancel());
-    LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-1, (int) dp(92));
-    col.addView(cancel, cp);
+    cancelBox.addView(cancel, new FrameLayout.LayoutParams(-1, -1));
 
-    hint = text(LockSos.t(this, "לחצו כדי לעצור", "Tap to stop", "انقروا للإيقاف"), 15, TX2, medium);
-    LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, -2);
-    hp.topMargin = (int) dp(12);
-    col.addView(hint, hp);
+    hint = text(LockSos.t(this, "לחצו כדי לעצור", "Tap to stop", "انقروا للإيقاف"), 16, N1, medium);
+    hint.setClickable(false);
+    FrameLayout.LayoutParams hp = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
+    hp.bottomMargin = (int) dp(34);
+    cancelBox.addView(hint, hp);
+    hint.setElevation(dp(11));   // drawn over the button face, taps go to the button
+
+    // "Send now": small, outlined, in the top corner, far from the thumb.
+    sendBtn = text(LockSos.t(this, "שלחו עכשיו", "Send now", "أرسلوا الآن"), 14, TX1, medium);
+    GradientDrawable ob = new GradientDrawable();
+    ob.setCornerRadius(dp(999)); ob.setStroke((int) dp(1), TX2); ob.setColor(0x33060F1E);
+    sendBtn.setBackground(ob);
+    sendBtn.setPadding((int) dp(14), (int) dp(8), (int) dp(14), (int) dp(8));
+    sendBtn.setClickable(true); sendBtn.setFocusable(true);
+    sendBtn.setContentDescription(sendBtn.getText());
+    sendBtn.setOnClickListener(v -> { LockSos.log("send now tapped on the countdown screen"); sendNow(); });
+    FrameLayout.LayoutParams np = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.END);
+    np.topMargin = (int) dp(30); np.setMarginEnd((int) dp(16));
+    root.addView(sendBtn, np);
 
     paint(0f);
     setContentView(root);

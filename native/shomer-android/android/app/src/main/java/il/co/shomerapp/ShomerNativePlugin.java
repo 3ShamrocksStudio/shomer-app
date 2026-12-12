@@ -141,7 +141,7 @@ public class ShomerNativePlugin extends Plugin {
     c.getSharedPreferences(ShakeService.PREFS, Context.MODE_PRIVATE).edit()
         .putBoolean("shake_enabled", on != null && on).putString("shake_sens", sens)
         .putBoolean("shake_btn_gate", gate != null && gate).commit();
-    JSObject r = new JSObject(); r.put("ok", true); r.put("version", 461); r.put("btnGate", gate != null && gate);   // v448: plus SOS by pressing volume 5 times
+    JSObject r = new JSObject(); r.put("ok", true); r.put("version", 462); r.put("btnGate", gate != null && gate);   // v448: plus SOS by pressing volume 5 times
     /* v366: is the detector really running? v446: the sensor now sleeps until a volume press arms
        it, so this reports sReady - an accelerometer that registerListener accepted, armed on demand. */
     r.put("listening", ShakeService.sReady);
@@ -187,7 +187,8 @@ public class ShomerNativePlugin extends Plugin {
       }
     } catch (Throwable e) {}
     JSObject r = new JSObject();
-    r.put("ok", true); r.put("version", 461);
+    r.put("ok", true); r.put("version", 462);   // 204: full-screen countdown, no volume SOS
+    r.put("fsi", true); r.put("fsiAllowed", fsiAllowed(c));
     boolean notif = false;
     try { notif = androidx.core.app.NotificationManagerCompat.from(c).areNotificationsEnabled(); } catch (Throwable e) {}
     r.put("notif", notif);
@@ -350,6 +351,44 @@ public class ShomerNativePlugin extends Plugin {
       }
     } catch (Exception e) { ok = false; }
     r.put("granted", ok);
+    call.resolve(r);
+  }
+
+  /** 204: may the countdown open full screen (the big Cancel on the lock screen)? Android 14+ asks the user;
+   *  below 14 the declared permission is enough. */
+  static boolean fsiAllowed(Context c) {
+    try {
+      if (Build.VERSION.SDK_INT >= 34) {
+        android.app.NotificationManager nm = (android.app.NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+        return nm != null && nm.canUseFullScreenIntent();
+      }
+      return true;
+    } catch (Throwable e) { return false; }
+  }
+
+  /** 204: the one setup step for the full-screen countdown: Android 14+'s "full-screen notifications" page
+   *  for SHOMER, else SHOMER's notification settings. Resolves {ok, fsiAllowed}. */
+  @PluginMethod
+  public void openFsiSettings(PluginCall call) {
+    Context c = getContext();
+    boolean ok = false;
+    if (Build.VERSION.SDK_INT >= 34) {
+      try {
+        Intent i = new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT);
+        i.setData(Uri.parse("package:" + c.getPackageName()));
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        c.startActivity(i); ok = true;
+      } catch (Throwable e) {}
+    }
+    if (!ok) {
+      try {
+        Intent i = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+        i.putExtra(Settings.EXTRA_APP_PACKAGE, c.getPackageName());
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        c.startActivity(i); ok = true;
+      } catch (Throwable e) {}
+    }
+    JSObject r = new JSObject(); r.put("ok", ok); r.put("fsiAllowed", fsiAllowed(c));
     call.resolve(r);
   }
 

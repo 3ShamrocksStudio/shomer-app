@@ -823,101 +823,14 @@ public class ShakeService extends Service implements SensorEventListener {
     } catch (Throwable e) {}
   }
 
-  /* ── v448: SOS by pressing volume 5 times ────────────────────────────────────────────────
-   * With SHOMER in the background or the screen off, Android hands the volume keys to the active
-   * media session that is "playing" - and with the screen off, ONLY to such a session (or to music
-   * that is actually playing). A remote-volume session with no audio is that target: every press
-   * arrives in onAdjustVolume. v449: the session owns the keys, so it forwards each adjustment to
-   * the real stream volume (forwardVolume) - the volume keys keep working as volume keys.
-   * Another app playing music takes the keys while it plays; SHOMER gets them back when it stops. */
-  private android.media.session.MediaSession volSess;
+  /* 204 (Dave, 12 Dec): the volume SOS is removed. No remote-volume media session, no volume level
+   * watch and no volume forwarding: SHOMER never takes the volume keys or touches the volume for it. */
+  private void volSessionSync() {}
 
-  private void volSessionSync() {
-    if (VolumeSos.enabled(this)) { startVolSession(); startVolLevelWatch(); }
-    else { stopVolSession(); stopVolLevelWatch(); }
-  }
-
-  /* v453: the third route. On phones where the remote session above never receives the keys
-     (Android 12+ with config_volumeAdjustmentForRemoteGroupSessions off), the key moves the real
-     stream instead and Android broadcasts the new level. Counted only while no key route is
-     delivering (VolumeSos.levelPress), never our own writes, never the alarm stream (the siren). */
-  private BroadcastReceiver volLevelRx;
-
-  private void startVolLevelWatch() {
-    if (volLevelRx != null) return;
-    volLevelRx = new BroadcastReceiver() {
-      @Override public void onReceive(Context c, Intent i) {
-        try {
-          if (i == null || !"android.media.VOLUME_CHANGED_ACTION".equals(i.getAction())) return;
-          int st = i.getIntExtra("android.media.EXTRA_VOLUME_STREAM_TYPE", -1);
-          if (st != AudioManager.STREAM_MUSIC && st != AudioManager.STREAM_RING
-              && st != AudioManager.STREAM_VOICE_CALL) return;
-          int now = i.getIntExtra("android.media.EXTRA_VOLUME_STREAM_VALUE", -1);
-          int prev = i.getIntExtra("android.media.EXTRA_PREV_VOLUME_STREAM_VALUE", -2);
-          if (now == prev) return;
-          if (System.currentTimeMillis() - sSelfVolMs < 2000) return;   // our own write
-          if (AlarmForegroundService.isPlaying() || AlarmPlayer.isPlaying()) return;
-          VolumeSos.levelPress(ShakeService.this, now > prev);
-        } catch (Throwable e) {}
-      }
-    };
-    try {
-      IntentFilter f = new IntentFilter("android.media.VOLUME_CHANGED_ACTION");
-      if (Build.VERSION.SDK_INT >= 33) registerReceiver(volLevelRx, f, Context.RECEIVER_NOT_EXPORTED);
-      else registerReceiver(volLevelRx, f);
-    } catch (Throwable e) { volLevelRx = null; }
-  }
-
-  private void stopVolLevelWatch() {
-    try { if (volLevelRx != null) unregisterReceiver(volLevelRx); } catch (Throwable e) {}
-    volLevelRx = null;
-  }
-
-  private void startVolSession() {
-    if (volSess != null) return;
-    try {
-      android.media.session.MediaSession ms = new android.media.session.MediaSession(this, "shomer-volume-sos");
-      ms.setPlaybackToRemote(new android.media.VolumeProvider(android.media.VolumeProvider.VOLUME_CONTROL_RELATIVE, 100, 50) {
-        @Override public void onAdjustVolume(int direction) {
-          if (direction == 0) return;   // the key-up comes as 0
-          forwardVolume(direction);     // v449: the press still changes the volume
-          VolumeSos.sessionPress(ShakeService.this, direction > 0);   // v453: not twice (dedupe inside); v457: direction
-        }
-      });
-      ms.setPlaybackState(new android.media.session.PlaybackState.Builder()
-          .setState(android.media.session.PlaybackState.STATE_PLAYING, 0, 0f).setActions(0).build());
-      ms.setActive(true);
-      volSess = ms;
-    } catch (Throwable e) { volSess = null; }
-  }
-
-  /** v449: hand one volume step to the stream Android would have moved without our session: the
-   *  call while in a call, otherwise media (the default for the volume keys since Android 9).
-   *  While SHOMER's own siren sounds nothing is forwarded, so the keys cannot turn the siren down. */
-  private void forwardVolume(int direction) {
-    try {
-      if (AlarmForegroundService.isPlaying() || AlarmPlayer.isPlaying()) return;
-      AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-      if (am == null) return;
-      int mode = am.getMode();
-      int stream = (mode == AudioManager.MODE_IN_CALL || mode == AudioManager.MODE_IN_COMMUNICATION)
-          ? AudioManager.STREAM_VOICE_CALL : AudioManager.STREAM_MUSIC;
-      am.adjustStreamVolume(stream, direction > 0 ? AudioManager.ADJUST_RAISE : AudioManager.ADJUST_LOWER,
-          AudioManager.FLAG_SHOW_UI);
-    } catch (Throwable e) {}
-  }
-
-  private void stopVolSession() {
-    try { if (volSess != null) { volSess.setActive(false); volSess.release(); } } catch (Throwable e) {}
-    volSess = null;
-  }
-
-  static boolean volSessionLive() { ShakeService s = sInst; return s != null && s.volSess != null; }
+  static boolean volSessionLive() { return false; }
 
   @Override
   public void onDestroy() {
-    stopVolSession();   // v448
-    stopVolLevelWatch();   // v453
     stopReveal();          // v454
     stopPwr();             // v461
     unlisten();

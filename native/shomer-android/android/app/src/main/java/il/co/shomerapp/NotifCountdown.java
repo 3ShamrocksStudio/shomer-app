@@ -19,7 +19,10 @@ import androidx.core.app.NotificationCompat;
  * fires from the foreground service). Same countdown length, the same soft rising chime on the alarm
  * stream, gentle vibration and torch (CountdownAlarm), big "Cancel, I'm OK" and "Send now" actions that
  * work without unlocking, and a tap opens the countdown screen, which takes over the time left.
- * No USE_FULL_SCREEN_INTENT (Play keeps it for calling and alarm-clock apps).
+ * 204 (Dave, 12 Dec: "a clear, undeniable, on screen option for shut down"): the notification carries a
+ * full-screen intent (USE_FULL_SCREEN_INTENT, CATEGORY_ALARM, IMPORTANCE_HIGH channel), so on a locked or
+ * sleeping phone Android opens the countdown screen with its huge Cancel at once. Where Android 14+ does
+ * not allow full screen (canUseFullScreenIntent false) it stays a heads-up with "Cancel" as its first button.
  * (c) 2026 3Shamrocks Studio (Dave Markovich). All rights reserved.
  */
 final class NotifCountdown {
@@ -96,8 +99,9 @@ final class NotifCountdown {
           .setPriority(NotificationCompat.PRIORITY_MAX)
           .setCategory(NotificationCompat.CATEGORY_ALARM)
           .setOngoing(true).setOnlyAlertOnce(true).setAutoCancel(false)
-          .setContentIntent(piOpen)
-          .addAction(ac.build()).addAction(an.build())
+          .setContentIntent(piOpen)                // a tap on the body opens the countdown screen too
+          .setFullScreenIntent(piOpen, true)       // 204: the big Cancel screen on a locked or sleeping phone
+          .addAction(ac.build()).addAction(an.build())   // Cancel FIRST: the heads-up when full screen is not allowed
           .setTimeoutAfter(cd.SECONDS * 1000L + 5000)
           .build();
       nm.notify(ID, n);
@@ -138,7 +142,7 @@ final class NotifCountdown {
     if (!running()) return -1;
     long s = t0;
     cd.cancel(); clear();
-    if (alarm != null) alarm.stop(false);
+    if (alarm != null) alarm.stop(true);   // 204: hand the alarm volume back; the screen's own chime takes over
     cd = null;
     LockSos.log("notification countdown handed to the screen");
     return s;

@@ -26,31 +26,9 @@ public class MainActivity extends BridgeActivity {
    *  the SOS straight into the running web app, even with the screen off and the phone locked. */
   static volatile MainActivity sActive;
 
-  /* v447: the volume KEY itself, while SHOMER is on screen. The service only heard about a press
-     through VOLUME_CHANGED_ACTION, which Android sends only when the level actually moves: at
-     full volume "up" (or at zero "down") nothing is sent, so button + shake did nothing at all.
-     A key event reaching this activity is always a real press, whatever the level. It is passed
-     on unchanged, so the volume still moves as usual. */
-  @Override
-  public boolean dispatchKeyEvent(android.view.KeyEvent ev) {
-    try {
-      int k = ev.getKeyCode();
-      boolean vol = (k == android.view.KeyEvent.KEYCODE_VOLUME_UP || k == android.view.KeyEvent.KEYCODE_VOLUME_DOWN);
-      /* v448: SOS by pressing volume 5 times. A held key arrives as repeats (v450: ignored, never resets).
-         v449: the key is only counted, never consumed: it falls through to super below, so the
-         volume still moves as usual. */
-      if (vol && ev.getAction() == android.view.KeyEvent.ACTION_DOWN) {   // v458: test evidence (no personal data)
-        try { android.util.Log.i("ShomerVol", "activity key " + (k == android.view.KeyEvent.KEYCODE_VOLUME_UP ? "up" : "down") + (VolumeSos.active(this) ? "" : " (volume SOS off)")); } catch (Throwable t) {}
-      }
-      if (vol && VolumeSos.active(this)) {
-        if (ev.getAction() == android.view.KeyEvent.ACTION_DOWN) VolumeSos.activityPress(this, ev.getRepeatCount() > 0, k == android.view.KeyEvent.KEYCODE_VOLUME_UP);
-      }
-      if (vol && ev.getAction() == android.view.KeyEvent.ACTION_DOWN && ev.getRepeatCount() == 0) {
-        ShakeService.volumeKey();
-      }
-    } catch (Throwable e) {}
-    return super.dispatchKeyEvent(ev);
-  }
+  /* 204 (Dave, 12 Dec: the volume buttons were unstable and interfered with the volume and other apps):
+     the volume trigger is removed. No volume key is counted or watched here any more; the keys reach
+     Android untouched. */
 
   /** v447: tell the web layer the button window opened (the shake test shows "now shake"). */
   void notifyShakeArmed() {

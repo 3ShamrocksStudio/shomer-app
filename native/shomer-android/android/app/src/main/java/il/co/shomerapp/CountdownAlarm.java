@@ -33,6 +33,8 @@ final class CountdownAlarm {
   private int savedVol = -1;
   private String torchId;
   private boolean torchOn;
+  private AudioTrack cur;   // 204: the chime playing now, so a cancel silences it at once
+  private boolean stopped;
 
   CountdownAlarm(Context c) { this.c = c.getApplicationContext(); }
 
@@ -98,8 +100,12 @@ final class CountdownAlarm {
               .setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
           .setTransferMode(AudioTrack.MODE_STATIC).setBufferSizeInBytes(n * 2).build();
       tr.write(pcm, 0, n);
+      synchronized (this) {
+        if (stopped) { try { tr.release(); } catch (Throwable e) {} return; }
+        endTrack(cur); cur = tr;
+      }
       tr.play();
-      h.postDelayed(() -> { try { tr.stop(); } catch (Throwable e) {} try { tr.release(); } catch (Throwable e) {} }, gapMs + 500);
+      h.postDelayed(() -> { synchronized (CountdownAlarm.this) { if (cur == tr) cur = null; } endTrack(tr); }, gapMs + 500);
     } catch (Throwable e) { LockSos.log("chime: " + e.getClass().getSimpleName()); }
   }
 
@@ -126,8 +132,26 @@ final class CountdownAlarm {
 
   /** {@code restoreVolume} false when the SOS fired: the siren takes over the alarm stream and must
    *  not be turned down by our restore. */
+  private static void endTrack(AudioTrack t) {
+    if (t == null) return;
+    try { t.pause(); t.flush(); } catch (Throwable e) {}
+    try { t.stop(); } catch (Throwable e) {}
+    try { t.release(); } catch (Throwable e) {}
+  }
+
   void stop(boolean restoreVolume) {
     h.removeCallbacksAndMessages(null);
+    /* 204 (Dave, 12 Dec): the chime stops the moment the user cancels: the note playing now is cut,
+       not left to ring out, and the buzz stops with it. */
+    AudioTrack t;
+    synchronized (this) { stopped = true; t = cur; cur = null; }
+    endTrack(t);
+    try {
+      Vibrator v = Build.VERSION.SDK_INT >= 31
+          ? ((android.os.VibratorManager) c.getSystemService(Context.VIBRATOR_MANAGER_SERVICE)).getDefaultVibrator()
+          : (Vibrator) c.getSystemService(Context.VIBRATOR_SERVICE);
+      if (v != null && restoreVolume) v.cancel();
+    } catch (Throwable e) {}
     if (!restoreVolume) savedVol = -1;
     if (torchOn && torchId != null) {
       try { ((CameraManager) c.getSystemService(Context.CAMERA_SERVICE)).setTorchMode(torchId, false); } catch (Throwable e) {}

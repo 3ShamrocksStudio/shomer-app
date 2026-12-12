@@ -50,15 +50,13 @@ final class VolumeSos {
 
   private VolumeSos() {}
 
-  static boolean enabled(Context c) {
-    try { return c.getSharedPreferences(ShakeService.PREFS, Context.MODE_PRIVATE).getBoolean(PREF, true); }   // v453: on unless switched off
-    catch (Throwable e) { return false; }
-  }
+  /** 204 (Dave, 12 Dec): the volume SOS is removed from the app. Always off, whatever was stored. */
+  static boolean enabled(Context c) { return false; }
 
   static boolean testing() { return SystemClock.elapsedRealtime() < testUntil; }
 
   /** Should a volume key be counted by SHOMER? (v449: the volume still moves either way.) */
-  static boolean active(Context c) { return testing() || enabled(c); }
+  static boolean active(Context c) { return false; }   // 204: removed, practice included
 
   static void reset() { SEQ.reset(); }
 
