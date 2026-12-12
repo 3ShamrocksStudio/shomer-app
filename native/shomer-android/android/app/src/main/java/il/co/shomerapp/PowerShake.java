@@ -8,22 +8,25 @@ package il.co.shomerapp;
  *  - Inside the window the existing hard-shake rule must be met (ShakeReveal: 3 peaks > 2.7 g within
  *    1.5 s, gait and drops rejected).
  *  - Several presses within 2 s never count (Samsung's 3-4 press SOS, Android's 5-press Emergency SOS,
- *    a quick off-on): a press within 2 s of another opens nothing, and any further press ends an open
- *    window. So a shake that completes early waits until 2 s after the press, then fires.
+ *    a quick off-on): a screen-on press opens nothing if it comes within 2 s of the previous screen-on
+ *    press or within 0.7 s of a screen-off press, and any further press ends an open window. So a shake
+ *    that completes early waits until 2 s after the press, then fires.
+ *  - v465: the press that LOCKED the phone only blocks a wake press for 0.7 s (it used to block for 2 s,
+ *    so "lock, then one quick press + shake" was silently ignored).
  *  - A shake without a press, or a press without a shake, does nothing.
  * (c) 2026 3Shamrocks Studio (Dave Markovich). All rights reserved.
  */
 final class PowerShake {
-  static final long WINDOW_MS = 5000, MULTI_MS = 2000;
+  static final long WINDOW_MS = 5000, MULTI_MS = 2000, OFF_FLIP_MS = 700;
   static final int NONE = 0, ARM = 1, DISARM = 2, FIRE = 3;
 
-  private long armedAt = -1, shakeAt = -1, lastPress = Long.MIN_VALUE / 4;
+  private long armedAt = -1, shakeAt = -1, lastOnPress = Long.MIN_VALUE / 4, lastOffPress = Long.MIN_VALUE / 4;
   private ShakeReveal det = new ShakeReveal();
 
   /** A power press: {@code screenOn} true when it turned the screen on. Returns ARM, DISARM or NONE. */
   synchronized int press(long t, boolean screenOn) {
-    boolean multi = t - lastPress < MULTI_MS;
-    lastPress = t;
+    boolean multi = t - lastOnPress < MULTI_MS || t - lastOffPress < OFF_FLIP_MS;
+    if (screenOn) lastOnPress = t; else lastOffPress = t;
     if (armedAt >= 0) { clear(); return DISARM; }       // a second press ends the window
     if (!screenOn || multi) return NONE;
     armedAt = t; shakeAt = -1; det = new ShakeReveal();
