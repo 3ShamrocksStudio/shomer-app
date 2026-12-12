@@ -78,17 +78,28 @@ off; press; sleep 0.8; shk 2.0; waitlog "countdown start"; sleep 1; shot u1-afte
 timeout 60 python3 -u $D/locksos.py cancel >/dev/null 2>&1; sleep 2; end
 
 begin P1_off_press_shake_cancel
-off; press; sleep 0.8; shk 2.0; waitlog "countdown start"; sleep 1; shot p1-alert; evidence; stamp
-# uiautomator never goes idle while the notification updates every second: positions come from the screenshot
-read BX BY CX CY <<< "$(python3 $D/notifpos.py $OUT/shots/p1-alert.png)"; echo "[$SEG] notification body at: $BX $BY" | tee -a $OUT/seg/$SEG.txt
-adb shell input tap $BX $BY; waitlog "handed to the screen"; sleep 2.5; shot p1-screen; tapCancel; waitlog "cancelled at" || { sleep 1; tapCancel; }; sleep 2; notifs after; end
+off; press; sleep 0.8; shk 2.0; waitlog "countdown start"; sleep 1; shot p1-alert
+# 207: the full-screen intent opens the countdown screen by itself; Cancel is tapped first (the slow dumpsys
+# evidence used to eat the whole 10 s countdown before the tap), evidence after
+waitlog "handed to the screen"; sleep 1; shot p1-screen; tapCancel; waitlog "cancelled at" || { sleep 1; tapCancel; }; evidence; stamp; sleep 2; notifs after; end
 
 # 207: the owner's real use: lock the phone, then ~0.9 s later ONE press + shake (the lock press used to block it for 2 s)
-offQuick(){ [ "$(screenOn)" = "mWakefulness=Awake" ] && adb shell input keyevent 26; for k in $(seq 1 30); do [ "$(screenOn)" != "mWakefulness=Awake" ] && break; sleep 0.1; done; echo "[$SEG] before: $(screenOn)" | tee -a $OUT/seg/$SEG.txt; sleep 0.9; }
+# keys written straight to the power-button device (no 0.5-1 s "input" JVM start), timed on the device itself
+PWRDEV=$(python3 - $OUT/getevent.txt <<'PY'
+import sys,re
+dev=None
+for l in open(sys.argv[1],errors='ignore'):
+    m=re.match(r'add device \d+: (\S+)',l)
+    if m: dev=m.group(1)
+    if 'name:' in l and 'Power Button' in l and dev: print(dev); break
+PY
+)
+pk(){ echo "sendevent $PWRDEV 1 116 1; sendevent $PWRDEV 0 0 0; sleep 0.08; sendevent $PWRDEV 1 116 0; sendevent $PWRDEV 0 0 0"; }
 begin L1_lock_then_quick_press_shake
-off; press; sleep 2.5; adb logcat -c   # start from screen on (woken by a press 2.5 s ago, its window closed by the lock press below)
-offQuick; press; sleep 0.8; shk 2.0; waitlog "countdown start"; sleep 1; shot l1-after
-adb logcat -d -v epoch -s ShomerLock:I | grep -E "power press|FIRE|countdown start" > $OUT/seg/$SEG-times.txt
+off; press; sleep 2.5; echo "[$SEG] before: $(screenOn) (power device $PWRDEV)" | tee -a $OUT/seg/$SEG.txt
+adb shell "$(pk); log -t ShomerLock 'L1 key: lock'; sleep 0.9; $(pk); log -t ShomerLock 'L1 key: wake'"
+sleep 0.4; shk 2.0; waitlog "countdown start"; sleep 1; shot l1-after
+adb logcat -d -v epoch -s ShomerLock:I | grep -E "L1 key|power press|FIRE|countdown start" > $OUT/seg/$SEG-times.txt
 timeout 60 python3 -u $D/locksos.py cancel >/dev/null 2>&1; sleep 2; end
 
 begin P7_notification_cancel_action
@@ -126,10 +137,13 @@ how='screen' if 'countdown screen opened' in s else 'notification' if 'notificat
 ok=c(s,'window open 5 s')>=1 and c(s,'power \\+ shake: FIRE')==1 and lat is not None and lat<1.0 and c(s,'cancelled at \\d+ ms, nothing sent')==1 and 'web took SOS' not in s
 print('%s  P1 screen off, 1 press + shake -> countdown (%s) %ss after the trigger, Cancel sends nothing | %s'%('PASS' if ok else 'FAIL',how,lat,re.findall(r'before: \S+|power press[^\n]*|power \+ shake[^\n]*|notification countdown[^\n]*|countdown start[^\n]*|countdown over the lock screen: \w+|notification body at: [^\n]*|cancelled at \d+ ms[^\n]*|alarm-usage players started: \d+',s)))
 s=g('L1_lock_then_quick_press_shake'); t=g('L1_lock_then_quick_press_shake-times')
-offs=[float(m) for m in re.findall(r'^\s*([\d.]+).*power press, screen off',t,re.M)]; ons=[float(m) for m in re.findall(r'^\s*([\d.]+).*power press, screen on: window open',t,re.M)]
-gap=round(ons[-1]-max([x for x in offs if x<ons[-1]] or [0]),3) if ons and offs else None
-ok=gap is not None and gap<2.0 and c(s,'power \\+ shake: FIRE')==1 and (c(s,'countdown start')>=1)
-print('%s  L1 lock, then 1 press %ss after the lock press + shake -> countdown | %s'%('PASS' if ok else 'FAIL',gap,re.findall(r'before: \S+|power press[^\n]*|power \+ shake[^\n]*|countdown start[^\n]*',s)))
+def tt(p):
+    m=re.findall(r'^\s*([\d.]+).*'+p,t,re.M); return [float(x) for x in m]
+kl,kw,doff,don=tt('L1 key: lock'),tt('L1 key: wake'),tt('power press, screen off'),tt('power press, screen on')
+kgap=round(kw[0]-kl[0],3) if kl and kw else None
+dgap=round(don[-1]-doff[-1],3) if doff and don else None
+ok=kgap is not None and kgap<2.0 and c(s,'power \\+ shake: FIRE')==1 and c(s,'countdown start')>=1
+print('%s  L1 lock, then 1 press %ss later (keys; display changes %ss apart) + shake -> countdown | %s'%('PASS' if ok else 'FAIL',kgap,dgap,re.findall(r'before: [^\n]*|power press[^\n]*|power \+ shake[^\n]*|countdown start[^\n]*',s)))
 s=g('P7_notification_cancel_action'); ok=c(s,'power \\+ shake: FIRE')==1 and c(s,'notification countdown cancelled at \\d+ ms, nothing sent')==1 and 'web took SOS' not in s
 print('%s  P7 "Cancel, I\'m OK" action on the countdown notification | %s'%('PASS' if ok else 'FAIL',re.findall(r'notification cancel action at: [^\n]*|notification countdown[^\n]*',s)))
 for n,lbl in (('P2_shake_alone','shake alone'),('P3_power_alone','power alone'),('P4_power_then_walking','power, then walking'),('P5_power_then_running','power, then running'),('P6_three_presses_shake','3 quick presses + shake')):
