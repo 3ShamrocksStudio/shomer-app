@@ -4543,7 +4543,7 @@ function shellBannerMaybe(){ try{
    in another app). App builds older than 197 (plugin 457) count any 5 volume steps, from any app, as
    an SOS. On those builds the volume SOS is OFF, its switch, test, tips and practice are hidden and
    the row says it comes in the next update. Unknown version (not answered yet) counts as old. */
-var VOL_SAFE_MIN=457;
+var VOL_SAFE_MIN=99999;   /* 12 Dec: volume SOS off for every build (Dave 11:30: unstable, interferes with volume and other apps). Power + shake is the trigger. */
 function volReady(){ try{ return (window._volNativeVer||0)>=VOL_SAFE_MIN; }catch(e){ return false; } }
 function volLabels(){ var he=currentLang==='he', ar=currentLang==='ar';
   if(shomerNativePlugin() && !volReady()){ var t=he?'SOS בכפתורי העוצמה':ar?'SOS بأزرار الصوت':'SOS by the volume buttons'; setText('vol-set-lbl',t); setText('vol-tog-lbl',t); return; }
