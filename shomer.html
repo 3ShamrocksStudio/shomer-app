@@ -6183,6 +6183,29 @@ function dykMaybeShow(){
   return true;
  }catch(e){}
 }
+/* "Invite your SHOMERs" (Dave, 12 Dec 2026): ONE card right after I accept someone's invite, once per account.
+   Same card and popup scheduler as the tips (never during onboarding or while typing); any tap closes it.
+   Local flag only - nothing new is collected or sent. If this session's popup slot is taken, it waits for the next open. */
+function invYoursQueue(){ try{ var u=(FB&&FB.uid)||''; if(!u || localStorage.getItem('shomer_invyours_done_'+u)) return; localStorage.setItem('shomer_invyours_pending',u); invYoursMaybeShow(); }catch(e){} }
+function invYoursMaybeShow(){
+ try{
+  var u=localStorage.getItem('shomer_invyours_pending'); if(!u) return false;
+  if(localStorage.getItem('shomer_invyours_done_'+u)){ localStorage.removeItem('shomer_invyours_pending'); return false; }
+  if(!popupTurn('invyours',1,invYoursMaybeShow)) return;
+  if(document.getElementById('inv-bar')) return false;
+  var he=currentLang==='he', ar=currentLang==='ar';
+  var bar=document.createElement('div'); bar.id='inv-bar'; bar.className='nudge-bar';
+  bar.innerHTML='<span class="nudge-ic" aria-hidden="true">'+_nic(_NIC.people)+'</span>'
+   +'<span class="nudge-tx">'+(he?'הזמינו את השומרים שלכם':ar?'ادعوا حرّاسكم':'Invite your SHOMERs')+'</span>'
+   +'<button class="nudge-cta" type="button">'+(he?'שלחו הזמנה':ar?'أرسلوا دعوة':'Send invite')+'</button>'
+   +'<button type="button" class="inv-later" style="background:none;border:0;color:#8a93a6;font-size:13.5px;font-weight:600;cursor:pointer;font-family:inherit;padding:2px 10px">'+(he?'אחר כך':ar?'لاحقًا':'Later')+'</button>';
+  (document.getElementById('app')||document.body).appendChild(bar);
+  localStorage.setItem('shomer_invyours_done_'+u,'1'); localStorage.removeItem('shomer_invyours_pending');
+  var shut=function(ev){ document.removeEventListener('click',shut,true); var go=!!(ev&&ev.target&&ev.target.closest&&ev.target.closest('#inv-bar .nudge-cta')); try{ bar.remove(); }catch(e){} if(go){ try{ ev.preventDefault(); ev.stopPropagation(); }catch(e){} try{ shareInvite(); }catch(e){} } };
+  setTimeout(function(){ document.addEventListener('click',shut,true); },0);
+  return true;
+ }catch(e){}
+}
 
 /* ═══ v211: software-update notice, notification test, profile data (Phase A) ═══ */
 /* ══ ONE POPUP AT A TIME ══
@@ -6190,7 +6213,7 @@ function dykMaybeShow(){
    community nudges all used to fire on their own timers and stack on top of each other - and
    on top of an invite waiting for approval. Rule: emergencies and invites come first; any
    lower-priority card waits until the screen is clear, and is removed when an invite opens. */
-var POPUP_LOW_IDS=['tp-bar','nudge-bar','dyk-bar','community-nudge','fsi-bar','imp-modal'],   /* v389: imp-modal must clear when an emergency starts */ POPUP_LOW_SEL='.a2hs,.ios-install,.getapp-banner';
+var POPUP_LOW_IDS=['tp-bar','nudge-bar','dyk-bar','inv-bar','community-nudge','fsi-bar','imp-modal'],   /* v389: imp-modal must clear when an emergency starts */ POPUP_LOW_SEL='.a2hs,.ios-install,.getapp-banner';
 /* ══ v312 POPUP SCHEDULER - ONE gate for every nudge, tip and prompt (Dave, 3 Nov) ══
    The shake-to-SOS card used to pop up while the person was typing a code. Now every nudge/tip
    is queued here and shown only at an idle moment:
@@ -6419,6 +6442,7 @@ function enterApp(returning){
  try{ setTimeout(nudgeMaybeShow, 4500); }catch(e){}
  try{ setTimeout(dykMaybeShow, 5*60000); }catch(e){}  /* DYK tip: show after 5 min of use */
  setTimeout(function(){ try{ tpMaybeShow(); }catch(e){} }, 3500);   /* the daily card (drill + tester mission) - wrapped: it is defined in a later script block */
+ setTimeout(function(){ try{ invYoursMaybeShow(); }catch(e){} }, 3000);   /* an "Invite your SHOMERs" card that could not show yet */
  try{ setTimeout(scheduleRetentionNudges, 9000); }catch(e){}
  try{ renderProfile2(); }catch(e){}
  try{ setTimeout(checkSoftwareUpdate, 6500); }catch(e){}
@@ -13103,7 +13127,7 @@ function gdConnect(tok,nm,fromLink){
  else { p.pending=false; if(nm&&!p.name)p.name=nm; }
  // real backend link: record the mutual pairing in RTDB (binds the two accounts)
  fbAcceptInvite._tok=null; fbAcceptInvite._lost=false; try{ fbAcceptInvite(tok,(invName()||gdState().myName||(SS.user&&SS.user.name)||'')).then(function(fromUid){ if(!fromUid&&fbAcceptInvite._lost){ var _g=gdState(); _g.pairs=_g.pairs.filter(function(x){ return x!==p; }); SS.circleMembers=(SS.circleMembers||[]).filter(function(m){ return m.pairId!==p.id; }); saveStore(); try{ gdRenderList(); renderCircles(); }catch(e){} return; }   /* v280: every place on the group link was taken - leave nothing behind */
- if(fbAcceptInvite._tok&&fbAcceptInvite._tok!==p.token){ p.token=fbAcceptInvite._tok; saveStore(); } if(fromUid){ p.partnerUid=fromUid; p.linked=true; p.acceptedTs=Date.now(); p.awaitConfirm=true; try{ gdWatchMyAcceptance(p); }catch(e){} if(!p.name&&fbAcceptInvite._name)p.name=fbAcceptInvite._name; var mm=ensureMemberForPair(p); if(mm){ mm.partnerUid=fromUid; if(!mm.name)mm.name=p.name; mm.awaitConfirm=true; } saveStore(); gdRenderList(); try{ renderCircles(); syncPairsToCircles(); }catch(e){} try{ gdWatchConfirm(p); }catch(e){} } }); }catch(e){}
+ if(fbAcceptInvite._tok&&fbAcceptInvite._tok!==p.token){ p.token=fbAcceptInvite._tok; saveStore(); } if(fromUid){ p.partnerUid=fromUid; p.linked=true; p.acceptedTs=Date.now(); p.awaitConfirm=true; try{ gdWatchMyAcceptance(p); }catch(e){} if(!p.name&&fbAcceptInvite._name)p.name=fbAcceptInvite._name; var mm=ensureMemberForPair(p); if(mm){ mm.partnerUid=fromUid; if(!mm.name)mm.name=p.name; mm.awaitConfirm=true; } saveStore(); gdRenderList(); try{ renderCircles(); syncPairsToCircles(); }catch(e){} try{ gdWatchConfirm(p); }catch(e){} try{ invYoursQueue(); }catch(e){} } }); }catch(e){}
  saveStore();
  gdSend({type:'hello'}); gdBroadcast(); gdRenderMarkers(); gdRenderList();
  if(document.getElementById('sh-circles')&&document.getElementById('sh-circles').classList.contains('open')){} else openCircles();
