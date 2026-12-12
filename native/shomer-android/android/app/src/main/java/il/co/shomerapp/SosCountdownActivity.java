@@ -36,7 +36,7 @@ import androidx.core.app.NotificationCompat;
  * v459 (Dave, 10 Dec):
  *  - EVERY trigger opens this screen: the lock-screen button, the volume buttons (any route), escalation.
  *  - It cannot be missed in Mute: rising alarm-usage beep, alarm-usage vibration and a torch blink every
- *    second (CountdownAlarm), a pulsing red flash over the whole screen, the count spoken on the alarm
+ *    second (CountdownAlarm), a pulsing red flash (205: rising from the bottom edge), the count spoken on the alarm
  *    stream (TTS).
  *  - A "Cancel, I'm OK" action on its own lock-screen notification as well.
  *  - 205 (Dave, 12 Dec: 204's green ground and gold pill were off-brand): the approved mock. Navy radial
@@ -284,8 +284,9 @@ public class SosCountdownActivity extends Activity {
     try { if (backdrop != null) backdrop.setHeat(0.6f * Math.max(0f, Math.min(1f, p))); } catch (Throwable e) {}
   }
 
-  /** One flash over the ground with each second, in SOS red (under the dial and the plate). */
-  private void pulse() { flashAt = SystemClock.elapsedRealtime(); flash.setBackgroundColor(R4); }
+  /** One flash with each second, in SOS red, rising from the bottom edge like the heat (under the dial
+   *  and the plate), so the top of the screen stays navy. */
+  private void pulse() { flashAt = SystemClock.elapsedRealtime(); }
 
   /** v459: about 30 frames a second from the countdown's own clock, NOT a ValueAnimator: with Android's
    *  "Remove animations" (or animator scale 0) an animator jumps straight to its end. Heat rises over the
@@ -320,7 +321,8 @@ public class SosCountdownActivity extends Activity {
     backdrop = new Backdrop(this);
     root.addView(backdrop, new FrameLayout.LayoutParams(-1, -1));
     flash = new View(this);
-    flash.setBackgroundColor(R4);
+    flash.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.BOTTOM_TOP,
+        new int[]{R4, alpha(R1, 0.5f), 0x008A0E1A}));
     flash.setAlpha(0f);
     root.addView(flash, new FrameLayout.LayoutParams(-1, -1));
 
