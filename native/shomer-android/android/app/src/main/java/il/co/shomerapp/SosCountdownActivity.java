@@ -100,7 +100,14 @@ public class SosCountdownActivity extends Activity {
     try { semi = androidx.core.content.res.ResourcesCompat.getFont(this, R.font.shomer_heebo_semibold); } catch (Throwable e) { semi = medium; }
     try { xbold = androidx.core.content.res.ResourcesCompat.getFont(this, R.font.shomer_heebo_extrabold); } catch (Throwable e) { xbold = black; }
     try { frank = androidx.core.content.res.ResourcesCompat.getFont(this, R.font.shomer_frank_black); } catch (Throwable e) { frank = Typeface.create(Typeface.SERIF, Typeface.BOLD); }
-    buildUi();
+    try { buildUi(); }
+    catch (Throwable e) {   // 207: a UI bug must never kill the SOS path: fall back to the notification countdown
+      LockSos.log("countdown screen failed: " + e);
+      if (sLive == this) sLive = null;
+      try { NotifCountdown.start(getApplicationContext()); } catch (Throwable e2) { LockSos.log("notification countdown fallback: " + e2); }
+      finish();
+      return;
+    }
     long fromNotif = NotifCountdown.takeOver();   // v461: opened from the notification countdown: keep its time (204: before our chime starts)
     alarm = new CountdownAlarm(this);
     alarm.start();
