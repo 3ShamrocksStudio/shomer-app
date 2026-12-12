@@ -70,9 +70,8 @@ x=open(sys.argv[1],encoding='utf-8',errors='ignore').read()
 for t in re.findall(r' text="([^"]*)"[^>]*package="com.android.systemui"',x):
     if any(k in t for k in ('עזרה','ספירה','help','countdown','مساعدة')): print('[lock text] '+t)
 PY
-  tapEntry $L; sleep 2.5; evidence; adb exec-out screencap -p > $OUT/shots/countdown-$L.png
-  sleep 3; adb exec-out screencap -p > $OUT/shots/countdown-$L-late.png
-  tapCancel; sleep 3; notifs after; end
+  tapEntry $L; sleep 2; adb exec-out screencap -p > $OUT/shots/countdown-$L.png
+  tapCancel; sleep 1; evidence; sleep 2; notifs after; end
 done
 # v460: the Quick Settings tile, tapped with the phone locked
 begin TILE
@@ -82,8 +81,8 @@ lockphone; adb shell cmd statusbar expand-settings; sleep 3
 dump tile-qs; adb exec-out screencap -p > $OUT/shots/tile-qs-locked.png
 TXY=$(center tile-qs 'SOS' com.android.systemui); echo "[$SEG] tile at: $TXY" | tee -a $OUT/seg/$SEG.txt
 if [ -n "$TXY" ]; then adb shell input tap $TXY; else adb shell cmd statusbar click-tile $P/.SosTileService; echo "[$SEG] used click-tile" | tee -a $OUT/seg/$SEG.txt; fi
-sleep 2.5; evidence; adb exec-out screencap -p > $OUT/shots/tile-countdown-locked.png
-tapCancel; sleep 3; notifs after; end
+sleep 2; adb exec-out screencap -p > $OUT/shots/tile-countdown-locked.png
+tapCancel; sleep 1; evidence; sleep 2; notifs after; end
 adb shell locksettings clear --old 1234 || true
 python3 - $OUT <<'PY' | tee $OUT/RESULTS.txt
 import os,re,sys
