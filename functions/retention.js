@@ -5,7 +5,8 @@
       time ts for old alerts that never got a resolvedTs.
    2. AED records written before the ownership change still carry the creator's account id in `by`.
       The id is moved to the private dashown/aed_<id> record and removed from the shared record.
-   Open (active) alerts are never touched. */
+   Open (active) alerts are never touched.
+   3./4. Rate stamps, public feed rows, last SOS records, positions, pings, events, invites (audit 1210/1212). */
 const DAY = 24 * 60 * 60 * 1000;
 const KEEP = 90 * DAY;
 
@@ -39,6 +40,38 @@ async function runRetention(db, now = Date.now()) {
     if (now - last <= KEEP) return;
     updates['rl/' + uid] = null;
     out.rlDeleted++;
+  });
+  // 4. audit 1212: the rest of the 2 / 90-day policy, server-side, so it no longer depends on
+  //    users opening the app. Public feed rows (backstop for the in-app purge), last SOS records
+  //    and live positions, pings, private event records and expired invites / inbox notes.
+  const old = (ts) => typeof ts !== 'number' || now - ts > KEEP;
+  const feed = (await db.ref('dashfeed').get()).val() || {};
+  out.feedDeleted = 0;
+  Object.keys(feed).forEach((id) => {
+    const r = feed[id];
+    if (!r || typeof r !== 'object') return;
+    const marker = typeof r.status === 'string' && r.status.indexOf('d1:') === 0;
+    const session = r.type === 'presence' && !marker;
+    if (r.by != null || old(r.ts) || (session && now - r.ts > 2 * DAY)) { updates['dashfeed/' + id] = null; out.feedDeleted++; }
+  });
+  out.sosDeleted = 0; out.presenceDeleted = 0; out.eventsDeleted = 0; out.pingsDeleted = 0; out.invitesDeleted = 0;
+  const sos = (await db.ref('sos').get()).val() || {};
+  Object.keys(sos).forEach((uid) => { const r = sos[uid]; if (r && old(r.resolvedTs || r.ts)) { updates['sos/' + uid] = null; out.sosDeleted++; } });
+  const pres = (await db.ref('presence').get()).val() || {};
+  Object.keys(pres).forEach((uid) => { const r = pres[uid]; if (r && old(r.ts)) { updates['presence/' + uid] = null; out.presenceDeleted++; } });
+  const ev = (await db.ref('events').get()).val() || {};
+  Object.keys(ev).forEach((id) => { const r = ev[id]; if (r && old(r.ts)) { updates['events/' + id] = null; out.eventsDeleted++; } });
+  const ping = (await db.ref('ping').get()).val() || {};
+  Object.keys(ping).forEach((to) => Object.keys(ping[to] || {}).forEach((from) => {
+    const r = ping[to][from]; if (r && old(r.ts)) { updates['ping/' + to + '/' + from] = null; out.pingsDeleted++; }
+  }));
+  // Live SOS / salt / pair-signal channels (sos_, salt_, rp_, rs_) keep their last state: they are
+  // overwritten on use and cleared on resolve. Everything else (invite links, inbox notes,
+  // stand-down requests) goes after 90 days.
+  const inv = (await db.ref('invites').get()).val() || {};
+  Object.keys(inv).forEach((k) => {
+    if (/^(sos|salt|rp|rs)_/.test(k)) return;
+    const r = inv[k]; if (r && old(r.ts)) { updates['invites/' + k] = null; out.invitesDeleted++; }
   });
   if (Object.keys(updates).length) await db.ref().update(updates);
   return out;

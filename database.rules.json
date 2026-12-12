@@ -21,7 +21,7 @@
     },
     "invites": {
       "$token": {
-        ".read": "auth != null && (($token.beginsWith('sos_') || $token.beginsWith('salt_') || $token.beginsWith('rp_') || $token.beginsWith('rs_')) ? (!data.exists() || data.child('fromUid').val() === auth.uid || (data.child('fromUid').isString() && root.child('pairs').child(data.child('fromUid').val()).child(auth.uid).exists())) : (!$token.beginsWith('inbox_') || root.child('registry').child($token.replace('inbox_', '')).child('uid').val() === auth.uid || data.child('fromUid').val() === auth.uid))",
+        ".read": "auth != null && (($token.beginsWith('sos_') || $token.beginsWith('salt_') || $token.beginsWith('rp_') || $token.beginsWith('rs_')) ? (!data.exists() || data.child('fromUid').val() === auth.uid || (data.child('fromUid').isString() && root.child('pairs').child(data.child('fromUid').val()).child(auth.uid).exists())) : ($token.beginsWith('sd_') ? ($token === 'sd_' + auth.uid || data.child('fromUid').val() === auth.uid) : (!$token.beginsWith('inbox_') || root.child('registry').child($token.replace('inbox_', '')).child('uid').val() === auth.uid || data.child('fromUid').val() === auth.uid)))",
         ".write": "auth != null && (($token.beginsWith('rp_') && $token === 'rp_' + auth.uid) || ($token.beginsWith('rs_') && $token === 'rs_' + auth.uid) || ($token.beginsWith('sos_') && (!data.exists() || data.child('fromUid').val() === auth.uid)) || ($token.beginsWith('salt_') && (!data.exists() || data.child('fromUid').val() === auth.uid)) || ($token.beginsWith('sd_') && ($token === 'sd_' + auth.uid || root.child('pairs').child($token.replace('sd_', '')).child(auth.uid).exists())) || ($token.beginsWith('inbox_') && ((newData.child('fromUid').val() === auth.uid && (!data.exists() || data.child('fromUid').val() === auth.uid || data.child('seen').val() === true || data.child('ts').val() < now - 604800000)) || (data.exists() && root.child('registry').child($token.replace('inbox_', '')).child('uid').val() === auth.uid && newData.child('fromUid').val() === data.child('fromUid').val() && newData.child('token').val() === data.child('token').val() && newData.child('ts').val() === data.child('ts').val() && newData.child('fromName').val() === data.child('fromName').val() && newData.child('type').val() === data.child('type').val()))) || (!($token.beginsWith('rp_') || $token.beginsWith('rs_') || $token.beginsWith('sos_') || $token.beginsWith('salt_') || $token.beginsWith('sd_') || $token.beginsWith('inbox_')) && (!data.exists() || data.child('fromUid').val() === auth.uid || (newData.child('fromUid').val() === data.child('fromUid').val() && newData.child('name').val() === data.child('name').val() && newData.child('ts').val() === data.child('ts').val() && (!data.child('acceptedBy').exists() || data.child('acceptedBy').val() === auth.uid) && (!data.child('acceptedCode').exists() || newData.child('acceptedCode').val() === data.child('acceptedCode').val()) && (!newData.child('acceptedBy').exists() || newData.child('acceptedBy').val() === auth.uid) && (!newData.child('declinedBy').exists() || newData.child('declinedBy').val() === auth.uid)))))",
         ".validate": "newData.hasChildren(['fromUid','ts']) && (($token.beginsWith('rp_') || $token.beginsWith('rs_') || $token.beginsWith('sos_') || $token.beginsWith('salt_') || $token.beginsWith('sd_')) ? newData.child('fromUid').val() === auth.uid : (data.exists() || newData.child('fromUid').val() === auth.uid))",
         "acceptedPh": {
@@ -126,6 +126,15 @@
         },
         "rs": {
           ".validate": "newData.isString() && newData.val().matches(/^s([0-9]|1[0-9])$/)"
+        },
+        "title": {
+          ".validate": "newData.isString() && newData.val().length <= 200"
+        },
+        "body": {
+          ".validate": "newData.isString() && newData.val().length <= 1000"
+        },
+        "tag": {
+          ".validate": "newData.isString() && newData.val().length <= 64"
         }
       }
     },
@@ -180,6 +189,24 @@
         ".write": "auth != null && (!data.exists() ? root.child('dashown').child('aed_' + $id).val() === auth.uid : (data.child('by').val() === auth.uid || root.child('dashown').child('aed_' + $id).val() === auth.uid))",
         ".validate": "newData.hasChildren(['lat','lng','ts'])",
         "by": {
+          ".validate": false
+        },
+        "lat": {
+          ".validate": "newData.isNumber() && newData.val() >= -90 && newData.val() <= 90"
+        },
+        "lng": {
+          ".validate": "newData.isNumber() && newData.val() >= -180 && newData.val() <= 180"
+        },
+        "name": {
+          ".validate": "newData.isString() && newData.val().length <= 100"
+        },
+        "ts": {
+          ".validate": "newData.isNumber() && newData.val() <= now + 600000"
+        },
+        "desc": {
+          ".validate": "newData.isString() && newData.val().length <= 100"
+        },
+        "$other": {
           ".validate": false
         }
       }
@@ -293,7 +320,7 @@
       ".read": true,
       "$id": {
         ".write": "auth != null && ((!newData.exists() && data.exists() && data.child('by').exists()) || (!newData.exists() && data.exists() && data.child('ts').isNumber() && (data.child('ts').val() < now - 7776000000 || (data.child('type').val() === 'presence' && !(data.child('status').isString() && data.child('status').val().beginsWith('d1:')) && data.child('ts').val() < now - 172800000))) || (($id.beginsWith('hb_') || $id.beginsWith('sf_')) ? ((root.child('dashown').child($id).val() === auth.uid && (!newData.exists() || ($id.beginsWith('hb_') ? (root.child('rl').child(auth.uid).child('hb').child('id').val() === $id || root.child('rl').child(auth.uid).child('d1').child('id').val() === $id) : root.child('rl').child(auth.uid).child('sf').child('id').val() === $id) || (data.exists() && newData.child('status').val() === 'resolved' && newData.child('ts').val() === data.child('ts').val() && newData.child('lat').val() === data.child('lat').val() && newData.child('lng').val() === data.child('lng').val()))) || ($id === 'hb_' + auth.uid && !newData.exists())) : (!data.exists() || data.child('by').val() === auth.uid || (root.child('events').child($id).child('by').val() === auth.uid || root.child('sos').child($id).child('uid').val() === auth.uid || root.child('palerts').child($id).child('by').val() === auth.uid || ($id.beginsWith('pa_') && root.child('dashown').child($id).val() === auth.uid)))))",
-        ".validate": "($id.matches(/^[A-Za-z0-9_-]{1,80}$/) && newData.hasChildren(['type','lat','lng','ts']) && ($id.beginsWith('hb_') ? newData.child('type').val() === 'presence' : ($id.beginsWith('sf_') ? (newData.child('type').val() !== 'presence' && root.child('sos').child(auth.uid).child('uid').val() === auth.uid) : (newData.child('type').val() !== 'presence' && (root.child('events').child($id).child('by').val() === auth.uid || root.child('sos').child($id).child('uid').val() === auth.uid || root.child('palerts').child($id).child('by').val() === auth.uid || ($id.beginsWith('pa_') && root.child('dashown').child($id).val() === auth.uid)))))) && (!$id.beginsWith('hb_') || root.child('rl').child(auth.uid).child('d1').child('id').val() !== $id || (newData.child('status').isString() && newData.child('status').val().beginsWith('d1:')))",
+        ".validate": "($id.matches(/^[A-Za-z0-9_-]{1,80}$/) && newData.hasChildren(['type','lat','lng','ts']) && ($id.beginsWith('hb_') ? newData.child('type').val() === 'presence' : ($id.beginsWith('sf_') ? (newData.child('type').val() !== 'presence' && root.child('sos').child(auth.uid).child('uid').val() === auth.uid) : (newData.child('type').val() !== 'presence' && (root.child('events').child($id).child('by').val() === auth.uid || root.child('sos').child($id).child('uid').val() === auth.uid || root.child('palerts').child($id).child('by').val() === auth.uid || ($id.beginsWith('pa_') && root.child('dashown').child($id).val() === auth.uid)))))) && (!$id.beginsWith('hb_') || root.child('rl').child(auth.uid).child('d1').child('id').val() !== $id || (newData.child('status').isString() && newData.child('status').val().beginsWith('d1:'))) && (!(newData.child('status').isString() && newData.child('status').val().beginsWith('d1:')) || ((newData.child('lat').val() + '').matches(/^-?[0-9]{1,3}(\\.[0-9]0*)?$/) && (newData.child('lng').val() + '').matches(/^-?[0-9]{1,3}(\\.[0-9]0*)?$/)))",
         "type": {
           ".validate": "newData.isString() && newData.val().matches(/^[a-z_]{1,24}$/)"
         },
