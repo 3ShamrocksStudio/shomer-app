@@ -58,6 +58,38 @@ for (const f of fs.readdirSync(ROOT).filter(f => f.endsWith('.html')))
 for (const t of fs.readdirSync(path.join(ROOT, 'tests')).filter(f => f.endsWith('.test.js') && !f.includes('emulator')))
   if (!sh('node tests/' + t + ' >/dev/null 2>&1 && echo ok').includes('ok')) fail('tests', t + ' fails');
 
+// 9-13. audit 1212 (security). Static checks only, nothing leaves the machine.
+const rulesTxt = read('database.rules.json');
+let rules = null; try { rules = JSON.parse(rulesTxt).rules; } catch (e) { fail('rules-parse', 'database.rules.json is not valid JSON'); }
+if (rules) {
+  // 9. Nothing is world-writable, and only the sanitised public feed is world-readable.
+  (function walk(n, p) { if (!n || typeof n !== 'object') return;
+    for (const k of Object.keys(n)) { const v = n[k], q = p + '/' + k;
+      if (k === '.write' && (v === true || v === 'true')) fail('rules-open', q + ' is writable by anyone');
+      if (k === '.read' && (v === true || v === 'true') && q !== '/dashfeed/.read') fail('rules-open', q + ' is readable by anyone');
+      if (typeof v === 'object') walk(v, q); } })(rules, '');
+  // 10. Data every user is shown must be typed (AED lat/lng went into an onclick), and daily markers stay ~10 km.
+  const ae = rules.aeds && rules.aeds.$id || {};
+  if (!(ae.lat && /isNumber/.test(ae.lat['.validate'])) || !(ae.lng && /isNumber/.test(ae.lng['.validate'])) || !ae.$other) fail('rules-aed-typed', 'aeds lat/lng must be validated numbers and unknown fields refused');
+  const df = rules.dashfeed && rules.dashfeed.$id || {};
+  if (!/beginsWith\('d1:'\)\) \|\| \(\(newData\.child\('lat'\)/.test(df['.validate'] || '')) fail('rules-d1-coarse', 'dashfeed lost the ~10 km check on daily markers');
+  const al = rules.alarms && rules.alarms.$id || {};
+  if (!al.title || !al.body) fail('rules-push-size', 'alarms title/body lost their size limits');
+}
+// 11. No private keys or server secrets in tracked files (Firebase web config and Supabase publishable keys are public by design).
+const secretRe = /-----BEGIN [A-Z ]*PRIVATE KEY-----|"private_key"\s*:|sb_secret_[A-Za-z0-9_-]{10,}|service_role"?\s*[:=]\s*"?eyJ|sk_live_[0-9a-zA-Z]{10,}|xox[bp]-[0-9A-Za-z-]{10,}|ghp_[A-Za-z0-9]{30,}/;
+for (const f of sh('git ls-files').split('\n').filter(f => f && /\.(js|json|html|md|toml|yml|yaml|txt|env|sh|py|xml|gradle)$/i.test(f) && !/3s-guard\.js$/.test(f))) {
+  let t = ''; try { t = read(f); } catch (e) { continue; }
+  if (secretRe.test(t)) fail('no-secrets', f + ' looks like it contains a private key or server secret');
+}
+// 12. The retention job must cover every path the privacy policy limits to 2 / 90 days.
+const ret = fs.existsSync(path.join(ROOT, 'functions/retention.js')) ? read('functions/retention.js') : '';
+for (const p of ['palerts', 'dashfeed', 'sos', 'presence', 'events', 'ping', 'invites', 'rl'])
+  if (!new RegExp("ref\\('" + p + "'\\)").test(ret)) fail('retention-coverage', 'functions/retention.js no longer cleans ' + p);
+// 13. A server that reads the database without a credential only works under open rules.
+if (fs.existsSync(path.join(ROOT, 'worker/sos-push-worker.js')) && /fetch\(DB \+ path \+ '\.json'\)/.test(read('worker/sos-push-worker.js')))
+  warn('worker-unauth-db', 'worker/sos-push-worker.js reads the database without auth and pushes to anyone within 5 km; keep it undeployed or rewrite');
+
 warns.forEach(w => console.log('WARN  ' + w));
 fails.forEach(f => console.log('FAIL  ' + f));
 console.log(fails.length ? '3S Guard: BLOCKED (' + fails.length + ')' : '3S Guard: PASS' + (warns.length ? ' with ' + warns.length + ' warning(s)' : ''));
