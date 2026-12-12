@@ -12,7 +12,6 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -40,21 +39,21 @@ import androidx.core.app.NotificationCompat;
  *    second (CountdownAlarm), a pulsing red flash over the whole screen, the count spoken on the alarm
  *    stream (TTS).
  *  - A "Cancel, I'm OK" action on its own lock-screen notification as well.
- *  - The colour moves from brand green (--grn) through amber (--amb) to SOS red (--r4) as time runs out:
- *    background, glow, ring and the once-a-second flash.
- *  - SH✡MER's own look, the same as the in-app pre-alarm screen (shomer.html .sos-pre): navy with a red
- *    glow, the PNG logo, the red ring that drains each second around the number, the gold pill. Heebo.
- *    Text follows the APP language (he / en / ar; RTL for he and ar).
+ *  - 205 (Dave, 12 Dec: 204's green ground and gold pill were off-brand): the approved mock. Navy radial
+ *    ground that warms with an SOS-red glow from the bottom as time runs out, the PNG badge, a dial with a
+ *    platinum-ticked navy bezel and a red arc that drains each second, the numeral in Frank Ruhl Libre,
+ *    and a brushed platinum Cancel plate (the whole plate is the button). "Send now" is a quiet link.
+ *    Edge-to-edge with system-bar insets. Text follows the APP language (he / en / ar; RTL for he and ar).
  * Cancel needs no code here, as in the app: the pre-broadcast countdown is the fast false-alarm escape
  * and nothing has been shared yet. Stopping an ACTIVE SOS asks for the cancel code in the app.
  * Back also cancels. Leaving the screen any other way (power key, home) lets the countdown finish.
- * (c) 2026 3Shamrocks Studio (Dave Markovich). All rights reserved. Heebo: SIL Open Font License.
+ * (c) 2026 3Shamrocks Studio (Dave Markovich). All rights reserved. Heebo, Frank Ruhl Libre: SIL Open Font License.
  */
 public class SosCountdownActivity extends Activity {
   /* shomer.html tokens */
-  private static final int N0 = 0xFF060F1E, N1 = 0xFF0A1628, N3 = 0xFF162440, G2 = 0xFFC09020, G3 = 0xFFC9A84C,
-      G4 = 0xFFF5C840, R3 = 0xFFCC1426, R4 = 0xFFE8182C, TX0 = 0xFFF0F4FF, TX1 = 0xFFC8D4E8, TX2 = 0xFF8898B8,
-      GRN = 0xFF0E8840, AMB = 0xFFC07808;   // v459: --grn / --amb: safe, then warning, then --r4 SOS red
+  private static final int N0 = 0xFF060F1E, N1 = 0xFF0A1628, N4 = 0xFF1C2C4E, N6 = 0xFF2E4070, G3 = 0xFFE0A828,
+      P1 = 0xFF5C6B82, P2 = 0xFF8392AB, P3 = 0xFFB6C2D6, P4 = 0xFFE6ECF6, R1 = 0xFF8A0E1A, R4 = 0xFFE8182C,
+      TX0 = 0xFFF0F4FF, TX1 = 0xFFC8D4E8;   // 205: BRAND.md tokens only, no green
   static final String EXTRA_CANCEL = "shomer_cd_cancel";
   static final String EXTRA_TRIGGER = "shomer_cd_trigger";   // v459: "button" = the in-app SOS button
   private static final int NOTIF_ID = 12;
@@ -64,12 +63,12 @@ public class SosCountdownActivity extends Activity {
   private String trigger = "lock";
   static volatile SosCountdownActivity sLive;   // v455: escalation reaches the open countdown
   private final Handler h = new Handler(Looper.getMainLooper());
-  private TextView sub, cancel, hint, sendBtn;
-  private Ring ring;
+  private TextView sub, sendLabel;
+  private View sendBtn, plate;
+  private Dial dial;
+  private Backdrop backdrop;
   private View flash;
   private long flashAt = -1;   // when the last once-a-second flash started
-  private GradientDrawable fallD, glowD;
-  private int cur = GRN;
   private int lastSaid = -1, step = 0;
   private PowerManager.WakeLock wl;
   private android.speech.tts.TextToSpeech tts;
@@ -78,7 +77,7 @@ public class SosCountdownActivity extends Activity {
   private Object backCb;
   private CountdownAlarm alarm;
   private long t0;
-  private Typeface black, medium;
+  private Typeface black, medium, semi, xbold, frank;
 
   @Override
   protected void onCreate(Bundle b) {
@@ -97,6 +96,9 @@ public class SosCountdownActivity extends Activity {
     sLive = this;
     try { black = androidx.core.content.res.ResourcesCompat.getFont(this, R.font.shomer_heebo_black); } catch (Throwable e) { black = Typeface.DEFAULT_BOLD; }
     try { medium = androidx.core.content.res.ResourcesCompat.getFont(this, R.font.shomer_heebo_medium); } catch (Throwable e) { medium = Typeface.DEFAULT; }
+    try { semi = androidx.core.content.res.ResourcesCompat.getFont(this, R.font.shomer_heebo_semibold); } catch (Throwable e) { semi = medium; }
+    try { xbold = androidx.core.content.res.ResourcesCompat.getFont(this, R.font.shomer_heebo_extrabold); } catch (Throwable e) { xbold = black; }
+    try { frank = androidx.core.content.res.ResourcesCompat.getFont(this, R.font.shomer_frank_black); } catch (Throwable e) { frank = Typeface.create(Typeface.SERIF, Typeface.BOLD); }
     buildUi();
     long fromNotif = NotifCountdown.takeOver();   // v461: opened from the notification countdown: keep its time (204: before our chime starts)
     alarm = new CountdownAlarm(this);
@@ -148,7 +150,7 @@ public class SosCountdownActivity extends Activity {
       int left = cd.left(now);
       if (left != lastSaid && left > 0) {
         lastSaid = left;
-        ring.set(left, cd.SECONDS);
+        dial.set(left, cd.SECONDS);
         alarm.tick(step++, left);
         pulse();
         say(left == cd.SECONDS
@@ -164,9 +166,9 @@ public class SosCountdownActivity extends Activity {
     h.removeCallbacks(tick);
     h.removeCallbacks(frame); flash.setAlpha(0f);
     paint(1f);
-    ring.set(0, cd.SECONDS);
+    dial.set(0, cd.SECONDS);
     sub.setText(LockSos.t(this, "ה-SOS יוצא עכשיו", "Your SOS is going out now", "يُرسل SOS الآن"));
-    cancel.setVisibility(View.GONE); hint.setVisibility(View.GONE); if (sendBtn != null) sendBtn.setVisibility(View.GONE);
+    if (plate != null) plate.setVisibility(View.INVISIBLE); if (sendBtn != null) sendBtn.setVisibility(View.GONE);
     try { if (tts != null) tts.stop(); } catch (Throwable e) {}
     alarm.stop(false);   // the siren takes the alarm stream from here
     clearNotification();
@@ -263,8 +265,10 @@ public class SosCountdownActivity extends Activity {
     } catch (Throwable e) {}
   }
 
-  /* ── UI ── */
+  /* ── UI ── 205 (Dave, 12 Dec): the approved mock. Navy ground, the badge, the dial, a brushed platinum
+     Cancel plate. Brand tokens only (BRAND.md): navy base, gold accent, red for SOS, platinum metal. */
   private float dp(float v) { return TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, getResources().getDisplayMetrics()); }
+  private float sp(float v) { return TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, v, getResources().getDisplayMetrics()); }
 
   private TextView text(String s, float sp, int color, Typeface tf) {
     TextView t = new TextView(this);
@@ -273,30 +277,19 @@ public class SosCountdownActivity extends Activity {
     return t;
   }
 
-  private static int mix(int a, int b, float t) {
-    t = Math.max(0f, Math.min(1f, t));
-    int ar = (a >> 16) & 255, ag = (a >> 8) & 255, ab = a & 255, br = (b >> 16) & 255, bg = (b >> 8) & 255, bb = b & 255;
-    return 0xFF000000 | ((int) (ar + (br - ar) * t) << 16) | ((int) (ag + (bg - ag) * t) << 8) | (int) (ab + (bb - ab) * t);
-  }
+  private static int alpha(int col, float a) { return ((int) (Math.max(0f, Math.min(1f, a)) * 255) << 24) | (col & 0x00FFFFFF); }
 
-  /** v459 (Dave, 10 Dec): the colour says how much time is left. {@code p} 0 = start (green), 0.5 amber, 1 = SOS red.
-   *  The whole background is that colour deepened into navy; the glow, ring and flash are the colour itself. */
+  /** {@code p} 0 = start, 1 = time is up: the red glow rises from the bottom edge (heat 0 to 0.6). */
   private void paint(float p) {
-    cur = p < 0.5f ? mix(GRN, AMB, p * 2f) : mix(AMB, R4, (p - 0.5f) * 2f);
-    try {
-      if (fallD != null) fallD.setColors(new int[]{mix(cur, N1, 0.45f), mix(cur, N0, 0.78f)});
-      if (glowD != null) glowD.setColors(new int[]{(cur & 0x00FFFFFF) | 0x80000000, cur & 0x00FFFFFF});
-      if (ring != null) ring.tint(cur);
-    } catch (Throwable e) {}
+    try { if (backdrop != null) backdrop.setHeat(0.6f * Math.max(0f, Math.min(1f, p))); } catch (Throwable e) {}
   }
 
-  /** One flash over the whole screen with each second, in the current colour. */
-  private void pulse() { flashAt = SystemClock.elapsedRealtime(); flash.setBackgroundColor(cur); }
+  /** One flash over the ground with each second, in SOS red (under the dial and the plate). */
+  private void pulse() { flashAt = SystemClock.elapsedRealtime(); flash.setBackgroundColor(R4); }
 
   /** v459: about 30 frames a second from the countdown's own clock, NOT a ValueAnimator: with Android's
-   *  "Remove animations" (or animator scale 0) an animator jumps straight to its end, which showed red from
-   *  the first second and no flash at all. Colour: green -> amber -> red over the window. Flash: 0.42 -> 0
-   *  over 700 ms from each second's start, in the current colour. */
+   *  "Remove animations" (or animator scale 0) an animator jumps straight to its end. Heat rises over the
+   *  window; the flash goes 0.42 -> 0 over 700 ms from each second's start. */
   private final Runnable frame = new Runnable() {
     @Override public void run() {
       if (cd == null || cd.state() != SosCountdown.RUNNING) return;
@@ -304,150 +297,298 @@ public class SosCountdownActivity extends Activity {
       paint(Math.min(1f, (now - t0) / (cd.SECONDS * 1000f)));
       long f = flashAt < 0 ? 9999 : now - flashAt;
       flash.setAlpha(f >= 700 ? 0f : 0.42f * (1f - f / 700f));
-      float b = 1f + 0.02f * (float) (0.5 - 0.5 * Math.cos(now % 2000L / 2000.0 * 2 * Math.PI));   // the pill breathes
-      cancel.setScaleX(b); cancel.setScaleY(b);
       h.postDelayed(this, 33);
     }
   };
 
   private void buildUi() {
     String l = LockSos.lang(this);
+    // 205: draw behind the status and navigation bars, and pad the content by their insets, so the
+    // plate's sub-line is never under the navigation bar (Android 15+ forces edge-to-edge).
+    try {
+      androidx.core.view.WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+      getWindow().setStatusBarColor(0); getWindow().setNavigationBarColor(0);
+      if (Build.VERSION.SDK_INT >= 29) { getWindow().setNavigationBarContrastEnforced(false); getWindow().setStatusBarContrastEnforced(false); }
+      if (Build.VERSION.SDK_INT >= 28) getWindow().getAttributes().layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+      androidx.core.view.WindowInsetsControllerCompat ic = androidx.core.view.WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+      ic.setAppearanceLightStatusBars(false); ic.setAppearanceLightNavigationBars(false);
+    } catch (Throwable e) {}
+
     FrameLayout root = new FrameLayout(this);
     root.setLayoutDirection("en".equals(l) ? View.LAYOUT_DIRECTION_LTR : View.LAYOUT_DIRECTION_RTL);
-    // .sos-pre background: a red glow over the navy fall
-    GradientDrawable fall = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{N1, N0});
-    root.setBackground(fall);
-    fallD = fall;
-    View glow = new View(this);
-    GradientDrawable g = new GradientDrawable();
-    g.setGradientType(GradientDrawable.RADIAL_GRADIENT);
-    g.setColors(new int[]{0x66CC1426, 0x00CC1426});
-    g.setGradientRadius(getResources().getDisplayMetrics().widthPixels * 0.9f);
-    g.setGradientCenter(0.5f, 0.42f);
-    glow.setBackground(g);
-    glowD = g;
-    root.addView(glow, new FrameLayout.LayoutParams(-1, -1));
+    root.setBackgroundColor(N0);
+    backdrop = new Backdrop(this);
+    root.addView(backdrop, new FrameLayout.LayoutParams(-1, -1));
     flash = new View(this);
-    flash.setBackgroundColor(GRN);
+    flash.setBackgroundColor(R4);
     flash.setAlpha(0f);
     root.addView(flash, new FrameLayout.LayoutParams(-1, -1));
 
-    /* 204 (Dave, 12 Dec: "a clear, undeniable, on screen option for shut down"): the screen is split in
-       two. Top 58%: logo, title, ring, "nothing sent yet". Bottom 42%: ONE huge Cancel, edge to edge,
-       gold on navy, under the thumb. "Send now" is small and kept apart in the top corner. */
     LinearLayout page = new LinearLayout(this);
     page.setOrientation(LinearLayout.VERTICAL);
     root.addView(page, new FrameLayout.LayoutParams(-1, -1));
-    root.setClipChildren(false); page.setClipChildren(false);
+    root.setClipChildren(false); page.setClipChildren(false); page.setClipToPadding(false);
+    androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(page, (v, wi) -> {
+      androidx.core.graphics.Insets in = wi.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars() | androidx.core.view.WindowInsetsCompat.Type.displayCutout());
+      v.setPadding(in.left, in.top, in.right, in.bottom);
+      return androidx.core.view.WindowInsetsCompat.CONSUMED;
+    });
 
-    LinearLayout col = new LinearLayout(this);
+    /* Top: badge, title, dial, "nothing sent yet". The dial is 250 dp, smaller only on short screens. */
+    final LinearLayout col = new LinearLayout(this);
     col.setOrientation(LinearLayout.VERTICAL);
     col.setGravity(Gravity.CENTER_HORIZONTAL);
-    int pad = (int) dp(22);
-    col.setPadding(pad, (int) dp(28), pad, (int) dp(8));
     page.addView(col, new LinearLayout.LayoutParams(-1, 0, 58f));
     col.setClipChildren(false); col.setClipToPadding(false);
 
+    FrameLayout top = new FrameLayout(this);
+    top.setPadding(0, (int) dp(22), 0, 0);
+    col.addView(top, new LinearLayout.LayoutParams(-1, -2));
     ImageView logo = new ImageView(this);
-    logo.setImageResource(R.drawable.shomer_logo_big);
+    logo.setImageResource(R.drawable.shomer_logo_big);   // the real badge, never redrawn
     logo.setScaleType(ImageView.ScaleType.FIT_CENTER);   // whole logo, never cropped
     logo.setAdjustViewBounds(true);
-    logo.setContentDescription("SH\u2721MER");
-    col.addView(logo, new LinearLayout.LayoutParams((int) dp(56), (int) dp(56)));
+    logo.setContentDescription("SH✡MER");
+    logo.setElevation(dp(4));
+    top.addView(logo, new FrameLayout.LayoutParams((int) dp(64), (int) dp(64), Gravity.CENTER_HORIZONTAL));
 
-    col.addView(new View(this), new LinearLayout.LayoutParams(1, 0, 1f));
-    col.addView(text(LockSos.t(this, "שולחים SOS בעוד", "Sending SOS in", "إرسال SOS خلال"), 24, TX0, black),
-        new LinearLayout.LayoutParams(-1, -2));
+    // "Send now": a quiet underlined platinum link in the top corner, far from the thumb. Same action as before.
+    LinearLayout send = new LinearLayout(this);
+    send.setOrientation(LinearLayout.VERTICAL);
+    send.setGravity(Gravity.CENTER);
+    send.setPadding((int) dp(8), (int) dp(12), (int) dp(8), (int) dp(12));   // a 48 dp touch target
+    sendLabel = text(LockSos.t(this, "שלחו עכשיו", "Send now", "أرسلوا الآن"), 15, P3, semi);
+    send.addView(sendLabel, new LinearLayout.LayoutParams(-2, -2));
+    View ul = new View(this);
+    ul.setBackgroundColor(P1);
+    LinearLayout.LayoutParams ulp = new LinearLayout.LayoutParams(-1, Math.max(1, (int) dp(1)));
+    ulp.topMargin = (int) dp(4);
+    send.addView(ul, ulp);
+    send.setClickable(true); send.setFocusable(true);
+    send.setContentDescription(sendLabel.getText());
+    send.setOnClickListener(v -> { LockSos.log("send now tapped on the countdown screen"); sendNow(); });
+    FrameLayout.LayoutParams np = new FrameLayout.LayoutParams(-2, -2, Gravity.END | Gravity.CENTER_VERTICAL);
+    np.setMarginEnd((int) dp(12));
+    top.addView(send, np);
+    sendBtn = send;
 
-    ring = new Ring(this);
-    android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
-    int rs = (int) Math.min(Math.min(dp(220), dm.widthPixels * 0.56f), dm.heightPixels * 0.58f * 0.42f);
-    LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(rs, rs);
-    rp.topMargin = (int) dp(10); rp.bottomMargin = (int) dp(8);
-    col.addView(ring, rp);
-    ring.set(cd.SECONDS, cd.SECONDS);
+    TextView title = text(LockSos.t(this, "שולחים SOS בעוד", "Sending SOS in", "إرسال SOS خلال"), 26, TX0, xbold);
+    LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-1, -2);
+    tp.topMargin = (int) dp(22);
+    col.addView(title, tp);
+
+    dial = new Dial(this);
+    final int maxDial = (int) dp(250);
+    LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(maxDial, maxDial);
+    dlp.topMargin = (int) dp(22);
+    col.addView(dial, dlp);
+    dial.set(cd.SECONDS, cd.SECONDS);
 
     sub = text(LockSos.t(this, "עוד לא נשלח כלום", "Nothing has been sent yet", "لم يُرسل شيء بعد"), 17, TX1, medium);
-    col.addView(sub, new LinearLayout.LayoutParams(-1, -2));
+    LinearLayout.LayoutParams subp = new LinearLayout.LayoutParams(-1, -2);
+    subp.topMargin = (int) dp(16);
+    col.addView(sub, subp);
     col.addView(new View(this), new LinearLayout.LayoutParams(1, 0, 1f));
+    // Short screens: shrink the dial to what is left, never under the title or into the plate.
+    col.addOnLayoutChangeListener((v, a, b2, c2, d2, e, f, g, hh) -> {
+      int used = col.getPaddingTop() + col.getPaddingBottom();
+      for (int i = 0; i < col.getChildCount(); i++) {
+        View ch = col.getChildAt(i);
+        LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) ch.getLayoutParams();
+        if (ch == dial) { used += lp.topMargin + lp.bottomMargin; continue; }
+        if (lp.weight > 0) continue;
+        used += ch.getHeight() + lp.topMargin + lp.bottomMargin;
+      }
+      int s = Math.max((int) dp(120), Math.min(maxDial, Math.min(col.getHeight() - used - (int) dp(8), col.getWidth() - (int) dp(32))));
+      if (col.getHeight() > 0 && Math.abs(s - dlp.width) > 1) { dlp.width = s; dlp.height = s; col.post(dial::requestLayout); }
+    });
 
-    // The huge Cancel: the whole lower 42%, high contrast (navy on gold), the label in the app language.
-    FrameLayout cancelBox = new FrameLayout(this);
-    cancelBox.setPadding((int) dp(12), (int) dp(6), (int) dp(12), (int) dp(14));
-    cancelBox.setClipChildren(false); cancelBox.setClipToPadding(false);
-    page.addView(cancelBox, new LinearLayout.LayoutParams(-1, 0, 42f));
-    cancel = text(LockSos.t(this, "ביטול, אני בסדר", "Cancel, I'm OK", "إلغاء، أنا بخير"), 38, N0, black);
-    GradientDrawable pill = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{G2, G3, G4});
-    pill.setCornerRadius(dp(36));
-    pill.setStroke((int) dp(3), TX0);
-    cancel.setBackground(pill);
-    cancel.setElevation(dp(10));
-    cancel.setPadding((int) dp(16), (int) dp(16), (int) dp(16), (int) dp(16));
-    cancel.setClickable(true); cancel.setFocusable(true);
-    cancel.setContentDescription(cancel.getText());
-    cancel.setOnClickListener(v -> userCancel());
-    cancelBox.addView(cancel, new FrameLayout.LayoutParams(-1, -1));
+    /* Bottom 42%: the brushed platinum plate. The WHOLE plate is the Cancel button. */
+    FrameLayout plateBox = new FrameLayout(this);
+    plateBox.setClipChildren(false); plateBox.setClipToPadding(false);
+    page.addView(plateBox, new LinearLayout.LayoutParams(-1, 0, 42f));
+    LinearLayout face = new LinearLayout(this);
+    face.setOrientation(LinearLayout.VERTICAL);
+    face.setGravity(Gravity.CENTER);
+    int inner = (int) dp(30);
+    face.setPadding(inner, inner, inner, inner);
+    final float rad = dp(24);
+    face.setBackground(new PlateDrawable());
+    face.setOutlineProvider(new android.view.ViewOutlineProvider() {
+      @Override public void getOutline(View v, android.graphics.Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), rad); }
+    });
+    face.setElevation(dp(14));
+    FrameLayout.LayoutParams fp = new FrameLayout.LayoutParams(-1, -1);
+    int m = (int) dp(14);
+    fp.setMargins(m, 0, m, m);
+    plateBox.addView(face, fp);
 
-    hint = text(LockSos.t(this, "לחצו כדי לעצור", "Tap to stop", "انقروا للإيقاف"), 16, N1, medium);
-    hint.setClickable(false);
-    FrameLayout.LayoutParams hp = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
-    hp.bottomMargin = (int) dp(34);
-    cancelBox.addView(hint, hp);
-    hint.setElevation(dp(11));   // drawn over the button face, taps go to the button
+    face.addView(new Star(this), new LinearLayout.LayoutParams((int) dp(22), (int) dp(22)));
+    TextView label = text(LockSos.t(this, "ביטול, אני בסדר", "Cancel, I'm OK", "إلغاء، أنا بخير"), 46, N1, black);
+    label.setMaxLines(1);
+    label.setLetterSpacing(-0.011f);
+    label.setShadowLayer(0.01f, 0, dp(1), 0xCCFFFFFF);
+    try { androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(label, 24, 46, 1, TypedValue.COMPLEX_UNIT_SP); } catch (Throwable e) {}
+    LinearLayout.LayoutParams lbp = new LinearLayout.LayoutParams(-1, (int) (sp(46) * 1.25f));
+    lbp.topMargin = (int) dp(8);
+    face.addView(label, lbp);
+    TextView hint = text(LockSos.t(this, "נגיעה אחת בכל מקום על הלוח", "Tap to stop", "انقروا للإيقاف"), 17, N6, semi);
+    LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, -2);
+    hp.topMargin = (int) dp(10);
+    face.addView(hint, hp);
 
-    // "Send now": small, outlined, in the top corner, far from the thumb.
-    sendBtn = text(LockSos.t(this, "שלחו עכשיו", "Send now", "أرسلوا الآن"), 14, TX1, medium);
-    GradientDrawable ob = new GradientDrawable();
-    ob.setCornerRadius(dp(999)); ob.setStroke((int) dp(1), TX2); ob.setColor(0x33060F1E);
-    sendBtn.setBackground(ob);
-    sendBtn.setPadding((int) dp(14), (int) dp(8), (int) dp(14), (int) dp(8));
-    sendBtn.setClickable(true); sendBtn.setFocusable(true);
-    sendBtn.setContentDescription(sendBtn.getText());
-    sendBtn.setOnClickListener(v -> { LockSos.log("send now tapped on the countdown screen"); sendNow(); });
-    FrameLayout.LayoutParams np = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.END);
-    np.topMargin = (int) dp(30); np.setMarginEnd((int) dp(16));
-    root.addView(sendBtn, np);
+    face.setClickable(true); face.setFocusable(true);
+    face.setContentDescription(label.getText());
+    face.setOnClickListener(v -> userCancel());
+    plate = face;
 
     paint(0f);
     setContentView(root);
   }
 
-  /** The red ring from the app's pre-alarm screen: a track, a red bar that drains each second, an inner
-   *  disc and the number; plus the SOS button's pulsing outer ring. */
-  private final class Ring extends View {
-    private final Paint track = new Paint(Paint.ANTI_ALIAS_FLAG), bar = new Paint(Paint.ANTI_ALIAS_FLAG),
-        disc = new Paint(Paint.ANTI_ALIAS_FLAG), num = new Paint(Paint.ANTI_ALIAS_FLAG), halo = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private int left = 10, total = 10;
-    private float haloT = 0f;
-    Ring(Context c) {
-      super(c);
-      track.setStyle(Paint.Style.STROKE); track.setColor(0x33FFFFFF); track.setStrokeWidth(dp(8));
-      bar.setStyle(Paint.Style.STROKE); bar.setColor(R4); bar.setStrokeWidth(dp(8)); bar.setStrokeCap(Paint.Cap.ROUND);
-      bar.setShadowLayer(dp(8), 0, 0, 0xCCCC1426);
-      disc.setColor(N3);
-      num.setColor(TX0); num.setTextAlign(Paint.Align.CENTER); num.setTypeface(black);
-      num.setShadowLayer(dp(14), 0, dp(2), 0x8CCC1426);
-      halo.setStyle(Paint.Style.STROKE); halo.setColor(R3); halo.setStrokeWidth(dp(2));
-      setLayerType(View.LAYER_TYPE_SOFTWARE, null);   // shadows on the arc and the number
-    }
-    void set(int l, int t) { left = l; total = Math.max(1, t); invalidate(); }
-    void tint(int col) {
-      bar.setColor(col); bar.setShadowLayer(dp(8), 0, 0, (col & 0x00FFFFFF) | 0xCC000000);
-      halo.setColor(col); num.setShadowLayer(dp(14), 0, dp(2), (col & 0x00FFFFFF) | 0x8C000000);
-      invalidate();
+  /** The ground: a navy radial (#13244A centre, --n1, --n0) and the SOS-red glow that rises from the bottom
+   *  edge as the time runs out (heat 0 to 0.6: --r4 then --r1). */
+  private final class Backdrop extends View {
+    private final Paint navy = new Paint(), heatP = new Paint();
+    private final android.graphics.Matrix mx = new android.graphics.Matrix();
+    private android.graphics.RadialGradient navyG;
+    private float heat = -1f;
+    Backdrop(Context c) { super(c); }
+    void setHeat(float v) { if (Math.abs(v - heat) < 0.002f) return; heat = v; invalidate(); }
+    @Override protected void onSizeChanged(int w, int hh, int ow, int oh) {
+      navyG = new android.graphics.RadialGradient(0, 0, 1f, new int[]{0xFF13244A, N1, N0}, new float[]{0f, 0.55f, 1f}, android.graphics.Shader.TileMode.CLAMP);
+      mx.reset(); mx.setScale(0.9f * w, 0.55f * hh); mx.postTranslate(0.5f * w, 0.30f * hh);
+      navyG.setLocalMatrix(mx); navy.setShader(navyG);
     }
     @Override protected void onDraw(Canvas c) {
-      float w = getWidth(), hgt = getHeight(), cx = w / 2, cy = hgt / 2, r = Math.min(w, hgt) / 2 - dp(14);
-      haloT = (SystemClock.elapsedRealtime() % 1100L) / 1100f;   // redrawn every frame by tint()
-      halo.setAlpha((int) (150 * (1 - haloT)));
-      c.drawCircle(cx, cy, r + dp(4) + dp(10) * haloT, halo);
-      RectF o = new RectF(cx - r, cy - r, cx + r, cy + r);
-      c.drawArc(o, 0, 360, false, track);
-      c.drawArc(o, -90, 360f * left / total, false, bar);
-      c.drawCircle(cx, cy, r * 0.80f, disc);
-      num.setTextSize(r * 0.95f);
-      Paint.FontMetrics fm = num.getFontMetrics();
-      c.drawText(String.valueOf(left), cx, cy - (fm.ascent + fm.descent) / 2, num);
+      float w = getWidth(), hh = getHeight();
+      c.drawRect(0, 0, w, hh, navy);
+      if (heat <= 0f) return;
+      android.graphics.RadialGradient g = new android.graphics.RadialGradient(0, 0, 1f,
+          new int[]{alpha(R4, heat), alpha(R1, heat * 0.8f), 0x008A0E1A}, new float[]{0f, 0.35f, 0.7f}, android.graphics.Shader.TileMode.CLAMP);
+      android.graphics.Matrix hm = new android.graphics.Matrix();
+      hm.setScale(1.2f * w, 0.6f * hh); hm.postTranslate(0.5f * w, 1.18f * hh);
+      g.setLocalMatrix(hm); heatP.setShader(g);
+      c.drawRect(0, 0, w, hh, heatP);
     }
+  }
+
+  /** The dial: a navy track with 8 engraved platinum ticks (a watch bezel), the red arc that drains each
+   *  second with a soft red glow, an inner navy disc with a hairline, the numeral in Frank Ruhl Libre 900. */
+  private final class Dial extends View {
+    private final Paint track = new Paint(Paint.ANTI_ALIAS_FLAG), tick = new Paint(Paint.ANTI_ALIAS_FLAG), bar = new Paint(Paint.ANTI_ALIAS_FLAG),
+        disc = new Paint(Paint.ANTI_ALIAS_FLAG), hair = new Paint(Paint.ANTI_ALIAS_FLAG), num = new Paint(Paint.ANTI_ALIAS_FLAG), numBack = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private int left = 10, total = 10;
+    Dial(Context c) {
+      super(c);
+      track.setStyle(Paint.Style.STROKE); track.setColor(N4);
+      tick.setStyle(Paint.Style.STROKE); tick.setColor(P2);
+      bar.setStyle(Paint.Style.STROKE); bar.setColor(R4); bar.setStrokeCap(Paint.Cap.ROUND);
+      disc.setColor(N1);
+      hair.setStyle(Paint.Style.STROKE); hair.setColor(N6);
+      num.setColor(TX0); num.setTextAlign(Paint.Align.CENTER); num.setTypeface(frank);
+      numBack.setColor(0xFF000000); numBack.setTextAlign(Paint.Align.CENTER); numBack.setTypeface(frank);
+      setLayerType(View.LAYER_TYPE_SOFTWARE, null);   // the glow on the arc and the numeral
+    }
+    void set(int l, int t) { left = l; total = Math.max(1, t); invalidate(); }
+    @Override protected void onDraw(Canvas c) {
+      float w = getWidth(), hgt = getHeight(), cx = w / 2, cy = hgt / 2, k = Math.min(w, hgt) / 250f;   // the mock's 250-unit dial
+      track.setStrokeWidth(10 * k); bar.setStrokeWidth(10 * k); tick.setStrokeWidth(Math.max(1f, 2 * k));
+      bar.setShadowLayer(8 * k, 0, 0, 0xB3E8182C);
+      hair.setStrokeWidth(Math.max(1f, 1.5f * k));
+      float r = 112 * k;
+      RectF o = new RectF(cx - r, cy - r, cx + r, cy + r);
+      c.drawCircle(cx, cy, r, track);
+      for (int i = 0; i < 8; i++) {
+        double a = Math.PI / 4 * i;
+        float sx = (float) Math.sin(a), sy = (float) -Math.cos(a);
+        c.drawLine(cx + sx * 107 * k, cy + sy * 107 * k, cx + sx * 119 * k, cy + sy * 119 * k, tick);
+      }
+      if (left > 0) c.drawArc(o, -90, 360f * left / total, false, bar);
+      c.drawCircle(cx, cy, 92 * k, disc);
+      c.drawCircle(cx, cy, 92 * k, hair);
+      float ts = sp(118) * k / dp(1);   // 118 sp at the full 250 dp dial
+      num.setTextSize(ts); numBack.setTextSize(ts);
+      num.setShadowLayer(30 * k, 0, 0, 0x59E8182C);
+      Paint.FontMetrics fm = num.getFontMetrics();
+      float by = cy - (fm.ascent + fm.descent) / 2;
+      String s = String.valueOf(left);
+      c.drawText(s, cx, by + 2 * k, numBack);
+      c.drawText(s, cx, by, num);
+    }
+  }
+
+  /** The small gold ✡ above the Cancel label, drawn as two triangles (no emoji fallback). */
+  private final class Star extends View {
+    private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG), sh = new Paint(Paint.ANTI_ALIAS_FLAG);
+    Star(Context c) {
+      super(c);
+      p.setStyle(Paint.Style.STROKE); p.setColor(G3); p.setStrokeJoin(Paint.Join.MITER);
+      sh.setStyle(Paint.Style.STROKE); sh.setColor(0x40000000); sh.setStrokeJoin(Paint.Join.MITER);
+    }
+    @Override protected void onDraw(Canvas c) {
+      float w = getWidth(), hh = getHeight(), cx = w / 2, cy = hh / 2, r = Math.min(w, hh) * 0.46f;
+      p.setStrokeWidth(Math.max(1.5f, r * 0.17f)); sh.setStrokeWidth(p.getStrokeWidth());
+      android.graphics.Path t = new android.graphics.Path();
+      for (int d = 0; d < 2; d++) {
+        for (int i = 0; i < 3; i++) {
+          double a = Math.PI * 2 / 3 * i + (d == 0 ? 0 : Math.PI);
+          float x = cx + (float) Math.sin(a) * r, y = cy - (float) Math.cos(a) * r;
+          if (i == 0) t.moveTo(x, y); else t.lineTo(x, y);
+        }
+        t.close();
+      }
+      c.save(); c.translate(0, dp(1)); c.drawPath(t, sh); c.restore();
+      c.drawPath(t, p);
+    }
+  }
+
+  /** Brushed platinum: a light-to-steel gradient (#F4F7FC, --p4, --p3, #97A5BD) with fine diagonal brush
+   *  lines, a top highlight and bottom shade, an engraved border 12 dp in and four rivets. */
+  private final class PlateDrawable extends android.graphics.drawable.Drawable {
+    private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), brush = new Paint(), line = new Paint(Paint.ANTI_ALIAS_FLAG), riv = new Paint(Paint.ANTI_ALIAS_FLAG);
+    @Override public void draw(Canvas c) {
+      android.graphics.Rect b = getBounds();
+      float w = b.width(), hh = b.height(), R = dp(24);
+      if (w <= 0 || hh <= 0) return;
+      c.save(); c.translate(b.left, b.top);
+      android.graphics.Path rr = new android.graphics.Path();
+      rr.addRoundRect(new RectF(0, 0, w, hh), R, R, android.graphics.Path.Direction.CW);
+      // CSS linear-gradient(165deg, ...): the gradient line through the centre
+      double a = Math.toRadians(165);
+      float dx = (float) Math.sin(a), dy = (float) -Math.cos(a), len = (float) (Math.abs(w * Math.sin(a)) + Math.abs(hh * Math.cos(a))) / 2f;
+      fill.setShader(new android.graphics.LinearGradient(w / 2 - dx * len, hh / 2 - dy * len, w / 2 + dx * len, hh / 2 + dy * len,
+          new int[]{0xFFF4F7FC, P4, P3, 0xFF97A5BD}, new float[]{0f, 0.28f, 0.62f, 1f}, android.graphics.Shader.TileMode.CLAMP));
+      c.drawPath(rr, fill);
+      c.save(); c.clipPath(rr);
+      // fine brush lines: 1 dp light every 3 dp, along 10 degrees off vertical
+      brush.setColor(0x12FFFFFF); brush.setStrokeWidth(dp(1));
+      float step = dp(3), tilt = (float) Math.tan(Math.toRadians(10)) * hh;
+      for (float x = -tilt - step; x < w + tilt + step; x += step) c.drawLine(x, 0, x + tilt, hh, brush);
+      // inset 0 2 0 white .9 (top) and inset 0 -3 0 navy .25 (bottom)
+      android.graphics.Path sh = new android.graphics.Path(), mv = new android.graphics.Path();
+      rr.offset(0, dp(2), mv); sh.op(rr, mv, android.graphics.Path.Op.DIFFERENCE);
+      line.setStyle(Paint.Style.FILL); line.setColor(0xE6FFFFFF); c.drawPath(sh, line);
+      sh.reset(); mv.reset(); rr.offset(0, -dp(3), mv); sh.op(rr, mv, android.graphics.Path.Op.DIFFERENCE);
+      line.setColor(0x400A1628); c.drawPath(sh, line);
+      c.restore();
+      // engraved border, 12 dp in: a white lip under a navy hairline
+      float in = dp(12), r2 = dp(16);
+      line.setStyle(Paint.Style.STROKE); line.setStrokeWidth(dp(1.5f));
+      line.setColor(0x99FFFFFF); c.drawRoundRect(new RectF(in, in + dp(1), w - in, hh - in + dp(1)), r2, r2, line);
+      line.setColor(0x470A1628); c.drawRoundRect(new RectF(in, in, w - in, hh - in), r2, r2, line);
+      // four rivets
+      float rc = dp(27), rr5 = dp(5);
+      float[][] pts = {{rc, rc}, {w - rc, rc}, {rc, hh - rc}, {w - rc, hh - rc}};
+      for (float[] p : pts) {
+        riv.setShader(null); riv.setColor(0x66000000); c.drawCircle(p[0], p[1] + dp(1), rr5, riv);
+        riv.setShader(new android.graphics.RadialGradient(p[0] - rr5 * 0.3f, p[1] - rr5 * 0.3f, rr5 * 1.4f, new int[]{0xFFFFFFFF, P2}, new float[]{0f, 0.7f}, android.graphics.Shader.TileMode.CLAMP));
+        c.drawCircle(p[0], p[1], rr5, riv);
+      }
+      c.restore();
+    }
+    @Override public void setAlpha(int a) {}
+    @Override public void setColorFilter(android.graphics.ColorFilter cf) {}
+    @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
   }
 }
