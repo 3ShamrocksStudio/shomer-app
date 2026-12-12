@@ -84,22 +84,13 @@ off; press; sleep 0.8; shk 2.0; waitlog "countdown start"; sleep 1; shot p1-aler
 waitlog "handed to the screen"; sleep 1; shot p1-screen; tapCancel; waitlog "cancelled at" || { sleep 1; tapCancel; }; evidence; stamp; sleep 2; notifs after; end
 
 # 207: the owner's real use: lock the phone, then ~0.9 s later ONE press + shake (the lock press used to block it for 2 s)
-# keys written straight to the power-button device (no 0.5-1 s "input" JVM start), timed on the device itself
-PWRDEV=$(python3 - $OUT/getevent.txt <<'PY'
-import sys,re
-dev=None
-for l in open(sys.argv[1],errors='ignore'):
-    m=re.match(r'add device \d+: (\S+)',l)
-    if m: dev=m.group(1)
-    if 'name:' in l and 'Power Button' in l and dev: print(dev); break
-PY
-)
-pk(){ echo "sendevent $PWRDEV 1 116 1; sendevent $PWRDEV 0 0 0; sleep 0.08; sendevent $PWRDEV 1 116 0; sendevent $PWRDEV 0 0 0"; }
 begin L1_lock_then_quick_press_shake
-off; press; sleep 2.5; echo "[$SEG] before: $(screenOn) (power device $PWRDEV)" | tee -a $OUT/seg/$SEG.txt
-adb shell "$(pk); log -t ShomerLock 'L1 key: lock'; sleep 0.9; $(pk); log -t ShomerLock 'L1 key: wake'"
+# start from screen on with no window open (the wake press's 5 s window has closed), then lock and, ~0.9 s
+# later, one press; both keys sent from ONE device shell so the gap is not stretched by adb round trips
+off; press; sleep 6.5; echo "[$SEG] before: $(screenOn)" | tee -a $OUT/seg/$SEG.txt
+adb shell "input keyevent 26; log -t ShomerLock 'L1 key: lock'; sleep 0.9; input keyevent 26; log -t ShomerLock 'L1 key: wake'"
 sleep 0.4; shk 2.0; waitlog "countdown start"; sleep 1; shot l1-after
-adb logcat -d -v epoch -s ShomerLock:I | grep -E "L1 key|power press|FIRE|countdown start" > $OUT/seg/$SEG-times.txt
+adb logcat -d -v epoch -s ShomerLock:I | grep -E "L1 key|power press|power window|FIRE|countdown start" > $OUT/seg/$SEG-times.txt
 timeout 60 python3 -u $D/locksos.py cancel >/dev/null 2>&1; sleep 2; end
 
 begin P7_notification_cancel_action
@@ -139,10 +130,12 @@ print('%s  P1 screen off, 1 press + shake -> countdown (%s) %ss after the trigge
 s=g('L1_lock_then_quick_press_shake'); t=g('L1_lock_then_quick_press_shake-times')
 def tt(p):
     m=re.findall(r'^\s*([\d.]+).*'+p,t,re.M); return [float(x) for x in m]
-kl,kw,doff,don=tt('L1 key: lock'),tt('L1 key: wake'),tt('power press, screen off'),tt('power press, screen on')
+kl,kw=tt('L1 key: lock'),tt('L1 key: wake'); k0=kl[0]-1.5 if kl else 9e18
+doff=[x for x in tt('power press, screen off') if x>k0]; don=[x for x in tt('power press, screen on: window open') if doff and x>doff[0]]
+fire=[x for x in tt('power \\+ shake: FIRE') if don and x>don[0]]
 kgap=round(kw[0]-kl[0],3) if kl and kw else None
-dgap=round(don[-1]-doff[-1],3) if doff and don else None
-ok=kgap is not None and kgap<2.0 and c(s,'power \\+ shake: FIRE')==1 and c(s,'countdown start')>=1
+dgap=round(don[0]-doff[0],3) if doff and don else None
+ok=dgap is not None and dgap<2.0 and len(fire)==1 and c(s,'countdown start')>=1
 print('%s  L1 lock, then 1 press %ss later (keys; display changes %ss apart) + shake -> countdown | %s'%('PASS' if ok else 'FAIL',kgap,dgap,re.findall(r'before: [^\n]*|power press[^\n]*|power \+ shake[^\n]*|countdown start[^\n]*',s)))
 s=g('P7_notification_cancel_action'); ok=c(s,'power \\+ shake: FIRE')==1 and c(s,'notification countdown cancelled at \\d+ ms, nothing sent')==1 and 'web took SOS' not in s
 print('%s  P7 "Cancel, I\'m OK" action on the countdown notification | %s'%('PASS' if ok else 'FAIL',re.findall(r'notification cancel action at: [^\n]*|notification countdown[^\n]*',s)))
