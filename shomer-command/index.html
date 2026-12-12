@@ -2357,7 +2357,7 @@ function loadLive(c){
   if(demo){ window._revReal=[]; demoLive(c); }
   var DB='https://shomergency-default-rtdb.firebaseio.com';
   var initial=!_liveInitDone, reqC=c;
-  (demo?Promise.resolve(demoFeed(c)):fetch(DB+'/dashfeed.json',{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).catch(function(){return null;})).then(function(obj){
+  (demo?Promise.resolve(demoFeed(c)):fetch(DB+'/dashfeed.json?orderBy=%22ts%22&startAt='+(Date.now()-90*864e5-36e5),{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).catch(function(){return null;})).then(function(obj){
     if(_curCityObj!==reqC) return; /* territory changed while loading */
     var now=Date.now(), DAY=864e5, ONLINE=15e4; /* 150s = "online": the app beats every 30-40s on screen and its background service every 60s */
     var evList=[], revReal=[], presTerr=[], presAll=[], active24={}, onlineUsers={}, onlineTerrUsers={}, active24Terr={}, reps={};

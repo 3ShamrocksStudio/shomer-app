@@ -14246,6 +14246,7 @@ var FB_REST='';                 // set at init from window.SHOMER_FB.databaseURL
 var FB_STREAMS={};              // path -> live EventSource stream state
 var FB_UNLOAD_REMOVE={};        // paths to best-effort DELETE on page unload (onDisconnect)
 function fbRestUrl(path,extraQ){
+  var _pq=String(path).split('?'); path=_pq[0]; if(_pq[1]) extraQ=extraQ?(_pq[1]+'&'+extraQ):_pq[1];   /* scale: a listener path may carry an indexed query ('palerts?orderBy=...') */
   var p=String(path).replace(/^\/+/,'').replace(/\/+$/,'');
   var q=[]; if(FB.idToken)q.push('auth='+encodeURIComponent(FB.idToken)); if(extraQ)q.push(extraQ);
   return FB_REST+'/'+p+'.json'+(q.length?('?'+q.join('&')):'');
@@ -14412,6 +14413,7 @@ function fbPollOnce(st){
   }).catch(function(e){
     st._inflight=false;
     if(e&&e.code==='PERMISSION_DENIED'){ if(st.errCb) st.errCb({code:'PERMISSION_DENIED'}); next(Math.max(st.pollMs,30000)); return; }
+    if(e&&e.code==='http-400'&&st.path.indexOf('?')>0){ st.path=st.path.split('?')[0]; next(0); return; }   /* index missing on the server: read the plain path, as before */
     st.healthy=false; fbConnRecompute(); next(Math.min(st.pollMs*2,30000));
   });
 }
@@ -14873,7 +14875,7 @@ function fbNativeBeat(o){
    (the database rules only allow deleting rows that have actually expired). */
 function fbDashPurge(){
   try{ var dk=fbDayKey(); if(localStorage.getItem('shomerPurgeDay')===dk) return; localStorage.setItem('shomerPurgeDay',dk); }catch(e){ return; }
-  fetch(FB_REST+'/dashfeed.json',{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).then(function(all){
+  fetch(FB_REST+'/dashfeed.json?orderBy=%22ts%22&endAt='+(Date.now()-2*864e5-36e5),{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).then(function(all){   /* scale: only rows old enough to have expired download (indexed) */
     if(!all) return; var now=Date.now(), n=0;
     Object.keys(all).forEach(function(k){ var v=all[k]; if(!v||typeof v!=='object'||typeof v.ts!=='number'||n>=60) return;
       var marker=(typeof v.status==='string'&&v.status.indexOf('d1:')===0);
@@ -15958,7 +15960,7 @@ function fbListenPersonAlerts(){
   if(typeof FB==='undefined' || !FB.ready) return;
   if(!FB._paAlerted) FB._paAlerted={};
   if(!FB._paCache) FB._paCache={};
-  FB.db.ref('palerts').on('value', function(snap){
+  FB.db.ref('palerts?orderBy=%22status%22&equalTo=%22active%22').on('value', function(snap){   /* scale: only open alerts download (indexed); closed ones were never drawn */
     var all=snap.val()||{};
     if(MAP) Object.keys(paMarkers).forEach(function(id){ if(!all[id]||all[id].status==='resolved'){ try{MAP.removeLayer(paMarkers[id]);}catch(e){} delete paMarkers[id]; } });
     var fresh=[], firstSync=!FB._paInit, now=Date.now(), STALE=24*60*60*1000;
