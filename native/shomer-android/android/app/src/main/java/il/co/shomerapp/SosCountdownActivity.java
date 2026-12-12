@@ -42,7 +42,7 @@ import androidx.core.app.NotificationCompat;
  *  - 205 (Dave, 12 Dec: 204's green ground and gold pill were off-brand): the approved mock. Navy radial
  *    ground that warms with an SOS-red glow from the bottom as time runs out, the PNG badge, a dial with a
  *    platinum-ticked navy bezel and a red arc that drains each second, the numeral in Frank Ruhl Libre,
- *    and a brushed platinum Cancel plate (the whole plate is the button). "Send now" is a quiet link.
+ *    and the app's gold CTA button for Cancel (the whole button is the target; 206). "Send now" is a quiet link.
  *    Edge-to-edge with system-bar insets. Text follows the APP language (he / en / ar; RTL for he and ar).
  * Cancel needs no code here, as in the app: the pre-broadcast countdown is the fast false-alarm escape
  * and nothing has been shared yet. Stopping an ACTIVE SOS asks for the cancel code in the app.
@@ -51,6 +51,7 @@ import androidx.core.app.NotificationCompat;
  */
 public class SosCountdownActivity extends Activity {
   /* shomer.html tokens */
+  private static final int CTA_TX = 0xFF23170A;   // the app's CTA text colour (.nudge-cta, .sh-x)
   private static final int N0 = 0xFF060F1E, N1 = 0xFF0A1628, N4 = 0xFF1C2C4E, N6 = 0xFF2E4070, G3 = 0xFFE0A828,
       P1 = 0xFF5C6B82, P2 = 0xFF8392AB, P3 = 0xFFB6C2D6, P4 = 0xFFE6ECF6, R1 = 0xFF8A0E1A, R4 = 0xFFE8182C,
       TX0 = 0xFFF0F4FF, TX1 = 0xFFC8D4E8;   // 205: BRAND.md tokens only, no green
@@ -265,8 +266,8 @@ public class SosCountdownActivity extends Activity {
     } catch (Throwable e) {}
   }
 
-  /* ── UI ── 205 (Dave, 12 Dec): the approved mock. Navy ground, the badge, the dial, a brushed platinum
-     Cancel plate. Brand tokens only (BRAND.md): navy base, gold accent, red for SOS, platinum metal. */
+  /* ── UI ── 205 (Dave, 12 Dec): the approved mock. Navy ground, the badge, the dial, the app's gold
+     CTA button for Cancel (206). Brand tokens only (BRAND.md): navy base, gold accent, red for SOS, platinum metal. */
   private float dp(float v) { return TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, getResources().getDisplayMetrics()); }
   private float sp(float v) { return TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, v, getResources().getDisplayMetrics()); }
 
@@ -405,7 +406,9 @@ public class SosCountdownActivity extends Activity {
       if (col.getHeight() > 0 && Math.abs(s - dlp.width) > 1) { dlp.width = s; dlp.height = s; col.post(dial::requestLayout); }
     });
 
-    /* Bottom 42%: the brushed platinum plate. The WHOLE plate is the Cancel button. */
+    /* Bottom 42%: the app's own gold CTA button (206, Dave 12 Dec: existing brand UI only, no new assets).
+       Same as .ob-cta / .nudge-cta in shomer.html: gold gradient, 12 px corners, dark text, gold glow.
+       The WHOLE button is the Cancel target. */
     FrameLayout plateBox = new FrameLayout(this);
     plateBox.setClipChildren(false); plateBox.setClipToPadding(false);
     page.addView(plateBox, new LinearLayout.LayoutParams(-1, 0, 42f));
@@ -414,27 +417,25 @@ public class SosCountdownActivity extends Activity {
     face.setGravity(Gravity.CENTER);
     int inner = (int) dp(30);
     face.setPadding(inner, inner, inner, inner);
-    final float rad = dp(24);
-    face.setBackground(new PlateDrawable());
+    final float rad = dp(12);
+    face.setBackground(new CtaDrawable());
     face.setOutlineProvider(new android.view.ViewOutlineProvider() {
       @Override public void getOutline(View v, android.graphics.Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), rad); }
     });
-    face.setElevation(dp(14));
+    face.setElevation(dp(12));
+    if (Build.VERSION.SDK_INT >= 28) { face.setOutlineSpotShadowColor(G3); face.setOutlineAmbientShadowColor(G3); }
     FrameLayout.LayoutParams fp = new FrameLayout.LayoutParams(-1, -1);
     int m = (int) dp(14);
     fp.setMargins(m, 0, m, m);
     plateBox.addView(face, fp);
 
-    face.addView(new Star(this), new LinearLayout.LayoutParams((int) dp(22), (int) dp(22)));
-    TextView label = text(LockSos.t(this, "ביטול, אני בסדר", "Cancel, I'm OK", "إلغاء، أنا بخير"), 46, N1, black);
+    TextView label = text(LockSos.t(this, "ביטול, אני בסדר", "Cancel, I'm OK", "إلغاء، أنا بخير"), 46, CTA_TX, xbold);
     label.setMaxLines(1);
     label.setLetterSpacing(-0.011f);
-    label.setShadowLayer(0.01f, 0, dp(1), 0xCCFFFFFF);
     try { androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(label, 24, 46, 1, TypedValue.COMPLEX_UNIT_SP); } catch (Throwable e) {}
     LinearLayout.LayoutParams lbp = new LinearLayout.LayoutParams(-1, (int) (sp(46) * 1.25f));
-    lbp.topMargin = (int) dp(8);
     face.addView(label, lbp);
-    TextView hint = text(LockSos.t(this, "נגיעה אחת בכל מקום על הלוח", "Tap to stop", "انقروا للإيقاف"), 17, N6, semi);
+    TextView hint = text(LockSos.t(this, "נגיעה אחת לעצירה", "Tap to stop", "انقروا للإيقاف"), 17, alpha(CTA_TX, 0.72f), semi);
     LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, -2);
     hp.topMargin = (int) dp(10);
     face.addView(hint, hp);
@@ -520,74 +521,20 @@ public class SosCountdownActivity extends Activity {
     }
   }
 
-  /** The small gold ✡ above the Cancel label, drawn as two triangles (no emoji fallback). */
-  private final class Star extends View {
-    private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG), sh = new Paint(Paint.ANTI_ALIAS_FLAG);
-    Star(Context c) {
-      super(c);
-      p.setStyle(Paint.Style.STROKE); p.setColor(G3); p.setStrokeJoin(Paint.Join.MITER);
-      sh.setStyle(Paint.Style.STROKE); sh.setColor(0x40000000); sh.setStrokeJoin(Paint.Join.MITER);
-    }
-    @Override protected void onDraw(Canvas c) {
-      float w = getWidth(), hh = getHeight(), cx = w / 2, cy = hh / 2, r = Math.min(w, hh) * 0.46f;
-      p.setStrokeWidth(Math.max(1.5f, r * 0.17f)); sh.setStrokeWidth(p.getStrokeWidth());
-      android.graphics.Path t = new android.graphics.Path();
-      for (int d = 0; d < 2; d++) {
-        for (int i = 0; i < 3; i++) {
-          double a = Math.PI * 2 / 3 * i + (d == 0 ? 0 : Math.PI);
-          float x = cx + (float) Math.sin(a) * r, y = cy - (float) Math.cos(a) * r;
-          if (i == 0) t.moveTo(x, y); else t.lineTo(x, y);
-        }
-        t.close();
-      }
-      c.save(); c.translate(0, dp(1)); c.drawPath(t, sh); c.restore();
-      c.drawPath(t, p);
-    }
-  }
-
-  /** Brushed platinum: a light-to-steel gradient (#F4F7FC, --p4, --p3, #97A5BD) with fine diagonal brush
-   *  lines, a top highlight and bottom shade, an engraved border 12 dp in and four rivets. */
-  private final class PlateDrawable extends android.graphics.drawable.Drawable {
-    private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), brush = new Paint(), line = new Paint(Paint.ANTI_ALIAS_FLAG), riv = new Paint(Paint.ANTI_ALIAS_FLAG);
+  /** The app's gold CTA (BRAND.md): linear-gradient(135deg, --g2 #C09020, #E0A828 60%, --g4 #F5C840), 12 dp corners. */
+  private final class CtaDrawable extends android.graphics.drawable.Drawable {
+    private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
     @Override public void draw(Canvas c) {
       android.graphics.Rect b = getBounds();
-      float w = b.width(), hh = b.height(), R = dp(24);
+      float w = b.width(), hh = b.height(), R = dp(12);
       if (w <= 0 || hh <= 0) return;
-      c.save(); c.translate(b.left, b.top);
-      android.graphics.Path rr = new android.graphics.Path();
-      rr.addRoundRect(new RectF(0, 0, w, hh), R, R, android.graphics.Path.Direction.CW);
-      // CSS linear-gradient(165deg, ...): the gradient line through the centre
-      double a = Math.toRadians(165);
+      // CSS 135deg: from the top-left corner direction to the bottom-right, through the centre
+      double a = Math.toRadians(135);
       float dx = (float) Math.sin(a), dy = (float) -Math.cos(a), len = (float) (Math.abs(w * Math.sin(a)) + Math.abs(hh * Math.cos(a))) / 2f;
-      fill.setShader(new android.graphics.LinearGradient(w / 2 - dx * len, hh / 2 - dy * len, w / 2 + dx * len, hh / 2 + dy * len,
-          new int[]{0xFFF4F7FC, P4, P3, 0xFF97A5BD}, new float[]{0f, 0.28f, 0.62f, 1f}, android.graphics.Shader.TileMode.CLAMP));
-      c.drawPath(rr, fill);
-      c.save(); c.clipPath(rr);
-      // fine brush lines: 1 dp light every 3 dp, along 10 degrees off vertical
-      brush.setColor(0x12FFFFFF); brush.setStrokeWidth(dp(1));
-      float step = dp(3), tilt = (float) Math.tan(Math.toRadians(10)) * hh;
-      for (float x = -tilt - step; x < w + tilt + step; x += step) c.drawLine(x, 0, x + tilt, hh, brush);
-      // inset 0 2 0 white .9 (top) and inset 0 -3 0 navy .25 (bottom)
-      android.graphics.Path sh = new android.graphics.Path(), mv = new android.graphics.Path();
-      rr.offset(0, dp(2), mv); sh.op(rr, mv, android.graphics.Path.Op.DIFFERENCE);
-      line.setStyle(Paint.Style.FILL); line.setColor(0xE6FFFFFF); c.drawPath(sh, line);
-      sh.reset(); mv.reset(); rr.offset(0, -dp(3), mv); sh.op(rr, mv, android.graphics.Path.Op.DIFFERENCE);
-      line.setColor(0x400A1628); c.drawPath(sh, line);
-      c.restore();
-      // engraved border, 12 dp in: a white lip under a navy hairline
-      float in = dp(12), r2 = dp(16);
-      line.setStyle(Paint.Style.STROKE); line.setStrokeWidth(dp(1.5f));
-      line.setColor(0x99FFFFFF); c.drawRoundRect(new RectF(in, in + dp(1), w - in, hh - in + dp(1)), r2, r2, line);
-      line.setColor(0x470A1628); c.drawRoundRect(new RectF(in, in, w - in, hh - in), r2, r2, line);
-      // four rivets
-      float rc = dp(27), rr5 = dp(5);
-      float[][] pts = {{rc, rc}, {w - rc, rc}, {rc, hh - rc}, {w - rc, hh - rc}};
-      for (float[] p : pts) {
-        riv.setShader(null); riv.setColor(0x66000000); c.drawCircle(p[0], p[1] + dp(1), rr5, riv);
-        riv.setShader(new android.graphics.RadialGradient(p[0] - rr5 * 0.3f, p[1] - rr5 * 0.3f, rr5 * 1.4f, new int[]{0xFFFFFFFF, P2}, new float[]{0f, 0.7f}, android.graphics.Shader.TileMode.CLAMP));
-        c.drawCircle(p[0], p[1], rr5, riv);
-      }
-      c.restore();
+      float cx = b.left + w / 2, cy = b.top + hh / 2;
+      fill.setShader(new android.graphics.LinearGradient(cx - dx * len, cy - dy * len, cx + dx * len, cy + dy * len,
+          new int[]{0xFFC09020, 0xFFE0A828, 0xFFF5C840}, new float[]{0f, 0.6f, 1f}, android.graphics.Shader.TileMode.CLAMP));
+      c.drawRoundRect(new RectF(b.left, b.top, b.right, b.bottom), R, R, fill);
     }
     @Override public void setAlpha(int a) {}
     @Override public void setColorFilter(android.graphics.ColorFilter cf) {}
