@@ -17,11 +17,15 @@ package il.co.shomerapp;
  */
 final class ShakeReveal {
   static final double G = 9.81;
-  static final double THR = 2.7 * G;        // shake peak
-  static final double THR_LO = THR * 0.8;   // must fall below this before the next peak counts
+  static final double THR_DEFAULT = 2.7 * G;  // shake peak (lock-screen reveal)
+  final double THR, THR_LO;                    // THR_LO: must fall below this before the next peak counts
+  final long GAP_MAX;
+  ShakeReveal() { this(2.7, 260); }
+  /** v466: the power + shake window uses a slightly easier shake (it only runs for 6 s after a wake press). */
+  ShakeReveal(double thrG, long gapMax) { THR = thrG * G; THR_LO = THR * 0.8; GAP_MAX = gapMax; }
   static final int PEAKS = 3;
   static final long WIN_MS = 1500;
-  static final long GAP_MIN = 60, GAP_MAX = 260;
+  static final long GAP_MIN = 60;
   static final double STEP = 1.5 * G, STEP_LO = 1.2 * G;
   static final long STEP_REFRACT = 200;
   static final double FF = 0.3 * G;
