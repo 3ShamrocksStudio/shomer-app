@@ -223,6 +223,18 @@
   .founder-beacon::before{content:'';position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 0 rgba(250,172,34,.6);animation:fbpulse 1.8s ease-out infinite}
   @keyframes fbpulse{0%{box-shadow:0 0 0 0 rgba(250,172,34,.55)}70%{box-shadow:0 0 0 16px rgba(250,172,34,0)}100%{box-shadow:0 0 0 0 rgba(250,172,34,0)}}
   .pres-div{background:none;border:0}
+  .pres-dot{width:12px;height:12px;margin:5px;border-radius:50%;background:#5CFF9D;border:2px solid #0c1b39;box-sizing:content-box;animation:presPulse 2.2s ease-out infinite}
+  .pres-dot.on{animation-duration:1.4s}
+  .pres-dot.recent{opacity:.9}
+  .pres-dot.day{width:9px;height:9px;margin:6.5px;opacity:.8;animation-duration:3s}
+  .pres-dot.n{width:auto;min-width:16px;height:16px;margin:2px;padding:0 3px;color:#04260f;font:700 10.5px/16px var(--num);text-align:center}
+  @keyframes presPulse{0%{box-shadow:0 0 0 0 rgba(92,255,157,.75)}70%{box-shadow:0 0 0 11px rgba(92,255,157,0)}100%{box-shadow:0 0 0 0 rgba(92,255,157,0)}}
+  @media (prefers-reduced-motion:reduce){.pres-dot{animation:none;box-shadow:0 0 0 3px rgba(92,255,157,.35)}}
+  .ri.ri-wait{background:rgba(239,72,83,.12);animation:riWait 1.8s ease-in-out infinite}
+  .ri.ri-wait .tt{color:#ffc2c7}
+  .ri .ic.wait{background:#ef4853;color:#fff}
+  @keyframes riWait{0%,100%{box-shadow:inset 0 0 0 1.5px rgba(255,111,120,.95)}50%{box-shadow:inset 0 0 0 1.5px rgba(255,111,120,.25)}}
+  @media (prefers-reduced-motion:reduce){.ri.ri-wait{animation:none;box-shadow:inset 0 0 0 1.5px rgba(255,111,120,.9)}}
   .pres-grp{width:24px;height:24px;border-radius:50%;background:#2bc47e;border:2px solid #0c1b39;box-shadow:0 0 0 2px rgba(43,196,126,.45),0 2px 6px rgba(0,0,0,.5);color:#06231a;font:700 11px var(--num);display:flex;align-items:center;justify-content:center}
   .pres-grp.stale{background:#7c869c;color:#0c1b39;box-shadow:none;opacity:.7}
   .maptools{display:flex;gap:6px}
@@ -1264,8 +1276,8 @@ function toggleSpread(c){
  spreadLayer=L.layerGroup().addTo(MAP); if(btn)btn.classList.add('on');
  var n=180;
  for(var i=0;i<n;i++){ var a=Math.random()*Math.PI*2, d=Math.random()*0.045; var la=c.lat+Math.cos(a)*d, ln=c.lng+Math.sin(a)*d/Math.cos(c.lat*Math.PI/180);
-   L.circleMarker([la,ln],{radius:2.6,color:'#18c29c',weight:0,fillColor:'#18c29c',fillOpacity:.65}).addTo(spreadLayer); }
- _lgClear('spread'); _lgAdd('spread','#18c29c','פיזור הדגמה — לא אמיתי'); try{renderLegend();}catch(_l){}
+   if(i%3===0) L.marker([la,ln],{icon:_presDot(i%9===0?'on':'recent'),interactive:false}).addTo(spreadLayer); else L.circleMarker([la,ln],{radius:2.6,color:PRES_G,weight:0,fillColor:PRES_G,fillOpacity:.6,interactive:false}).addTo(spreadLayer); }
+ _lgClear('spread'); _lgAdd('spread',PRES_G,'פיזור הדגמה — לא אמיתי'); try{renderLegend();}catch(_l){}
 }
 
 var _focus=null;
@@ -1431,12 +1443,12 @@ function renderInsights(idx){
   // over-represented categories vs national average
   var ranked=Object.keys(c.cats).map(function(k){var cs=c.cats[k]/tot,ns=natShare(cities,k);return {k:k,cs:cs,ns:ns,gap:cs-ns};}).sort(function(a,b){return b.gap-a.gap;});
   ranked.slice(0,2).forEach(function(o){ if(o.cs>o.ns*1.12){ var d=Math.round((o.cs/o.ns-1)*100);
-    out.push({i:'▲',t:o.k+' — מעל הממוצע הארצי',d:Math.round(o.cs*100)+'% מהעבירות בטריטוריה מול '+Math.round(o.ns*100)+'% ארצי (+'+d+'%). המלצה: מיקוד משאבי מניעה, סיור ותאורה ציבורית באזורים הרלוונטיים.'}); }});
+    out.push({i:catIcon(o.k,15),t:o.k+' — מעל הממוצע הארצי',d:Math.round(o.cs*100)+'% מהעבירות בטריטוריה מול '+Math.round(o.ns*100)+'% ארצי (+'+d+'%). המלצה: מיקוד משאבי מניעה, סיור ותאורה ציבורית באזורים הרלוונטיים.'}); }});
   // national load
-  out.push({i:'⌖',t:'עומס עבירות ארצי',d:'הטריטוריה מדורגת #'+(idx+1)+' מתוך '+cities.length+' בכמות העבירות המדווחות (משטרת ישראל 2025). '+(idx<10?'עומס גבוה — מצדיק חיזוק נוכחות ושיתוף רשת השומרים.':idx<30?'עומס בינוני ביחס לארץ.':'עומס נמוך יחסית — שמירה על מגמה.')});
+  out.push({i:riSvg(RI_IC.rank),t:'עומס עבירות ארצי',d:'הטריטוריה מדורגת #'+(idx+1)+' מתוך '+cities.length+' בכמות העבירות המדווחות (משטרת ישראל 2025). '+(idx<10?'עומס גבוה — מצדיק חיזוק נוכחות ושיתוף רשת השומרים.':idx<30?'עומס בינוני ביחס לארץ.':'עומס נמוך יחסית — שמירה על מגמה.')});
   // dominant category
   var tc=topCat(c.cats);
-  out.push({i:'◆',t:'סוג עבירה מוביל',d:tc.name+' — '+fmt(tc.val)+' עבירות ('+Math.round(tc.val/tot*100)+'% מהסך). עדיפות ראשונה להקצאת משאבים ולמסע הסברה ממוקד.'});
+  out.push({i:catIcon(tc.name,15),t:'סוג עבירה מוביל',d:tc.name+' — '+fmt(tc.val)+' עבירות ('+Math.round(tc.val/tot*100)+'% מהסך). עדיפות ראשונה להקצאת משאבים ולמסע הסברה ממוקד.'});
   var el=document.getElementById('insights');
   el.innerHTML=out.slice(0,4).map(function(o){return '<div class="ins"><div class="ic">'+o.i+'</div><div><div class="tt">'+o.t+'</div><div class="dd">'+o.d+'</div></div></div>';}).join('')
     +'<div style="font-size:11px;color:var(--tx2);margin-top:8px;border-top:1px solid rgba(255,255,255,.05);padding-top:8px">* תובנות אוטומטיות מחושבות מתוך נתוני משטרת ישראל 2025 (השוואה לממוצעים ארציים אמיתיים). הערכות אוכלוסייה מסומנות כ״הערכה״ ואינן נתוני משטרה.</div>';
@@ -2222,6 +2234,7 @@ function loadLive(c){
     var now=Date.now(), DAY=864e5, ONLINE=15e4; /* 150s = "online": the app beats every 30-40s on screen and its background service every 60s */
     var evList=[], revReal=[], presTerr=[], presAll=[], active24={}, onlineUsers={}, onlineTerrUsers={}, active24Terr={}, reps={};
     var netPres=[], netEv=[], outTerr24={};
+    var dayDev={};   /* Dave 13 Dec 2026: today's daily markers (~10 km) also show on the map as active users */
     var RECENT_PRES=18e5; /* map pins only for users seen in the last 30 min */
     if(obj){ Object.keys(obj).forEach(function(id){
       var e=obj[id]; if(!e)return;
@@ -2242,7 +2255,7 @@ function loadLive(c){
         var dev=_presDev(e,id), mDay=_presDay(e), today=_ilDay(now);
         if((mDay||_ilDay(_ts))===today){ active24[dev]=1; if(inTerr) active24Terr[dev]=1; else outTerr24[dev]=1; }   /* "today" = calendar day in Israel, kept by the daily markers */
         netPres.push({ts:_ts,t:inTerr?1:0,dev:dev,day:(mDay||_ilDay(_ts))});
-        if(mDay) return;   /* daily markers are history only - never "online", never a map pin */
+        if(mDay){ if(mDay===today&&!dayDev[dev]) dayDev[dev]={lat:e.lat,lng:e.lng,t:inTerr}; return; }   /* daily markers are never "online"; today's ones draw as a coarse (~10 km) active-today dot */
         var fresh=(now-_ts)<=ONLINE;
         if(fresh){ onlineUsers[dev]=1; if(inTerr) onlineTerrUsers[dev]=1; }
         if((now-_ts)<=RECENT_PRES){ e.id=id; e._online=fresh; presAll.push(e); if(inTerr) presTerr.push(e); }
@@ -2262,7 +2275,9 @@ function loadLive(c){
     window._liveNet=evList.length; window._liveReporters=window._liveStats.reportersTerr;
     if(!demo){
       window._revReal=revReal;
-      try{ renderPresenceLayer((CLIENT&&(CLIENT.live||!CLIENT.demo))?presAll:presTerr, (CLIENT&&CLIENT.live)?presTerr:null); }catch(e){}
+      var _allP=!!(CLIENT&&(CLIENT.live||!CLIENT.demo)), _seenD={}; (_allP?presAll:presTerr).forEach(function(e){ _seenD[_presDev(e,e.id)]=1; });
+      var _dayL=Object.keys(dayDev).filter(function(d){ return !_seenD[d]&&(_allP||dayDev[d].t); }).map(function(d){ return dayDev[d]; });
+      try{ renderPresenceLayer(_allP?presAll:presTerr, (CLIENT&&CLIENT.live)?presTerr:null, _dayL); }catch(e){}
       renderLive(c,evList,{demo:false,initial:initial}); _liveInitDone=true;
     }
     try{ updateLiveBanner(); }catch(e){}
@@ -2668,7 +2683,7 @@ function impTile(c,fallback){
  var I=impCompute(c); if(!impReady(I)) return fallback;
  var up=I.covChg>0, dn=I.covChg<0, col=up?'#5fdca2':dn?'#ff6f78':'var(--gold)';
  return '<div class="kpi kpi-imp" role="button" tabindex="0" title="שיפור בכיסוי הרשת: מכשירים פעילים ביום בטריטוריה, 7 הימים האחרונים מול 7 הקודמים · לחצו לפירוט" onclick="openImprove()" style="cursor:pointer"><div class="kl"><span>שיפור השבוע</span></div>'
-  +'<div class="imp-tile"><b class="kv" style="color:'+col+'"><span dir="ltr">'+(up?'▲+':dn?'▼':'')+I.covChg+'%</span></b></div><div class="km">כיסוי רשת מול שבוע קודם</div></div>';
+  +'<div class="imp-tile"><b class="kv" style="color:'+col+'"><span dir="ltr">'+(up?trendArrow(true,22)+' +':dn?trendArrow(false,22)+' ':'')+I.covChg+'%</span></b></div><div class="km">כיסוי רשת מול שבוע קודם</div></div>';
 }
 function impChart(I){
  /* weekly, not daily: one clear bar per week (avg devices per day in the territory) + events handled */
@@ -2950,22 +2965,30 @@ function renderUserPanel(){
 /* ---- network presence on the map: one marker per ~1km cell, with a count when several
    phones share the same coarse point (otherwise the second phone is drawn exactly on top of
    the first and looks "missing"). Founder rows keep the gold star, nudged off the cell dot. ---- */
-function renderPresenceLayer(list, fitList){
+/* active users: a pulsing green dot, brighter and faster when connected now. Its green (#5CFF9D) is
+   kept apart from every event colour on the map, the medical/first-aid greens included. */
+var PRES_G='#5CFF9D';
+function _presDot(kind,n){ return L.divIcon({className:'pres-div',html:'<div class="pres-dot '+kind+(n>1?' n':'')+'">'+(n>1?n:'')+'</div>',iconSize:[22,22],iconAnchor:[11,11]}); }
+function renderPresenceLayer(list, fitList, dayList){
   try{ if(!MAP)return; if(presLayer){MAP.removeLayer(presLayer);presLayer=null;}
     presLayer=L.layerGroup(); var pts=[], cells={}; _lgClear('pres');
     (list||[]).forEach(function(p){ var key=(+p.lat).toFixed(2)+','+(+p.lng).toFixed(2); (cells[key]=cells[key]||[]).push(p); });
     Object.keys(cells).forEach(function(key){ var g=cells[key], ll=[+g[0].lat,+g[0].lng]; pts.push(ll);
       var fnd=g.filter(function(p){return p.founder;}), oth=g.filter(function(p){return !p.founder;}), on=oth.filter(function(p){return p._online;}).length;
       if(oth.length===1){
-        _lgAdd('pres',on?'#2bc47e':'#7c869c',on?'מכשיר מחובר':'מכשיר · נראה ב-30 הדק׳ האחרונות');
-        var _am=Math.max(1,Math.round((Date.now()-(+oth[0].ts||Date.now()))/60000)); L.circleMarker(ll,{radius:on?6.5:5,color:'#0c1b39',weight:2,fillColor:on?'#2bc47e':'#7c869c',fillOpacity:on?1:.55}).bindTooltip(on?'מכשיר · מחובר כעת':('מכשיר · מיקום אחרון לפני '+_am+' דק׳'),{direction:'top'}).bindPopup('<b>מכשיר SH✡MER</b><br>'+(on?'מחובר כעת':'מיקום אחרון לפני '+_am+' דק׳')+'<br>עדכון: '+ilHM(+oth[0].ts||Date.now())+'<br><span style="color:#8aa;font-size:11px">מיקום משוער (~1 ק״מ) · ללא פרטים מזהים</span>').addTo(presLayer);
+        _lgAdd('pres',PRES_G,on?'מכשיר מחובר':'מכשיר · נראה ב-30 הדק׳ האחרונות');
+        var _am=Math.max(1,Math.round((Date.now()-(+oth[0].ts||Date.now()))/60000)); L.marker(ll,{icon:_presDot(on?'on':'recent'),zIndexOffset:400}).bindTooltip(on?'מכשיר · מחובר כעת':('מכשיר · מיקום אחרון לפני '+_am+' דק׳'),{direction:'top'}).bindPopup('<b>מכשיר SH✡MER</b><br>'+(on?'מחובר כעת':'מיקום אחרון לפני '+_am+' דק׳')+'<br>עדכון: '+ilHM(+oth[0].ts||Date.now())+'<br><span style="color:#8aa;font-size:11px">מיקום משוער (~1 ק״מ) · ללא פרטים מזהים</span>').addTo(presLayer);
       } else if(oth.length>1){
-        _lgAdd('pres',on?'#2bc47e':'#7c869c',on?'מכשירים (מספר באזור)':'מכשירים (מספר באזור) · לא מחוברים כעת');
-        L.marker(ll,{icon:L.divIcon({className:'pres-div',html:'<div class="pres-grp'+(on?'':' stale')+'">'+oth.length+'</div>',iconSize:[24,24],iconAnchor:[12,12]}),zIndexOffset:500})
+        _lgAdd('pres',PRES_G,on?'מכשירים (מספר באזור)':'מכשירים (מספר באזור) · לא מחוברים כעת');
+        L.marker(ll,{icon:L.divIcon({className:'pres-div',html:'<div class="pres-dot n '+(on?'on':'recent')+'">'+oth.length+'</div>',iconSize:[24,24],iconAnchor:[12,12]}),zIndexOffset:500})
           .bindTooltip(oth.length+' מכשירים באותו אזור (~1 ק״מ) · '+on+' מחוברים',{direction:'top'}).bindPopup('<b>'+oth.length+' מכשירים באזור</b><br>'+on+' מחוברים כעת<br>עדכון אחרון: '+ilHM(Math.max.apply(null,oth.map(function(p){return +p.ts||0;}))||Date.now())+'<br><span style="color:#8aa;font-size:11px">מיקום משוער (~1 ק״מ) · ללא פרטים מזהים</span>').addTo(presLayer);
       }
       fnd.forEach(function(){ _lgAdd('pres','#faac22','מייסד'); L.marker(ll,{icon:_founderStar(oth.length>0),zIndexOffset:900,title:'SH✡MER · מייסד/מנהל'}).addTo(presLayer); });
     });
+    var dCells={}; (dayList||[]).forEach(function(p){ var key=(+p.lat).toFixed(1)+','+(+p.lng).toFixed(1); (dCells[key]=dCells[key]||[]).push(p); });
+    Object.keys(dCells).forEach(function(key){ var g=dCells[key], ll=[+g[0].lat,+g[0].lng];
+      _lgAdd('pres',PRES_G,'פעילים היום (אזור של כ-10 ק״מ)');
+      L.marker(ll,{icon:_presDot('day',g.length),zIndexOffset:300}).bindTooltip((g.length===1?'מכשיר אחד פעיל היום':g.length+' מכשירים פעילים היום')+' באזור (כ-10 ק״מ), ללא פרטים מזהים',{direction:'top'}).addTo(presLayer); });
     var sbtn=document.getElementById('spread-btn');
     var isPaying=CLIENT&&!CLIENT.demo&&!CLIENT.live;
     /* v293: live/paying views start with guardians ON once - after that the button decides (it used to switch itself back on every 12s) */
@@ -3054,7 +3077,7 @@ function renderTrendInline(elId){
  spec.x.forEach(function(l,i){ if(i%every&&i!==n-1)return; xl+='<text x="'+X(i).toFixed(1)+'" y="'+(H-5)+'" text-anchor="middle" fill="#a3b1cc" font-size="10.5" font-family="Alef,sans-serif">'+ESC(l)+'</text>'; });
  var marks='', anim=!window._trNoAnim;
  if(bar){ var gw=Math.min(band*.78,act.length*22), bw=gw/act.length;
-   act.forEach(function(s,si){ s.v.forEach(function(v,i){ if(v==null)return; var x=X(i)-gw/2+si*bw, y=Y(v), h=Math.max(1,padT+ih-y);
+   act.forEach(function(s,si){ s.v.forEach(function(v,i){ if(v==null)return; var x=X(i)+gw/2-(si+1)*bw, y=Y(v), h=Math.max(1,padT+ih-y);
      marks+='<rect class="trm" data-i="'+i+'" x="'+(x+1).toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+Math.max(2,bw-2).toFixed(1)+'" height="'+h.toFixed(1)+'" rx="2.5" fill="'+s.c+'"'+(anim?' opacity="0"><animate attributeName="opacity" from="0" to="1" dur="0.45s" begin="'+(i*0.04+si*0.03)+'s" fill="freeze"/></rect>':'/>'); }); }); }
  else { act.forEach(function(s,si){ var pts=[]; s.v.forEach(function(v,i){ if(v!=null) pts.push([X(i),Y(v),i]); });   /* weeks before counting began are left empty, not drawn as 0 */
    marks+='<polyline points="'+pts.map(function(p){return p[0].toFixed(1)+','+p[1].toFixed(1);}).join(' ')+'" fill="none" stroke="'+s.c+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"'+(anim?' pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"><animate attributeName="stroke-dashoffset" from="100" to="0" dur="0.8s" begin="'+(si*0.08)+'s" fill="freeze"/></polyline>':'/>');
@@ -3096,34 +3119,48 @@ var ACT_PLAIN={
 };
 var HS_SRC={s:'OJP CrimeSolutions — Hot Spots Policing (דירוג "יעיל")',u:'https://crimesolutions.ojp.gov/ratedpractices/hot-spots-policing'};
 function _medPC(){ var pv=DATA._sorted.map(perCap).filter(function(v){return v!=null;}).sort(function(a,b){return a-b;}); return {med:pv[Math.floor(pv.length/2)],n:pv.length}; }
+/* Dave 13 Dec 2026: every icon says what the row is about. Category rows use the app's own category
+   icons (CAT_META); the rest use the matching line icon. No warning triangles, no up/down triangles. */
+var RI_IC={
+ wait:'<circle cx="12" cy="13.5" r="7.5"/><path d="M12 10v3.8l2.6 1.6"/><path d="M9.5 2.8h5M12 2.8V6"/>',
+ info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><circle cx="12" cy="7.7" r=".95" fill="currentColor" stroke="none"/>',
+ phone:'<path d="M5.2 3.5h3.1l1.8 4.6-2.3 1.4a11 11 0 0 0 4.7 4.7l1.4-2.3 4.6 1.8v3.1a2 2 0 0 1-2.1 2A15.5 15.5 0 0 1 3.2 5.6a2 2 0 0 1 2-2.1z"/>',
+ rank:'<path d="M12 21s-6.2-5.6-6.2-11.1a6.2 6.2 0 0 1 12.4 0C18.2 15.4 12 21 12 21z"/><circle cx="12" cy="9.9" r="2.3"/>',
+ plan:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.8h6V4"/><path d="M9 12.6l2.1 2.1 4-4.1"/>',
+ resid:'<circle cx="12" cy="8" r="3.3"/><path d="M5.5 20.2c0-3.9 2.9-6.2 6.5-6.2s6.5 2.3 6.5 6.2"/>',
+ device:'<rect x="7" y="2.5" width="10" height="19" rx="2.3"/><path d="M11 18.4h2"/>'
+};
+function riSvg(p,sz){ sz=sz||15; return '<svg viewBox="0 0 24 24" width="'+sz+'" height="'+sz+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>'; }
+/* a % change gets a line arrow in its colour, never a filled triangle */
+function trendArrow(up,sz){ sz=sz||16; return '<svg viewBox="0 0 24 24" width="'+sz+'" height="'+sz+'" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px">'+(up?'<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>':'<path d="M3 7l6 6 4-4 8 8"/><path d="M15 17h6v-6"/>')+'</svg>'; }
 function recItems(idx,fk,noEx){
  var c=cityAt(idx), cities=DATA._sorted, out=[], S=window._liveStats||{}, BR=window._boardRows||{rev:[],live:[]};
  var openRev=(BR.rev||[]).filter(function(r){return r.status==='open'&&!(noEx&&r.ex);}), openEx=openRev.filter(function(r){return r.ex;}).length;
- if(openRev.length) out.push({cls:'flag',i:'!',t:(openRev.length===1?'אירוע אחד ממתין לסגירה':openRev.length+' אירועים ממתינים לסגירה')+(openEx?(openEx===openRev.length?' · דוגמה':' (מתוכם '+openEx+' דוגמה)'):''),d:'לעבור על לוח האירועים, לסמן "טופל" או "נסגר" ולכתוב מה היה הסוף — כך האירוע נכנס לדוח.',why:'לוח האירועים · מצבים שסומנו בדפדפן זה',go:'openFeedAll()'});
+ if(openRev.length) out.push({cls:'flag wait',i:riSvg(RI_IC.wait),t:(openRev.length===1?'אירוע אחד ממתין לסגירה':openRev.length+' אירועים ממתינים לסגירה')+(openEx?(openEx===openRev.length?' · דוגמה':' (מתוכם '+openEx+' דוגמה)'):''),d:'לעבור על לוח האירועים, לסמן "טופל" או "נסגר" ולכתוב מה היה הסוף — כך האירוע נכנס לדוח.',why:'לוח האירועים · מצבים שסומנו בדפדפן זה',go:'openFeedAll()'});
  if(!hasStats(c)){
-   out.push({cls:'info',i:'i',t:'אין נתוני פשיעה רשמיים ל'+c.city,d:'נתוני משטרת ישראל קיימים לערי ישראל בלבד. כאן מוצגים נתוני הרשת והאירועים מהשטח.',why:'המאגר הרשמי שנטען: '+(DATA.source||'')+' · '+(DATA.period||'')});
-   if(c.intl) out.push({cls:'info',i:'☎',t:'מספרי חירום: לפי המדינה',d:'להעביר אירוע חירום למספר החירום המקומי (112 / 911 וכדומה). אין שיגור אוטומטי מהמערכת.'});
+   out.push({cls:'info',i:riSvg(RI_IC.info),t:'אין נתוני פשיעה רשמיים ל'+c.city,d:'נתוני משטרת ישראל קיימים לערי ישראל בלבד. כאן מוצגים נתוני הרשת והאירועים מהשטח.',why:'המאגר הרשמי שנטען: '+(DATA.source||'')+' · '+(DATA.period||'')});
+   if(c.intl) out.push({cls:'info',i:riSvg(RI_IC.phone),t:'מספרי חירום: לפי המדינה',d:'להעביר אירוע חירום למספר החירום המקומי (112 / 911 וכדומה). אין שיגור אוטומטי מהמערכת.'});
  } else if(fk){
    var v=c.cats[fk]||0,cs=v/c.total,ns=natShare(cities,fk),diff=ns?Math.round((cs/ns-1)*100):0;
    var arr=cities.filter(function(x){return x.cats[fk]!=null;}).map(function(x){return{city:x.city,v:x.cats[fk]};}).sort(function(a,b){return b.v-a.v;});var cr=1;for(var i=0;i<arr.length;i++){if(arr[i].city===c.city){cr=i+1;break;}}
    var near=cities.filter(function(x){return x.city!==c.city;}).map(function(x){return{x:x,d:haversine(c.lat,c.lng,x.lat,x.lng)};}).sort(function(a,b){return a.d-b.d;}).slice(0,5).map(function(o){return o.x;});
    var nearK=near.filter(function(x){return x.cats[fk]!=null;}), worse=nearK.filter(function(x){return x.cats[fk]>v;}).length;
-   out.push({cls:'up',i:'▲',t:catPlain(fk)+': '+fmt(v)+' עבירות ב-2025',d:Math.round(cs*100)+'% מכל העבירות בעיר — '+(diff>0?'יותר':'פחות')+' מהממוצע הארצי ('+Math.round(ns*100)+'%).',why:'משטרת ישראל 2025'});
-   out.push({cls:'flag',i:'⌖',t:'מקום '+cr+' מתוך '+arr.length+' ערים בעבירה זו',d:worse+' מתוך '+nearK.length+' הערים הקרובות (עם נתון לעבירה זו) עם יותר עבירות כאלה.'+(cr<=10?' מהגבוהות בארץ — עדיפות גבוהה.':''),why:'משטרת ישראל 2025 · מספרים מוחלטים',extra:'<div style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px">'+(window._geoBars||'')+'</div>'});
+   out.push({cls:'up',col:catCol(fk),i:catIcon(fk,15),t:catPlain(fk)+': '+fmt(v)+' עבירות ב-2025',d:Math.round(cs*100)+'% מכל העבירות בעיר — '+(diff>0?'יותר':'פחות')+' מהממוצע הארצי ('+Math.round(ns*100)+'%).',why:'משטרת ישראל 2025'});
+   out.push({cls:'flag',i:riSvg(RI_IC.rank),t:'מקום '+cr+' מתוך '+arr.length+' ערים בעבירה זו',d:worse+' מתוך '+nearK.length+' הערים הקרובות (עם נתון לעבירה זו) עם יותר עבירות כאלה.'+(cr<=10?' מהגבוהות בארץ — עדיפות גבוהה.':''),why:'משטרת ישראל 2025 · מספרים מוחלטים',extra:'<div style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px">'+(window._geoBars||'')+'</div>'});
    var lev=CRIME_LEVER[fk]||CRIME_LEVER._def;
-   out.push({cls:'n',i:'✓',t:'מה לעשות',d:ACT_PLAIN[fk]||lev.d,src:lev.s,url:lev.u});
+   out.push({cls:'n',i:riSvg(RI_IC.plan),t:'מה לעשות',d:ACT_PLAIN[fk]||lev.d,src:lev.s,url:lev.u});
  } else {
    var tc=topCat(c.cats), pct=Math.round(tc.val/c.total*100), tns=natShare(cities,tc.name);
-   out.push({cls:'up',i:'1',t:catPlain(tc.name)+' · '+pct+'% מהעבירות',d:'מה לעשות: '+(ACT_PLAIN[tc.name]||''),why:fmt(tc.val)+' מתוך '+fmt(c.total)+' עבירות ב-2025 (בארץ: '+Math.round(tns*100)+'%) · משטרת ישראל',src:HS_SRC.s,url:HS_SRC.u,
+   out.push({cls:'up',col:catCol(tc.name),i:catIcon(tc.name,15),t:catPlain(tc.name)+' · '+pct+'% מהעבירות',d:'מה לעשות: '+(ACT_PLAIN[tc.name]||''),why:fmt(tc.val)+' מתוך '+fmt(c.total)+' עבירות ב-2025 (בארץ: '+Math.round(tns*100)+'%) · משטרת ישראל',src:HS_SRC.s,url:HS_SRC.u,
      extra:(SOLSET[tc.name]?'<div style="font-weight:700;margin:4px 0 6px">מה עובד לפי מחקר</div>'+SOLSET[tc.name].map(function(o){return '<div style="font-size:12.5px;color:var(--tx2);margin-bottom:6px">• <b style="color:var(--tx)">'+o.t+'</b> — '+o.d+' <a href="'+o.u+'" target="_blank" rel="noopener" style="color:#93b8ff">'+o.s+' ↗</a></div>';}).join(''):'')});
    var pc=perCap(c), M=_medPC();
    if(pc&&M.med){ var r=pc/M.med;
-     out.push({cls:r>=1.2?'up':'info',i:'#',t:'עבירות ל-1,000 תושבים · '+pc.toFixed(1),d:(r>=1.2?'פי '+r.toFixed(1)+' מהעיר האמצעית בארץ ('+M.med.toFixed(1)+') — נימוק לבקשת תקציב וכוח אדם.':r<=0.9?'פחות מהעיר האמצעית בארץ ('+M.med.toFixed(1)+') — לשמור על המגמה.':'קרוב לעיר האמצעית בארץ ('+M.med.toFixed(1)+') — להמשיך מעקב.'),why:'משטרת ישראל 2025 · אוכלוסייה: הערכת למ״ס · השוואה ל-'+M.n+' ערים עם נתון אוכלוסייה'}); }
+     out.push({cls:r>=1.2?'up':'info',i:riSvg(RI_IC.resid),t:'עבירות ל-1,000 תושבים · '+pc.toFixed(1),d:(r>=1.2?'פי '+r.toFixed(1)+' מהעיר האמצעית בארץ ('+M.med.toFixed(1)+') — נימוק לבקשת תקציב וכוח אדם.':r<=0.9?'פחות מהעיר האמצעית בארץ ('+M.med.toFixed(1)+') — לשמור על המגמה.':'קרוב לעיר האמצעית בארץ ('+M.med.toFixed(1)+') — להמשיך מעקב.'),why:'משטרת ישראל 2025 · אוכלוסייה: הערכת למ״ס · השוואה ל-'+M.n+' ערים עם נתון אוכלוסייה'}); }
    var ranked=Object.keys(c.cats).filter(function(k){return k!==tc.name;}).map(function(k){var a=c.cats[k]/c.total,b=natShare(cities,k);return{k:k,cs:a,ns:b,r:b?a/b:0};}).sort(function(a,b){return b.r-a.r;});
    var sec=ranked[0];
-   if(sec&&sec.r>1.12&&sec.cs>=0.05) out.push({cls:'flag',i:'▲',t:catPlain(sec.k)+' — יותר מהממוצע בארץ',d:Math.round(sec.cs*100)+'% כאן לעומת '+Math.round(sec.ns*100)+'% בארץ. '+(ACT_PLAIN[sec.k]||''),why:'משטרת ישראל 2025'});
+   if(sec&&sec.r>1.12&&sec.cs>=0.05) out.push({cls:'flag',col:catCol(sec.k),i:catIcon(sec.k,15),t:catPlain(sec.k)+' — יותר מהממוצע בארץ',d:Math.round(sec.cs*100)+'% כאן לעומת '+Math.round(sec.ns*100)+'% בארץ. '+(ACT_PLAIN[sec.k]||''),why:'משטרת ישראל 2025'});
  }
- if(S.territoryActive!=null) out.push({cls:'info',i:'◉',t:'מכשירים פעילים היום עד 18 ק״מ ממרכז העיר: '+S.territoryActive+(S.demo?' (נתוני הדגמה)':''),d:S.territoryActive<10?'כיסוי נמוך — לגייס מתנדבים ולהפיץ את האפליקציה בשכונות.':'יש כיסוי — אפשר להיעזר בשומרים לדיווח מהיר מהשטח.',why:'רשת SH✡MER · מכשירים מאומתים (v279+) פעילים היום (מחצות), עד 18 ק״מ ממרכז העיר · נספרים מאז 22.10.2026'});
+ if(S.territoryActive!=null) out.push({cls:'info',i:riSvg(RI_IC.device),t:'מכשירים פעילים היום עד 18 ק״מ ממרכז העיר: '+S.territoryActive+(S.demo?' (נתוני הדגמה)':''),d:S.territoryActive<10?'כיסוי נמוך — לגייס מתנדבים ולהפיץ את האפליקציה בשכונות.':'יש כיסוי — אפשר להיעזר בשומרים לדיווח מהיר מהשטח.',why:'רשת SH✡MER · מכשירים מאומתים (v279+) פעילים היום (מחצות), עד 18 ק״מ ממרכז העיר · נספרים מאז 22.10.2026'});
  return out;
 }
 function closeRecDetail(){ var o=document.getElementById('rec-ov'); if(o)o.remove(); }
@@ -3141,7 +3178,7 @@ function buildAnalysis(idx,fk){
     stacked and every item repeated context the one above had already given. One short line per
     item now; the whole explanation is one tap away in openRecDetail(), which already existed and
     was only reachable past a wall of text. */
- function ri(o,i){ return '<div class="ri fi" onclick="'+(o.go||('openRecDetail('+i+')'))+'" title="'+ESC(o.t+' — '+_plain(o.d))+'"><div class="ic '+o.cls+'">'+o.i+'</div><div class="tx"><div class="tt">'+ESC(o.t)+'</div></div><span class="chev">‹</span></div>'; }
+ function ri(o,i){ var w=/\bwait\b/.test(o.cls||''); return '<div class="ri fi'+(w?' ri-wait':'')+'" onclick="'+(o.go||('openRecDetail('+i+')'))+'" title="'+ESC(o.t+' — '+_plain(o.d))+'"><div class="ic '+o.cls+'"'+(o.col?' style="color:'+o.col+';background:'+o.col+'2e"':'')+'>'+o.i+'</div><div class="tx"><div class="tt">'+ESC(o.t)+'</div></div><span class="chev">‹</span></div>'; }
  var head=fk?'ניתוח ממוקד · <b>'+catPlain(fk)+' · '+ESC(c.city)+'</b>':'פעולות מומלצות · <b>'+ESC(c.city)+'</b>';
  var rp=document.getElementById('recspane'); if(rp){ rp.innerHTML='<div class="rh">'+head+'</div>'+items.map(ri).join(''); _fitRecs(); }
 }
