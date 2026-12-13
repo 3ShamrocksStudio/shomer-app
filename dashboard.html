@@ -11,6 +11,7 @@
 <link rel="icon" href="logo-192.png">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous" referrerpolicy="no-referrer">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="shomer-pins.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Alef:wght@400;700&family=Inter:wght@200;300;500;600;700&display=swap" rel="stylesheet">
@@ -223,6 +224,15 @@
   .founder-beacon::before{content:'';position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 0 rgba(250,172,34,.6);animation:fbpulse 1.8s ease-out infinite}
   @keyframes fbpulse{0%{box-shadow:0 0 0 0 rgba(250,172,34,.55)}70%{box-shadow:0 0 0 16px rgba(250,172,34,0)}100%{box-shadow:0 0 0 0 rgba(250,172,34,0)}}
   .pres-div{background:none;border:0}
+  .sp-pin{background:none!important;border:0!important;cursor:pointer}
+  .sp-pin.sp-sos svg{animation:spPulse 1.2s ease-in-out infinite;transform-origin:50% 96%}
+  .sp-pin.sp-dim{opacity:.62}
+  .sp-pin.sp-dim svg{transform:scale(.78);transform-origin:50% 96%}
+  .sp-pin.sp-dim:hover{opacity:1}
+  .sp-news{width:32px;height:32px;margin:2px;border-radius:50%;background:var(--c);border:2px solid #0A1628;box-shadow:0 2px 8px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;color:#fff;cursor:pointer}
+  .sp-news.sp-mem{background:#0A1628;border-color:#E0A828;box-shadow:0 0 0 4px rgba(224,168,40,.25),0 2px 8px rgba(0,0,0,.5)}
+  @keyframes spPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+  @media (prefers-reduced-motion:reduce){.sp-pin.sp-sos svg{animation:none}}
   .pres-dot{width:12px;height:12px;margin:5px;border-radius:50%;background:#5CFF9D;border:2px solid #0c1b39;box-sizing:content-box;animation:presPulse 2.2s ease-out infinite}
   .pres-dot.on{animation-duration:1.4s}
   .pres-dot.recent{opacity:.6;animation-duration:2.8s}
@@ -1460,7 +1470,28 @@ function _liveBeep(){ try{ var AC=window.AudioContext||window.webkitAudioContext
 function _sosIcon(){ return L.divIcon({className:'sos-div',html:'<div class="sos-beacon"><span class="halo"></span><span class="core"></span></div>',iconSize:[44,44],iconAnchor:[22,22]}); }
 function _liveSvg(paths,w){ return '<svg viewBox="0 0 24 24" width="'+(w||17)+'" height="'+(w||17)+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+paths+'</svg>'; }
 var _LIVE_IC={sos:'<path d="M12 3l7 3v5c0 5-3.4 8.5-7 10-3.6-1.5-7-5-7-10V6Z"/><path d="M12 8v4"/><circle cx="12" cy="15.4" r=".95" fill="currentColor" stroke="none"/>',abduct:'<path d="M12 3l9.3 16.5h-18.6Z"/><path d="M12 9.3v4.3"/><circle cx="12" cy="16.6" r=".95" fill="currentColor" stroke="none"/>',missing:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.4-3.4"/>'};
+/* Dave 13 Dec 2026: event pins on this map are the app's own pins (shomer-pins.js, generated from the app).
+   Live feed rows: sf_ keys are SOS calls, their type is the SOS's classified type ('unknown' until classified). */
+var POL2APP={'עבירות כלפי הרכוש':'theft','עבירות נגד גוף':'viol','עבירות כלפי המוסר':'sex','עבירות סדר ציבורי':'stalk'};
+var APP2POL={theft:'עבירות כלפי הרכוש',viol:'עבירות נגד גוף',sex:'עבירות כלפי המוסר',stalk:'עבירות סדר ציבורי',violence:'עבירות נגד גוף',suspicious:'עבירות סדר ציבורי'};
+function _appType(e){ var P=window.SHOMER_PINS, ty=String(e.type||''), k=String(e.k||'');
+ if(ty==='sos'||/^sf_/.test(String(e.id||''))) return 'sos';
+ if(ty==='abduct'||k==='abduct') return 'abduct'; if(ty==='missing'||k==='missing') return 'missing';
+ if(P&&P.TYPES[ty]&&ty!=='new') return ty; if(POL2APP[e.t]) return POL2APP[e.t]; return 'new'; }
 function _liveMeta(e){
+ var P=window.SHOMER_PINS; if(!P) return _liveMetaOld(e);
+ var at=_appType(e), ty=String(e.type||'');
+ if(at==='sos'){ var sub=(ty&&ty!=='sos'&&ty!=='unknown'&&P.TYPES[ty])?ty:null;
+   return {i:P.icon(sub?P.TYPES[sub].icon:'sos',17),t:e.nm||('קריאת SOS'+(sub?', '+P.label(sub):'')),c:'#FF1A40',sos:true,at:'sos',sub:sub,pol:sub?(APP2POL[sub]||null):null}; }
+ return {i:P.icon(P.TYPES[at].icon,17),t:e.nm||(at==='new'?(catShort(e.t||e.type)||'דיווח'):P.label(at)),c:P.color(at),at:at,pol:APP2POL[at]||null}; }
+function _pinIcon(m,dim){ var P=window.SHOMER_PINS;
+ return L.divIcon({className:'sp-pin'+(m.sos?' sp-sos':'')+(dim?' sp-dim':''),html:m.sos?P.sosPin(m.sub):P.eventPin(m.at),iconSize:[40,50],iconAnchor:[20,48],popupAnchor:[0,-46],tooltipAnchor:[0,-44]}); }
+/* pie / category focus: the map keeps only that category. SOS, abduction and missing-person events always stay. */
+function _applyCatFilter(){ var k=_focus||null;
+ [typeof liveLayer!=='undefined'?liveLayer:null, window._newsLayer, typeof cityLayer!=='undefined'?cityLayer:null].forEach(function(g){ if(!g||!g.eachLayer) return;
+  g.eachLayer(function(mk){ if(!('_pol' in mk)) return; var el=mk.getElement&&mk.getElement(); if(!el) return;
+   var show=!k||mk._always||mk._pol===k; el.style.display=show?'':'none'; }); }); }
+function _liveMetaOld(e){
  if(e.type==='sos') return {i:_liveSvg(_LIVE_IC.sos),t:(e.nm||'קריאת SOS'),c:'#FF1A40',sos:true};
  if(e.type==='abduct'||e.k==='abduct') return {i:_liveSvg(_LIVE_IC.abduct),t:(e.nm||'חשד לחטיפה'),c:'#D10029'};
  if(e.type==='missing'||e.k==='missing') return {i:_liveSvg(_LIVE_IC.missing),t:(e.nm||'אדם נעדר'),c:'#6D4AFF'};
@@ -2098,9 +2129,11 @@ function renderLive(c,list,opts){
   _liveEvents[id]={e:e,m:m,demo:!!opts.demo};
   if(liveLayer){
    /* the active event (top SOS) always gets the pulsing beacon exactly on its location */
-   var mk; if(m.sos||id===_topSosId){ mk=L.marker([e.lat,e.lng],{icon:_sosIcon(),zIndexOffset:1200}); } else { mk=L.circleMarker([e.lat,e.lng],{radius:9,color:'#fff',weight:2.5,fillColor:m.c,fillOpacity:1}); }
+   var mk=window.SHOMER_PINS?L.marker([e.lat,e.lng],{icon:_pinIcon(m),zIndexOffset:(m.sos||id===_topSosId)?1200:1000,keyboard:true,title:m.t})
+     :((m.sos||id===_topSosId)?L.marker([e.lat,e.lng],{icon:_sosIcon(),zIndexOffset:1200}):L.circleMarker([e.lat,e.lng],{radius:9,color:'#fff',weight:2.5,fillColor:m.c,fillOpacity:1}));
+   mk._pol=m.pol||null; mk._always=!!(m.sos||m.at==='abduct'||m.at==='missing');
    mk.on('click',(function(eid){return function(){openResponse(eid);};})(id)); try{if(mk._path)mk._path.style.cursor='pointer';}catch(_e){}
-   try{ mk.bindTooltip(_evTip(m,e,'חי · לחצו לפרטים ותגובה'),{direction:'top',offset:[0,-8]}); }catch(_t){}
+   try{ mk.bindTooltip(_evTip(m,e,'חי · לחצו לפרטים ותגובה'),{direction:'top',offset:[0,0]}); }catch(_t){}
    mk.addTo(liveLayer); liveLayer._byId[id]=mk;
    _lgAdd('live',m.c,(m.sos?'SOS חי':(e.type==='abduct'||e.k==='abduct')?'חשד לחטיפה':(e.type==='missing'||e.k==='missing')?'אדם נעדר':('דיווח · '+catShort(e.t||e.type||'')))+(opts.demo?' (הדגמה)':''));
   }
@@ -2119,10 +2152,12 @@ function renderLive(c,list,opts){
  /* Past events (last 30 days) are on the map too - smaller and dimmer than live ones. Hover
     previews them, a click opens the full record: when, where, status, notes and history. */
  if(liveLayer){ var _pastN=0; revRows.forEach(function(r){ var e=r.e; if(r.ex||r.live||e.lat==null||e.lng==null||liveLayer._byId[r.id]) return;
-   var pm=L.circleMarker([+e.lat,+e.lng],{radius:6,color:'#c9d4e6',weight:1.5,dashArray:'2 2',fillColor:r.m.c,fillOpacity:.45});
-   pm.bindTooltip(_evTip(r.m,e,ST_LBL[r.status]+' · לחצו לתיעוד המלא'),{direction:'top',offset:[0,-6]});
+   var pm=window.SHOMER_PINS?L.marker([+e.lat,+e.lng],{icon:_pinIcon(r.m,true),zIndexOffset:600,keyboard:true,title:r.m.t})
+     :L.circleMarker([+e.lat,+e.lng],{radius:6,color:'#c9d4e6',weight:1.5,dashArray:'2 2',fillColor:r.m.c,fillOpacity:.45});
+   pm._pol=r.m.pol||null; pm._always=!!(r.m.sos||r.m.at==='abduct'||r.m.at==='missing');
+   pm.bindTooltip(_evTip(r.m,e,ST_LBL[r.status]+' · לחצו לתיעוד המלא'),{direction:'top',offset:[0,0]});
    pm.on('click',(function(eid){return function(){ openEvEdit(eid); };})(r.id)); pm.addTo(liveLayer); liveLayer._byId[r.id]=pm; _pastN++; });
-   if(_pastN) _lgAdd('live','#9aa6bb','אירוע קודם (30 יום) · לחצו לתיעוד'); }
+   if(_pastN) _lgAdd('live','#9aa6bb','אירוע קודם (30 יום) · לחצו לתיעוד'); try{ _applyCatFilter(); }catch(_f){} }
  window._demoLiveCount=opts.demo?liveRows.length:null;
  var openRev=revRows.filter(function(r){return r.status==='open';}).length;
  var h='<div class="fsec live fi">חי עכשיו · לטיפול מיידי<span class="sp"></span>'+liveRows.length+'</div>'
@@ -2829,15 +2864,15 @@ function initMap(){
 }
 /* legend = exactly what is drawn on the map now. Each drawing path clears its own group, registers
    {color,label} per marker it draws, then calls renderLegend(); groups whose layer is hidden are skipped. */
-var _LG={cat:{},bound:{},live:{},pres:{},spread:{}};
+var _LG={cat:{},bound:{},live:{},news:{},pres:{},spread:{}};
 function _lgClear(g){ _LG[g]={}; }
 function _lgAdd(g,color,label){ _LG[g][label]=color; }
-function _lgVis(g){ if(!MAP)return false; var l=(g==='cat'||g==='bound')?cityLayer:g==='live'?liveLayer:g==='pres'?presLayer:spreadLayer; return !!(l&&MAP.hasLayer(l)); }
+function _lgVis(g){ if(!MAP)return false; var l=(g==='cat'||g==='bound')?cityLayer:g==='live'?liveLayer:g==='news'?window._newsLayer:g==='pres'?presLayer:spreadLayer; return !!(l&&MAP.hasLayer(l)); }
 function renderLegend(){var el=document.getElementById('legend');if(!el)return;
  var parts=[];
  function grp(g,note){ if(!_lgVis(g))return; var ks=Object.keys(_LG[g]); if(!ks.length)return; if(parts.length)parts.push('<span class="lg-sep"></span>');
   ks.forEach(function(lb){ parts.push('<span><i style="background:'+_LG[g][lb]+'"></i>'+ESC(lb)+'</span>'); }); if(note)parts.push('<span style="opacity:.7;font-size:.92em">('+note+')</span>'); }
- grp('cat','מיקום סמלי · סה״כ עירוני 2025'); grp('bound'); grp('live'); grp('pres'); grp('spread');
+ grp('cat','מיקום סמלי · סה״כ עירוני 2025'); grp('bound'); grp('live'); grp('news','מפרסומים בתקשורת, לא בסטטיסטיקה'); grp('pres'); grp('spread');
  el.innerHTML=parts.join('');}
 /* ---- layout helpers: size-to-card + fit lists without scrolling ---- */
 function _paneBox(id){ var el=document.getElementById(id); if(!el)return {w:300,h:220}; var cs=getComputedStyle(el);
@@ -2929,8 +2964,9 @@ function focusCat(k){
  buildAnalysis(DATA._idx,k);
  document.getElementById('donutback').style.display='inline-block';
  var rb=document.getElementById('recsback'); if(rb)rb.style.display='inline-block';
+ try{ _applyCatFilter(); }catch(_f){}
 }
-function unfocus(){ if(DATA&&DATA._idx!=null){ _focus=null; document.getElementById('donutback').style.display='none'; var rb=document.getElementById('recsback'); if(rb)rb.style.display='none'; document.getElementById('donutpane').innerHTML=donutHero(DATA._idx); buildAnalysis(DATA._idx,null);} }
+function unfocus(){ if(DATA&&DATA._idx!=null){ _focus=null; document.getElementById('donutback').style.display='none'; var rb=document.getElementById('recsback'); if(rb)rb.style.display='none'; document.getElementById('donutpane').innerHTML=donutHero(DATA._idx); buildAnalysis(DATA._idx,null); try{ _applyCatFilter(); }catch(_f){} } }
 /* ---- organisation profile ---- */
 /* live-feed health: last /dashfeed read succeeded AND is recent (poll = 12s; stale after 60s) */
 function _feedLive(){ var N=window._net; return !!(N&&N.ok&&(Date.now()-N.at)<6e4); }
@@ -3232,7 +3268,7 @@ function render(idx){
    var ns=natShare(cities,k),cs=c.cats[k]/c.total,flag=cs>ns*1.12?' ⚠️ מעל הממוצע':(cs<ns*0.88?' ✓ מתחת לממוצע':'');
    mk.on('mouseover',function(){insp('<b style="color:'+catCol(k)+'">'+catShort(k)+'</b><br>'+fmt(c.cats[k])+' · '+Math.round(cs*100)+'%'+flag+'<br><span style="color:var(--tx3);font-size:11px">סה״כ עירוני 2025 · מיקום סמלי</span>');});
    mk.on('mouseout',function(){insp(null);});
-   mk.on('click',function(){focusCat(k);});
+   mk._pol=k; mk.on('click',function(){focusCat(k);});
    mk.bindPopup('<b>'+catShort(k)+'</b><br>'+fmt(c.cats[k])+' · '+Math.round(cs*100)+'%<br><span style="color:#8aa;font-size:11px">סה״כ עירוני 2025 · מיקום סמלי, לא מיקום אירוע</span><br><span style="color:'+catCol(k)+'">▸ לחצו לצלילה</span>');
    mk.addTo(cityLayer); _lgAdd('cat',catCol(k),catShort(k));});
  }
@@ -3246,6 +3282,6 @@ function render(idx){
 (function(){var ts=document.getElementById('terr-sel');if(ts)ts.onchange=onTerrChange;})();
 boot();
 </script>
-<script>/* v322 published-news events layer: on for everyone (never in stats); ?evp=0 hides it */try{ if(!/[?&]evp=0\b/.test(location.search)){ var _evs=document.createElement('script'); _evs.src='events-preview-dash.js?nosw&v=332'; document.head.appendChild(_evs); } }catch(e){}</script>
+<script>/* v322 published-news events layer: on for everyone (never in stats); ?evp=0 hides it */try{ if(!/[?&]evp=0\b/.test(location.search)){ var _evs=document.createElement('script'); _evs.src='events-preview-dash.js?nosw&v=333'; document.head.appendChild(_evs); } }catch(e){}</script>
 </body>
 </html>
