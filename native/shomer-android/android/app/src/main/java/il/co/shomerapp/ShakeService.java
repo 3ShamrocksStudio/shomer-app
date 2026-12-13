@@ -722,15 +722,17 @@ public class ShakeService extends Service implements SensorEventListener {
       if (id != android.view.Display.DEFAULT_DISPLAY || pwrDm == null) return;
       android.view.Display d = pwrDm.getDisplay(id); if (d == null) return;
       boolean on = d.getState() == android.view.Display.STATE_ON || d.getState() == android.view.Display.STATE_VR;
-      if (pwrLastOn != null && pwrLastOn == on) return;   // brightness etc., not a press
-      pwrLastOn = on;
       pwrPress(on);
     }
   };
 
+  /** v466: display listener AND screen on/off broadcast both feed this; whichever arrives first counts,
+   *  the other is the same state and is dropped here (some Samsungs report display changes late or merged). */
   private void pwrPress(boolean on) {
+    if (pwrLastOn != null && pwrLastOn == on) return;   // same state again: brightness, or the twin event
+    pwrLastOn = on;
     int r = pwr.press(android.os.SystemClock.elapsedRealtime(), on);
-    LockSos.log("power press, screen " + (on ? "on" : "off") + (r == PowerShake.ARM ? ": window open 5 s" : r == PowerShake.DISARM ? ": window closed (another press)" : ""));
+    LockSos.log("power press, screen " + (on ? "on" : "off") + (r == PowerShake.ARM ? ": window open 6 s" : r == PowerShake.DISARM ? ": window closed (another press)" : ""));
     if (r == PowerShake.ARM) pwrArm(); else if (r == PowerShake.DISARM) pwrSensorOff();
   }
 
@@ -744,14 +746,13 @@ public class ShakeService extends Service implements SensorEventListener {
       dm.registerDisplayListener(pwrDl, new android.os.Handler(android.os.Looper.getMainLooper()));
       pwrDm = dm;
       LockSos.log("power + shake listening (display)");
-      return;
     } catch (Throwable e) { pwrDm = null; }
     pwrRx = new BroadcastReceiver() {
       @Override public void onReceive(Context c, Intent i) { pwrPress(Intent.ACTION_SCREEN_ON.equals(i.getAction())); }
     };
     IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_ON);
     f.addAction(Intent.ACTION_SCREEN_OFF);
-    try { registerReceiver(pwrRx, f); LockSos.log("power + shake listening"); } catch (Throwable e) { pwrRx = null; }
+    try { registerReceiver(pwrRx, f); LockSos.log("power + shake listening (broadcast)"); } catch (Throwable e) { pwrRx = null; }
   }
 
   private void stopPwr() {
@@ -764,6 +765,7 @@ public class ShakeService extends Service implements SensorEventListener {
 
   private void pwrArm() {
     pwrArmedAt = android.os.SystemClock.elapsedRealtime();
+    try { LockSos.buzz(this, 25); } catch (Throwable e) {}   // v466: a tiny tick = "press heard, shake now"
     try {
       SensorManager m = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
       Sensor a = m == null ? null : m.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);

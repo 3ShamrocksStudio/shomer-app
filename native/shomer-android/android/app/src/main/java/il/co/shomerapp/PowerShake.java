@@ -17,19 +17,25 @@ package il.co.shomerapp;
  * (c) 2026 3Shamrocks Studio (Dave Markovich). All rights reserved.
  */
 final class PowerShake {
-  static final long WINDOW_MS = 5000, MULTI_MS = 2000, OFF_FLIP_MS = 700;
+  static final long WINDOW_MS = 6000, MULTI_MS = 2000, WAKE_REPEAT_MS = 1200;
+  static final double PWR_THR_G = 2.4; static final long PWR_GAP_MAX = 300;
   static final int NONE = 0, ARM = 1, DISARM = 2, FIRE = 3;
 
   private long armedAt = -1, shakeAt = -1, lastOnPress = Long.MIN_VALUE / 4, lastOffPress = Long.MIN_VALUE / 4;
-  private ShakeReveal det = new ShakeReveal();
+  private ShakeReveal det = new ShakeReveal(PWR_THR_G, PWR_GAP_MAX);
 
   /** A power press: {@code screenOn} true when it turned the screen on. Returns ARM, DISARM or NONE. */
   synchronized int press(long t, boolean screenOn) {
-    boolean multi = t - lastOnPress < MULTI_MS || t - lastOffPress < OFF_FLIP_MS;
+    // v466: only a burst of WAKE presses blocks (Samsung / Android multi-press SOS, camera double press).
+    // The press that locked the phone never blocks the next wake press any more.
+    boolean multi = screenOn && t - lastOnPress < WAKE_REPEAT_MS;
     if (screenOn) lastOnPress = t; else lastOffPress = t;
-    if (armedAt >= 0) { clear(); return DISARM; }       // a second press ends the window
+    if (armedAt >= 0) {
+      if (t - armedAt < 150) return NONE;               // the same press reported twice (display + broadcast)
+      clear(); return DISARM;                           // a second press ends the window
+    }
     if (!screenOn || multi) return NONE;
-    armedAt = t; shakeAt = -1; det = new ShakeReveal();
+    armedAt = t; shakeAt = -1; det = new ShakeReveal(PWR_THR_G, PWR_GAP_MAX);
     return ARM;
   }
 
