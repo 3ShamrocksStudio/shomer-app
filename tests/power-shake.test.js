@@ -13,6 +13,16 @@ let seed = 11; const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffff
 function samples(fn, t0, t1, hz) { const out = [], dt = 1000 / (hz || 50); for (let t = t0; t < t1; t += dt) { const [x, y, z] = fn(t); out.push(['s', Math.round(t), x + rnd() * 0.4, y + rnd() * 0.4, z + rnd() * 0.4]); } return out; }
 const still = () => [0, 0, G];
 const shake = (t0, t1, A = 3.5, f = 3) => t => (t >= t0 && t < t1) ? [A * G * Math.sin(2 * Math.PI * f * (t - t0) / 1000), 0, G] : [0, 0, G];
+const vshake = (t0, t1, A, f) => t => (t >= t0 && t < t1) ? [0, 0, G + A * G * Math.sin(2 * Math.PI * f * (t - t0) / 1000)] : [0, 0, G];
+/* a hard jerk: out and back by hand in 350 ms (accel +, -, +), then a 600 ms pause */
+const jerks = (t0, k, A) => t => { const T = 350, P = 950; const i = Math.floor((t - t0) / P), ph = (t - t0) - i * P;
+  return (t >= t0 && i < k && ph < T) ? [A * G * Math.cos(2 * Math.PI * ph / T), 0, G] : [0, 0, G]; };
+/* free fall for 400 ms, a 6 g landing spike, two small bounces, then still */
+const drop = t0 => t => { const d = t - t0; if (d < 0) return [0, 0, G]; if (d < 400) return [0, 0, 0.05 * G];
+  if (d < 440) return [0.5 * G, 0, 6 * G]; if (d < 520) return [0, 0, 0.2 * G]; if (d < 550) return [0, 0, 2.5 * G]; return [0, 0, G]; };
+/* a push: the phone moved 10..20 cm and stopped (accel +, then -) */
+const push = (t0, A) => t => { const T = 300, d = t - t0; return (d >= 0 && d < T) ? [A * G * Math.sin(2 * Math.PI * d / T), 0, G] : [0, 0, G]; };
+const clip = (fn, r) => t => fn(t).map(v => Math.max(-r, Math.min(r, v)));
 const gait = (f, S) => t => { const p = 1000 / f, ph = t % p, d = Math.min(ph, p - ph); return [0.8 * Math.sin(Math.PI * f * t / 1000), 0, G + S * G * Math.exp(-((d / 30) ** 2))]; };
 const polls = (t0, t1) => { const o = []; for (let t = t0; t <= t1; t += 250) o.push(['t', t]); return o; };
 const merge = (...a) => [].concat(...a).sort((p, q) => p[1] - q[1]);
@@ -39,7 +49,18 @@ const cases = [
   { name: 'v466: firm 2.6 g shake at 2.5 Hz after a press: SOS', ev: merge([['p', 0, 1]], samples(shake(500, 3000, 2.6, 2.5), 0, 7000), polls(0, 8000)), fires: 1 },
   { name: 'press 3 s after the last one, then shake: SOS', ev: merge([['p', 0, 0], ['p', 3000, 1]], samples(shake(3500, 5000), 0, 8000), polls(0, 9000)), fires: 1 },
   { name: 'long shaking after a press: one SOS only', ev: merge([['p', 0, 1]], samples(shake(300, 4800), 0, 5000), polls(0, 6000)), fires: 1 },
-  { name: 'gentle shake 2 g after a press: nothing', ev: merge([['p', 0, 1]], samples(shake(500, 3000, 2.0), 0, 5000), polls(0, 6000)), fires: 0 },
+  { name: 'v467: shake 1.3 g, just under the 1.5 g rule: nothing', ev: merge([['p', 0, 1]], samples(shake(500, 3000, 1.3), 0, 5000), polls(0, 6000)), fires: 0 },
+  { name: 'v467: wrist shake, 3.6 g side to side with a 3 g sideways pull: SOS', ev: merge([['p', 0, 1]], samples(t => (t >= 500 && t < 3000) ? [3.6 * G * Math.sin(2 * Math.PI * 3 * (t - 500) / 1000), 3.0 * G * Math.abs(Math.cos(2 * Math.PI * 3 * (t - 500) / 1000)), G] : [0, 0, G], 0, 6000), polls(0, 7000)), fires: 1 },
+  { name: 'v467: gentle shake 1.1 g after a press: nothing', ev: merge([['p', 0, 1]], samples(shake(500, 3000, 1.1), 0, 5000), polls(0, 6000)), fires: 0 },
+  { name: 'v467: phone moved calmly 0.8 g at 1 Hz after a press: nothing', ev: merge([['p', 0, 1]], samples(shake(300, 5000, 0.8, 1), 0, 6000), polls(0, 7000)), fires: 0 },
+  { name: 'v467: firm slow shake 2.2 g at 1.6 Hz (missed by v466): SOS', ev: merge([['p', 0, 1]], samples(shake(500, 3500, 2.2, 1.6), 0, 7000), polls(0, 8000)), fires: 1 },
+  { name: 'v467: hard shake up and down 2 g at 2 Hz: SOS', ev: merge([['p', 0, 1]], samples(vshake(500, 3000, 2.0, 2), 0, 7000), polls(0, 8000)), fires: 1 },
+  { name: 'v467: three hard jerks with pauses: SOS', ev: merge([['p', 0, 1]], samples(jerks(500, 3, 2.5), 0, 7000), polls(0, 8000)), fires: 1 },
+  { name: 'v467: one hard push (move the phone and stop): nothing', ev: merge([['p', 0, 1]], samples(push(500, 3.0), 0, 6000), polls(0, 7000)), fires: 0 },
+  { name: 'v467: two hard pushes 1 s apart: nothing', ev: merge([['p', 0, 1]], samples(t => t < 1500 ? push(500, 2.5)(t) : push(1500, 2.5)(t), 0, 6000), polls(0, 7000)), fires: 0 },
+  { name: 'v467: running in a pocket 2.8 Hz, 5 g strikes: nothing', ev: merge([['p', 0, 1]], samples(gait(2.8, 4.0), 0, 6500), polls(0, 7000)), fires: 0 },
+  { name: 'v467: phone dropped on the floor after a press: nothing', ev: merge([['p', 0, 1]], samples(drop(1000), 0, 6000), polls(0, 7000)), fires: 0 },
+  { name: 'v467: sensor that reads only 2 g, firm shake: SOS', range: 2 * G, ev: merge([['p', 0, 1]], samples(clip(shake(500, 3500, 3.0, 2), 2 * G), 0, 7000), polls(0, 8000)), fires: 1 },
 ];
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pwrshake-'));
@@ -49,9 +70,9 @@ public class Run { public static void main(String[] a) throws Exception {
   BufferedReader r = new BufferedReader(new InputStreamReader(System.in)); String l; StringBuilder out = new StringBuilder();
   PowerShake ps = null; StringBuilder at = new StringBuilder();
   while ((l = r.readLine()) != null) {
-    String[] p = l.split(" "); int res = 0; long t = p.length > 1 ? Long.parseLong(p[1]) : 0;
+    String[] p = l.split(" "); int res = 0; long t = p.length > 1 && !p[0].equals("N") ? Long.parseLong(p[1]) : 0;
     switch (p[0]) {
-      case "N": ps = new PowerShake(); at.setLength(0); break;
+      case "N": ps = new PowerShake(); if (p.length > 1) ps.setStroke(1.5, Double.parseDouble(p[1])); at.setLength(0); break;
       case "p": res = ps.press(t, p[2].equals("1")); break;
       case "s": res = ps.sample(t, Double.parseDouble(p[2]), Double.parseDouble(p[3]), Double.parseDouble(p[4])); break;
       case "t": res = ps.poll(t); break;
@@ -61,9 +82,9 @@ public class Run { public static void main(String[] a) throws Exception {
   }
   System.out.print(out);
 } }`);
-cp.execFileSync('javac', ['-d', dir, path.join(ROOT, J, 'ShakeReveal.java'), path.join(ROOT, J, 'PowerShake.java'), path.join(dir, 'Run.java')], { stdio: ['ignore', 'ignore', 'inherit'] });
+cp.execFileSync('javac', ['-d', dir, path.join(ROOT, J, 'ShakeReveal.java'), path.join(ROOT, J, 'StrokeShake.java'), path.join(ROOT, J, 'PowerShake.java'), path.join(dir, 'Run.java')], { stdio: ['ignore', 'ignore', 'inherit'] });
 let input = '';
-for (const c of cases) input += 'N\n' + c.ev.map(e => e.join(' ')).join('\n') + '\nE\n';
+for (const c of cases) input += 'N' + (c.range ? ' ' + c.range : '') + '\n' + c.ev.map(e => e.join(' ')).join('\n') + '\nE\n';
 const out = cp.execFileSync('java', ['-cp', dir, 'il.co.shomerapp.Run'], { input, maxBuffer: 1 << 26 }).toString().trim().split('\n');
 let fail = 0;
 console.log('Power + shake (one press that turns the screen on, then a hard shake within 5 s; no multi-press)');

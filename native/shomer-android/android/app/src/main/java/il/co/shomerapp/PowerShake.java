@@ -14,6 +14,8 @@ package il.co.shomerapp;
  *  - v465: the press that LOCKED the phone only blocks a wake press for 0.7 s (it used to block for 2 s,
  *    so "lock, then one quick press + shake" was silently ignored).
  *  - A shake without a press, or a press without a shake, does nothing.
+ *  - v467: inside the window a shake also counts when StrokeShake sees it (4 reversing hand strokes
+ *    after gravity is removed). A real locked phone missed firm shakes with the raw-magnitude rule alone.
  * (c) 2026 3Shamrocks Studio (Dave Markovich). All rights reserved.
  */
 final class PowerShake {
@@ -23,6 +25,13 @@ final class PowerShake {
 
   private long armedAt = -1, shakeAt = -1, lastOnPress = Long.MIN_VALUE / 4, lastOffPress = Long.MIN_VALUE / 4;
   private ShakeReveal det = new ShakeReveal(PWR_THR_G, PWR_GAP_MAX);
+  // v467: a second detector that takes the shakes real hands make (see StrokeShake); either one fires
+  private double strokeG = 1.5, maxRange = 0;
+  private StrokeShake strokes = new StrokeShake(strokeG, maxRange);
+
+  /** v467: {@code g} the stroke threshold (the shake sensitivity), {@code range} the sensor's range in m/s^2
+   *  (0 = unknown). Used from the next press on. */
+  synchronized void setStroke(double g, double range) { strokeG = g; maxRange = range; }
 
   /** A power press: {@code screenOn} true when it turned the screen on. Returns ARM, DISARM or NONE. */
   synchronized int press(long t, boolean screenOn) {
@@ -35,14 +44,17 @@ final class PowerShake {
       clear(); return DISARM;                           // a second press ends the window
     }
     if (!screenOn || multi) return NONE;
-    armedAt = t; shakeAt = -1; det = new ShakeReveal(PWR_THR_G, PWR_GAP_MAX);
+    armedAt = t; shakeAt = -1; det = new ShakeReveal(PWR_THR_G, PWR_GAP_MAX); strokes = new StrokeShake(strokeG, maxRange);
     return ARM;
   }
 
   /** One accelerometer sample (ms on the same clock as the presses). FIRE, DISARM (window over) or NONE. */
   synchronized int sample(long t, double x, double y, double z) {
     if (armedAt < 0) return NONE;
-    if (shakeAt < 0 && t - armedAt <= WINDOW_MS && det.push(t, x, y, z)) shakeAt = t;
+    if (shakeAt < 0 && t - armedAt <= WINDOW_MS) {
+      boolean a = det.push(t, x, y, z), b = strokes.push(t, x, y, z);   // both always see every sample
+      if (a || b) shakeAt = t;
+    }
     return poll(t);
   }
 

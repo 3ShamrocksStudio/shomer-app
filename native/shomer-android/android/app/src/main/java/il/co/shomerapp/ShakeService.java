@@ -731,9 +731,23 @@ public class ShakeService extends Service implements SensorEventListener {
   private void pwrPress(boolean on) {
     if (pwrLastOn != null && pwrLastOn == on) return;   // same state again: brightness, or the twin event
     pwrLastOn = on;
+    if (on) pwrStrokeConfig();   // v467: the shake sensitivity and the sensor's range, before the window opens
     int r = pwr.press(android.os.SystemClock.elapsedRealtime(), on);
     LockSos.log("power press, screen " + (on ? "on" : "off") + (r == PowerShake.ARM ? ": window open 6 s" : r == PowerShake.DISARM ? ": window closed (another press)" : ""));
     if (r == PowerShake.ARM) pwrArm(); else if (r == PowerShake.DISARM) pwrSensorOff();
+  }
+
+  /** v467: the window's stroke rule follows the user's shake sensitivity, and never asks more than the
+   *  accelerometer can read (some phones read only up to 2 g). */
+  private void pwrStrokeConfig() {
+    double range = 0;
+    try {
+      SensorManager m = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
+      Sensor a = m == null ? null : m.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
+      if (a != null) range = a.getMaximumRange();
+    } catch (Throwable e) {}
+    double g = StrokeShake.thrFor(sens(this));
+    pwr.setStroke(g, range);
   }
 
   private void pwrSync() {
@@ -765,7 +779,9 @@ public class ShakeService extends Service implements SensorEventListener {
 
   private void pwrArm() {
     pwrArmedAt = android.os.SystemClock.elapsedRealtime();
-    try { LockSos.buzz(this, 25); } catch (Throwable e) {}   // v466: a tiny tick = "press heard, shake now"
+    // v467: one short buzz you can feel = "press heard, shake now" (the 25 ms tick of v466 was too faint,
+    // so a locked phone gave no sign that the press counted). Kept single: every screen-on opens a window.
+    try { LockSos.buzz(this, 50); } catch (Throwable e) {}
     try {
       SensorManager m = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
       Sensor a = m == null ? null : m.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
