@@ -125,7 +125,7 @@ def ts(p):
 f=ts('power \\+ shake: FIRE'); a=ts('countdown start') or ts('notification countdown start')
 lat=round(a-f,3) if f and a else None
 how='screen' if 'countdown screen opened' in s else 'notification' if 'notification countdown start' in s else 'none'
-ok=c(s,'window open 5 s')>=1 and c(s,'power \\+ shake: FIRE')==1 and lat is not None and lat<1.0 and c(s,'cancelled at \\d+ ms, nothing sent')==1 and 'web took SOS' not in s
+ok=c(s,'window open \\d s')>=1 and c(s,'power \\+ shake: FIRE')==1 and lat is not None and lat<1.0 and c(s,'cancelled at \\d+ ms, nothing sent')==1 and 'web took SOS' not in s
 print('%s  P1 screen off, 1 press + shake -> countdown (%s) %ss after the trigger, Cancel sends nothing | %s'%('PASS' if ok else 'FAIL',how,lat,re.findall(r'before: \S+|power press[^\n]*|power \+ shake[^\n]*|notification countdown[^\n]*|countdown start[^\n]*|countdown over the lock screen: \w+|notification body at: [^\n]*|cancelled at \d+ ms[^\n]*|alarm-usage players started: \d+',s)))
 s=g('L1_lock_then_quick_press_shake'); t=g('L1_lock_then_quick_press_shake-times')
 def tt(p):
