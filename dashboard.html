@@ -3249,7 +3249,7 @@ function _applyTerrParam(){ try{ var q=new URLSearchParams(location.search).get(
 function render(idx){
  var cities=DATA._sorted,c=cityAt(idx);if(!c)return;
  if(_curCity!==c){ _sosFocusLock=false; _presFitFor=null; }
- _curCity=c;DATA._idx=idx;_focus=null;
+ _curCity=c;DATA._idx=idx;_focus=null; try{ _applyCatFilter(); }catch(_f){}
  try{var _ab2=document.getElementById('acct-btn');if(_ab2&&!_ab2._b){_ab2._b=1;_ab2.onclick=openAccount;}}catch(e){}
  var db=document.getElementById('donutback');if(db)db.style.display='none';
  var rbk=document.getElementById('recsback');if(rbk)rbk.style.display='none';
