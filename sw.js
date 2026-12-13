@@ -11,7 +11,7 @@
 const CACHE_NAME = 'shomer-ctapad-cache-v460-r3-n8';
 // Derived from CACHE_NAME so the two can never drift apart (a hard-coded 'v247' made every
 // page load think its worker was stale and fire a self-heal reload mid-connect).
-const SW_VERSION = CACHE_NAME.replace(/^.*-(v\d+)$/, '$1');
+const SW_VERSION = (CACHE_NAME.match(/-(v\d+)(?:-|$)/) || [])[1] || CACHE_NAME;   // drill 13 Dec: suffixes like -r3-n8 broke the old $-anchored regex
 const urlsToCache = [
   './',
   'index.html',
