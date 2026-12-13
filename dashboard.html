@@ -2217,6 +2217,7 @@ function loadLive(c){
   if(demo){ window._revReal=[]; demoLive(c); }
   var DB='https://shomergency-default-rtdb.firebaseio.com';
   var initial=!_liveInitDone, reqC=c;
+  fetch(DB+'/analytics/summary.json',{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).catch(function(){return null;}).then(function(o){ if(o&&typeof o.installs==='number'){ window._netSummary=o; try{updateLiveBanner();}catch(e){} } });   /* v467: counts only (joined / active 7 days), written by a founder refresh */
   fetch(DB+'/dashfeed.json?orderBy=%22ts%22&startAt='+(Date.now()-90*864e5-36e5),{cache:'no-store'})   /* scale: only the 90-day retention window downloads (indexed on ts); nothing older is kept or shown */.then(function(r){return r.ok?r.json():null;}).catch(function(){return null;}).then(function(obj){
     if(_curCityObj!==reqC) return; /* territory changed while loading */
     var now=Date.now(), DAY=864e5, ONLINE=15e4; /* 150s = "online": the app beats every 30-40s on screen and its background service every 60s */
@@ -2725,6 +2726,7 @@ function buildKPIs(idx){
   +'<div class="nt-stack">'
    +'<div class="nt-row" title="היום = מ-00:00 (שעון ישראל) ועד עכשיו. כל מכשיר מאומת שהיה פעיל בטווח הזה נספר פעם אחת, בכל הרשת. הספירה מתאפסת בחצות."><span class="nl" style="white-space:normal;line-height:1.15">מכשירים פעילים היום<small style="display:block;font-size:10px;color:var(--tx3);font-weight:400">'+(demo?'<b style="color:var(--gold)">הדגמה</b>':'00:00 עד עכשיו')+'</small></span><span class="nv">'+v(S.activeToday)+'</span></div>'
    +'<div class="nt-row" title="מכשירים עד 18 ק״מ ממרכז '+ESC(c.city)+': מחוברים כעת / פעילים היום (מחצות)"><span class="nl" style="white-space:normal;line-height:1.15">עד 18 ק״מ ממרכז העיר</span><span class="nv">'+v(S.onlineTerr)+'<small> / '+v(S.territoryActive)+'</small></span></div>'
+   +((!demo&&window._netSummary)?'<div class="nt-row" title="הצטרפו = מכשירים שהתקינו ונרשמו ל-SH✡MER מאז 22.10.2026 · פעילים 7 ימים = מכשירים שפתחו את האפליקציה בשבוע האחרון · ספירות בלבד, ללא פרטים מזהים · עודכן '+new Date(window._netSummary.ts).toLocaleString('he-IL')+'"><span class="nl" style="white-space:normal;line-height:1.15">הצטרפו לרשת<small style="display:block;font-size:10px;color:var(--tx3);font-weight:400">סה״כ / פעילים 7 ימים</small></span><span class="nv">'+v(window._netSummary.installs)+'<small> / '+v(window._netSummary.d7)+'</small></span></div>':'')
   +'</div>'
   +'<div class="nt nt-ev'+(hot?' hot':'')+'"'+(hot?' onclick="boardFocusLive()"':'')+' title="אירועים פתוחים מהרשת עד 18 ק״מ ממרכז העיר ב-24 השעות האחרונות'+(demo?' · בדמו: אירועי הדגמה':'')+'"><div class="nl">אירועים חיים</div><div class="nv">'+v(ev)+'</div><div class="ns">'+(demo?'הדגמה':(hot?'לטיפול עכשיו':(ev===0?'אין כרגע':'24 שעות')))+'</div></div>';
  try{ renderUserPanel(); }catch(e){}

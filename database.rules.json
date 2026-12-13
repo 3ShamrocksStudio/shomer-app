@@ -145,6 +145,12 @@
       ".write": false
     },
     "analytics": {
+      "summary": {
+        ".read": true,
+        ".write": "auth != null && root.child('founders').child(auth.uid).exists()",
+        ".validate": "newData.hasChildren(['installs','today','d7','ts']) && newData.child('installs').isNumber() && newData.child('today').isNumber() && newData.child('d7').isNumber() && newData.child('ts').isNumber() && newData.child('ts').val() <= now",
+        "$other": { ".validate": false }
+      },
       "installs": {
         "$uid": {
           ".read": false,

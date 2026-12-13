@@ -66,13 +66,16 @@ if (rules) {
   (function walk(n, p) { if (!n || typeof n !== 'object') return;
     for (const k of Object.keys(n)) { const v = n[k], q = p + '/' + k;
       if (k === '.write' && (v === true || v === 'true')) fail('rules-open', q + ' is writable by anyone');
-      if (k === '.read' && (v === true || v === 'true') && q !== '/dashfeed/.read') fail('rules-open', q + ' is readable by anyone');
+      if (k === '.read' && (v === true || v === 'true') && q !== '/dashfeed/.read' && q !== '/analytics/summary/.read') fail('rules-open', q + ' is readable by anyone');
       if (typeof v === 'object') walk(v, q); } })(rules, '');
   // 10. Data every user is shown must be typed (AED lat/lng went into an onclick), and daily markers stay ~10 km.
   const ae = rules.aeds && rules.aeds.$id || {};
   if (!(ae.lat && /isNumber/.test(ae.lat['.validate'])) || !(ae.lng && /isNumber/.test(ae.lng['.validate'])) || !ae.$other) fail('rules-aed-typed', 'aeds lat/lng must be validated numbers and unknown fields refused');
   const df = rules.dashfeed && rules.dashfeed.$id || {};
   if (!/beginsWith\('d1:'\)\) \|\| \(\(newData\.child\('lat'\)/.test(df['.validate'] || '')) fail('rules-d1-coarse', 'dashfeed lost the ~10 km check on daily markers');
+  // 9b (13 Dec): the public network summary may hold counts only: founder-written, four numbers, nothing else.
+  const sm = rules.analytics && rules.analytics.summary || {};
+  if (sm['.read'] !== undefined && (!/founders/.test(sm['.write'] || '') || !/hasChildren\(\['installs','today','d7','ts'\]\)/.test(sm['.validate'] || '') || !sm.$other)) fail('rules-summary-counts', 'analytics/summary must stay founder-written counts only');
   const al = rules.alarms && rules.alarms.$id || {};
   if (!al.title || !al.body) fail('rules-push-size', 'alarms title/body lost their size limits');
 }

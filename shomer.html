@@ -18005,6 +18005,15 @@ async function statsRefresh(){
     var inst=res[0], act=res[1];
     statsSet('stats-installs', inst===null?'\u2013':Object.keys(inst).length);
     statsSet('stats-today',    act ===null?'\u2013':Object.keys(act).length);
+    /* v467 (Dave, 13 Dec): the network dashboard shows joined / active-7-days. Only counts leave here
+       (no uid, no position): a founder's refresh writes them to the public aggregate analytics/summary. */
+    if(inst!==null&&act!==null){ try{
+      var seen7={}; Object.keys(act).forEach(function(u){ seen7[u]=1; });
+      var prev=[]; for(var k=1;k<7;k++){ var d=new Date(now-k*864e5); prev.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')); }
+      var days=await Promise.all(prev.map(function(dd){ return rd('analytics/seen/'+dd); }));
+      days.forEach(function(o){ if(o) Object.keys(o).forEach(function(u){ seen7[u]=1; }); });
+      FB.db.ref('analytics/summary').set({installs:Object.keys(inst).length, today:Object.keys(act).length, d7:Object.keys(seen7).length, ts:now}).catch(function(){});
+    }catch(e){} }
     var pend=(inst===null||act===null);
     statsSet('stats-updated', (he?'עודכן ':ar?'حُدّث ':'updated ')+new Date().toLocaleTimeString()+(pend?(he?'  ·  חסרים: הקריאה נדחתה':ar?'  ·  الناقص: رُفضت القراءة':'  ·  missing values were denied'):''));
   }catch(e){ fbLog('stats refresh err',e); }
