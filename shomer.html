@@ -7225,7 +7225,7 @@ function fakeCallStart(cb){
       /* no speech engine on this phone - discreet typed fallback inside the call screen */
       typing=true; var mid=ov.querySelector('.fc-mid'); if(mid.querySelector('.fc-in')) return;
       clearTimeout(timeout); timeout=setTimeout(function(){ finish(false); }, 60000);   /* a11y: a full minute to type, counted from opening the box */
-      mid.innerHTML='<input class="fc-in" type="text" autocomplete="off" aria-label="'+(he?'ביטוי הקוד':ar?'عبارة الرمز':'Code phrase')+'" placeholder="'+(he?'הקלד/י את ביטוי הקוד':ar?'اكتب عبارة الرمز':'Type your code phrase')+'"><button type="button" class="fc-go">'+(he?'אישור':ar?'تأكيد':'OK')+'</button>';
+      mid.style.flexDirection=''; mid.style.alignItems=''; mid.innerHTML='<input class="fc-in" dir="auto" type="text" autocomplete="off" aria-label="'+(he?'ביטוי הקוד':ar?'عبارة الرمز':'Code phrase')+'" placeholder="'+(he?'הקלד/י את ביטוי הקוד':ar?'اكتب عبارة الرمز':'Type your code phrase')+'"><button type="button" class="fc-go">'+(he?'אישור':ar?'تأكيد':'OK')+'</button>';
       var inp=mid.querySelector('.fc-in'); try{ inp.focus(); }catch(e){}
       var chk=function(){ finish(fcMatch(inp.value, f.code)); };
       mid.querySelector('.fc-go').onclick=chk; inp.onkeydown=function(e){ if(e.key==='Enter') chk(); };
