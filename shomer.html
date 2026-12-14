@@ -13925,7 +13925,7 @@ try{ hydrateIcons(document); }catch(e){}
 /* Loaded-build version - shown in the diagnostic panel so a phone can prove
    whether it's on the latest build or a STALE cached one. Keep in lock-step
    with sw.js SW_VERSION on every deploy. */
-var APP_VER='v462';
+var APP_VER='v463';
 var FB={ready:false,uid:null,db:null,_presTimer:null,connected:false,listening:false,pushState:'default',near:0,swVer:'?',
   authState:'connecting',sdkLoaded:false,persist:'',permErr:null,err:null,wsProbe:'',csp:''};
 /* Always log connection diagnostics to the console so the real failure can be SEEN in Chrome. */
@@ -14875,7 +14875,7 @@ function fbNativeBeat(o){
    (the database rules only allow deleting rows that have actually expired). */
 function fbDashPurge(){
   try{ var dk=fbDayKey(); if(localStorage.getItem('shomerPurgeDay')===dk) return; localStorage.setItem('shomerPurgeDay',dk); }catch(e){ return; }
-  fetch(FB_REST+'/dashfeed.json?orderBy=%22ts%22&endAt='+(Date.now()-90*864e5-36e5)+'&limitToFirst=60',{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).then(function(all){   /* scale 1214: at most the 60 oldest rows past the 90-day limit download. The old query fetched EVERY row older than 2 days (all daily markers) on every phone, every day, so the download grew with users squared. Session rows past 2 days and legacy named rows are removed server-side by privacyRetention (functions/retention.js). */
+  fetch(FB_REST+'/dashfeed.json?orderBy=%22ts%22&endAt='+(Date.now()-2*864e5-36e5),{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).then(function(all){   /* scale: only rows old enough to have expired download (indexed). scale 1214: the bounded version (endAt now-90d, limitToFirst 60) ships only together with deploying privacyRetention, which then removes 2-day-old session rows server-side; until then phones keep doing it so the 2-day privacy promise holds. */
     if(!all) return; var now=Date.now(), n=0;
     Object.keys(all).forEach(function(k){ var v=all[k]; if(!v||typeof v!=='object'||typeof v.ts!=='number'||n>=60) return;
       var marker=(typeof v.status==='string'&&v.status.indexOf('d1:')===0);
