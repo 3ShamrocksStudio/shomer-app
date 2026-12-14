@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="copyright" content="© 2026 3Shamrocks Studio (Dave Markovich). All rights reserved.">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#0A1628">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -81,11 +81,13 @@
  --rb:rgba(204,20,38,.14); --rg:rgba(204,20,38,.36); --rs:rgba(204,20,38,.55);
  /* Status */
  --grn:#0E8840; --grn-b:rgba(14,136,64,.14);
- --amb:#C07808; --amb-b:rgba(192,120,8,.14);
+ --amb:#D88A10; --amb-b:rgba(192,120,8,.14);
  --blu:#1852C0; --blu-b:rgba(24,82,192,.14);
  --pur:#6B32D8; --pur-b:rgba(107,50,216,.14);
  /* Text */
- --tx0:#F0F4FF; --tx1:#C8D4E8; --tx2:#8898B8; --tx3:#8492B4; --tx4:#65718F;
+ --tx0:#F0F4FF; --tx1:#C8D4E8; --tx2:#9AA8C6; --tx3:#93A2C2; --tx4:#65718F;
+ /* a11y 14 Dec 2026: visible edge for fields and switches (WCAG 1.4.11) */
+ --bf:#7D8BA9;
  /* Borders */
  --b1:rgba(136,152,184,.12); --b2:rgba(136,152,184,.22); --b3:rgba(224,168,40,.28);
  --b4:rgba(204,20,38,.28);
@@ -102,7 +104,7 @@
  --font-heb:'Heebo','Inter',system-ui,sans-serif;
 }
 /* Accessibility: reduced motion */
-@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important;}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;}.sos-strobe.on{animation:none!important;background:#B01220!important;}}
 /* High contrast mode */
 @media(prefers-contrast:high){:root{--b1:rgba(255,255,255,.3);--b2:rgba(255,255,255,.5);}}
 
@@ -167,6 +169,7 @@ body{font-family:var(--font-main);background:var(--n1);color:var(--tx0);-webkit-
 [lang=he],[lang=ar]{font-family:var(--font-heb);}
 button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit;}
 button:focus-visible{outline:2px solid var(--g3);outline-offset:2px;border-radius:var(--r8);}
+[role=button]:focus-visible,[role=switch]:focus-visible,[role=radio]:focus-visible,[role=tab]:focus-visible,a:focus-visible{outline:3px solid var(--g3);outline-offset:-3px;border-radius:var(--r8);}
 input,textarea,select{font-family:inherit;color:inherit;}
 input:focus,textarea:focus{outline:2px solid var(--g3);outline-offset:1px;}
 a{color:inherit;text-decoration:none;}
@@ -315,7 +318,7 @@ input[type=range]:focus::-webkit-slider-thumb{box-shadow:0 0 0 4px rgba(224,168,
 .cot-n{font-size:15px;font-weight:900;color:#0A1628;min-width:34px;text-align:center}
 .cot-ed{background:none;border:0;color:#5B6B85;cursor:pointer;padding:4px;display:flex}
 .cot-ed svg{width:16px;height:16px}
-.cot-new{display:flex;align-items:center;gap:7px;padding:11px 4px;color:#1D6FD6;font-weight:800;font-size:13.5px;cursor:pointer;background:none;border:0;width:100%}
+.cot-new{display:flex;align-items:center;gap:7px;padding:11px 4px;color:var(--g3);font-weight:800;font-size:13.5px;cursor:pointer;background:none;border:0;width:100%}
 /* inline per-SHOMER toggles */
 .gt-row{display:flex;gap:14px;margin-top:7px;flex-wrap:wrap}
 .gt{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--tx2);font-weight:600}
@@ -418,7 +421,7 @@ input[type=range]:focus::-webkit-slider-thumb{box-shadow:0 0 0 4px rgba(224,168,
 .hdr-right{display:flex;align-items:center;gap:6px;flex:1;justify-content:flex-end;}
 .hdr-live{display:flex;align-items:center;gap:5px;background:var(--n3);border:1px solid var(--b1);border-radius:20px;padding:4px 10px;font-size:10px;font-weight:700;color:var(--tx2);}
 .hdr-near{display:flex;align-items:center;gap:5px;background:var(--n3);border:1px solid var(--grn-b);border-radius:20px;padding:4px 10px;font-size:11px;font-weight:800;color:var(--tx1);cursor:pointer;}
-.hdr-near #gnear-n{color:var(--grn);}
+.hdr-near #gnear-n{color:#40C880;}
 .hdr-near .gnear-lbl{font-size:10px;font-weight:600;color:var(--tx2);}
 .ldot{width:5px;height:5px;border-radius:50%;background:#2ECC71;flex-shrink:0;animation:ld 1.8s ease-in-out infinite;}
 @keyframes ld{0%,100%{opacity:1}50%{opacity:.15}}
@@ -723,9 +726,8 @@ body.sheet-open .diag-panel{display:none;}
 .sos-cd-card{width:100%;max-width:360px;background:linear-gradient(180deg,rgba(30,16,22,.98),rgba(16,30,52,.98));border:1px solid var(--b4);border-radius:var(--r24);padding:26px 22px 22px;box-shadow:var(--e4),inset 0 1px 0 rgba(255,255,255,.05);text-align:center;}
 /* SOS max-attention full-screen strobe */
 .sos-strobe{position:fixed;inset:0;z-index:1400;display:none;align-items:center;justify-content:center;}
-.sos-strobe.on{display:flex;animation:strobeflash .42s steps(1,end) infinite;}
+.sos-strobe.on{display:flex;animation:strobeflash .9s steps(1,end) infinite;}
 @keyframes strobeflash{0%{background:#E8182C}33%{background:#1852C0}66%{background:#FFFFFF}100%{background:#E8182C}}
-@media(prefers-reduced-motion:reduce){.sos-strobe.on{animation-duration:1.1s;}}
 .strobe-panel{text-align:center;background:rgba(6,12,24,.82);border:2px solid rgba(255,255,255,.9);border-radius:var(--r24);padding:26px 28px 30px;box-shadow:0 0 40px rgba(0,0,0,.6);display:flex;flex-direction:column;align-items:center;}
 .strobe-shield{width:118px;height:118px;object-fit:contain;margin-bottom:12px;filter:drop-shadow(0 6px 18px rgba(0,0,0,.6));}
 @media(max-height:640px){.strobe-shield{width:88px;height:88px;margin-bottom:8px;}}
@@ -1912,7 +1914,7 @@ body.otp-active .ob-steps{display:none!important;}
 <!-- ═══════════════════════════════
  APP
 ═══════════════════════════════ -->
-<div id="app" role="application" aria-label="שומר">
+<div id="app">
 
  <!-- REAL MAP - Leaflet + OpenStreetMap -->
  <div id="map-wrap" role="region" aria-label="מפת בטיחות חיה">
@@ -2034,7 +2036,7 @@ body.otp-active .ob-steps{display:none!important;}
 </svg>
  </div>
  <div class="hdr-right">
- <button class="fb-status connecting fb-grace" id="fb-status" onclick="explainStatus()" aria-live="polite" aria-label="מצב חיבור">
+ <button class="fb-status connecting fb-grace" id="fb-status" onclick="explainStatus()" aria-live="polite">
  <span class="fb-dot" id="fb-dot" aria-hidden="true"></span>
  <span class="fb-status-txt" id="fb-status-txt">מתחבר…</span>
  </button>
@@ -2135,9 +2137,9 @@ body.otp-active .ob-steps{display:none!important;}
  <div class="sos-cd-card">
  <div class="sos-cd-ttl" id="sos-cd-ttl">שולח SOS…</div>
  <div class="sos-cd-sub" id="sos-cd-sub">האזעקה פועלת. שידור לשומרים בקרבתך בעוד…</div>
- <div class="sos-cd-ringwrap" aria-hidden="true">
- <div class="sos-cd-ring" id="sos-cd-ring"></div>
- <div class="sos-cd-num" id="sos-cd-num">10</div>
+ <div class="sos-cd-ringwrap">
+ <div class="sos-cd-ring" id="sos-cd-ring" aria-hidden="true"></div>
+ <div class="sos-cd-num" id="sos-cd-num" role="timer" aria-live="assertive" aria-atomic="true">10</div>
  </div>
  <button class="sos-cd-btn" onclick="cancelCountdown()" id="sos-cd-cancel">אני בטוח/ה - בטל</button>
  <div class="sos-cd-hint" id="sos-cd-hint">ביטול עכשיו = אזעקת שווא. שום דבר לא ישודר ולא יופיע במפה.</div>
@@ -2225,15 +2227,15 @@ body.otp-active .ob-steps{display:none!important;}
  <p class="set-help" id="ci-SHOMERs-note" style="margin:6px 0 0" data-he="בחר/י עד 5 שומרים מהרשימה השמורה שלך." data-en="Choose up to 5 SHOMERs from your saved list.">בחר/י עד 5 שומרים מהרשימה השמורה שלך.</p>
  <div class="sec-cap mb12" style="margin-top:6px" data-he="תדירות" data-en="Frequency">תדירות</div>
  <div class="dms-intervals" id="ci-freq" role="group">
- <div class="dms-iv" data-min="15" onclick="ciPick('freq',15,this)" tabindex="0"><div class="dms-iv-n">15</div><div class="dms-iv-l" data-he="דק׳" data-en="min">דק׳</div></div>
- <div class="dms-iv sel" data-min="30" onclick="ciPick('freq',30,this)" tabindex="0"><div class="dms-iv-n">30</div><div class="dms-iv-l" data-he="דק׳" data-en="min">דק׳</div></div>
- <div class="dms-iv" data-min="60" onclick="ciPick('freq',60,this)" tabindex="0"><div class="dms-iv-n">60</div><div class="dms-iv-l" data-he="דק׳" data-en="min">דק׳</div></div>
+ <div class="dms-iv" data-min="15" onclick="ciPick('freq',15,this)" tabindex="0"><div class="dms-iv-n">15</div><div class="dms-iv-l" data-he="דק׳" data-en="min" data-ar="د">דק׳</div></div>
+ <div class="dms-iv sel" data-min="30" onclick="ciPick('freq',30,this)" tabindex="0"><div class="dms-iv-n">30</div><div class="dms-iv-l" data-he="דק׳" data-en="min" data-ar="د">דק׳</div></div>
+ <div class="dms-iv" data-min="60" onclick="ciPick('freq',60,this)" tabindex="0"><div class="dms-iv-n">60</div><div class="dms-iv-l" data-he="דק׳" data-en="min" data-ar="د">דק׳</div></div>
  </div>
  <div class="sec-cap mb12" style="margin-top:14px" data-he="חלון תגובה" data-en="Response window">חלון תגובה</div>
  <div class="dms-intervals" id="ci-win" role="group">
- <div class="dms-iv" data-sec="60" onclick="ciPick('win',60,this)" tabindex="0"><div class="dms-iv-n">1</div><div class="dms-iv-l" data-he="דק׳" data-en="min">דק׳</div></div>
- <div class="dms-iv sel" data-sec="120" onclick="ciPick('win',120,this)" tabindex="0"><div class="dms-iv-n">2</div><div class="dms-iv-l" data-he="דק׳" data-en="min">דק׳</div></div>
- <div class="dms-iv" data-sec="300" onclick="ciPick('win',300,this)" tabindex="0"><div class="dms-iv-n">5</div><div class="dms-iv-l" data-he="דק׳" data-en="min">דק׳</div></div>
+ <div class="dms-iv" data-sec="60" onclick="ciPick('win',60,this)" tabindex="0"><div class="dms-iv-n">1</div><div class="dms-iv-l" data-he="דק׳" data-en="min" data-ar="د">דק׳</div></div>
+ <div class="dms-iv sel" data-sec="120" onclick="ciPick('win',120,this)" tabindex="0"><div class="dms-iv-n">2</div><div class="dms-iv-l" data-he="דק׳" data-en="min" data-ar="د">דק׳</div></div>
+ <div class="dms-iv" data-sec="300" onclick="ciPick('win',300,this)" tabindex="0"><div class="dms-iv-n">5</div><div class="dms-iv-l" data-he="דק׳" data-en="min" data-ar="د">דק׳</div></div>
  </div>
  <div class="fc-set" data-fc-host="ci"></div>
 <button class="cta-gold mb16" style="margin-top:16px" id="ci-toggle-btn" onclick="checkinToggle()" data-he="הפעל צ׳ק-אין" data-en="Start check-in">הפעל צ׳ק-אין</button>
@@ -2266,13 +2268,13 @@ body.otp-active .ob-steps{display:none!important;}
  </div>
 
  <!-- DMS STRIP -->
- <div class="dms-strip" id="dms-strip" role="alert" aria-live="assertive">
+ <div class="dms-strip" id="dms-strip" role="region" aria-labelledby="dms-strip-t">
  <div class="dms-bar">
  <div class="dms-t" id="dms-strip-t" data-he=" שומר אוטומטי פעיל" data-en=" Auto-SHOMER active"> שומר אוטומטי פעיל</div>
  <div class="dms-s" id="dms-strip-s">בדיקה הבאה בעוד 5:00</div>
  </div>
  <button class="dms-ok" onclick="dmsConfirm()" id="dms-ok-btn" data-he="✓ הכל טוב?" data-en="✓ I'm OK">✓ הכל טוב?</button>
- <button class="dms-stop" onclick="stopDMS()" id="dms-stop-btn" aria-label="עצור שומר אוטומטי" data-he="עצור" data-en="Stop">עצור</button>
+ <button class="dms-stop" onclick="stopDMS()" id="dms-stop-btn" data-he="עצור" data-en="Stop" data-ar="إيقاف">עצור</button>
  <div class="dms-prog"><div class="dms-prog-fill" id="dms-prog-fill" style="width:100%"></div></div>
  </div>
 
@@ -2376,7 +2378,7 @@ body.otp-active .ob-steps{display:none!important;}
  </div>
  <div class="mb16">
  <div class="sec-cap" id="rep-loc-lbl" data-he="מיקום" data-en="Location">מיקום</div>
- <button class="row-btn" onclick="getRepLoc()" aria-label="שתף מיקום">
+ <button class="row-btn" onclick="getRepLoc()">
  <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.4 7-12a7 7 0 1 0-14 0c0 5.6 7 12 7 12Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.6" fill="currentColor"/></svg>
  <span class="row-txt" id="rep-loc-txt" data-he="שתף מיקום נוכחי" data-en="Share current location">שתף מיקום נוכחי</span>
  <span aria-hidden="true" style="color:var(--tx3);font-size:18px">›</span>
@@ -2475,9 +2477,9 @@ body.otp-active .ob-steps{display:none!important;}
  <div class="vol-row"><span class="vol-lbl" id="sos-cd-lbl">חלון ביטול לפני שידור</span><span class="vol-val" id="sos-cd-val">10s</span></div>
  <div class="sr-sb" style="margin:-2px 0 10px;line-height:1.5" data-he="זמן לבטל אזעקת שווא לפני שה-SOS משודר. קצר יותר = למצבי סיכון גבוה." data-en="Time to cancel a false alarm before the SOS is broadcast. Shorter = for high-risk situations." data-ar="الوقت المتاح لإلغاء إنذار كاذب قبل بثّ نداء الاستغاثة. أقصر = لحالات الخطر العالي.">זמן לבטל אזעקת שווא לפני שה-SOS משודר. קצר יותר = למצבי סיכון גבוה.</div>
  <div class="dms-intervals" id="sos-cd-presets" role="group" aria-label="SOS cancel window">
- <div class="dms-iv" data-sec="5" onclick="setSosCountdown(this,5)" role="button" tabindex="0"><div class="dms-iv-n">5</div><div class="dms-iv-l">שניות</div></div>
- <div class="dms-iv" data-sec="7" onclick="setSosCountdown(this,7)" role="button" tabindex="0"><div class="dms-iv-n">7</div><div class="dms-iv-l">שניות</div></div>
- <div class="dms-iv sel" data-sec="10" onclick="setSosCountdown(this,10)" role="button" tabindex="0"><div class="dms-iv-n">10</div><div class="dms-iv-l">שניות</div></div>
+ <div class="dms-iv" data-sec="5" onclick="setSosCountdown(this,5)" role="button" tabindex="0"><div class="dms-iv-n">5</div><div class="dms-iv-l" data-he="שניות" data-en="sec" data-ar="ثوانٍ">שניות</div></div>
+ <div class="dms-iv" data-sec="7" onclick="setSosCountdown(this,7)" role="button" tabindex="0"><div class="dms-iv-n">7</div><div class="dms-iv-l" data-he="שניות" data-en="sec" data-ar="ثوانٍ">שניות</div></div>
+ <div class="dms-iv sel" data-sec="10" onclick="setSosCountdown(this,10)" role="button" tabindex="0"><div class="dms-iv-n">10</div><div class="dms-iv-l" data-he="שניות" data-en="sec" data-ar="ثوانٍ">שניות</div></div>
  </div>
  </div>
  <div class="set-grp">
@@ -7201,7 +7203,7 @@ function fakeCallStart(cb){
   ov.innerHTML='<div class="fc-top"><div class="fc-sub">'+(he?'שיחה נכנסת · נייד':ar?'مكالمة واردة · جوال':'Incoming call · mobile')+'</div>'
     +'<div class="fc-av">'+ESC(who.charAt(0))+'</div><div class="fc-nm">'+ESC(who)+'</div><div class="fc-st"></div></div>'
     +'<div class="fc-mid"></div>'
-    +'<div class="fc-bot"><button type="button" class="fc-b dec" aria-label="decline">✆</button><button type="button" class="fc-b ans" aria-label="answer">✆</button></div>';
+    +'<div class="fc-bot"><button type="button" class="fc-b dec" aria-label="'+(he?'דחה':ar?'رفض':'Decline')+'">✆</button><button type="button" class="fc-b ans" aria-label="'+(he?'ענה':ar?'رد':'Answer')+'">✆</button></div>';
   document.body.appendChild(ov);
   fcRing(true);
   timeout=setTimeout(function(){ finish(false); }, 30000);   /* unanswered */
@@ -7210,17 +7212,19 @@ function fakeCallStart(cb){
     fcRing(false); clearTimeout(timeout); t0=Date.now(); ov.classList.add('live'); try{ ov.querySelector('.fc-sub').textContent=he?'בשיחה':ar?'في مكالمة':'On call'; }catch(e){}
     var st=ov.querySelector('.fc-st');
     tick=setInterval(function(){ var s=Math.floor((Date.now()-t0)/1000); st.textContent=('0'+Math.floor(s/60)).slice(-2)+':'+('0'+(s%60)).slice(-2); },500);
-    var bot=ov.querySelector('.fc-bot'); bot.innerHTML='<button type="button" class="fc-b dec" aria-label="end">✆</button>'; bot.querySelector('.dec').onclick=function(){ finish(false); };
+    var bot=ov.querySelector('.fc-bot'); bot.innerHTML='<button type="button" class="fc-b dec" aria-label="'+(he?'סיים שיחה':ar?'إنهاء المكالمة':'End call')+'">✆</button>'; bot.querySelector('.dec').onclick=function(){ finish(false); };
     timeout=setTimeout(function(){ finish(false); }, 75000);   /* the whole conversation */
     /* v291: a real-sounding short conversation. The caller greets, asks, and if needed asks again;
        the code phrase can be said at any point. Heard = "great, bye" and all good. Never heard
        (or silence) = an ordinary "okay, bye" - nothing on screen gives it away - then the silent SOS. */
     var L=he?'he-IL':ar?'ar-SA':'en-US', W=FC_LINES[he?'he':ar?'ar':'en'], heard=false;
-    var turn=async function(line){ if(done) return []; await fcSay(line,L); if(done) return []; return await fcListen(L); };
+    /* a11y 14 Dec 2026: what the caller says is also shown as a caption, and typing the code is always offered (deaf and speech-impaired users) */
+    var cap=function(line){ try{ var m=ov.querySelector('.fc-mid'); if(!m||m.querySelector('.fc-in')) return; if(!m.querySelector('.fc-cap')){ m.innerHTML='<div class="fc-cap" aria-live="polite" style="font-size:16px;line-height:1.5;color:#fff;padding:0 22px;text-align:center"></div><button type="button" class="fc-typ" style="margin-top:14px;background:none;border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:18px;padding:8px 16px;font-size:13px">'+(he?'הקלדה במקום דיבור':ar?'الكتابة بدل الكلام':'Type instead of talking')+'</button>'; m.querySelector('.fc-typ').onclick=function(){ try{ fcHush(); }catch(e){} typed(); }; } m.querySelector('.fc-cap').textContent=String(line||''); }catch(e){} };
+    var turn=async function(line){ if(done) return []; cap(line); await fcSay(line,L); if(done) return []; return await fcListen(L); };
     var typed=function(){
       /* no speech engine on this phone - discreet typed fallback inside the call screen */
-      var mid=ov.querySelector('.fc-mid');
-      mid.innerHTML='<input class="fc-in" type="text" autocomplete="off" placeholder="'+(he?'הקלד/י את ביטוי הקוד':ar?'اكتب عبارة الرمز':'Type your code phrase')+'"><button type="button" class="fc-go">'+(he?'אישור':ar?'تأكيد':'OK')+'</button>';
+      var mid=ov.querySelector('.fc-mid'); if(mid.querySelector('.fc-in')) return;
+      mid.innerHTML='<input class="fc-in" type="text" autocomplete="off" aria-label="'+(he?'ביטוי הקוד':ar?'عبارة الرمز':'Code phrase')+'" placeholder="'+(he?'הקלד/י את ביטוי הקוד':ar?'اكتب عبارة الرمز':'Type your code phrase')+'"><button type="button" class="fc-go">'+(he?'אישור':ar?'تأكيد':'OK')+'</button>';
       var inp=mid.querySelector('.fc-in'); try{ inp.focus(); }catch(e){}
       var chk=function(){ finish(fcMatch(inp.value, f.code)); };
       mid.querySelector('.fc-go').onclick=chk; inp.onkeydown=function(e){ if(e.key==='Enter') chk(); };
@@ -7747,6 +7751,7 @@ function startCountdown(){
  if(ov){ov.classList.add('on');ov.setAttribute('aria-hidden','false');}
  renderCountdown();
  try{ simpleSpeakCountdown(sosCdLeft); }catch(e){}   /* v355: spoken in Simple mode */
+ setTimeout(function(){ try{ var b=document.getElementById('sos-cd-cancel'); if(b&&sosPhase==='countdown') b.focus(); }catch(e){} },60);   /* a11y: screen reader lands on Cancel */
  clearInterval(sosCdTimer);
  sosCdTimer=setInterval(()=>{
  sosCdLeft--;
@@ -10215,7 +10220,7 @@ function toast(txt,cls,act){
  d.appendChild(xBtn);
  c.appendChild(d);
  while(c.children.length>3)c.firstChild.remove();
- setTimeout(()=>{if(d.parentElement)d.remove();},7000);
+ setTimeout(()=>{if(d.parentElement)d.remove();},typeof act==='function'?20000:7000);
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -13654,7 +13659,7 @@ document.addEventListener('keydown',e=>{
  // Escape closes open sheet
  if(e.key==='Escape'){
  const open=document.querySelector('.sheet.open');
- if(open)(function(){ try{ readAloudStop(); }catch(e){} })(), open.classList.remove('open');
+ if(open)(function(){ try{ readAloudStop(); }catch(e){} })(), (open.id&&typeof cl==='function'?cl(open.id):open.classList.remove('open'));   /* a11y: cl() also clears sheet-open and returns focus */
  closeDD();
  }
 });
@@ -13925,7 +13930,7 @@ try{ hydrateIcons(document); }catch(e){}
 /* Loaded-build version - shown in the diagnostic panel so a phone can prove
    whether it's on the latest build or a STALE cached one. Keep in lock-step
    with sw.js SW_VERSION on every deploy. */
-var APP_VER='v463';
+var APP_VER='v464';
 var FB={ready:false,uid:null,db:null,_presTimer:null,connected:false,listening:false,pushState:'default',near:0,swVer:'?',
   authState:'connecting',sdkLoaded:false,persist:'',permErr:null,err:null,wsProbe:'',csp:''};
 /* Always log connection diagnostics to the console so the real failure can be SEEN in Chrome. */
@@ -15060,7 +15065,7 @@ function showSosBanner(label,dist,s){
   bar.classList.add('on'); bar.setAttribute('aria-hidden','false');
   bar.dataset.lat=s.lat; bar.dataset.lng=s.lng; bar.dataset.label=label; bar.dataset.sosId=s.id||'';
   if(_sosBannerTimer)clearTimeout(_sosBannerTimer);
-  _sosBannerTimer=setTimeout(dismissSosBanner,15000);
+  _sosBannerTimer=setTimeout(dismissSosBanner,30000);   /* a11y: 30 s, long enough to reach with a screen reader */
 }
 function dismissSosBanner(){ var bar=document.getElementById('sos-incoming'); if(bar){bar.classList.remove('on');bar.setAttribute('aria-hidden','true');} }
 function respondToIncomingSos(){
@@ -16777,6 +16782,7 @@ function helpSay(txtHe,txtEn,txtAr){
   /* v345: Arabic gets Arabic (it used to read the English line with an Arabic voice), and the Android app
      speaks through native TTS - its WebView has no speechSynthesis, so the line was silent there. */
   var he=currentLang==='he', ar=currentLang==='ar', tx=he?txtHe:(ar&&txtAr)?txtAr:txtEn, lang=he?'he-IL':(ar&&txtAr)?'ar-SA':'en-US';
+  try{ if(window.a11yShowSpoken) a11yShowSpoken(tx); }catch(e){}   /* a11y: every spoken line is also shown and felt (deaf users) */
   try{ var T=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.TextToSpeech;
     if(T&&T.speak){ try{ T.stop&&T.stop(); }catch(_){} T.speak({text:tx,lang:lang,rate:1.0,pitch:1.0,volume:1.0,category:'playback'}).catch(function(){}); return; } }catch(e){}
   try{ if(!window.speechSynthesis||!window.SpeechSynthesisUtterance) return;
@@ -17057,8 +17063,9 @@ function statsLegPaint(){
   b.innerHTML = STATS.on
     ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.7-6.6 10-6.6S22 12 22 12s-3.7 6.6-10 6.6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.7"/></svg>'
     : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 6.1A9.7 9.7 0 0 1 12 6c6.3 0 10 6 10 6a17 17 0 0 1-2.6 3.3M6.2 6.9A17 17 0 0 0 2 12s3.7 6.6 10 6.6c1.6 0 3-.3 4.2-.8"/><path d="M4 4l16 16"/></svg>';
-  b.setAttribute('aria-label', STATS.on ? (he?'הסתר נתונים':'Hide data') : (he?'הצג נתונים':'Show data'));
-  b.setAttribute('aria-pressed', STATS.on ? 'true' : 'false');
+  var _ar=currentLang==='ar', _lb=document.getElementById('leg-stats')||b; b.removeAttribute('aria-label');   /* a11y: name and state on the button itself */
+  _lb.setAttribute('aria-label', STATS.on ? (he?'הסתר נתוני פשיעה':_ar?'إخفاء بيانات الجريمة':'Hide crime data') : (he?'הצג נתוני פשיעה':_ar?'إظهار بيانات الجريمة':'Show crime data')); _lb.setAttribute('aria-pressed', STATS.on?'true':'false');
+  b.removeAttribute('aria-pressed');
 }
 function _statsLegPaintOld(){
   var el=document.getElementById('leg-stats');
@@ -18369,9 +18376,9 @@ function showSMSCodeScreen(){
   <h2 style="font-size:17px;font-weight:800;color:var(--tx0,#f2f6ff);margin:0 0 2px">${lbl.title}</h2>
   <p style="font-size:11.5px;color:var(--tx2,#8c9bbd);margin:0 0 1px">${lbl.sub} <span style="font-weight:700;color:var(--gold,#C9A84C);direction:ltr">+${user.phone}</span></p>
   <p style="font-size:10px;color:var(--tx3,#5a6a8a);margin:0 0 8px">${lbl.valid}</p>
-  <div id="ob-sms-status" style="font-size:11.5px;color:var(--tx2,#8c9bbd);min-height:16px;margin-bottom:6px">${lbl.status}</div>
+  <div id="ob-sms-status" aria-live="polite" style="font-size:11.5px;color:var(--tx2,#8c9bbd);min-height:16px;margin-bottom:6px">${lbl.status}</div>
   <div id="ob-sms-confirm" dir="ltr" style="text-align:center;font-size:11px;color:var(--g3);font-weight:800;margin-bottom:6px"></div>
-  <input id="ob-code-inp" type="tel" inputmode="numeric" maxlength="6" autocomplete="one-time-code"
+  <input id="ob-code-inp" type="tel" inputmode="numeric" maxlength="6" autocomplete="one-time-code" aria-label="${he?"קוד אימות בן 6 ספרות":ar?"رمز التحقق من 6 أرقام":"6-digit verification code"}"
    placeholder="••••••"
    oninput="var v=this.value.replace(/\\D/g,'');if(v!==this.value)this.value=v;"
    style="font-size:20px;letter-spacing:7px;text-align:center;width:min(200px,64vw);background:rgba(255,255,255,.06);border:2px solid var(--gold,#C9A84C);border-radius:11px;padding:9px;color:var(--tx0,#f2f6ff);font-family:inherit;margin-bottom:9px;direction:ltr">
@@ -18379,7 +18386,7 @@ function showSMSCodeScreen(){
    style="width:min(200px,64vw);padding:11px;background:linear-gradient(135deg,#C09020 0%,#E0A828 60%,#F5C840 100%);color:#0a0c12;border:none;border-radius:11px;font-size:14px;font-weight:800;cursor:pointer;font-family:inherit;margin-bottom:4px;letter-spacing:.3px">
    ${lbl.verify}
   </button>
-  <div id="ob-verify-err" style="font-size:11.5px;color:#ef4444;min-height:14px;margin-bottom:2px"></div>
+  <div id="ob-verify-err" role="alert" style="font-size:11.5px;color:#ef4444;min-height:14px;margin-bottom:2px"></div>
   <div style="font-size:12px;color:var(--tx3,#6b7a99);margin-top:10px">${he?"לא הגיע הקוד?":ar?"لم يصل الرمز؟":"Didn't get the code?"}</div>
   <button onclick="sendTwilioOTP()" id="ob-resend-btn"
    style="background:transparent;border:none;padding:5px 14px;color:var(--gold,#C9A84C);font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;text-decoration:underline;text-underline-offset:3px">
@@ -20803,6 +20810,327 @@ function drillRenderProfile(){
     }
   };
   window.__shomerSosTakeover={show:show, ack:ack, clear:clearKey};   /* for tests */
+})();
+</script>
+<style id="a11y-1214">
+/* ══ ACCESSIBILITY LAYER CSS (14 Dec 2026, IS 5568 / WCAG 2.1 AA). Minimal: no layout redesign. ══ */
+.a11y-sr{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important;}
+/* fields and switches must be visible against their card (1.4.11) */
+.ob-f,.rep-ta,.arr-in,.agf-in,.rep-note,.ccp-q{border-color:var(--bf)!important;}
+.tog{box-shadow:inset 0 0 0 1.5px var(--tx3);}
+.tog.on{box-shadow:none;}
+/* text at 200% system size: setting names wrap instead of being cut (1.4.4 / 1.4.10) */
+.sr-nm,.sr-sb{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;}
+.leg{white-space:normal;}
+.legend-body{max-height:calc(100dvh - var(--hdr-top,0px) - var(--hdr,56px) - var(--nav,72px) - 110px);overflow-y:auto;}
+/* map credit is a legal notice: readable (1.4.3) */
+.leaflet-control-attribution{font-size:10px!important;color:var(--tx3)!important;opacity:1!important;}
+.leaflet-control-attribution a{color:var(--tx2)!important;}
+/* a double tap near SOS never zooms the page */
+button,[role=button],.sos-btn,.smp-sos{touch-action:manipulation;}
+/* selected options show more than a colour change (1.4.1) */
+.dms-iv.sel,.chip.on{box-shadow:inset 0 0 0 2px var(--g3);}
+</style>
+<script>
+/* ═══════════════════════════════════════════════════════════════════
+ ACCESSIBILITY LAYER (14 Dec 2026). SH✡MER must work for people who can't see and people who
+ can't hear (Dave, 14 Dec). Standard: IS 5568 / WCAG 2.1 AA. Rules for every new feature are in
+ ACCESSIBILITY.md. This layer adds names, states, focus and announcements around the existing
+ UI without changing how it looks or behaves for sighted users.
+═══════════════════════════════════════════════════════════════════ */
+(function(){
+ 'use strict';
+ var D=document;
+ function lg(){ try{ return (typeof currentLang!=='undefined'&&currentLang)||'he'; }catch(e){ return 'he'; } }
+ function tr(t){ var l=lg(); return l==='he'?t[0]:l==='ar'?(t[2]||t[1]):t[1]; }
+
+ /* ── 1. Announcements (screen reader) ── */
+ var LIVE={};
+ function liveNode(kind){
+  var n=LIVE[kind]; if(n&&n.isConnected) return n;
+  n=D.createElement('div'); n.className='a11y-sr'; n.setAttribute('aria-live',kind); n.setAttribute('aria-atomic','true');
+  if(kind==='assertive') n.setAttribute('role','alert'); else n.setAttribute('role','status');
+  D.body.appendChild(n); LIVE[kind]=n; return n;
+ }
+ function say(txt,kind){ try{ var n=liveNode(kind||'polite'); n.textContent=''; setTimeout(function(){ n.textContent=String(txt||''); },60); }catch(e){} }
+ window.a11ySay=say;
+ /* every line the app speaks is also shown and felt, for deaf and hard-of-hearing users */
+ var _lastShown='', _lastShownAt=0;
+ window.a11yShowSpoken=function(tx){
+  try{ if(!tx) return; var now=Date.now(); if(tx===_lastShown&&now-_lastShownAt<4000) return; _lastShown=tx; _lastShownAt=now;
+   if(typeof toast==='function') toast(tx); try{ navigator.vibrate&&navigator.vibrate([80,60,80]); }catch(e){} }catch(e){}
+ };
+
+ /* ── 2. Names that follow the language (static labels were Hebrew only) ── */
+ var CLOSE=['סגור','Close','إغلاق'];
+ var AL={
+  'סגור':CLOSE,'סגירה':CLOSE,'close':CLOSE,'Close':CLOSE,'dismiss':CLOSE,
+  'Country code':['קידומת מדינה','Country code','رمز الدولة'],
+  'Search country':['חיפוש מדינה','Search country','البحث عن دولة'],
+  'מספר טלפון':['מספר טלפון','Phone number','رقم الهاتف'],
+  'מספר נייד':['מספר נייד','Mobile number','رقم الجوال'],'Mobile number':['מספר נייד','Mobile number','رقم الجوال'],
+  'קישור הזמנה':['קישור הזמנה','Invite link','رابط الدعوة'],
+  'קישור או קוד הזמנה':['קישור או קוד הזמנה','Invite link or code','رابط أو رمز الدعوة'],
+  'קוד הזמנה':['קוד הזמנה','Invite code','رمز الدعوة'],
+  'בחירת שפה':['בחירת שפה','Choose language','اختيار اللغة'],'שפה':['שפה','Language','اللغة'],
+  'הרשמה':['הרשמה','Sign up','التسجيل'],'שם פרטי':['שם פרטי','First name','الاسم الأول'],'שם':['שם','Name','الاسم'],
+  'verification code':['קוד אימות','Verification code','رمز التحقق'],'קוד אימות':['קוד אימות','Verification code','رمز التحقق'],
+  'שומר':['שומר','SHOMER','شومر'],'SHOMER':['שומר','SHOMER','شومر'],'SH✡MER':['שומר','SHOMER','شومر'],
+  'מפת בטיחות חיה':['מפת בטיחות חיה','Live safety map','خريطة أمان حيّة'],
+  'מפה אינטראקטיבית':['מפה אינטראקטיבית','Interactive map','خريطة تفاعلية'],
+  'מקרא מפה':['מקרא מפה','Map legend','مفتاح الخريطة'],'שליטה במפה':['שליטה במפה','Map controls','أدوات الخريطة'],
+  'הגדל':['הגדל מפה','Zoom in','تكبير'],'הקטן':['הקטן מפה','Zoom out','تصغير'],'+':['הגדל מפה','Zoom in','تكبير'],'−':['הקטן מפה','Zoom out','تصغير'],
+  'מיקומי על המפה':['מיקומי על המפה','My location on the map','موقعي على الخريطة'],
+  'אירועי עבר':['אירועי עבר','Past events','أحداث سابقة'],'מצא חבר/ה':['מצא חבר/ה','Find a friend','ابحث عن صديق'],
+  'תפריט':['תפריט','Menu','القائمة'],'תפריט ניווט':['תפריט ניווט','Navigation menu','قائمة التنقل'],
+  'מדריך חירום':['מדריך חירום','Emergency guide','دليل الطوارئ'],'באזור שלי':['באזור שלי','Near me','بالقرب مني'],
+  'סוג האירוע':['סוג האירוע','Event type','نوع الحدث'],'עצור ניווט':['עצור ניווט','Stop navigation','إيقاف الملاحة'],
+  'Paired SHOMERs':['השומרים שלי','My SHOMERs','حرّاسي'],'ניווט ראשי':['ניווט ראשי','Main navigation','التنقل الرئيسي'],
+  'כפתור חירום SOS':['כפתור חירום SOS','SOS emergency button','زر طوارئ SOS'],
+  'סינון':['סינון','Filter','تصفية'],'תיאור האירוע':['תיאור האירוע','Event description','وصف الحدث'],
+  'צלם':['צלם תמונה','Take a photo','التقاط صورة'],'תמונות מצורפות':['תמונות מצורפות','Attached photos','الصور المرفقة'],
+  'השמע את אזעקת ה-SOS של שומר':['השמע את אזעקת ה-SOS','Play the SOS alarm','تشغيل إنذار SOS'],
+  'עוצמת קול':['עוצמת קול','Volume','مستوى الصوت'],'SOS cancel window':['זמן לביטול SOS','SOS cancel window','مهلة إلغاء SOS'],
+  'הגנה מפני גניבת מכשיר - צילום סלפי אוטומטי':['הגנה מפני גניבת מכשיר: צילום סלפי אוטומטי','Phone theft protection: automatic selfie','الحماية من سرقة الجهاز: صورة سيلفي تلقائية'],
+  'רדיוס בקילומטרים':['רדיוס בקילומטרים','Radius in kilometres','نصف القطر بالكيلومترات'],
+  'מצב פשוט':['מצב פשוט','Simple mode','الوضع البسيط'],'hour':['שעה','Hour','ساعة'],
+  'הפעילות שלי':['הפעילות שלי','My activity','نشاطي'],'תפקיד מקצועי':['תפקיד מקצועי','Professional role','الدور المهني'],
+  'התקשר למשטרה 100':['התקשר למשטרה 100','Call police 100','اتصل بالشرطة 100'],'סיבה':['סיבה','Reason','السبب'],
+  'diagnostics':['אבחון','Diagnostics','التشخيص'],'חיפוש נושא':['חיפוש נושא','Search topic','البحث عن موضوع'],
+  'שם השומר':['שם השומר','SHOMER name','اسم الحارس'],'קבוצה':['קבוצה','Group','مجموعة'],
+  'מצב רפאים':['מצב רפאים','Ghost mode','وضع الشبح'],'מעגלים':['מעגלים','Circles','الدوائر'],
+  'Map':['מפה','Map','الخريطة']
+ };
+ var IDL={
+  'cam-cam-btn':['פתח מצלמה','Open camera','فتح الكاميرا'],
+  'cam-gal-btn':['בחר תמונה מהגלריה','Choose a photo from the gallery','اختيار صورة من المعرض'],
+  'cam-stop-btn':['סגור מצלמה','Close camera','إغلاق الكاميرا'],
+  'stats-x':CLOSE
+ };
+ var LANGN={he:'עברית',en:'English',ar:'العربية'};
+ function labelEl(el){
+  try{
+   var id=el.id;
+   if(id&&IDL[id]){ el.setAttribute('aria-label',tr(IDL[id])); return; }
+   var k=el.getAttribute('data-alk')||el.getAttribute('aria-label'); if(!k) return;
+   var t=AL[k]; if(!t) return;
+   if(!el.hasAttribute('data-alk')) el.setAttribute('data-alk',k);
+   var v=tr(t); if(el.getAttribute('aria-label')!==v) el.setAttribute('aria-label',v);
+  }catch(e){}
+ }
+ function nameIconButtons(root){
+  /* ✕ buttons and close buttons made on the fly without a name */
+  root.querySelectorAll('button:not([aria-label]):not([aria-labelledby])').forEach(function(b){
+   if(b.id&&IDL[b.id]){ labelEl(b); return; }
+   var t=(b.textContent||'').trim();
+   if(t==='✕'||t==='×'||t==='✖'||b.classList.contains('mng-x')||b.classList.contains('sh-x')){ b.setAttribute('data-alk','סגור'); labelEl(b); }
+  });
+ }
+ function relabel(root){
+  root=root||D.body; if(!root||!root.querySelectorAll) return;
+  if(root.nodeType===1&&root.hasAttribute('aria-label')) labelEl(root);
+  root.querySelectorAll('[aria-label],[data-alk]').forEach(labelEl);
+  Object.keys(IDL).forEach(function(id){ var e=D.getElementById(id); if(e&&root.contains(e)) labelEl(e); });
+  nameIconButtons(root);
+  root.querySelectorAll('.lbtn[data-setlang]').forEach(function(b){ var c=b.getAttribute('data-setlang'); if(LANGN[c]) b.setAttribute('aria-label',LANGN[c]); b.setAttribute('aria-pressed',b.classList.contains('on')?'true':'false'); });
+  root.querySelectorAll('.sh-ttl').forEach(function(h){ if(!h.hasAttribute('role')){ h.setAttribute('role','heading'); h.setAttribute('aria-level','2'); } });
+  fixControls(root);
+ }
+
+ /* ── 3. Switches, radio options, chips, tabs: name + state + keyboard ── */
+ var uid=0;
+ function idOf(el){ if(!el.id) el.id='a11y-'+(++uid); return el.id; }
+ function syncState(el){
+  try{
+   var r=el.getAttribute('role');
+   if(r==='switch'){ var on=el.classList.contains('on'); if(el.getAttribute('aria-checked')!==String(on)) el.setAttribute('aria-checked',String(on)); }
+   else if(r==='radio'&&el.classList.contains('dms-iv')){ var s=el.classList.contains('sel'); if(el.getAttribute('aria-checked')!==String(s)) el.setAttribute('aria-checked',String(s)); }
+   else if(r==='tab'){ var t=el.classList.contains('on'); if(el.getAttribute('aria-selected')!==String(t)) el.setAttribute('aria-selected',String(t)); }
+   else if(el.classList.contains('chip')){ var c=el.classList.contains('on'); if(el.getAttribute('aria-pressed')!==String(c)) el.setAttribute('aria-pressed',String(c)); }
+  }catch(e){}
+ }
+ function fixControls(root){
+  root.querySelectorAll('.tog,[role=switch]').forEach(function(el){
+   if(!el.hasAttribute('role')) el.setAttribute('role','switch');
+   if(!el.hasAttribute('tabindex')) el.setAttribute('tabindex','0');
+   if(!el.hasAttribute('aria-label')&&!el.hasAttribute('aria-labelledby')){
+    var row=el.closest('.set-row,.tl-row,.gt,.cm-row,.row,li')||el.parentElement;
+    var lab=row&&row.querySelector('.sr-nm,.tl,.tl-t,.gt-t,.row-txt,.lbl,label,b,strong');
+    if(lab&&lab!==el&&!el.contains(lab)) el.setAttribute('aria-labelledby',idOf(lab));
+   }
+   syncState(el);
+  });
+  root.querySelectorAll('.dms-iv').forEach(function(el){
+   var p=el.parentElement; if(p&&!p.hasAttribute('role')) p.setAttribute('role','radiogroup');
+   el.setAttribute('role','radio'); if(!el.hasAttribute('tabindex')) el.setAttribute('tabindex','0'); syncState(el);
+  });
+  root.querySelectorAll('.chip,[role=tab]').forEach(syncState);
+ }
+ /* Enter / Space on any custom control that has no keyboard handler of its own */
+ D.addEventListener('keydown',function(e){
+  try{
+   if(e.defaultPrevented) return; if(e.key!=='Enter'&&e.key!==' '&&e.key!=='Spacebar') return;
+   var t=e.target; if(!t||t.nodeType!==1) return;
+   if(/^(BUTTON|A|INPUT|TEXTAREA|SELECT|SUMMARY)$/.test(t.tagName)||t.isContentEditable) return;
+   var r=t.getAttribute('role'); if(!/^(button|switch|radio|tab|checkbox|menuitem|option|link)$/.test(r||'')) return;
+   if(t.onkeydown) return;
+   e.preventDefault(); t.click();
+  }catch(_){}
+ });
+
+ /* ── 4. SOS button says what a tap will do now, in the current language ── */
+ var SOSL={
+  idle:['שלח SOS','Send SOS','إرسال SOS'],
+  hold:['שלח SOS. הקשה כפולה והחזקה 2 שניות','Send SOS. Double-tap and hold for 2 seconds','إرسال SOS. انقر مرتين مع الاستمرار لثانيتين'],
+  countdown:['בטל את ספירת ה-SOS','Cancel the SOS countdown','إلغاء عدّ SOS'],
+  active:['סיים את ה-SOS','End the SOS','إنهاء SOS'],
+  silent:['הפוך את ה-SOS השקט לרועש','Make the silent SOS loud','اجعل SOS الصامت مسموعًا']
+ };
+ function sosLabel(){
+  try{
+   var ph=(typeof sosPhase!=='undefined')?sosPhase:'idle', k;
+   if(ph==='countdown') k='countdown'; else if(ph==='active') k=window._sosSilent?'silent':'active';
+   else k=(typeof SS!=='undefined'&&SS.sos&&SS.sos.holdToArm)?'hold':'idle';
+   var v=tr(SOSL[k]);
+   ['sos-btn','smp-sos'].forEach(function(id){ var b=D.getElementById(id); if(b&&b.getAttribute('aria-label')!==v) b.setAttribute('aria-label',v); });
+  }catch(e){}
+ }
+ window.a11ySosLabel=sosLabel;
+
+ /* ── 5. Dialogs: focus moves in, and back to where it was when they close ── */
+ var SELF_FOCUS={'sos-pre':1,'sos-tko':1,'sos-cd':1};
+ function firstFocus(dl){
+  return dl.querySelector('input:not([type=hidden]):not([disabled]),textarea')
+      || dl.querySelector('button:not([disabled]):not([hidden]),[role=button],[tabindex="0"]');
+ }
+ function shownDialog(dl){
+  if(dl._a11yOpen) return; dl._a11yOpen=true;
+  try{
+   if(!dl.hasAttribute('aria-labelledby')&&!dl.hasAttribute('aria-label')){
+    var h=dl.querySelector('.sos-cd-ttl,.in-sos-n,h1,h2,h3,.sh-ttl,.ttl');
+    if(h) dl.setAttribute('aria-labelledby',idOf(h));
+   }
+   if(dl.id==='checkin-prompt'){ try{ navigator.vibrate&&navigator.vibrate([400,150,400,150,400]); }catch(e){} }
+   if(SELF_FOCUS[dl.id]) return;
+   var a=D.activeElement; if(a&&dl.contains(a)) return;
+   dl._a11yFrom=a;
+   setTimeout(function(){ try{ var f=dl.classList.contains('in-sos')?(dl.querySelector('.go')||firstFocus(dl)):firstFocus(dl); if(f&&!dl.contains(D.activeElement)) f.focus({preventScroll:true}); }catch(e){} },90);
+  }catch(e){}
+ }
+ function hiddenDialog(dl){
+  if(!dl._a11yOpen) return; dl._a11yOpen=false;
+  try{ var f=dl._a11yFrom; dl._a11yFrom=null; var a=D.activeElement;
+   if(f&&f.isConnected&&(!a||a===D.body||dl.contains(a))) setTimeout(function(){ try{ f.focus({preventScroll:true}); }catch(e){} },60); }catch(e){}
+ }
+ function dialogVisible(dl){
+  if(!dl.isConnected) return false;
+  if(dl.getAttribute('aria-hidden')==='true') return false;
+  if(dl.classList.contains('sos-cd')) return dl.classList.contains('on');
+  return true;
+ }
+ function checkDialog(dl){ if(dialogVisible(dl)) shownDialog(dl); else hiddenDialog(dl); }
+
+ /* incoming SOS from my own SHOMER: a labelled alert dialog, focus on "I am coming" */
+ function incomingSos(d){
+  try{
+   d.setAttribute('role','alertdialog'); d.setAttribute('aria-modal','false');
+   var n=d.querySelector('.in-sos-n'), s=d.querySelector('.in-sos-s'), h=d.querySelector('.in-sos-h');
+   var ids=[h&&idOf(h),n&&idOf(n)].filter(Boolean).join(' '); if(ids) d.setAttribute('aria-labelledby',ids);
+   if(s){ d.setAttribute('aria-describedby',idOf(s)); s.setAttribute('aria-live','polite'); }
+   if(!d.classList.contains('old')) shownDialog(d);
+  }catch(e){}
+ }
+ /* overlays built on the fly without dialog semantics */
+ var DYN_DLG={'sc-modal':1,'mng-panel':1,'stats-view':1,'fc-ov':1};
+
+ /* ── 6. Sheets: only the open sheet is reachable, focus goes to its title and back ── */
+ var BG=['.hdr','#map-wrap','.nav','.map-controls','.loc-fab','.ff-fab','#past-fab'];
+ function setInert(el,on){ if(on){ if(!el.hasAttribute('inert')) el.setAttribute('inert',''); } else if(el.hasAttribute('inert')) el.removeAttribute('inert'); }
+ function sheetsInert(){
+  try{
+   var open=D.querySelector('.sheet.open');
+   D.querySelectorAll('.sheet').forEach(function(sh){ setInert(sh,!sh.classList.contains('open')); });
+   BG.forEach(function(sel){ D.querySelectorAll(sel).forEach(function(el){ setInert(el,!!open&&!el.contains(open)); }); });
+  }catch(e){}
+ }
+ function wrapGlobal(name,after,before){
+  try{ var f=window[name]; if(typeof f!=='function'||f._a11y) return;
+   var w=function(){ var ctx; try{ ctx=before&&before.apply(this,arguments); }catch(e){} var r=f.apply(this,arguments); try{ after&&after.call(this,arguments,ctx); }catch(e){} return r; };
+   w._a11y=true; window[name]=w; }catch(e){}
+ }
+ function focusTitle(el){
+  var t=el.querySelector('.sh-ttl,.gd-d-ttl,h2,h3')||el; if(!t.hasAttribute('tabindex')) t.setAttribute('tabindex','-1');
+  setTimeout(function(){ try{ if(!el.contains(D.activeElement)||D.activeElement===el) t.focus({preventScroll:true}); }catch(e){} },140);
+ }
+
+ /* ── 7. Map pins: Leaflet copies a pin's name only onto image icons; every pin here is a divIcon ── */
+ function pinName(m){
+  try{ var a=m.options&&(m.options.alt||m.options.title); if(a) return a;
+   var p=m.getPopup&&m.getPopup(); var c=p&&p.getContent&&p.getContent(); if(typeof c==='string'){ var d=D.createElement('div'); d.innerHTML=c; return (d.textContent||'').replace(/\s+/g,' ').trim().slice(0,90); } }catch(e){}
+  return '';
+ }
+ function hookLeaflet(){
+  try{ var L=window.L; if(!L||!L.Marker||L.Marker._a11y) return; L.Marker._a11y=true;
+   L.Marker.addInitHook(function(){ this.on('add',function(){ var m=this; setTimeout(function(){ try{ var e=m.getElement&&m.getElement(); if(!e) return; var n=pinName(m); if(n) e.setAttribute('aria-label',n); else if(!e.hasAttribute('aria-label')) e.setAttribute('aria-hidden','true'); }catch(_){} },0); }); });
+  }catch(e){}
+ }
+ try{ var ls=D.querySelector('script[src*="leaflet"]'); if(ls) ls.addEventListener('load',hookLeaflet); }catch(e){}
+ hookLeaflet();
+
+ /* ── 8. Auto-SHOMER: announce once when it needs an answer, not every second ── */
+ var _dmsWarn=false;
+ function dmsCheck(el){
+  var w=el.classList.contains('warn')&&el.classList.contains('on');
+  if(w&&!_dmsWarn) say(tr(['שומר אוטומטי: אשר/י שהכל טוב תוך דקה, אחרת השומרים שלך יקבלו התראה','Auto-SHOMER: confirm you are OK within one minute, or your SHOMERs are alerted','الحارس التلقائي: أكّد أنك بخير خلال دقيقة، وإلا يُنبَّه حرّاسك']),'assertive');
+  _dmsWarn=w;
+ }
+
+ /* ── 9. One observer for everything above ── */
+ var pend=[], tmr=0;
+ function flush(){ tmr=0; var list=pend; pend=[]; list.forEach(function(n){ if(n.isConnected) relabel(n); }); }
+ function onMut(muts){
+  for(var i=0;i<muts.length;i++){
+   var m=muts[i], t=m.target;
+   if(m.type==='attributes'){
+    if(t.nodeType!==1) continue;
+    var r=t.getAttribute('role');
+    if(r==='switch'||r==='radio'||r==='tab'||(t.classList&&t.classList.contains('chip'))) syncState(t);
+    if(r==='dialog'||r==='alertdialog') checkDialog(t);
+    var id=t.id;
+    if(id==='sos-btn'||id==='sos-cd'||id==='sos-strip'||id==='smp-sos') sosLabel();
+    if(id==='dms-strip') dmsCheck(t);
+    if(t.classList&&t.classList.contains('lbtn')) t.setAttribute('aria-pressed',t.classList.contains('on')?'true':'false');
+   } else {
+    for(var j=0;j<m.addedNodes.length;j++){
+     var n=m.addedNodes[j]; if(n.nodeType!==1) continue;
+     if(n.classList.contains('leaflet-marker-icon')||n.classList.contains('leaflet-zoom-animated')) continue;
+     if(n.classList.contains('in-sos')) incomingSos(n);
+     if(DYN_DLG[n.id]){ if(!n.hasAttribute('role')){ n.setAttribute('role','dialog'); n.setAttribute('aria-modal','true'); } }
+     var dr=n.getAttribute('role'); if(dr==='dialog'||dr==='alertdialog') checkDialog(n);
+     pend.push(n);
+    }
+    for(var k=0;k<m.removedNodes.length;k++){ var rn=m.removedNodes[k]; if(rn.nodeType===1&&rn._a11yOpen) hiddenDialog(rn); }
+   }
+  }
+  if(pend.length&&!tmr) tmr=setTimeout(flush,30);
+ }
+
+ function boot(){
+  try{
+   relabel(D.body); sosLabel(); sheetsInert();
+   D.querySelectorAll('[role=dialog],[role=alertdialog]').forEach(function(d){ if(dialogVisible(d)) checkDialog(d); });
+   new MutationObserver(onMut).observe(D.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','aria-hidden']});
+   wrapGlobal('syncSheetState',function(){ sheetsInert(); });
+   wrapGlobal('applyTranslations',function(){ relabel(D.body); sosLabel(); });
+   wrapGlobal('op',function(args,from){ var el=D.getElementById(args[0]); if(el&&el.classList.contains('open')){ el._a11yFrom=from; focusTitle(el); } }, function(){ return D.activeElement; });
+   wrapGlobal('cl',function(args,ctx){ if(ctx&&ctx.isConnected&&!D.querySelector('.sheet.open')) setTimeout(function(){ try{ ctx.focus({preventScroll:true}); }catch(e){} },80); }, function(id){ var el=D.getElementById(id); return el&&el._a11yFrom; });
+   wrapGlobal('gdOpen',function(args,from){ var el=D.getElementById(args[0]); if(el){ el._a11yFrom=from; focusTitle(el); } }, function(){ return D.activeElement; });
+   wrapGlobal('gdClose',function(args,ctx){ if(ctx&&ctx.isConnected) setTimeout(function(){ try{ ctx.focus({preventScroll:true}); }catch(e){} },80); }, function(id){ var el=D.getElementById(id); return el&&el._a11yFrom; });
+   wrapGlobal('openGuideTopic',function(){ var g=D.getElementById('sh-guide'); if(g) focusTitle(g.querySelector('.gd-d')||g); });
+   wrapGlobal('goStep',function(){ var ob=D.getElementById('ob'); var st=ob&&ob.querySelector('.ob-panel.active h1,.ob-panel.active h2,.ob-panel.active h3,.ob-panel.active .ob-h'); if(st){ st.setAttribute('tabindex','-1'); setTimeout(function(){ try{ st.focus({preventScroll:true}); }catch(e){} },160); } });
+  }catch(e){}
+ }
+ if(D.readyState==='loading') D.addEventListener('DOMContentLoaded',boot); else boot();
 })();
 </script>
 </body>
