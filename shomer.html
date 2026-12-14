@@ -3832,6 +3832,16 @@ let sosPhase='idle', sosCdTimer=null, sosCdLeft=0, curSosId=null;
    The SOS always fires first; type is async metadata layered on top. Default = unknown. */
 let curSosType='unknown', sosFallbackTimer=null;
 const SOS_TYPES=[['viol','fist'],['med','medcross'],['sex','hand'],['stalk','eye'],['theft','unlock'],['new','clipboard']];
+/* Nature layer (decision 7 Nov 2026, NOT LIVE: natureOn() only). Optional AFTER the SOS is out. Marking one
+   re-routes the event (layer-routing.js): animal / env. hazard -> Nature only, forest fire -> both layers. */
+const SOS_NAT_TYPES=['animal','envhaz','wildfire'];
+let curSosLayer='shomer';
+function sosRoute(t){ try{ if(window.ShomerRouting) return window.ShomerRouting.route({origin:'sos',type:t}); }catch(e){} return {layer:'shomer',layers:['shomer'],shomer:true,nature:false}; }   /* routing file missing = fail safe to SH✡MER */
+function natSosTypeButtons(){
+  var alk={animal:'בעל חיים',envhaz:'מפגע סביבתי',wildfire:'שריפת חורש'};   /* a11y layer: the name follows the language (AL) */
+  return '<span class="ss-type-sep" aria-hidden="true"></span>'+SOS_NAT_TYPES.map(function(t){
+    return '<button class="ss-type nat" data-t="'+t+'" style="--tc:'+sosTypeColor(t)+'" onclick="classifySOS(\''+t+'\')" aria-pressed="false" data-alk="'+alk[t]+'" aria-label="'+sosTypeLabel(t)+'" title="'+sosTypeLabel(t)+'">'+ic(TYPES[t].icon)+'</button>'; }).join('');
+}
 
 /* ═══ PAST EVENTS - awareness layer (historical, NOT live). Off by default. ═══ */
 var PAST_EVT_COLOR='#5B8CA8'; /* distinct archival slate-blue */
@@ -3886,6 +3896,7 @@ function sosTypeColor(t){return (TYPES[t]&&TYPES[t].color)||'#FF1A40';}
 function buildSosTypeBar(){
   const w=document.getElementById('ss-type-opts'); if(!w||w.dataset.built)return; w.dataset.built='1';
   w.innerHTML=SOS_TYPES.map(function(p){return '<button class="ss-type" data-t="'+p[0]+'" style="--tc:'+sosTypeColor(p[0])+'" onclick="classifySOS(\''+p[0]+'\')" aria-label="'+sosTypeLabel(p[0])+'" title="'+sosTypeLabel(p[0])+'">'+ic(p[1])+'</button>';}).join('');
+  if(natureOn()){ natRoutingLoad(); w.innerHTML+=natSosTypeButtons(); }   /* Nature layer: founder / preview only */
 }
 function reflectSosType(){
   document.querySelectorAll('#ss-type-opts .ss-type').forEach(function(b){b.classList.toggle('sel',b.getAttribute('data-t')===curSosType);});
@@ -3902,6 +3913,16 @@ function reflectSosType(){
   const lb=document.getElementById('ss-typebar-lbl');
   if(lb)lb.textContent=known?(he?'סוג: '+sosTypeLabel(curSosType)+' - אפשר לשנות':ar?'النوع: '+sosTypeLabel(curSosType)+' - اضغط للتغيير':'Type: '+sosTypeLabel(curSosType)+' - tap to change')
                             :(he?'סוג האירוע - הקש/י לסיווג':ar?'نوع الحالة - اضغط للتصنيف':'Emergency type - tap to classify');
+  if(curSosLayer!=='shomer'||natureOn()) natReflectSos(known,_loc3);   /* Nature layer: founder / preview only */
+}
+function natReflectSos(known,loc){
+  const he=currentLang==='he', ar=currentLang==='ar';
+  document.querySelectorAll('#ss-type-opts .ss-type.nat').forEach(function(b){ b.setAttribute('aria-pressed',b.getAttribute('data-t')===curSosType?'true':'false'); });
+  const tt=document.getElementById('ss-t');
+  if(tt&&curSosLayer==='nature') tt.textContent=(he?'דיווח טבע - ':ar?'بلاغ طبيعة - ':'Nature report - ')+sosTypeLabel(curSosType)+(sosPhase==='active'?loc:'');
+  else if(tt&&curSosLayer==='both') tt.textContent+=(he?' · גם בשכבת הטבע':ar?' · أيضًا في طبقة الطبيعة':' · also in the Nature layer');
+  const lb=document.getElementById('ss-typebar-lbl');
+  if(lb&&!known) lb.textContent=he?'ההתרעה כבר נשלחה. סוג האירוע (לא חובה)':ar?'تم إرسال التنبيه. نوع الحدث (اختياري)':'Alert already sent. Event type (optional)';
 }
 /* Red urgent pulsing pin carrying the classified type glyph (or the SOS alert glyph if unknown). */
 function sosPinIcon(t){
@@ -3916,13 +3937,17 @@ function sosPinIcon(t){
 function classifySOS(t,by){
   if(sosPhase!=='active')return; by=by||'owner';
   curSosType=t;
+  const _prevLayer=curSosLayer; if(natureOn()) curSosLayer=sosRoute(t).layer;   /* Nature layer: founder / preview only; everyone else stays 'shomer' */
   const ev=SS.sosHistory.find(function(e){return e.id===curSosId;});
   if(ev){ev.type=t;ev.typeState=(by==='owner'?'self':by==='responder'?'verified':'community');ev.classifiedBy=by;try{saveStore();}catch(e){}}
+  if(ev&&curSosLayer!==_prevLayer){ ev.layer=curSosLayer; try{saveStore();}catch(e){} }
   if(mapLayers.sosMarker)mapLayers.sosMarker.setIcon(sosPinIcon(t));
   reflectSosType();
   try{updateSosCardType();}catch(e){} try{renderSosHistory();}catch(e){} try{fbUpdateSOSType();}catch(e){}
   if(sosFallbackTimer){clearTimeout(sosFallbackTimer);sosFallbackTimer=null;}
   const he=currentLang==='he';
+  if(by==='owner'&&curSosLayer==='nature'){ toast(he?'סומן כדיווח טבע. מי שכבר קיבל התרעה רואה שזה דיווח טבע, לא מצוקת אדם.':currentLang==='ar'?'تم التعليم كبلاغ طبيعة. من تلقّى التنبيه يرى أنه بلاغ طبيعة وليس استغاثة شخص.':'Marked as a nature report. Anyone already alerted now sees it is a nature report, not a person in distress.','grn'); return; }
+  if(by==='owner'&&curSosLayer==='both'){ toast((he?'סוג עודכן: ':currentLang==='ar'?'تم تحديث النوع: ':'Type set: ')+sosTypeLabel(t)+(he?' - מופיע גם בשכבת הטבע. עדיין התרעה אחת.':currentLang==='ar'?' - يظهر أيضًا في طبقة الطبيعة. ما زال تنبيهًا واحدًا.':' - also shown in the Nature layer. Still one alert.'),'red'); return; }
   if(by==='owner')toast((he?'סוג עודכן: ':'Type set: ')+sosTypeLabel(t)+(he?' - שודר לשומרים בקרבתך':' - shared with nearby SHOMERs'),'red');
   else toast((he?'שומר/ת בקרבת מקום סיווג/ה: ':'A nearby SHOMER classified this: ')+sosTypeLabel(t),'amb');
 }
@@ -7883,7 +7908,7 @@ function activateSOS(){
  const overLimit=!practice&&(sosRemainingToday()<=0||sosAbuseOver());
  window._sosRepeated=overLimit;
  curSosId='s'+Date.now();
- curSosType='unknown'; // SOS fires now; type is classified after, never blocking it
+ curSosType='unknown'; curSosLayer='shomer'; // SOS fires now; type is classified after, never blocking it
  /* v266: remember a REAL live SOS across an app kill / reload - it must come back on screen */
  try{ if(!practice){ SS.sosLive={id:curSosId, ts:Date.now()}; if(window._sosSilent) SS.sosLive.silent=true; } }catch(e){}
  /* ⚠️ THE ALERT MUST LEAVE THE PHONE. Everything else is theatre without this. */
@@ -7927,7 +7952,7 @@ function activateSOS(){
  setText('ss-s',he?'ממתין לתגובה...':currentLang==='ar'?'بانتظار الاستجابة...':'Waiting for response...');
  addSOSPin();
  injectSOSCard();
- buildSosTypeBar(); reflectSosType(); scheduleSosFallback();
+ buildSosTypeBar(); reflectSosType(); if(!natureOn()) scheduleSosFallback();   /* Nature layer (founder / preview): no simulated responder auto-type; unchosen = unclassified person SOS */
  try{ fbPublishSOS(); }catch(e){} // cross-device: broadcast this SOS over RTDB
  try{ fbAlertPairedSos(); }catch(e){} // targeted closed-app push to paired SHOMERs
  try{ if(curSosId) fbRespondersListen(curSosId); }catch(e){} // live "N שומרים בדרך" as responders commit
@@ -8388,7 +8413,7 @@ function resolveAs(kind,quiet){
  saveStore();renderSosHistory();updateProfileStats();refreshSosSafetyUI();
  const ov=document.getElementById('sos-resolve');
  if(ov){ov.classList.remove('on');ov.setAttribute('aria-hidden','true');}
- curSosId=null; curSosType='unknown'; window._sosPractice=false; window._sosRepeated=false;
+ curSosId=null; curSosType='unknown'; curSosLayer='shomer'; window._sosPractice=false; window._sosRepeated=false;
  if(sosFallbackTimer){clearTimeout(sosFallbackTimer);sosFallbackTimer=null;}
 }
 
@@ -15269,6 +15294,7 @@ function fbPublishSOS(){ if(!FB.ready||!curSosId)return; try{ if(window._sosPrac
      with (rules), and no name in it: my SHOMERs already know my private invite name. */
   var _rec={uid:FB.uid,id:curSosId,lat:userLat,lng:userLng,type:curSosType||'unknown',typeState:'self',ts:Date.now(),resolved:false};
   if(window._sosRepeated) _rec.repeated=true;
+  if(natureOn()) _rec.layer=curSosLayer||'shomer';   /* Nature layer: founder / preview only */
   try{ var _fl=sosFloorValue(); if(_fl){ _rec.floor=_fl; window._sosFloorSent=_fl; } }catch(e){}   /* v355: floor / apartment - sos/<uid> only, never dashfeed */
   try{ fbSosWrite(_rec).then(function(){ fbTriggerPush(curSosId); try{ fbDashSos(curSosType||'sos',(userLat!=null?userLat:null),(userLng!=null?userLng:null)); }catch(e){} },function(e){ FB.permErr=(e&&e.code)||'sos-denied'; fbLog('SOS write denied:', FB.permErr); renderFbStatus();
     /* audit 1210: refused = a new SOS within 60 s of the last one (rules limit). Retry until it lands while this SOS is live. */
@@ -15278,7 +15304,7 @@ function fbPublishSOS(){ if(!FB.ready||!curSosId)return; try{ if(window._sosPrac
    locked. No-op (and no error) until window.SHOMER_PUSH_URL is configured. The live
    socket already covers foreground/in-app delivery; this is the closed-app path. */
 function fbTriggerPush(id){ try{ var url=window.SHOMER_PUSH_URL; if(!url||!id)return; fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:id}),keepalive:true}).then(function(r){ return r.json&&r.json().catch(function(){}); }).then(function(d){ fbLog('push fan-out:', d||'sent'); }).catch(function(e){ fbLog('push fan-out failed (non-fatal):',(e&&e.message)||e); }); }catch(e){} }
-function fbUpdateSOSType(){ try{ if(isReviewAccount()) return; }catch(_rv){} if(FB.ready&&curSosId&&FB._authReady&&!window._sosPractice){ try{ FB.db.ref('sos/'+FB.uid).update({type:curSosType,typeState:'self'}); }catch(e){} } }
+function fbUpdateSOSType(){ try{ if(isReviewAccount()) return; }catch(_rv){} if(FB.ready&&curSosId&&FB._authReady&&!window._sosPractice){ try{ var _su={type:curSosType,typeState:'self'}; if(natureOn()) _su.layer=curSosLayer||'shomer'; FB.db.ref('sos/'+FB.uid).update(_su); }catch(e){} try{ if(natureOn()&&FB._sosFeedKey) fbRestWrite('PATCH','dashfeed/'+FB._sosFeedKey,{type:String(curSosType||'sos'),layer:curSosLayer||'shomer'}).catch(function(){}); }catch(e){} } }
 function fbResolveSOS(id,safe){ if(FB.ready&&id&&FB._authReady&&!window._sosPractice){ try{ var _up={resolved:true,resolvedTs:Date.now()}; if(safe) _up.safe=true; FB.db.ref('sos/'+FB.uid).update(_up); }catch(e){} try{ fbRestWrite('PATCH','dashfeed/'+(FB._sosFeedKey||FB.uid),{status:'resolved'}).catch(function(){}); }catch(e){} } }
 /* v265: the dashboard's SOS row - same idea as the heartbeat: sf_<random> owned via dashown,
    no uid in key or row. Older rules: the old uid-keyed row. */
@@ -15345,7 +15371,7 @@ function fbSosProcess(baselineOnly){
     Object.keys(FB._sosPeer).forEach(function(puid){
       var r=FB._sosPeer[puid].rec;
       var live=r&&r.uid===puid&&!r.resolved&&r.lat!=null;   /* v266: an old one still shows - as "older SOS, check on them", no siren (onPartnerSOS) */
-      if(live) onPartnerSOS(puid,{active:true,name:'',lat:r.lat,lng:r.lng,ts:r.ts,floor:r.floor},'rec');
+      if(live){ onPartnerSOS(puid,{active:true,name:'',lat:r.lat,lng:r.lng,ts:r.ts,floor:r.floor},'rec'); if(natureOn()){ try{ sosApplyLayerNotice(puid,r.layer,r.type); }catch(e){} } }
       else {
         /* v337: they pressed "Stop - I'm OK" - say so, once, if I saw this SOS live */
         try{ if(r&&r.uid===puid&&r.resolved&&r.safe&&r.id&&FB._alerted&&FB._alerted[r.id]&&(!r.resolvedTs||(Date.now()-r.resolvedTs)<15*60000)){
@@ -15361,6 +15387,7 @@ function fbSosProcess(baselineOnly){
 function incomingSosAlert(s){
   var he=currentLang==='he', ar=currentLang==='ar';
   var label=(s.type&&s.type!=='unknown'&&window.sosTypeLabel)?sosTypeLabel(s.type):(he?'מצוקה':ar?'استغاثة':'Distress');
+  if(s.layer==='nature'&&natureOn()) label=he?'דיווח טבע':ar?'بلاغ طبيعة':'Nature report';
   var dist=(userLat!=null&&s.lat!=null)?fmtDistance(distMeters(userLat,userLng,s.lat,s.lng)):'';
   playSosAlertSound();
   try{ if(navigator.vibrate)navigator.vibrate([240,90,240,90,360]); }catch(e){}
@@ -15419,6 +15446,7 @@ function openLiveSosDetail(sosId){
   var he=currentLang==='he', ar=currentLang==='ar';
   var T2=(TYPES[s.type]||TYPES.viol);
   var label=(s.type&&s.type!=='unknown'&&window.sosTypeLabel)?sosTypeLabel(s.type):(he?'מצוקה':ar?'استغاثة':'Distress');
+  if(s.layer==='nature'&&natureOn()) label=he?'דיווח טבע':ar?'بلاغ طبيعة':'Nature report';
   var dist=(userLat!=null&&s.lat!=null)?fmtDistance(distMeters(userLat,userLng,s.lat,s.lng)):(he?'מרחק לא ידוע':'distance unknown');
   var when=s.ts?relTime(s.ts):'';
   var who=(s.name&&String(s.name).trim())?String(s.name):(he?'אנונימי/ת':ar?'مجهول':'Anonymous');
@@ -16037,6 +16065,14 @@ function phoneIsFounder(ph){
   return !!f && !!p && (p===f || p.slice(-9)===f.slice(-9));
 }
 function isFounder(){ try{ return phoneIsFounder((SS.user&&SS.user.phone)||''); }catch(e){ return false; } }
+/* ═══ SH✡MER Nature layer switch (branch nature-app-1214, NOT LIVE). ONE gate for everything Nature in
+   this app: true only on the founder's own verified phone, or in a staging preview build
+   (window.SHOMER_PREVIEW===true). For every other user it is false and the app behaves exactly as
+   before: no Nature buttons, no new SOS options, no routing change, no new network writes. ═══ */
+function natureOn(){ try{ if(window.SHOMER_PREVIEW===true) return true; return isFounder() && !!(SS.security&&SS.security.phoneVerified); }catch(e){ return false; } }
+/* layer-routing.js is fetched only behind the gate (no extra request for anyone else). Missing = SH✡MER. */
+function natRoutingLoad(){ try{ if(window.ShomerRouting||!natureOn()||document.getElementById('nat-routing-js')) return; var sc=document.createElement('script'); sc.id='nat-routing-js'; sc.src='layer-routing.js?v=1'; sc.async=true; document.head.appendChild(sc); }catch(e){} }
+try{ var _natBoot=function(){ setTimeout(natRoutingLoad,3000); }; if(document.readyState!=='loading') _natBoot(); else document.addEventListener('DOMContentLoaded',_natBoot); }catch(e){}
 var FOUNDER_UIDS={}; try{ var _fu=localStorage.getItem('shomer_founder_uid'); if(_fu) FOUNDER_UIDS[_fu]=true; }catch(e){}   /* cache of known founder uids, populated from the public 'founders' node */
 function uidIsFounder(rec){
   try{
@@ -16846,7 +16882,7 @@ function sosRestoreOnStart(){
 function sosRestore(id, ts){ try{ if(isReviewAccount()){ SS.sosLive=null; try{saveStore();}catch(_){} return; } }catch(_rv){}
   if(sosPhase!=='idle') return;
   var he=currentLang==='he', ar=currentLang==='ar';
-  curSosId=id; curSosType='unknown'; window._sosPractice=false;
+  curSosId=id; curSosType='unknown'; curSosLayer='shomer'; window._sosPractice=false;
   try{ if(window._shakeTest) shakeTestClose(); }catch(e){}   /* v362: a restored live SOS clears the test card too */
   sosPhase='active'; sosActive=true;
   try{ if(window.nativeSosTrackStart) nativeSosTrackStart(); }catch(e){}   /* v351: restored live SOS - background location again, for it only */
@@ -16954,6 +16990,34 @@ function onPartnerSOS(puid, v, src){
     try{ playAlarm(2500); }catch(e){}
   }
   showIncomingSOS(puid, nm, v, old?_newest:0);
+}
+/* Nature layer (founder / preview only): the owner re-marked their SOS as an animal / environmental
+   hazard. Whoever already got the person alert sees, on the same card, that it is a nature report and
+   not a person in distress; the alarm stops (never MY OWN SOS siren). Marked back = the SOS alarm again.
+   Every change is shown, felt and announced (toast region is role=alert). */
+function sosApplyLayerNotice(puid, layer, type){
+  if(!natureOn()) return;
+  var d=document.getElementById('in-sos-'+puid); if(!d||d.classList.contains('old')) return;
+  var he=currentLang==='he', ar=currentLang==='ar';
+  var h=d.querySelector('.in-sos-h'), s=d.querySelector('.in-sos-s'), tko=window.__shomerSosTakeover;
+  function flash(){ d.classList.remove('nat-flash'); void d.offsetWidth; d.classList.add('nat-flash'); try{ if(navigator.vibrate) navigator.vibrate([90,70,90]); }catch(e){} }
+  if(layer==='nature'){
+    if(d.classList.contains('nat')) return;
+    d.classList.add('nat');
+    if(h) h.textContent=(he?'דיווח טבע':ar?'بلاغ طبيعة':'NATURE REPORT')+(type&&TYPES[type]?' · '+sosTypeLabel(type):'');
+    if(s) s.textContent=he?'זה דיווח טבע, לא מצוקת אדם':ar?'هذا بلاغ طبيعة، وليس استغاثة شخص':'This is a nature report, not a person in distress';
+    try{ if(tko&&tko.clear) tko.clear('p:'+puid); }catch(e){}   /* the takeover never silences my own SOS siren */
+    try{ if(!(typeof sosActive!=='undefined'&&sosActive)&&typeof stopAlarm==='function') stopAlarm(); }catch(e){}
+    flash(); toast((s&&s.textContent)||'','grn');
+  } else if(d.classList.contains('nat')){
+    d.classList.remove('nat');
+    if(h) h.textContent=he?'התרעת SOS':ar?'تنبيه SOS':'SOS ALERT';
+    if(s) s.textContent=he?'זקוק/ה לעזרה - עכשיו':ar?'بحاجة إلى مساعدة - الآن':'needs help - right now';
+    flash(); toast(he?'הסימון כדיווח טבע בוטל: זו שוב התרעת SOS':ar?'أُلغي تعليم بلاغ الطبيعة: هذا تنبيه SOS مجددًا':'No longer a nature report: this is an SOS alert again','red');
+    try{ var rec=(FB._sosPeer&&FB._sosPeer[puid]&&FB._sosPeer[puid].rec)||{}; if(tko&&tko.show) tko.show({key:'p:'+puid,sid:String(rec.id||rec.ts||''),name:(memberByPair(puid)||{}).name||'',paired:true}); }catch(e){}
+  }
+  if(h&&layer==='both'&&!d.classList.contains('nat-both')){ d.classList.add('nat-both'); h.textContent+=he?' · גם טבע':ar?' · طبيعة أيضًا':' · also Nature'; }   /* people may be at risk: it stays a person alert */
+  else if(h&&layer!=='both'&&d.classList.contains('nat-both')){ d.classList.remove('nat-both'); h.textContent=h.textContent.replace(/ · (גם טבע|طبيعة أيضًا|also Nature)$/,''); }
 }
 function onPartnerSOSClear(puid, src){
   /* the alert stays while ANY channel (bus or sos/<uid> record) still says active */
@@ -21145,6 +21209,41 @@ function drillRenderProfile(){
   window.__shomerSosTakeover={show:show, ack:ack, clear:clearKey};   /* for tests */
 })();
 </script>
+<style id="nature-layer-1214">
+/* ══ SH✡MER Nature layer (branch nature-app-1214, NOT LIVE). Styles only for classes that the
+   natureOn() code adds. App navy / gold; the Nature green is used for the Nature label only. ══ */
+.ss-type-sep{flex:0 0 1px;align-self:stretch;margin:4px 2px;background:rgba(255,255,255,.35)}
+.in-sos.nat{background:linear-gradient(135deg,#162440,#0A1628)!important;border-color:var(--b3)!important;animation:none!important}
+.in-sos.nat .in-sos-h{color:#50DB0F}
+.in-sos.nat-flash{outline:3px solid #fff;outline-offset:2px;animation:natFlash .8s ease-in-out 2!important}
+@keyframes natFlash{50%{outline-color:transparent}}
+@media (prefers-reduced-motion:reduce){.in-sos.nat-flash{animation:none!important}}
+.nat-lbl{color:#50DB0F}
+.nat-pin{display:inline-block;line-height:0}.nat-pin svg{width:28px;height:35px;overflow:visible}
+.rep-nat [hidden],.nat-link[hidden]{display:none!important}
+.rep-nat .rep-grid{grid-template-columns:repeat(3,1fr)}
+.rep-nat .rep-type{min-height:84px;text-align:center;overflow-wrap:anywhere}
+.nat-ql{display:block;font-size:13px;font-weight:800;color:var(--tx0);margin:0 0 6px}
+.nat-q{margin:0 0 10px}
+.rep-nat-q{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
+.nat-opt{flex:1 1 30%;min-height:44px;padding:8px 10px;border-radius:12px;border:1px solid var(--bf);background:var(--n2);color:var(--tx1);font:inherit;font-size:13px;font-weight:800;cursor:pointer}
+.nat-opt.sel{border-color:var(--g3);color:var(--g4);box-shadow:inset 0 0 0 2px var(--g3)}
+.nat-opt.sel::before{content:'✓ '}
+.nat-warn{font-size:12.5px;line-height:1.5;color:var(--tx0);background:var(--amb-b);border:1px solid var(--amb);border-radius:10px;padding:8px 10px;margin:0 0 8px}
+.nat-warn:empty{display:none}
+.nat-chosen{display:flex;align-items:center;gap:10px;width:100%;padding:8px 12px;margin:0 0 12px;border-radius:12px;border:1px solid var(--b3);background:var(--n3);color:var(--tx0);font:inherit;cursor:pointer;text-align:start}
+.nat-chosen b{flex:1;font-size:14px}.nat-chg{font-size:12px;color:var(--g3);font-weight:800}
+.nat-row{display:flex;align-items:center;gap:10px;margin:0 0 6px}.nat-photo{flex:1;margin:0}
+#nat-photo-prev{width:56px;height:56px;object-fit:cover;border-radius:10px;border:1px solid var(--b2)}
+.nat-cap,.nat-loc{font-size:12px;line-height:1.5;color:var(--tx2);margin:0 0 8px}
+.nat-send{margin:0 0 6px}.nat-send[aria-disabled=true]{opacity:.5}
+.nat-link{display:block;width:100%;margin:2px 0 8px;padding:11px 12px;border-radius:12px;border:1px dashed var(--b3);background:transparent;color:var(--tx1);font:inherit;font-size:13px;font-weight:700;text-align:center;cursor:pointer}
+.nat-mine{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-direction:column;gap:8px;max-height:55vh;overflow:auto}
+.nat-mi{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--n2);border:1px solid var(--b2)}
+.nat-mt{flex:1;min-width:0;display:flex;flex-direction:column}.nat-mt b{font-size:13.5px;color:var(--tx0)}.nat-mt span{font-size:12px;color:var(--tx2)}
+.nat-th{width:44px;height:44px;object-fit:cover;border-radius:8px;border:1px solid var(--b2)}
+.nat-st{font-size:12px;font-weight:800;color:var(--tx1)}.nat-st.handled{color:var(--g4)}
+</style>
 <style id="a11y-1214">
 /* ══ ACCESSIBILITY LAYER CSS (14 Dec 2026, IS 5568 / WCAG 2.1 AA). Minimal: no layout redesign. ══ */
 .a11y-sr{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important;}
@@ -21236,7 +21335,11 @@ button,[role=button],.sos-btn,.smp-sos{touch-action:manipulation;}
   'Map':['מפה','Map','الخريطة'],
   'קריאה נוחה':['קריאה נוחה','Easy reading','قراءة مريحة'],'גודל טקסט':['גודל טקסט','Text size','حجم النص'],
   'ריווח אותיות ומילים':['ריווח אותיות ומילים','Letter and word spacing','تباعد الحروف والكلمات'],
-  'רקע רך':['רקע רך','Softer background','خلفية أهدأ'],'הקראה':['הקראה','Read aloud','قراءة بصوت']
+  'רקע רך':['רקע רך','Softer background','خلفية أهدأ'],'הקראה':['הקראה','Read aloud','قراءة بصوت'],
+  /* Nature layer (natureOn only) */
+  'בעל חיים':['בעל חיים','Animal','حيوان'],'מפגע סביבתי':['מפגע סביבתי','Environmental hazard','خطر بيئي'],'שריפת חורש':['שריפת חורש','Forest fire','حريق أحراش'],
+  'חיה פצועה':['חיה פצועה','Injured animal','حيوان مصاب'],'התעללות בבעל חיים':['התעללות בבעל חיים','Animal abuse','إساءة لحيوان'],
+  'השלכת פסולת':['השלכת פסולת','Illegal dumping','رمي نفايات'],'זיהום':['זיהום','Pollution','تلوّث'],'מפגע בשמורה':['מפגע בשמורה','Hazard in a reserve','خطر في محمية']
  };
  var IDL={
   'cam-cam-btn':['פתח מצלמה','Open camera','فتح الكاميرا'],
