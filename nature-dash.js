@@ -257,7 +257,7 @@
     if (NMAP) { try { NMAP.remove(); } catch (_) {} NMAP = null; NLAYER = null; }
     host.setAttribute('data-lang', LANG); host.setAttribute('dir', dirOf()); host.setAttribute('lang', LANG);
     host.innerHTML = '<div class="nd-wrap">'
-      + '<div class="nd-head"><div class="nd-title"><h2 id="nd-h">' + esc(t('title')) + '</h2><span>' + esc(t('tag')) + '</span></div>'
+      + '<div class="nd-head"><div class="nd-title"><h2 id="nd-h" tabindex="-1">' + esc(t('title')) + '</h2><span>' + esc(t('tag')) + '</span></div>'
       + '<span class="nd-src" id="nd-src"></span><span class="nd-sp"></span>'
       + '<span class="nd-langs" role="group" aria-label="Language / שפה / اللغة">' + [['he', 'עב', 'עברית'], ['ar', 'عر', 'العربية'], ['en', 'EN', 'English']].map(function (p) { return '<button type="button" data-l="' + p[0] + '" lang="' + p[0] + '" aria-label="' + p[2] + '" aria-pressed="' + (p[0] === LANG) + '">' + p[1] + '</button>'; }).join('') + '</span>'
       + '<button type="button" class="nd-btn" id="nd-pk">' + esc(t('packages')) + '</button>'
@@ -360,7 +360,7 @@
       mk.addTo(NLAYER); pts.push([c.lat, c.lng]); drawn[c.type] = 1;
     });
     var lg = document.getElementById('nd-legend');
-    if (lg) lg.innerHTML = Object.keys(drawn).map(function (k) { return '<span><i style="background:' + (P.TYPES[k] || {}).color + '"></i>' + esc(ty(k)) + '</span>'; }).join('');
+    if (lg && P) lg.innerHTML = Object.keys(drawn).map(function (k) { return '<span><i style="background:' + (P.TYPES[k] || {}).color + '"></i>' + esc(ty(k)) + '</span>'; }).join('');
     NMAP._pts = pts; if (!NMAP._fitted) fitMap();
   }
   function fitMap() {
