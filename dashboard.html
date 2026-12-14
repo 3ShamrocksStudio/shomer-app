@@ -12,6 +12,9 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw==" crossorigin="anonymous" referrerpolicy="no-referrer">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="shomer-pins.js?v=1"></script>
+<!-- SH✡MER Nature Command: shown only to accounts with the Nature layer (app_metadata.layers) or a staging preview -->
+<script src="nature-pins.js?v=1"></script><script src="layer-routing.js?v=1"></script><script src="nature-cases.js?v=1"></script><script src="nature-plans.js?v=1"></script><script src="nature-dash.js?v=1"></script>
+<link rel="stylesheet" href="nature-dash.css?v=1"><link rel="stylesheet" href="nature-plans.css?v=1">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Alef:wght@400;700&family=Inter:wght@200;300;500;600;700&display=swap" rel="stylesheet">
@@ -983,6 +986,7 @@ body.sc-emerg #analysis-pill,body.sc-emerg #recsback{display:none!important}
     <div class="tb-sp"></div>
     <div class="terr-pick"><span id="terr-static" class="hidden">טריטוריה: <b id="terr-name" style="color:var(--gold)"></b></span><select id="terr-sel"></select></div>
     <div class="live off" id="live-ind" title="אין חיבור לנתונים חיים"><span class="d"></span><span id="org-name"></span></div>
+    <span class="lyr" id="lyr" role="group" aria-label="תצוגה" hidden></span>
     <span class="plan-badge" id="plan-badge" title="סטטוס המוצר">גרסת בטא</span><button class="tbtn" id="trends-btn" onclick="openTrends()">📈 מגמות</button><button class="tbtn" id="team-btn" onclick="openTeam()">👥 צוות שומרים</button><button class="tbtn" id="acct-btn">⚙ חשבון</button><button class="tbtn" id="export-btn">⤓ ייצוא</button>
     <button class="tbtn" id="signout">יציאה</button>
   </div>
@@ -1035,6 +1039,7 @@ body.sc-emerg #analysis-pill,body.sc-emerg #recsback{display:none!important}
       <div class="legend" id="legend"></div>
     </section>
   </main>
+  <div id="nat-view" role="region" aria-label="SH✡MER Nature"></div>
 </div>
 
 <script>
@@ -1191,12 +1196,14 @@ async function boot(){
   if(!u){ if(!/[?&]login=1\b/.test(location.search)) location.replace('shomer-command/'+location.search); return; }   /* D2: signed out = the demo, never the real network view; ?login=1 shows the sign-in gate */
   var md=u.user_metadata||{};
   CLIENT={org:md.org||'',territory:md.territory||'',email:u.email};
+  try{ var _am=u.app_metadata||{}; CLIENT.layers=window.lyrEntitled?lyrEntitled(_am.layers):['shomer']; CLIENT.areas=Array.isArray(_am.areas)?_am.areas:[]; }catch(_l){}   /* layers/areas: admin-set only (app_metadata), never by the user */
   try{ if(teamLS('on')) setTimeout(function(){ teamInit().catch(function(){}); },1500); }catch(e){}   /* v310: a manager with a team hears leaders' alerts as soon as they log in */
   if(!CLIENT.territory){ // shouldn't happen, but guard
     CLIENT.territory=DATA._sorted[0].city;
   }
   document.getElementById('gate').classList.add('hidden');
   document.getElementById('app').classList.remove('hidden');
+  try{ if(window.lyrInit) lyrInit(); }catch(_l){}   /* Nature view switch: stays hidden unless the account has the Nature layer */
   document.getElementById('terr-name').textContent=CLIENT.territory;
   document.getElementById('org-name').textContent=CLIENT.org||'';
   /* v439: an owner account may hold `all:true` in its metadata, which unlocks the territory
@@ -2322,6 +2329,7 @@ function loadLive(c){
         if((now-_ts)<=RECENT_PRES){ e.id=id; e._online=fresh; presAll.push(e); if(inTerr) presTerr.push(e); }
         return;
       }
+      if(window.NatDash&&NatDash.allowed()&&window.ShomerRouting&&ShomerRouting.feedLayer(e)==='nature') return;   /* Nature-only reports live in the Nature view */
       netEv.push({ts:_ts,t:inTerr?1:0,day:_ilDay(_ts)});
       if(!inTerr) return;
       e.id=id;
