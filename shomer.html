@@ -726,7 +726,7 @@ body.sheet-open .diag-panel{display:none;}
 .sos-cd-card{width:100%;max-width:360px;background:linear-gradient(180deg,rgba(30,16,22,.98),rgba(16,30,52,.98));border:1px solid var(--b4);border-radius:var(--r24);padding:26px 22px 22px;box-shadow:var(--e4),inset 0 1px 0 rgba(255,255,255,.05);text-align:center;}
 /* SOS max-attention full-screen strobe */
 .sos-strobe{position:fixed;inset:0;z-index:1400;display:none;align-items:center;justify-content:center;}
-.sos-strobe.on{display:flex;animation:strobeflash .9s steps(1,end) infinite;}
+.sos-strobe.on{display:flex;animation:strobeflash .42s steps(1,end) infinite;}
 @keyframes strobeflash{0%{background:#E8182C}33%{background:#1852C0}66%{background:#FFFFFF}100%{background:#E8182C}}
 .strobe-panel{text-align:center;background:rgba(6,12,24,.82);border:2px solid rgba(255,255,255,.9);border-radius:var(--r24);padding:26px 28px 30px;box-shadow:0 0 40px rgba(0,0,0,.6);display:flex;flex-direction:column;align-items:center;}
 .strobe-shield{width:118px;height:118px;object-fit:contain;margin-bottom:12px;filter:drop-shadow(0 6px 18px rgba(0,0,0,.6));}
@@ -2139,7 +2139,7 @@ body.otp-active .ob-steps{display:none!important;}
  <div class="sos-cd-sub" id="sos-cd-sub">האזעקה פועלת. שידור לשומרים בקרבתך בעוד…</div>
  <div class="sos-cd-ringwrap">
  <div class="sos-cd-ring" id="sos-cd-ring" aria-hidden="true"></div>
- <div class="sos-cd-num" id="sos-cd-num" role="timer" aria-live="assertive" aria-atomic="true">10</div>
+ <div class="sos-cd-num" id="sos-cd-num" role="timer" aria-live="polite" aria-atomic="true">10</div>
  </div>
  <button class="sos-cd-btn" onclick="cancelCountdown()" id="sos-cd-cancel">אני בטוח/ה - בטל</button>
  <div class="sos-cd-hint" id="sos-cd-hint">ביטול עכשיו = אזעקת שווא. שום דבר לא ישודר ולא יופיע במפה.</div>
@@ -7217,13 +7217,13 @@ function fakeCallStart(cb){
     /* v291: a real-sounding short conversation. The caller greets, asks, and if needed asks again;
        the code phrase can be said at any point. Heard = "great, bye" and all good. Never heard
        (or silence) = an ordinary "okay, bye" - nothing on screen gives it away - then the silent SOS. */
-    var L=he?'he-IL':ar?'ar-SA':'en-US', W=FC_LINES[he?'he':ar?'ar':'en'], heard=false;
+    var L=he?'he-IL':ar?'ar-SA':'en-US', W=FC_LINES[he?'he':ar?'ar':'en'], heard=false, typing=false;
     /* a11y 14 Dec 2026: what the caller says is also shown as a caption, and typing the code is always offered (deaf and speech-impaired users) */
-    var cap=function(line){ try{ var m=ov.querySelector('.fc-mid'); if(!m||m.querySelector('.fc-in')) return; if(!m.querySelector('.fc-cap')){ m.innerHTML='<div class="fc-cap" aria-live="polite" style="font-size:16px;line-height:1.5;color:#fff;padding:0 22px;text-align:center"></div><button type="button" class="fc-typ" style="margin-top:14px;background:none;border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:18px;padding:8px 16px;font-size:13px">'+(he?'הקלדה במקום דיבור':ar?'الكتابة بدل الكلام':'Type instead of talking')+'</button>'; m.querySelector('.fc-typ').onclick=function(){ try{ fcHush(); }catch(e){} typed(); }; } m.querySelector('.fc-cap').textContent=String(line||''); }catch(e){} };
-    var turn=async function(line){ if(done) return []; cap(line); await fcSay(line,L); if(done) return []; return await fcListen(L); };
+    var cap=function(line){ try{ var m=ov.querySelector('.fc-mid'); if(!m||m.querySelector('.fc-in')) return; if(!m.querySelector('.fc-cap')){ m.innerHTML='<div class="fc-cap" aria-live="polite" style="font-size:16px;line-height:1.5;color:#fff;padding:0 22px;text-align:center"></div><button type="button" class="fc-typ" style="margin-top:14px;background:none;border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:18px;padding:8px 16px;font-size:13px">'+(he?'השב בהודעה':ar?'الرد برسالة':'Reply with a message')+'</button>'; m.querySelector('.fc-typ').onclick=function(){ try{ fcHush(); }catch(e){} typed(); }; } m.querySelector('.fc-cap').textContent=String(line||''); }catch(e){} };
+    var turn=async function(line){ if(done||typing) return []; cap(line); await fcSay(line,L); if(done||typing) return []; return await fcListen(L); };
     var typed=function(){
       /* no speech engine on this phone - discreet typed fallback inside the call screen */
-      var mid=ov.querySelector('.fc-mid'); if(mid.querySelector('.fc-in')) return;
+      typing=true; var mid=ov.querySelector('.fc-mid'); if(mid.querySelector('.fc-in')) return;
       mid.innerHTML='<input class="fc-in" type="text" autocomplete="off" aria-label="'+(he?'ביטוי הקוד':ar?'عبارة الرمز':'Code phrase')+'" placeholder="'+(he?'הקלד/י את ביטוי הקוד':ar?'اكتب عبارة الرمز':'Type your code phrase')+'"><button type="button" class="fc-go">'+(he?'אישור':ar?'تأكيد':'OK')+'</button>';
       var inp=mid.querySelector('.fc-in'); try{ inp.focus(); }catch(e){}
       var chk=function(){ finish(fcMatch(inp.value, f.code)); };
@@ -7233,11 +7233,11 @@ function fakeCallStart(cb){
        no network, no language pack) the discreet typed box takes over - never a false alarm. */
     var lines=[W.greet,W.ask,W.again];
     for(var ti=0; ti<lines.length && !heard; ti++){
-      var r=await turn(lines[ti]); if(done) return;
+      var r=await turn(lines[ti]); if(done||typing) return;
       if(r===null){ typed(); return; }
       heard=fcMatchAny(r,f.code);
     }
-    if(done) return;
+    if(done||typing) return;
     clearTimeout(timeout);   /* the outcome is decided - the closing line can't flip it */
     await fcSay(heard?W.ok:W.bye, L);
     finish(heard);
@@ -20816,7 +20816,7 @@ function drillRenderProfile(){
 /* ══ ACCESSIBILITY LAYER CSS (14 Dec 2026, IS 5568 / WCAG 2.1 AA). Minimal: no layout redesign. ══ */
 .a11y-sr{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important;}
 /* fields and switches must be visible against their card (1.4.11) */
-.ob-f,.rep-ta,.arr-in,.agf-in,.rep-note,.ccp-q{border-color:var(--bf)!important;}
+.ob-f:not(:focus),.rep-ta:not(:focus),.arr-in:not(:focus),.agf-in:not(:focus),.rep-note:not(:focus),.ccp-q:not(:focus){border-color:var(--bf);}
 .tog{box-shadow:inset 0 0 0 1.5px var(--tx3);}
 .tog.on{box-shadow:none;}
 /* text at 200% system size: setting names wrap instead of being cut (1.4.4 / 1.4.10) */
@@ -20858,7 +20858,8 @@ button,[role=button],.sos-btn,.smp-sos{touch-action:manipulation;}
  var _lastShown='', _lastShownAt=0;
  window.a11yShowSpoken=function(tx){
   try{ if(!tx) return; var now=Date.now(); if(tx===_lastShown&&now-_lastShownAt<4000) return; _lastShown=tx; _lastShownAt=now;
-   if(typeof toast==='function') toast(tx); try{ navigator.vibrate&&navigator.vibrate([80,60,80]); }catch(e){} }catch(e){}
+   if(typeof toast==='function'){ toast(tx); try{ var tc=D.getElementById('toasts'), lt=tc&&tc.lastElementChild; if(lt) lt.setAttribute('aria-hidden','true'); }catch(e){} }
+   var ph=(typeof sosPhase!=='undefined')?sosPhase:'idle'; if(ph==='idle'){ try{ navigator.vibrate&&navigator.vibrate([80,60,80]); }catch(e){} } }catch(e){}
  };
 
  /* ── 2. Names that follow the language (static labels were Hebrew only) ── */
@@ -20875,7 +20876,7 @@ button,[role=button],.sos-btn,.smp-sos{touch-action:manipulation;}
   'בחירת שפה':['בחירת שפה','Choose language','اختيار اللغة'],'שפה':['שפה','Language','اللغة'],
   'הרשמה':['הרשמה','Sign up','التسجيل'],'שם פרטי':['שם פרטי','First name','الاسم الأول'],'שם':['שם','Name','الاسم'],
   'verification code':['קוד אימות','Verification code','رمز التحقق'],'קוד אימות':['קוד אימות','Verification code','رمز التحقق'],
-  'שומר':['שומר','SHOMER','شومر'],'SHOMER':['שומר','SHOMER','شومر'],'SH✡MER':['שומר','SHOMER','شومر'],
+  'שומר':['שומר','SHOMER','شومير'],'SHOMER':['שומר','SHOMER','شومير'],'SH✡MER':['שומר','SHOMER','شومير'],
   'מפת בטיחות חיה':['מפת בטיחות חיה','Live safety map','خريطة أمان حيّة'],
   'מפה אינטראקטיבית':['מפה אינטראקטיבית','Interactive map','خريطة تفاعلية'],
   'מקרא מפה':['מקרא מפה','Map legend','مفتاح الخريطة'],'שליטה במפה':['שליטה במפה','Map controls','أدوات الخريطة'],
@@ -20996,13 +20997,21 @@ button,[role=button],.sos-btn,.smp-sos{touch-action:manipulation;}
   }catch(e){}
  }
  window.a11ySosLabel=sosLabel;
+ setInterval(sosLabel,1500);
 
  /* ── 5. Dialogs: focus moves in, and back to where it was when they close ── */
  var SELF_FOCUS={'sos-pre':1,'sos-tko':1,'sos-cd':1};
  function firstFocus(dl){
-  return dl.querySelector('input:not([type=hidden]):not([disabled]),textarea')
-      || dl.querySelector('button:not([disabled]):not([hidden]),[role=button],[tabindex="0"]');
+  /* the title first: a TalkBack double-tap acts on whatever has focus, so focus never lands on
+     a button that sends or declines (fake call Decline, check-in "send SOS"), and never on a field
+     (that would open the keyboard unasked) */
+  if(dl.id==='fc-ov') return dl.querySelector('.ans')||dl.querySelector('.dec');
+  var lb=dl.getAttribute('aria-labelledby'), h=lb&&D.getElementById(lb.split(' ')[0]);
+  h=h||dl.querySelector('.sos-cd-ttl,h1,h2,h3,.sh-ttl,.ttl,[class*=ttl],[class*=title]');
+  if(h){ if(!h.hasAttribute('tabindex')) h.setAttribute('tabindex','-1'); return h; }
+  if(!dl.hasAttribute('tabindex')) dl.setAttribute('tabindex','-1'); return dl;
  }
+ function typingElsewhere(dl){ var a=D.activeElement; return !!(a&&!dl.contains(a)&&(a.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))); }
  function shownDialog(dl){
   if(dl._a11yOpen) return; dl._a11yOpen=true;
   try{
@@ -21013,8 +21022,9 @@ button,[role=button],.sos-btn,.smp-sos{touch-action:manipulation;}
    if(dl.id==='checkin-prompt'){ try{ navigator.vibrate&&navigator.vibrate([400,150,400,150,400]); }catch(e){} }
    if(SELF_FOCUS[dl.id]) return;
    var a=D.activeElement; if(a&&dl.contains(a)) return;
+   if(!dl.classList.contains('in-sos')&&typingElsewhere(dl)) return;
    dl._a11yFrom=a;
-   setTimeout(function(){ try{ var f=dl.classList.contains('in-sos')?(dl.querySelector('.go')||firstFocus(dl)):firstFocus(dl); if(f&&!dl.contains(D.activeElement)) f.focus({preventScroll:true}); }catch(e){} },90);
+   setTimeout(function(){ try{ if(!dialogVisible(dl)) return; if(!dl.classList.contains('in-sos')&&typingElsewhere(dl)) return; var f=dl.classList.contains('in-sos')?(dl.querySelector('.go')||firstFocus(dl)):firstFocus(dl); if(f&&!dl.contains(D.activeElement)) f.focus({preventScroll:true}); }catch(e){} },90);
   }catch(e){}
  }
  function hiddenDialog(dl){
@@ -21025,7 +21035,8 @@ button,[role=button],.sos-btn,.smp-sos{touch-action:manipulation;}
  function dialogVisible(dl){
   if(!dl.isConnected) return false;
   if(dl.getAttribute('aria-hidden')==='true') return false;
-  if(dl.classList.contains('sos-cd')) return dl.classList.contains('on');
+  if(dl.classList.contains('sos-cd')||dl.id==='shomer-diag') return dl.classList.contains('on');
+  if(dl.classList.contains('sheet')) return dl.classList.contains('open');
   return true;
  }
  function checkDialog(dl){ if(dialogVisible(dl)) shownDialog(dl); else hiddenDialog(dl); }
@@ -21044,7 +21055,7 @@ button,[role=button],.sos-btn,.smp-sos{touch-action:manipulation;}
  var DYN_DLG={'sc-modal':1,'mng-panel':1,'stats-view':1,'fc-ov':1};
 
  /* ── 6. Sheets: only the open sheet is reachable, focus goes to its title and back ── */
- var BG=['.hdr','#map-wrap','.nav','.map-controls','.loc-fab','.ff-fab','#past-fab'];
+ var BG=['.nav','.loc-fab','.ff-fab','#past-fab'];   /* already hidden while a sheet is open; the header and map stay usable, as before */
  function setInert(el,on){ if(on){ if(!el.hasAttribute('inert')) el.setAttribute('inert',''); } else if(el.hasAttribute('inert')) el.removeAttribute('inert'); }
  function sheetsInert(){
   try{
@@ -21066,12 +21077,12 @@ button,[role=button],.sos-btn,.smp-sos{touch-action:manipulation;}
  /* ── 7. Map pins: Leaflet copies a pin's name only onto image icons; every pin here is a divIcon ── */
  function pinName(m){
   try{ var a=m.options&&(m.options.alt||m.options.title); if(a) return a;
-   var p=m.getPopup&&m.getPopup(); var c=p&&p.getContent&&p.getContent(); if(typeof c==='string'){ var d=D.createElement('div'); d.innerHTML=c; return (d.textContent||'').replace(/\s+/g,' ').trim().slice(0,90); } }catch(e){}
+   var p=m.getPopup&&m.getPopup(); var c=p&&p.getContent&&p.getContent(); if(typeof c==='string'){ var d=new DOMParser().parseFromString(c,'text/html'); return ((d.body&&d.body.textContent)||'').replace(/\s+/g,' ').trim().slice(0,90); } }catch(e){}
   return '';
  }
  function hookLeaflet(){
   try{ var L=window.L; if(!L||!L.Marker||L.Marker._a11y) return; L.Marker._a11y=true;
-   L.Marker.addInitHook(function(){ this.on('add',function(){ var m=this; setTimeout(function(){ try{ var e=m.getElement&&m.getElement(); if(!e) return; var n=pinName(m); if(n) e.setAttribute('aria-label',n); else if(!e.hasAttribute('aria-label')) e.setAttribute('aria-hidden','true'); }catch(_){} },0); }); });
+   L.Marker.addInitHook(function(){ this.on('add',function(){ var m=this; setTimeout(function(){ try{ var e=m.getElement&&m.getElement(); if(!e) return; var n=pinName(m); if(n) e.setAttribute('aria-label',n); else if(!e.hasAttribute('aria-label')&&!(m.listens&&m.listens('click'))) e.setAttribute('aria-hidden','true'); }catch(_){} },0); }); });
   }catch(e){}
  }
  try{ var ls=D.querySelector('script[src*="leaflet"]'); if(ls) ls.addEventListener('load',hookLeaflet); }catch(e){}
