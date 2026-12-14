@@ -45,7 +45,9 @@ async function runRetention(db, now = Date.now()) {
   //    users opening the app. Public feed rows (backstop for the in-app purge), last SOS records
   //    and live positions, pings, private event records and expired invites / inbox notes.
   const old = (ts) => typeof ts !== 'number' || now - ts > KEEP;
-  const feed = (await db.ref('dashfeed').get()).val() || {};
+  // scale 1214: read the feed in pages of 5,000 rows ordered by ts. One whole-tree read grows with
+  // daily users x 90 days and fails past the database's single-read size limit.
+  const feed = await readPaged(db.ref('dashfeed'), 5000);
   out.feedDeleted = 0;
   Object.keys(feed).forEach((id) => {
     const r = feed[id];
@@ -77,4 +79,27 @@ async function runRetention(db, now = Date.now()) {
   return out;
 }
 
-module.exports = {runRetention, KEEP};
+/* Pages through a path ordered by child 'ts' (indexed in the rules). Rows without a numeric ts sort
+   first in Firebase order and arrive in the first page. Falls back to one read where the reference
+   has no query support (old SDKs, simple fakes). */
+async function readPaged(ref, size) {
+  if (typeof ref.orderByChild !== 'function') return (await ref.get()).val() || {};
+  const out = {};
+  let startTs = null, startKey = null;
+  for (let guard = 0; guard < 100000; guard++) {
+    let q = ref.orderByChild('ts');
+    if (startKey !== null) q = q.startAt(startTs, startKey);
+    const snap = await q.limitToFirst(size + 1).get();
+    let n = 0, fresh = 0, lastKey = null, lastTs = null;
+    snap.forEach((c) => {   // forEach keeps query order; val() does not promise it
+      const v = c.val(); n++;
+      if (!(c.key in out)) { out[c.key] = v; fresh++; }
+      lastKey = c.key; lastTs = v && v.ts !== undefined ? v.ts : null;
+    });
+    if (n <= size || !fresh) break;
+    startTs = lastTs; startKey = lastKey;
+  }
+  return out;
+}
+
+module.exports = {runRetention, KEEP, readPaged};
