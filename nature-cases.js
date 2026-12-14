@@ -134,6 +134,30 @@
     });
   }
 
+  /* Nature cases from the public dashboard feed (dashfeed rows keyed by id). Pure: the caller passes
+     layerOf (ShomerRouting.feedLayer) so the layer rule stays in one place. Only rows in the Nature
+     layer ('nature' or 'both'), never presence rows, never older than opts.days (default 90), and
+     inside the org's scope: its named areas when it has any, else within opts.km of opts.center.
+     Location is rounded to ~1 km again here, whatever the row carries. */
+  function fromFeed(rows, layerOf, opts) {
+    var o = opts || {}, now = typeof o.now === 'number' ? o.now : Date.now();
+    var since = now - (o.days || 90) * 864e5, out = [];
+    var areas = Array.isArray(o.areas) ? o.areas.filter(function (a) { return a && typeof a.lat === 'number' && typeof a.lng === 'number'; }) : [];
+    var ctr = o.center && typeof o.center.lat === 'number' && typeof o.center.lng === 'number' ? o.center : null;
+    Object.keys(rows || {}).forEach(function (id) {
+      var r = rows[id];
+      if (!r || typeof r !== 'object' || r.type === 'presence' || typeof r.ts !== 'number' || r.ts < since || r.ts > now + 6e5) return;
+      var l = layerOf ? layerOf(r) : r.layer;
+      if (l !== 'nature' && l !== 'both') return;
+      var p = coarse(+r.lat, +r.lng); if (!p) return;
+      if (areas.length) { if (!areaOf(p.lat, p.lng, areas)) return; }
+      else if (ctr) { if (km(p.lat, p.lng, ctr.lat, ctr.lng) > (o.km || 18)) return; }
+      else return;
+      out.push({ id: String(id), type: String(r.type), ts: r.ts, lat: p.lat, lng: p.lng, layer: l, ended: r.status === 'resolved' });
+    });
+    return out.sort(function (a, b) { return b.ts - a.ts; });
+  }
+
   /* CSV cell: quotes, and a leading ' so a spreadsheet never runs text as a formula. */
   function csvCell(v) {
     var s = v == null ? '' : String(v);
@@ -148,6 +172,6 @@
     STATUSES: STATUSES.slice(), OUTCOMES: OUTCOMES.slice(), TYPES: TYPES.slice(),
     statusOf: statusOf, canMove: canMove, step: step, handleMinutes: handleMinutes,
     metrics: metrics, coarse: coarse, areaOf: areaOf, reporterStatus: reporterStatus,
-    filter: filter, toCSV: toCSV, csvCell: csvCell, median: median
+    filter: filter, toCSV: toCSV, csvCell: csvCell, median: median, fromFeed: fromFeed, km: km
   };
 });

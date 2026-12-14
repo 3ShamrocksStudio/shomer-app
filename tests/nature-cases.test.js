@@ -110,3 +110,25 @@ test('N10 CSV export quotes text and never lets a cell run as a formula', () => 
   const csv = C.toCSV(['a', 'b'], [['=1+1', 'x,"y"'], ['-2', 'שלום']]);
   assert.equal(csv, 'a,b\r\n\'=1+1,"x,""y"""\r\n\'-2,שלום');
 });
+
+test('N11 fromFeed: only Nature-layer rows, in scope, recent, rounded to ~1 km', () => {
+  const R = require('../layer-routing.js');
+  const now = T0;
+  const rows = {
+    e_dump: { type: 'dumping', lat: 31.9512, lng: 34.9381, ts: now - 60 * MIN, status: 'active' },
+    e_fire: { type: 'wildfire', lat: 31.95, lng: 34.94, ts: now - 5 * MIN },
+    e_viol: { type: 'viol', lat: 31.95, lng: 34.94, ts: now - 5 * MIN },
+    hb_x: { type: 'presence', lat: 31.95, lng: 34.94, ts: now - MIN },
+    e_old: { type: 'pollution', lat: 31.95, lng: 34.94, ts: now - 91 * 864e5 },
+    e_far: { type: 'animal_injured', lat: 33.0, lng: 35.5, ts: now - MIN },
+    e_tag: { type: 'viol', layer: 'nature', lat: 31.95, lng: 34.94, ts: now - 2 * MIN }
+  };
+  const out = C.fromFeed(rows, R.feedLayer, { now, center: { lat: 31.95, lng: 34.94 }, km: 18 });
+  assert.deepEqual(out.map((c) => c.id), ['e_tag', 'e_fire', 'e_dump']);
+  assert.equal(out[1].layer, 'both'); assert.equal(out[0].layer, 'nature');
+  assert.equal(out[2].lat, 31.95); assert.equal(out[2].lng, 34.94);
+  /* named areas win over the territory centre; no scope at all = nothing */
+  const inArea = C.fromFeed(rows, R.feedLayer, { now, areas: [{ id: 'far', lat: 33.0, lng: 35.5, r: 3 }] });
+  assert.deepEqual(inArea.map((c) => c.id), ['e_far']);
+  assert.deepEqual(C.fromFeed(rows, R.feedLayer, { now }), []);
+});
