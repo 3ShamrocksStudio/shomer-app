@@ -37,6 +37,9 @@ for (const f of ['sw.js', 'firebase-messaging-sw.js', 'native-bridge.js', 'ev-de
 // 3. 10 Dec 2026: the menu opened on the wrong side; keep the anchoring fix.
 /* 13 Dec 2026 (Dave): dashboard map pins must be the app's own pins; shomer-pins.js is generated from shomer.html */
 if (fs.existsSync(path.join(ROOT, 'tools/sync-pins.js')) && !sh('node tools/sync-pins.js --check >/dev/null 2>&1 && echo ok').includes('ok')) fail('pins-sync', 'shomer-pins.js is out of date with the app: run node tools/sync-pins.js');
+// Accessibility (IS 5568 / WCAG AA, Dave 14 Dec 2026): users must be able to zoom, and the a11y layer must stay. See ACCESSIBILITY.md.
+if (/<meta[^>]+name=["']viewport["'][^>]*(user-scalable\s*=\s*no|maximum-scale\s*=\s*1(?![.0-9]*[1-9]))/i.test(app)) fail('a11y-zoom', 'shomer.html viewport blocks zoom (user-scalable=no or maximum-scale=1)');
+if (!app.includes('ACCESSIBILITY LAYER (14 Dec 2026)')) fail('a11y-layer', 'shomer.html lost its accessibility layer');
 if (!app.includes('innerWidth-r.right')) fail('menu-anchor', 'toggleDD lost its anchoring under the menu button');
 
 // 4. Web changes must refresh the service-worker cache, or users keep the old app.
