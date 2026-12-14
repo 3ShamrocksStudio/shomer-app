@@ -7224,6 +7224,7 @@ function fakeCallStart(cb){
     var typed=function(){
       /* no speech engine on this phone - discreet typed fallback inside the call screen */
       typing=true; var mid=ov.querySelector('.fc-mid'); if(mid.querySelector('.fc-in')) return;
+      clearTimeout(timeout); timeout=setTimeout(function(){ finish(false); }, 60000);   /* a11y: a full minute to type, counted from opening the box */
       mid.innerHTML='<input class="fc-in" type="text" autocomplete="off" aria-label="'+(he?'ביטוי הקוד':ar?'عبارة الرمز':'Code phrase')+'" placeholder="'+(he?'הקלד/י את ביטוי הקוד':ar?'اكتب عبارة الرمز':'Type your code phrase')+'"><button type="button" class="fc-go">'+(he?'אישור':ar?'تأكيد':'OK')+'</button>';
       var inp=mid.querySelector('.fc-in'); try{ inp.focus(); }catch(e){}
       var chk=function(){ finish(fcMatch(inp.value, f.code)); };
@@ -7240,6 +7241,7 @@ function fakeCallStart(cb){
     if(done||typing) return;
     clearTimeout(timeout);   /* the outcome is decided - the closing line can't flip it */
     await fcSay(heard?W.ok:W.bye, L);
+    if(typing&&!heard) return;   /* switched to typing during the closing line: the typed answer decides */
     finish(heard);
   };
 }
@@ -21005,7 +21007,7 @@ button,[role=button],.sos-btn,.smp-sos{touch-action:manipulation;}
   /* the title first: a TalkBack double-tap acts on whatever has focus, so focus never lands on
      a button that sends or declines (fake call Decline, check-in "send SOS"), and never on a field
      (that would open the keyboard unasked) */
-  if(dl.id==='fc-ov') return dl.querySelector('.ans')||dl.querySelector('.dec');
+  if(dl.id==='fc-ov') return dl.querySelector('.ans');
   var lb=dl.getAttribute('aria-labelledby'), h=lb&&D.getElementById(lb.split(' ')[0]);
   h=h||dl.querySelector('.sos-cd-ttl,h1,h2,h3,.sh-ttl,.ttl,[class*=ttl],[class*=title]');
   if(h){ if(!h.hasAttribute('tabindex')) h.setAttribute('tabindex','-1'); return h; }
@@ -21117,7 +21119,7 @@ button,[role=button],.sos-btn,.smp-sos{touch-action:manipulation;}
      if(n.classList.contains('leaflet-marker-icon')||n.classList.contains('leaflet-zoom-animated')) continue;
      if(n.classList.contains('in-sos')) incomingSos(n);
      if(DYN_DLG[n.id]){ if(!n.hasAttribute('role')){ n.setAttribute('role','dialog'); n.setAttribute('aria-modal','true'); } }
-     var dr=n.getAttribute('role'); if(dr==='dialog'||dr==='alertdialog') checkDialog(n);
+     var dr=n.getAttribute('role'); if((dr==='dialog'||dr==='alertdialog')&&!n.classList.contains('in-sos')) checkDialog(n);
      pend.push(n);
     }
     for(var k=0;k<m.removedNodes.length;k++){ var rn=m.removedNodes[k]; if(rn.nodeType===1&&rn._a11yOpen) hiddenDialog(rn); }
