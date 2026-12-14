@@ -2931,6 +2931,57 @@ body.otp-active .ob-steps{display:none!important;}
  .gd-sp.speaking{box-shadow:0 0 0 2px rgba(240,184,64,.6);}
  .gd-sp-art{display:block;width:100%;aspect-ratio:200/130;max-height:30vh;background:#fff;border-radius:12px;border:3px solid var(--b2);overflow:hidden;box-sizing:border-box;}
  .gd-art-svg{display:block;width:100%;height:100%;}
+ /* CPR step animations (c) 2026 3Shamrocks Studio: one beat = 60/110 s, same as the CPR beat */
+ .gd-art-svg .cpa-a{transform-box:fill-box;}
+ .cpa-push{animation:cpaPush .545s ease-in-out infinite;}
+ .cpa-chest{transform-origin:50% 100%;animation:cpaChest .545s ease-in-out infinite;}
+ .cpa-beat{transform-origin:50% 50%;animation:cpaBeat .545s ease-in-out infinite;}
+ .cpa-down{animation:cpaDown .545s ease-in-out infinite;}
+ .cpa-up{animation:cpaUp .545s ease-in-out infinite;}
+ .cpa-tap{animation:cpaTap 1.6s ease-in-out infinite;}
+ .cpa-pop{transform-origin:100% 100%;animation:cpaPop 1.6s ease-out infinite;}
+ .cpa-sweep{transform-origin:50% 100%;animation:cpaSweep 4s linear infinite;}
+ .cpa-look{animation:cpaFade 1.6s ease-in-out infinite;}
+ .cpa-w1{animation:cpaWave 1.5s ease-out infinite;}
+ .cpa-w2{animation:cpaWave 1.5s ease-out .25s infinite;}
+ .cpa-w3{animation:cpaWave 1.5s ease-out .5s infinite;}
+ .cpa-dash{animation:cpaDash .8s linear infinite;}
+ .cpa-bob{animation:cpaBob 1.5s ease-in-out infinite;}
+ .cpa-ring{transform-origin:50% 50%;animation:cpaRing 1.5s ease-out infinite;}
+ .cpa-place{animation:cpaPlace 3.2s ease-out infinite;}
+ .cpa-rise{transform-origin:50% 100%;animation:cpaRise 3.2s ease-in-out infinite;}
+ .cpa-air{animation:cpaAir 3.2s ease-in infinite;}
+ .cpa-air2{animation:cpaAir 3.2s ease-in 1.6s infinite;}
+ .cpa-spin{transform-origin:50% 50%;animation:cpaSpin 2.2s linear infinite;}
+ .cpa-pad1{animation:cpaPad 4s ease-out infinite;}
+ .cpa-pad2{animation:cpaPad2 4s ease-out infinite;}
+ .cpa-shock{transform-origin:50% 50%;animation:cpaShock 4s ease-in-out infinite;}
+ .cpa-talk{animation:cpaFade 1s ease-in-out infinite;}
+ .cpa-drive{animation:cpaDrive 5s ease-out infinite;}
+ .cpa-flash{animation:cpaFlash .5s steps(1) infinite;}
+ @keyframes cpaPush{0%,100%{transform:translateY(0)}42%{transform:translateY(4.2px)}}
+ @keyframes cpaChest{0%,100%{transform:scaleY(1)}42%{transform:scaleY(.82)}}
+ @keyframes cpaBeat{0%,100%{transform:scale(.6);opacity:.35}42%{transform:scale(1.15);opacity:1}}
+ @keyframes cpaDown{0%,100%{opacity:.15;transform:translateY(-3px)}42%{opacity:1;transform:translateY(2px)}}
+ @keyframes cpaUp{0%,42%{opacity:.12;transform:translateY(3px)}85%{opacity:1;transform:translateY(-2px)}100%{opacity:.6}}
+ @keyframes cpaTap{0%,30%,100%{transform:translateY(0)}8%,22%{transform:translateY(2.6px)}}
+ @keyframes cpaPop{0%,25%{transform:scale(.4);opacity:0}38%{transform:scale(1.08);opacity:1}48%,90%{transform:scale(1);opacity:1}100%{opacity:0}}
+ @keyframes cpaSweep{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+ @keyframes cpaFade{0%,100%{opacity:.25}50%{opacity:1}}
+ @keyframes cpaWave{0%{opacity:0}30%{opacity:1}100%{opacity:0}}
+ @keyframes cpaDash{to{stroke-dashoffset:-10}}
+ @keyframes cpaBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+ @keyframes cpaRing{0%{transform:scale(.7);opacity:1}100%{transform:scale(1.9);opacity:0}}
+ @keyframes cpaPlace{0%{transform:translate(18px,-34px);opacity:0}22%{transform:translate(0,0);opacity:1}100%{transform:translate(0,0);opacity:1}}
+ @keyframes cpaRise{0%,10%,40%,60%,90%,100%{transform:scaleY(1)}28%,78%{transform:scaleY(1.16)}}
+ @keyframes cpaAir{0%{transform:translateY(-10px);opacity:0}12%{opacity:1}28%{transform:translateY(10px);opacity:1}36%,100%{transform:translateY(12px);opacity:0}}
+ @keyframes cpaSpin{to{transform:rotate(360deg)}}
+ @keyframes cpaPad{0%{transform:translateY(-24px);opacity:0}14%,100%{transform:translateY(0);opacity:1}}
+ @keyframes cpaPad2{0%,14%{transform:translateY(-24px);opacity:0}28%,100%{transform:translateY(0);opacity:1}}
+ @keyframes cpaShock{0%,44%,64%,100%{transform:scale(1);fill:#F0B429}50%,58%{transform:scale(1.3);fill:#FFD34D}}
+ @keyframes cpaDrive{0%{transform:translateX(90px)}35%,100%{transform:translateX(0)}}
+ @keyframes cpaFlash{0%{opacity:1}50%{opacity:.2}}
+ @media (prefers-reduced-motion:reduce){.gd-art-svg .cpa-a{animation:none!important;}}
  .gd-sp-row{display:flex;gap:12px;align-items:flex-start;margin:12px 2px 6px;min-height:84px;}
  .gd-sp-row .gd-step-tx{font-size:17.5px;color:var(--tx0);font-weight:600;}
  .gd-sp-nav{display:flex;align-items:center;gap:8px;}
@@ -10209,18 +10260,166 @@ var GA={
  cycle:function(cx,cy,r){ return '<g stroke="%C" stroke-width="5"><path d="M'+(cx-r)+' '+cy+'a'+r+' '+r+' 0 0 1 '+(r*1.7)+' -'+(r*0.5)+'"/><path d="M'+(cx+r)+' '+cy+'a'+r+' '+r+' 0 0 1 -'+(r*1.7)+' '+(r*0.5)+'"/><path d="M'+(cx+r*0.7-9)+' '+(cy-r*0.5-6)+'l9 6-3 10M'+(cx-r*0.7+9)+' '+(cy+r*0.5+6)+'l-9-6 3-10"/></g>'; }
 };
 function gaSvg(inner,c){ return '<svg class="gd-art-svg" viewBox="0 0 200 130" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><g fill="none" stroke="'+GA_N+'" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">'+inner.replace(/%C/g,c)+'</g></svg>'; }
+/* SHOMER CPR step animations. Original artwork and code (c) 2026 3Shamrocks Studio (Dave Markovich). All rights reserved.
+   9 short looping scenes, 200x130, inline SVG + CSS transforms (no video, no downloads, works offline).
+   Rhythm matches the CPR beat (110 a minute). With reduced motion every scene shows its key pose, still. */
+var CPA={sk:'#EDB98A',skL:'#F4CBA2',skD:'#C98B5E',hair:'#26304A',nv:'#1B3A6B',nvL:'#2B5190',shirt:'#A9BEDD',shirtD:'#8FA8CF',pants:'#5D78A6',floor:'#E4EAF3',bg:'#F6F8FC',mute:'#9AA9C2',aed:'#1E8E4E'};
+function cpaL(){ try{ return gdLang(); }catch(e){ return 'en'; } }
+function cpaT(x,y,s,t,col,anc,w,cls){ var L=cpaL(), rtl=/[֐-ۿ]/.test(t);
+  return '<text'+(cls?' class="'+cls+'"':'')+' x="'+x+'" y="'+y+'" text-anchor="'+(anc||'middle')+'" font-family="system-ui,Roboto,Arial,sans-serif" font-weight="'+(w||900)+'" font-size="'+s+'" fill="'+(col||CPA.nv)+'" stroke="none" direction="'+(rtl?'rtl':'ltr')+'">'+t+'</text>'; }
+function cpaU(k){ var L=cpaL(), U={
+  min:{he:'בדקה',ar:'في الدقيقة',en:'a minute'},
+  cm:{he:'ס״מ',ar:'سم',en:'cm'},
+  sec:{he:'שניות',ar:'ثوانٍ',en:'sec'} }; return (U[k]&&U[k][L])||U[k].en; }
+var CPA_P={
+ /* backdrop, floor and the small copyright mark */
+ bg:'<rect width="200" height="130" fill="'+CPA.bg+'" stroke="none"/><rect y="119" width="200" height="11" fill="'+CPA.floor+'" stroke="none"/>',
+ mark:'<text x="197" y="127.6" text-anchor="end" font-family="system-ui,Roboto,Arial,sans-serif" font-weight="700" font-size="5.6" fill="#A3B1C7" stroke="none" direction="ltr">© SH✡MER 3Shamrocks</text>',
+ /* person lying on the back, side view, head on the left; chest is its own shape so it can sink */
+ patient:function(still){ return '<g stroke="none">'
+   +'<ellipse cx="104" cy="119.5" rx="88" ry="2.6" fill="#D2DAE6"/>'
+   +'<rect x="98" y="104" width="86" height="15" rx="7.5" fill="'+CPA.pants+'"/>'
+   +'<rect x="180" y="97" width="9" height="22" rx="4.5" fill="'+CPA.hair+'"/>'
+   +'<rect x="33" y="103" width="10" height="9" rx="3" fill="'+CPA.skD+'"/>'
+   +'<rect class="'+(still?'':'cpa-a ')+'cpa-chest" x="40" y="96" width="64" height="23" rx="11.5" fill="'+CPA.shirt+'"/>'
+   +'<rect x="52" y="111" width="46" height="7.5" rx="3.75" fill="'+CPA.shirtD+'"/><circle cx="99" cy="114.7" r="4" fill="'+CPA.sk+'"/>'
+   +'<circle cx="27" cy="107" r="11" fill="'+CPA.sk+'"/>'
+   +'<path d="M16.3 109.5a11 11 0 0 1 9.2-13.4c-4.2 3.2-5.6 7.6-4.6 12.4 1 4.2 3.6 7.4 7.2 9.4a11 11 0 0 1-11.8-8.4Z" fill="'+CPA.hair+'"/>'
+   +'<circle cx="28.5" cy="95.6" r="2.4" fill="'+CPA.sk+'"/>'
+   +'<path d="M30.5 101.2q2.2 1.6 4.4 0" fill="none" stroke="'+CPA.skD+'" stroke-width="1.3" stroke-linecap="round"/>'
+   +'</g>'; },
+ /* rescuer kneeling on the far side, seen from the front: body behind the patient, arms locked, hands on the chest */
+ rescBody:function(cx,cls){ return '<g class="'+(cls||'')+'" stroke="none">'
+   +'<path d="M'+(cx-17)+' 41Q'+(cx-17)+' 35 '+(cx-11)+' 34.5H'+(cx+11)+'Q'+(cx+17)+' 35 '+(cx+17)+' 41L'+(cx+14)+' 104H'+(cx-14)+'Z" fill="'+CPA.nv+'"/>'
+   +'<path d="M'+(cx-5)+' 34.5L'+cx+' 41L'+(cx+5)+' 34.5Z" fill="'+CPA.skD+'"/>'
+   +'<rect x="'+(cx-3.6)+'" y="27" width="7.2" height="9" rx="2.5" fill="'+CPA.skD+'"/>'
+   +'<circle cx="'+cx+'" cy="19.5" r="10" fill="'+CPA.sk+'"/>'
+   +'<path d="M'+(cx-10.2)+' 19.5a10.2 10.2 0 0 1 20.4 0c-2.4-3.6-5.6-5.4-10.2-5.4s-7.8 1.8-10.2 5.4Z" fill="'+CPA.hair+'"/>'
+   +'<circle cx="'+(cx-3.6)+'" cy="21" r="1.2" fill="'+CPA.hair+'"/><circle cx="'+(cx+3.6)+'" cy="21" r="1.2" fill="'+CPA.hair+'"/>'
+   +'<path d="M'+(cx-2.6)+' 25q2.6 1.4 5.2 0" fill="none" stroke="'+CPA.skD+'" stroke-width="1.2" stroke-linecap="round"/>'
+   +'</g>'; },
+ rescArms:function(cx,hx,hy,cls){ /* straight arms from the shoulders to stacked hands at hx,hy */
+   var l1=[cx-13.5,40], r1=[cx+13.5,40], lh=[hx-3.5,hy-2], rh=[hx+3.5,hy-2];
+   function mid(a,b,t){ return [a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t]; }
+   var lm=mid(l1,lh,.34), rm=mid(r1,rh,.34);
+   function ln(a,b,c,w){ return '<path d="M'+a[0].toFixed(1)+' '+a[1].toFixed(1)+'L'+b[0].toFixed(1)+' '+b[1].toFixed(1)+'" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round" fill="none"/>'; }
+   return '<g class="'+(cls||'')+'">'
+   +ln(lm,lh,CPA.sk,6.4)+ln(rm,rh,CPA.sk,6.4)+ln(l1,lm,CPA.nv,8)+ln(r1,rm,CPA.nv,8)
+   +'<ellipse cx="'+hx+'" cy="'+(hy+1)+'" rx="9.5" ry="4.6" fill="'+CPA.sk+'" stroke="'+CPA.skD+'" stroke-width="1.1"/>'
+   +'<ellipse cx="'+hx+'" cy="'+(hy-1.6)+'" rx="8" ry="3.8" fill="'+CPA.skL+'" stroke="'+CPA.skD+'" stroke-width="1.1"/>'
+   +'<path d="M'+(hx-4)+' '+(hy-3.6)+'v3.4M'+hx+' '+(hy-4.4)+'v3.8M'+(hx+4)+' '+(hy-3.6)+'v3.4" stroke="'+CPA.skD+'" stroke-width="1" fill="none"/>'
+   +'</g>'; },
+ /* the full compression scene used by several steps */
+ push:function(still){ var c=still?'':'cpa-a cpa-push';
+   return CPA_P.rescBody(72,c)+CPA_P.patient(still)+CPA_P.rescArms(72,72,92,c); },
+ /* rate label 100-120 a minute with a dot on the beat */
+ rate:function(x,y){ return '<g stroke="none">'+cpaT(x,y,17,'100-120')+cpaT(x,y+11,8.5,cpaU('min'),CPA.nvL,'middle',700)
+   +'<circle class="cpa-a cpa-beat" cx="'+(x-34)+'" cy="'+(y-6)+'" r="4.2" fill="%C"/></g>'; },
+ /* top view of the chest, head at the top */
+ chestTop:function(){ return '<g stroke="none">'
+   +'<circle cx="100" cy="-4" r="15" fill="'+CPA.sk+'"/><path d="M85 -4a15 15 0 0 1 30 0Z" fill="'+CPA.hair+'"/>'
+   +'<rect x="93" y="8" width="14" height="12" rx="4" fill="'+CPA.skD+'"/>'
+   +'<path d="M44 34Q44 20 60 19H140Q156 20 156 34V130H44Z" fill="'+CPA.shirt+'"/>'
+   +'<path d="M30 40Q32 26 46 26L44 130H28Z" fill="'+CPA.shirtD+'"/><path d="M170 40Q168 26 154 26L156 130H172Z" fill="'+CPA.shirtD+'"/>'
+   +'<path d="M66 27Q83 31 98 27M102 27Q117 31 134 27" stroke="#8EA4C8" stroke-width="2" fill="none" stroke-linecap="round"/>'
+   +'<path d="M100 30V100" stroke="#8EA4C8" stroke-width="2.4" stroke-dasharray="1 4.2" stroke-linecap="round" fill="none"/>'
+   +'</g>'; }
+};
+var CPA_CPR=[
+ /* 1 tap the shoulders and shout, look at the chest for up to 10 seconds */
+ function(){ return CPA_P.bg+CPA_P.rescBody(60)+CPA_P.patient(1)
+   +'<g class="cpa-a cpa-tap">'+CPA_P.rescArms(60,47,93)+'</g>'
+   +'<g class="cpa-a cpa-pop" stroke="none"><path d="M8 8Q8 3 13 3H37Q42 3 42 8V22Q42 27 37 27H30L46 33L25 27H13Q8 27 8 22Z" fill="#fff" stroke="'+CPA.nv+'" stroke-width="1.6"/>'
+   +cpaT(25,22.5,20,'?','%C')+'</g>'
+   +'<g transform="translate(150 54)"><circle r="21" fill="#fff" stroke="'+CPA.nv+'" stroke-width="3"/><path d="M-4 -27h8M0 -27v5" stroke="'+CPA.nv+'" stroke-width="3" stroke-linecap="round"/>'
+   +'<path class="cpa-a cpa-sweep" d="M0 0V-16" stroke="%C" stroke-width="3" stroke-linecap="round"/><circle r="2.6" fill="%C" stroke="none"/>'
+   +cpaT(0,13,10,'10')+'</g>'+cpaT(150,90,8,cpaU('sec'),CPA.nvL,'middle',700)
+   +CPA_P.mark; },
+ /* 2 call the emergency number on speaker, send for the AED */
+ function(n){ return CPA_P.bg
+   +'<g stroke="none"><rect x="30" y="10" width="46" height="96" rx="10" fill="'+CPA.nv+'"/><rect x="34" y="20" width="38" height="70" rx="4" fill="#fff"/>'
+   +cpaT(53,48,n.length>3?13:17,n)+'<circle cx="53" cy="70" r="9" fill="%C"/>'
+   +'<path d="M49 66.5c.5 3 2.6 5.1 5.6 5.6l1.4-1.5 2.2 1.2-.3 2c-5.6.2-10.5-4.7-10.3-10.3l2-.3 1.2 2.2Z" fill="#fff"/></g>'
+   +'<g fill="none" stroke="%C" stroke-width="3.6" stroke-linecap="round"><path class="cpa-a cpa-w1" d="M84 44a14 14 0 0 1 0 22"/><path class="cpa-a cpa-w2" d="M92 37a24 24 0 0 1 0 36"/><path class="cpa-a cpa-w3" d="M100 30a34 34 0 0 1 0 50"/></g>'
+   +'<path class="cpa-a cpa-dash" d="M106 98H138" stroke="'+CPA.mute+'" stroke-width="3" stroke-dasharray="5 5" stroke-linecap="round" fill="none"/>'
+   +'<path d="M134 91l7 7-7 7" stroke="'+CPA.mute+'" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'
+   +'<g class="cpa-a cpa-bob" stroke="none"><rect x="142" y="56" width="46" height="54" rx="8" fill="'+CPA.aed+'"/><rect x="156" y="50" width="18" height="9" rx="3" fill="none" stroke="'+CPA.aed+'" stroke-width="3"/>'
+   +'<path d="M165 96s-14-8-14-18a8 8 0 0 1 14-5 8 8 0 0 1 14 5c0 10-14 18-14 18Z" fill="#fff"/><path d="M167 75l-5 8h5l-3 8" fill="none" stroke="'+CPA.aed+'" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>'
+   +cpaT(165,69,9,'AED','#fff')+'</g>'
+   +CPA_P.mark; },
+ /* 3 heel of the hand on the lower half of the breastbone, other hand on top */
+ function(){ return CPA_P.bg.replace('<rect y="119"','<rect y="200"')+CPA_P.chestTop()
+   +'<circle class="cpa-a cpa-ring" cx="100" cy="74" r="9" fill="none" stroke="%C" stroke-width="2.6"/><circle cx="100" cy="74" r="3.2" fill="%C" stroke="none"/>'
+   +'<g class="cpa-a cpa-place"><g transform="translate(-24 0)" stroke="'+CPA.skD+'" stroke-width="1.1">'
+   +'<path d="M130 62L196 54V96L130 90Z" fill="'+CPA.sk+'" stroke="none"/><path d="M160 58L226 50V100L160 93Z" fill="'+CPA.nv+'" stroke="none"/>'
+   +'<path d="M85 63Q85 59 89 59.5L118 61Q131 62 131 72V80Q130 89 118 88L89 87Q85 87 85 83Z" fill="'+CPA.sk+'"/>'
+   +'<rect x="66" y="60.5" width="24" height="5.4" rx="2.7" fill="'+CPA.sk+'"/><rect x="63" y="66.5" width="27" height="5.4" rx="2.7" fill="'+CPA.sk+'"/><rect x="64" y="72.5" width="26" height="5.4" rx="2.7" fill="'+CPA.sk+'"/><rect x="68" y="78.5" width="22" height="5.4" rx="2.7" fill="'+CPA.sk+'"/>'
+   +'<path d="M92 86Q84 92 76 92" stroke="'+CPA.sk+'" stroke-width="5.6" stroke-linecap="round" fill="none"/>'
+   +'<path d="M93 61Q93 57.5 97 58L120 59.5Q130 60.5 130 69V75Q129 83 119 82.5L97 81.5Q93 81.5 93 78Z" fill="'+CPA.skL+'"/>'
+   +'<path d="M93 63.5H80M93 69.5H77M93 75.5H79" stroke="'+CPA.skL+'" stroke-width="5" stroke-linecap="round"/>'
+   +'</g></g>'
+   +CPA_P.mark; },
+ /* 4 push hard and fast: 5-6 cm, 100-120 a minute */
+ function(){ var L=cpaL(); return CPA_P.bg+CPA_P.push()
+   +'<g stroke="'+CPA.nv+'" stroke-width="1.8" fill="none" stroke-linecap="round"><path d="M110 96h10M110 101.5h10M115 96v5.5"/></g>'
+   +'<path class="cpa-a cpa-down" d="M88 70v14M83 79l5 6 5-6" stroke="%C" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
+   +cpaT(140,94,11,'5-6')+cpaT(140,103,7.5,cpaU('cm'),CPA.nvL,'middle',700)
+   +CPA_P.rate(150,34)+CPA_P.mark; },
+ /* 5 let the chest come all the way back up, hands stay on */
+ function(){ return CPA_P.bg+CPA_P.push()
+   +'<path class="cpa-a cpa-up" d="M112 92V72M106 79l6-7 6 7" stroke="%C" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
+   +'<path class="cpa-a cpa-up" d="M32 92V76M27 82l5-6 5 6" stroke="%C" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".7"/>'
+   +'<g class="cpa-a cpa-push"><path d="M60 97q12-6 24 0" stroke="%C" stroke-width="2" stroke-dasharray="2 3" fill="none"/></g>'
+   +CPA_P.mark; },
+ /* 6 trained: 30 pushes, then tilt the head back, lift the chin, 2 breaths */
+ function(){ return CPA_P.bg
+   +'<g stroke="none"><rect class="cpa-a cpa-rise" x="86" y="90" width="124" height="29" rx="13" fill="'+CPA.shirt+'"/>'
+   +'<path d="M73 91L92 89V116H78Z" fill="'+CPA.skD+'"/>'
+   +'<circle cx="64" cy="98" r="21" fill="'+CPA.sk+'"/>'
+   +'<path d="M45 108a21 21 0 0 1 4-24c-3 8-2 16 3 22 4 5 10 8 17 9a21 21 0 0 1-24-7Z" fill="'+CPA.hair+'"/>'
+   +'<circle cx="58.6" cy="77.6" r="3.6" fill="'+CPA.sk+'"/><circle cx="78" cy="82.5" r="5.2" fill="'+CPA.sk+'"/>'
+   +'<ellipse cx="69.6" cy="78.4" rx="3.4" ry="1.8" fill="#9E4B45"/>'
+   +'<path d="M52 85.5q3 2.6 6.4 1" fill="none" stroke="'+CPA.skD+'" stroke-width="1.5" stroke-linecap="round"/>'
+   +'<path d="M-6 30L34 72L44 64L4 20Z" fill="'+CPA.nv+'"/><path d="M28 66L42 84L52 76L38 58Z" fill="'+CPA.sk+'"/>'
+   +'<ellipse cx="45" cy="83" rx="12" ry="5.8" transform="rotate(-38 45 83)" fill="'+CPA.sk+'" stroke="'+CPA.skD+'" stroke-width="1.1"/>'
+   +'<path d="M124 -4L98 70L108 74L134 0Z" fill="'+CPA.nv+'"/><path d="M100 64L92 84L99 87L107 68Z" fill="'+CPA.sk+'"/>'
+   +'<path d="M93 84L82 88M96 87L85 92" stroke="'+CPA.sk+'" stroke-width="4" stroke-linecap="round"/>'
+   +'</g>'
+   +'<g class="cpa-a cpa-air" fill="none" stroke="%C" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M70 36v30M63 59l7 8 7-8"/></g>'
+   +'<g class="cpa-a cpa-air2" fill="none" stroke="%C" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M70 36v30M63 59l7 8 7-8"/></g>'
+   +'<g stroke="none">'+cpaT(166,48,28,'30')+cpaT(166,64,10,'+',CPA.nvL)+cpaT(166,86,24,'2','%C')+'</g>'
+   +CPA_P.mark; },
+ /* 7 not trained: hands only, no stopping */
+ function(){ return CPA_P.bg+CPA_P.push()
+   +'<g transform="translate(150 50)"><circle r="27" fill="#fff" stroke="none"/><g class="cpa-a cpa-spin"><path d="M-22 -6A23 23 0 0 1 18 -14" stroke="%C" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M12 -20l7 6-8 4" stroke="%C" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
+   +'<path d="M22 6A23 23 0 0 1 -18 14" stroke="%C" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M-12 20l-7-6 8-4" stroke="%C" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>'
+   +cpaT(0,3,11,'100-120')+cpaT(0,12,6.4,cpaU('min'),CPA.nvL,'middle',700)+'</g>'
+   +CPA_P.mark; },
+ /* 8 AED: switch on, pads on bare chest, follow the voice */
+ function(){ return CPA_P.bg.replace('<rect y="119"','<rect y="200"')+'<g transform="translate(-26 4) scale(.92)">'+CPA_P.chestTop()
+   +'<g class="cpa-a cpa-pad1"><rect x="60" y="34" width="24" height="18" rx="3" fill="#fff" stroke="'+CPA.nv+'" stroke-width="2" transform="rotate(-10 72 43)"/><path d="M66 43h12" stroke="%C" stroke-width="2"/></g>'
+   +'<g class="cpa-a cpa-pad2"><rect x="134" y="68" width="18" height="26" rx="3" fill="#fff" stroke="'+CPA.nv+'" stroke-width="2" transform="rotate(16 143 81)"/><path d="M143 75v12" stroke="%C" stroke-width="2"/></g>'
+   +'</g>'
+   +'<path d="M48 48Q70 110 158 100M114 90Q130 104 158 106" stroke="'+CPA.nv+'" stroke-width="1.6" fill="none"/>'
+   +'<g stroke="none"><rect x="150" y="70" width="46" height="48" rx="8" fill="'+CPA.aed+'"/><rect x="157" y="76" width="32" height="14" rx="3" fill="#DFF3E7"/>'
+   +'<circle class="cpa-a cpa-shock" cx="173" cy="104" r="8" fill="#F0B429"/><path d="M175 98l-5 7h5l-3 6" fill="none" stroke="'+CPA.nv+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>'
+   +'<path d="M160 83h6M169 83h6M178 83h6" stroke="'+CPA.aed+'" stroke-width="2.4" stroke-linecap="round" class="cpa-a cpa-talk"/>'
+   +'<g fill="none" stroke="'+CPA.aed+'" stroke-width="2.8" stroke-linecap="round"><path class="cpa-a cpa-w1" d="M176 58a10 10 0 0 1 12 -6"/><path class="cpa-a cpa-w2" d="M174 48a20 20 0 0 1 20 -10"/></g>'
+   +CPA_P.mark; },
+ /* 9 keep going until the ambulance crew takes over or the person wakes */
+ function(n){ return CPA_P.bg
+   +'<g class="cpa-a cpa-drive" stroke="none"><g transform="translate(110 22) scale(.78)">'
+   +'<rect x="28" y="10" width="76" height="42" rx="6" fill="#fff" stroke="'+CPA.nv+'" stroke-width="2.4"/>'
+   +'<path d="M28 16H14q-6 0-9 6L0 34v18h28Z" fill="#fff" stroke="'+CPA.nv+'" stroke-width="2.4"/><path d="M8 22h14v11H3Z" fill="#BFD3EE"/>'
+   +'<rect x="28" y="33" width="76" height="6" fill="%C"/>'+cpaT(66,29,13,n,CPA.nv)
+   +'<rect class="cpa-a cpa-flash" x="58" y="3" width="18" height="7" rx="2" fill="%C"/>'
+   +'<circle cx="18" cy="54" r="7.5" fill="'+CPA.hair+'"/><circle cx="86" cy="54" r="7.5" fill="'+CPA.hair+'"/><circle cx="18" cy="54" r="2.8" fill="#C9D3E3"/><circle cx="86" cy="54" r="2.8" fill="#C9D3E3"/>'
+   +'</g></g>'
+   +'<path d="M104 72H200" stroke="#D2DAE6" stroke-width="2" stroke-dasharray="6 6"/>'
+   +CPA_P.push()+CPA_P.mark; }
+];
 var GUIDE_ART={
- cpr:[
-  function(){ return GA.sup+'<path d="M66 40V84M58 52l8-12 8 12" /><g stroke="%C"><path d="M52 84l-6-6M80 84l6-6M66 92v0"/></g>'+gaTx(34,70,30,'?')+'<path d="M146 54q8-10 16 0t16 0" stroke="#9AA9C2"/>'; },
-  function(n){ return '<g transform="translate(-36 0)">'+GA.phone(n)+'</g><rect x="128" y="34" width="56" height="60" rx="9"/><path d="M156 76s-14-8-14-18a8 8 0 0 1 14-5 8 8 0 0 1 14 5c0 10-14 18-14 18Z" fill="%C" stroke="none"/><path d="M158 54l-5 8h5l-3 8" stroke="#fff" stroke-width="3"/>'; },
-  function(){ return GA.torso+'<circle cx="100" cy="70" r="5" fill="%C" stroke="none"/>'+GA.hands; },
-  function(){ return GA.sup+GA.kneel()+GA.arrowDown(36,30,62)+'<g stroke="%C"><path d="M50 80h-8M96 80h8"/></g>'; },
-  function(){ return GA.sup+GA.kneel(1)+GA.arrowUp(36,64,30)+'<path d="M56 90q17-8 34 0" stroke="%C" stroke-dasharray="4 6"/>'; },
-  function(){ return gaTx(56,78,46,'30')+gaTx(144,78,46,'2')+'<path d="M92 60l10 6-10 6" stroke="#9AA9C2"/>'+'<ellipse cx="56" cy="104" rx="20" ry="7" fill="%C"/><path d="M134 100q6-6 0-12M144 104q8-10 0-20M154 100q6-6 0-12" stroke="%C"/>'; },
-  function(){ return '<g transform="translate(0 -6)">'+GA.hands+'</g>'+GA.cycle(100,62,54); },
-  function(){ return '<g transform="translate(-28 0) scale(.92)">'+GA.torso+'<rect x="66" y="34" width="22" height="30" rx="4" fill="%C" transform="rotate(-12 77 49)"/><rect x="122" y="70" width="22" height="30" rx="4" fill="%C" transform="rotate(18 133 85)"/></g><path d="M72 46Q120 20 150 54M118 86Q140 100 150 86" stroke="#9AA9C2" stroke-width="3"/><rect x="144" y="50" width="44" height="50" rx="8"/><path d="M166 84s-11-6-11-14a6 6 0 0 1 11-4 6 6 0 0 1 11 4c0 8-11 14-11 14Z" fill="%C" stroke="none"/>'; },
-  function(){ return GA.sup+GA.kneel()+GA.arrowDown(36,30,62)+'<g transform="translate(150 40) scale(.55)">'+GA.clock(0,0,30).replace(/%C/g,'%C')+'</g>'+'<path d="M126 70h44" stroke="#C9D3E3" stroke-width="3" stroke-dasharray="5 6"/>'; }
- ],
+ cpr:CPA_CPR,
  choke:[
   function(){ return '<circle cx="96" cy="42" r="18"/><path d="M60 122Q60 76 96 72Q132 76 132 122"/><path d="M124 34q10-6 20 0M126 46q12 0 22 6M124 56q10 6 18 14" stroke="%C"/>'; },
   function(){ return '<circle cx="52" cy="72" r="14"/><path d="M66 64Q100 34 146 42M70 80Q104 56 140 62"/><path d="M146 42L152 120M140 62L134 120"/><ellipse cx="112" cy="34" rx="15" ry="8" fill="%C" transform="rotate(-20 112 34)"/><path d="M98 14l4 8M112 10v9M126 14l-4 8" stroke="%C"/>'+gaTx(170,30,22,'x5'); },
