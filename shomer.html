@@ -2926,6 +2926,34 @@ body.otp-active .ob-steps{display:none!important;}
  .gd-back{display:inline-flex;align-items:center;gap:5px;padding:8px 4px;font-size:14px;font-weight:700;color:var(--g3);cursor:pointer;margin-bottom:6px;background:none;}
  .gd-src{font-size:10.5px;color:var(--tx3);line-height:1.5;margin-top:6px;border-top:1px solid var(--b1);padding-top:9px;}
  .gd-foot{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:16px;opacity:.85;}
+ /* v462: picture steps, one at a time (no long scrolling) */
+ .gd-sp{margin:0 0 14px;padding:10px;border-radius:16px;background:var(--n3);border:1px solid var(--b2);transition:box-shadow .2s;}
+ .gd-sp.speaking{box-shadow:0 0 0 2px rgba(240,184,64,.6);}
+ .gd-sp-art{display:block;width:100%;aspect-ratio:200/130;background:#fff;border-radius:12px;border:3px solid var(--b2);overflow:hidden;box-sizing:border-box;}
+ .gd-art-svg{display:block;width:100%;height:100%;}
+ .gd-sp-row{display:flex;gap:12px;align-items:flex-start;margin:12px 2px 6px;min-height:84px;}
+ .gd-sp-row .gd-step-tx{font-size:17.5px;color:var(--tx0);font-weight:600;}
+ .gd-sp-nav{display:flex;align-items:center;gap:8px;}
+ .gd-sp-nav button{min-width:56px;min-height:52px;border-radius:12px;border:1px solid var(--b2);background:var(--n2);color:var(--tx0);font-family:inherit;font-weight:900;font-size:16px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 12px;}
+ .gd-sp-nav button[aria-disabled="true"]{opacity:.35;cursor:default;}
+ .gd-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;}
+ .gd-sp-nav .nx{flex:1;border:0;background:linear-gradient(135deg,#C09020,#E0A828 60%,#F5C840);color:#23170a;}
+ .gd-sp-ct{min-width:84px;text-align:center;font-size:13.5px;font-weight:800;color:var(--tx1);}
+ .gd-sp-all{display:block;width:100%;min-height:44px;margin-top:6px;border:0;background:none;color:var(--g3);font-family:inherit;font-weight:800;font-size:14px;cursor:pointer;text-decoration:underline;text-underline-offset:3px;}
+ .gd-steps-all[hidden]{display:none;}
+ /* v462: what do you see? */
+ .gd-sym-call{display:block;width:100%;min-height:52px;margin:0 0 10px;padding:12px 14px;border-radius:14px;border:1px solid var(--r3);background:rgba(224,40,64,.16);color:#FFD0D6;font-family:inherit;font-size:15px;font-weight:800;line-height:1.4;text-align:start;cursor:pointer;}
+ .gd-sym-tip{font-size:13.5px;color:var(--tx1);font-weight:600;margin:0 2px 10px;}
+ .gd-sym .gd-row-t{font-size:15px;color:var(--tx0);line-height:1.35;}
+ /* v462: CPR beat extras: call first, vibration, clock, swap prompt, a pulse that needs no motion */
+ .cpr-call{display:block;width:100%;min-height:48px;margin:0 0 8px;padding:10px 14px;border-radius:14px;border:1px solid var(--r3);background:rgba(224,40,64,.16);color:#FFD0D6;font-family:inherit;font-size:15px;font-weight:800;text-align:start;cursor:pointer;}
+ .cpr-row2{display:flex;align-items:center;gap:8px;margin-top:8px;}
+ .cpr-stat{flex:1;display:flex;gap:14px;font-size:15px;font-weight:800;color:var(--tx0);font-variant-numeric:tabular-nums;min-height:20px;}
+ .cpr-vib{min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--b2);background:var(--n2);color:var(--tx1);font-family:inherit;font-weight:800;font-size:13px;cursor:pointer;}
+ .cpr-vib[aria-pressed="true"]{border-color:#E5484D;color:var(--tx0);}
+ .cpr-swap{margin-top:8px;padding:10px 12px;border-radius:12px;background:rgba(245,200,64,.16);border:1px solid var(--g3);color:var(--tx0);font-size:15px;font-weight:800;line-height:1.4;}
+ .cpr-ring.hit{background:#fff;color:#E5484D;}
+ .cpr-m.on .cpr-btn.hit{background:rgba(229,72,77,.32);}
  .gd-foot img{height:13px;}.gd-foot span{font-size:10px;color:var(--tx3);}
  
 
@@ -2979,6 +3007,7 @@ body.otp-active .ob-steps{display:none!important;}
     <button class="gd-call" onclick="callNum(policeNum())"><b>100</b><span id="gd-c100">משטרה</span></button>
     <button class="gd-call" onclick="callNum(fireNum())"><b>102</b><span id="gd-c102">כבאות</span></button>
    </div>
+   <button type="button" class="gd-notthis" id="gd-sym-btn" onclick="guideSymptoms()"><span id="gd-sym-lbl">מה את/ה רואה? מצא/י את הכרטיס הנכון</span></button>
    <input class="gd-search" id="guide-search" type="text" oninput="guideFilter()" enterkeyhint="search" onkeydown="if(event.key==='Enter'){this.blur();event.preventDefault();}" placeholder="חיפוש נושא…" aria-label="חיפוש נושא">
    <div id="guide-topics" role="list"></div>
    <div id="gd-verified" style="font-size:10.5px;color:var(--tx3);line-height:1.55;margin-top:14px;padding-top:11px;border-top:1px solid var(--b1);text-align:center"></div>
@@ -9672,7 +9701,7 @@ function importantCheck(notes){
 function openGuide(){ dykUsed('guide'); guideBackToList(); guideRenderList(''); var s=document.getElementById('guide-search'); if(s)s.value=''; guideApplyLang(); op('sh-guide'); }
 function guideApplyLang(){ var L=currentLang==='ar'?'ar':currentLang==='en'?'en':'he', he=L==='he';
  setText('guide-ttl', he?'מדריך חירום':L==='ar'?'دليل الطوارئ':'Emergency Guide');
- setText('gd-disc', GUIDE_DISC[L]); setText('gd-back-lbl', he?'חזרה לרשימה':L==='ar'?'العودة للقائمة':'Back to list');
+ setText('gd-disc', GUIDE_DISC[L]); try{ setText('gd-sym-lbl', GSY.btn[L]); }catch(e){} setText('gd-back-lbl', he?'חזרה לרשימה':L==='ar'?'العودة للقائمة':'Back to list');
  try{ emApplyCountry(); }catch(e){ setText('gd-c101', he?'מד״א':L==='ar'?'إسعاف':'MDA'); setText('gd-c100', he?'משטרה':L==='ar'?'شرطة':'Police'); setText('gd-c102', he?'כבאות':L==='ar'?'إطفاء':'Fire'); }   /* v274: local numbers + labels */
  var s=document.getElementById('guide-search'); if(s)s.placeholder=(he?'חיפוש נושא…':L==='ar'?'ابحث عن موضوع…':'Search a topic…');
  setText('gd-verified', he?'כל ההנחיות אומתו מול הנחיות רשמיות: מד״א · AHA · ERC/Resus Council UK · הצלב האדום הבריטי · NHS · ILCOR. אינן תחליף לעזרה רפואית מקצועית.':L==='ar'?'جميع التعليمات مُوثّقة وفق إرشادات رسمية: نجمة داوود الحمراء · AHA · ERC/Resus Council UK · الصليب الأحمر البريطاني · NHS · ILCOR. ليست بديلاً عن المساعدة الطبية.':'Every instruction is verified against official guidelines: MDA · AHA · ERC/Resus Council UK · British Red Cross · NHS · ILCOR. Not a substitute for professional medical care.'); }
@@ -9781,8 +9810,10 @@ function openGuideTopic(id){ var L=currentLang==='ar'?'ar':currentLang==='en'?'e
  html+='<button type="button" class="gd-notthis" onclick="var r=document.getElementById(\'gd-rel\');if(r)r.scrollIntoView({behavior:\'smooth\',block:\'center\'});">'+(he?'⇄ לא הכרטיס הנכון? מעבר מהיר':L==='ar'?'⇄ ليست البطاقة الصحيحة؟ انتقال سريع':'⇄ Wrong card? Quick switch')+'</button>';
  if(!emIsIL()){ var _en=emergencyNums(), _lb=emLabels(); html+='<div class="gd-dont" style="background:rgba(232,168,40,.12);border-color:var(--amb)"><div class="gd-dont-tx" style="color:var(--tx1)">📍 '+ESC(emCountryName())+': '+ESC(_lb.p+' '+_en.p+' · '+_lb.a+' '+_en.a+' · '+_lb.f+' '+_en.f)+'</div></div>'; }   /* v274: local numbers abroad */
  html+=gaPlayerHtml(L);   /* v306: hands-free read-aloud */
- if(g.id==='cpr') html+=cprMetroHtml(L);   /* v320: compression beat */
- g.steps[L].forEach(function(st,i){ html+='<div class="gd-step" data-gstep="'+i+'"><span class="gd-num" style="background:'+col+'">'+(i+1)+'</span><span class="gd-step-tx">'+ESC(emLocalize(st))+'</span></div>'; });
+ if(g.id==='cpr'||g.id==='drown') html+=cprMetroHtml(L);   /* v320: compression beat (v462: drowning too) */
+ var _art=gdArtFor(g.id,L), _st='';   /* v462: picture steps, one at a time; the full list one tap away */
+ g.steps[L].forEach(function(st,i){ _st+='<div class="gd-step" data-gstep="'+i+'"><span class="gd-num" style="background:'+col+'">'+(i+1)+'</span><span class="gd-step-tx">'+ESC(emLocalize(st))+'</span></div>'; });
+ html+=_art?(gdStepperHtml(g,L,col)+'<div class="gd-steps-all" id="gd-steps-all" hidden>'+_st+'</div>'):_st;
  if(g.call){ html+='<div class="gd-dont" style="background:rgba(232,168,40,.12);border-color:var(--amb)"><div class="gd-dont-h" style="color:var(--amb)">📞 '+(he?'מתי לחייג ':L==='ar'?'متى تتصل بـ':'When to call ')+ambulanceNum()+'</div><div class="gd-dont-tx" style="color:var(--tx1)">'+ESC(emLocalize(g.call[L]))+'</div></div>'; }
  if(g.dont){ html+='<div class="gd-dont"><div class="gd-dont-h">⛔ '+(he?'אסור':L==='ar'?'ممنوع':'Do NOT')+'</div><div class="gd-dont-tx">'+ESC(g.dont[L])+'</div></div>'; }
  if(g.id==='cpr'||g.id==='aed'||g.id==='choke'){
@@ -9796,7 +9827,7 @@ function openGuideTopic(id){ var L=currentLang==='ar'?'ar':currentLang==='en'?'e
  html+='<div class="gd-disc" style="margin-top:12px">'+GUIDE_DISC[L]+'</div>';
  html+='<div class="gd-src">'+(he?'מקור: ':L==='ar'?'المصدر: ':'Source: ')+ESC(g.src)+'</div>';
  try{ gReadStop(); }catch(e){} try{ cprStop(); }catch(e){} gRead.id=g.id;
- d.innerHTML=html;
+ d.innerHTML=html; if(_art){ gdStepGo(0,1); gdSwipeInit(); } else GD_SP.id=null;
  document.getElementById('guide-list-view').style.display='none';
  document.getElementById('guide-detail-view').style.display='block';
  var body=document.querySelector('#sh-guide .sh-body'); if(body)body.scrollTop=0; }
@@ -9993,9 +10024,14 @@ function gReadSay(text){
 }
 function gReadMark(){
   document.querySelectorAll('#guide-detail .gd-step.speaking').forEach(function(e){ e.classList.remove('speaking'); });
+  var sp=document.getElementById('gd-sp'); if(sp) sp.classList.remove('speaking');
   var cur=gRead.items[gRead.i]; if(!cur) return;
   var el=null;
   if(cur.k==='s') el=document.querySelector('#guide-detail .gd-step[data-gstep="'+cur.i+'"]');
+  if(cur.k==='s' && sp && GD_SP.id===gRead.id){   /* v462: the picture steps follow the voice */
+    gdStepGo(cur.i,1); sp.classList.add('speaking');
+    var all=document.getElementById('gd-steps-all'); if(all&&all.hidden){ el=null; try{ sp.scrollIntoView({behavior:'smooth',block:'nearest'}); }catch(e){} }
+  }
   if(el){ el.classList.add('speaking'); try{ el.scrollIntoView({behavior:'smooth',block:'center'}); }catch(e){} }
 }
 function gReadUi(){
@@ -10012,17 +10048,19 @@ async function gReadRun(){
   try{ if(typeof _wakeLock==='undefined'||!_wakeLock) acquireWake(); }catch(e){}
   while(gRead.playing && tok===gRead.tok && gRead.i<gRead.items.length){
     gReadMark(); gReadUi();
+    var _it=gRead.items[gRead.i]; if(_it&&_it.k==='s'&&gRead.id==='cpr'&&_it.i===3&&!CPR.on){ try{ cprStart(1); }catch(e){} }   /* v462: the beat starts with the "push" step */
     await gReadSay(gRead.items[gRead.i].say);
     if(!gRead.playing||tok!==gRead.tok) return;
     await new Promise(function(r){ setTimeout(r, gRead.slow?1300:700); });   /* a breath between steps */
     if(!gRead.playing||tok!==gRead.tok) return;
     gRead.i++;
   }
-  if(tok===gRead.tok){ gRead.playing=false; gRead.i=-1; gReadMark(); gReadUi(); try{ if(!(typeof sosActive!=='undefined'&&sosActive)) releaseWake(); }catch(e){} }
+  if(tok===gRead.tok){ gRead.playing=false; gRead.i=-1; gReadMark(); gReadUi(); try{ if(!(typeof sosActive!=='undefined'&&sosActive) && !CPR.on) releaseWake(); }catch(e){} }
 }
 function gReadToggle(){ dykUsed('read');
   if(gRead.playing){ gRead.playing=false; gRead.tok++; try{ fcHush(); }catch(e){} gReadUi(); return; }
   gRead.items=gReadBuild(); if(!gRead.items.length) return;
+  if(gRead.id==='cpr') cprPrime();   /* v462: unlock sound on this tap, so the beat can start mid-reading */
   if(gRead.i<0||gRead.i>=gRead.items.length) gRead.i=0;
   gRead.playing=true; try{ fcHush(); }catch(e){} gReadRun();
 }
@@ -10033,12 +10071,13 @@ function gReadStep(d){
   var pos;
   if(gRead.i<0) pos=d>0?-1:idx.length;
   else { pos=idx.indexOf(gRead.i); if(pos<0) pos=(gRead.i<idx[0])?-1:idx.length; }
+  if(gRead.id==='cpr') cprPrime();   /* v462: unlock sound on this tap too */
   var np=Math.max(0,Math.min(idx.length-1,pos+d));
   gRead.i=idx[np]; try{ fcHush(); }catch(e){} gRead.playing=true; gReadRun();
 }
 function gReadSpeed(){ gRead.slow=!gRead.slow; var he=currentLang==='he', ar=currentLang==='ar'; var b=document.getElementById('gr-spd'); if(b) b.textContent=gRead.slow?(he?'איטי':ar?'بطيء':'Slow'):(he?'רגיל':ar?'عادي':'Normal');
   if(gRead.playing){ try{ fcHush(); }catch(e){} gReadRun(); } }
-function gReadStop(){ var was=gRead.playing||gRead.i>=0; gRead.playing=false; gRead.tok++; gRead.i=-1; gRead.items=[]; try{ fcHush(); }catch(e){} gReadMark(); gReadUi(); if(was){ try{ if(!(typeof sosActive!=='undefined'&&sosActive)) releaseWake(); }catch(e){} } }
+function gReadStop(){ var was=gRead.playing||gRead.i>=0; gRead.playing=false; gRead.tok++; gRead.i=-1; gRead.items=[]; try{ fcHush(); }catch(e){} gReadMark(); gReadUi(); if(was){ try{ if(!(typeof sosActive!=='undefined'&&sosActive) && !CPR.on) releaseWake(); }catch(e){} } }   /* v462: never let the screen sleep while the CPR beat runs */
 var GUIDE_REL={ cpr:['heart','choke','drown','faint'], choke:['cpr','allergy','drown'], bleed:['shock','bone','burn'],
   burn:['bleed','shock'], stroke:['heart','seizure','faint'], heart:['cpr','stroke','faint'], allergy:['choke','shock','faint'],
   seizure:['faint','stroke','cpr'], drown:['cpr','choke','shock'], shock:['bleed','faint','allergy'], faint:['shock','seizure','heart'],
@@ -10076,11 +10115,18 @@ function guideRate(id,up){
 var CPR_BPM=110, CPR={on:false,ctx:null,next:0,timer:null,n:0,times:[],vis:[]};
 function cprMetroHtml(L){
   var he=L==='he', ar=L==='ar';
+  var _n='101'; try{ _n=String(ambulanceNum()); }catch(e){}
+  var _vb=!!(navigator&&'vibrate' in navigator);   /* iPhone has no vibration for web apps: no toggle, no promise */
   return '<div class="cpr-m" id="cpr-m">'
+   +'<button type="button" class="cpr-call" onclick="callNum(ambulanceNum())">📞 '+ESC(he?'קודם חייג/י '+_n+' ושים/י על רמקול':ar?'اتصل أولاً بـ'+_n+' وشغّل مكبّر الصوت':'First call '+_n+', on speaker')+'</button>'
    +'<button type="button" class="cpr-btn" id="cpr-btn" onclick="cprToggle()" aria-pressed="false">'
    +'<span class="cpr-ring" id="cpr-ring" aria-hidden="true"><span>'+CPR_BPM+'</span></span>'
-   +'<span class="cpr-tx"><b id="cpr-lbl">'+(he?'הפעלת קצב':ar?'تشغيل الإيقاع':'Start beat')+'</b><small>'+(he?'לחיצה בכל צליל':ar?'اضغط مع الصوت':'Push on beep')+'</small></span>'
-   +'</button></div>';
+   +'<span class="cpr-tx"><b id="cpr-lbl">'+(he?'הפעלת קצב':ar?'تشغيل الإيقاع':'Start beat')+'</b><small>'+(_vb?(he?'לחיצה בכל צליל, רטט והבהוב. 110 בדקה':ar?'اضغط مع كل صوت أو اهتزاز أو وميض. 110 في الدقيقة':'Push on every beep, buzz or flash. 110 a minute'):(he?'לחיצה בכל צליל והבהוב. 110 בדקה':ar?'اضغط مع كل صوت أو وميض. 110 في الدقيقة':'Push on every beep or flash. 110 a minute'))+'</small></span>'
+   +'</button>'
+   +'<div class="cpr-row2"><div class="cpr-stat" id="cpr-stat"></div>'
+   +(_vb?'<button type="button" class="cpr-vib" id="cpr-vib" onclick="cprVibToggle()" aria-pressed="'+(CPR.vib?'true':'false')+'">'+(he?'רטט':ar?'اهتزاز':'Vibrate')+': '+(CPR.vib?(he?'פועל':ar?'يعمل':'on'):(he?'כבוי':ar?'متوقف':'off'))+'</button>':'')+'</div>'
+   +'<div class="cpr-swap" id="cpr-swap" role="status" hidden></div>'
+   +'</div>';
 }
 function cprBeep(t){
   var c=CPR.ctx, o=c.createOscillator(), g=c.createGain();
@@ -10091,31 +10137,42 @@ function cprBeep(t){
 function cprTick(){
   if(!CPR.on||!CPR.ctx) return;
   var c=CPR.ctx, step=60/CPR_BPM;
+  if(CPR.next < c.currentTime-0.05) CPR.next=c.currentTime+0.05;   /* v462: after a pause, pick up the beat - never a burst of catch-up beeps */
   while(CPR.next < c.currentTime+0.12){
     var t=CPR.next; cprBeep(t); CPR.times.push(t); if(CPR.times.length>400) CPR.times.shift(); CPR.n++;
     (function(d){ CPR.vis.push(setTimeout(function(){ cprFlash(); CPR.vis.shift(); }, Math.max(0,d))); })((t-c.currentTime)*1000);
     CPR.next = t+step;
   }
 }
-function cprFlash(){ var r=document.getElementById('cpr-ring'); if(!r||!CPR.on) return; r.classList.remove('beat'); void r.offsetWidth; r.classList.add('beat'); }
+function cprFlash(){ var r=document.getElementById('cpr-ring'); if(!r||!CPR.on) return; r.classList.remove('beat'); void r.offsetWidth; r.classList.add('beat');
+  /* v462: a pulse that needs no animation (works with reduce motion) + a buzz for deaf and hard-of-hearing users */
+  var b=document.getElementById('cpr-btn'); r.classList.add('hit'); b&&b.classList.add('hit'); setTimeout(function(){ r.classList.remove('hit'); b&&b.classList.remove('hit'); },160);
+  if(CPR.vib){ try{ navigator.vibrate&&navigator.vibrate(45); }catch(e){} } }
 function cprUi(){
   var L=currentLang==='ar'?'ar':currentLang==='en'?'en':'he', he=L==='he', ar=L==='ar';
   var b=document.getElementById('cpr-btn'), l=document.getElementById('cpr-lbl'), m=document.getElementById('cpr-m');
   if(b) b.setAttribute('aria-pressed',CPR.on?'true':'false'); if(m) m.classList.toggle('on',CPR.on);
   if(l) l.textContent=CPR.on?(he?'עצירה':ar?'إيقاف':'Stop'):(he?'הפעלת קצב':ar?'تشغيل الإيقاع':'Start beat');
+  var v=document.getElementById('cpr-vib'); if(v){ v.setAttribute('aria-pressed',CPR.vib?'true':'false'); v.textContent=(he?'רטט':ar?'اهتزاز':'Vibrate')+': '+(CPR.vib?(he?'פועל':ar?'يعمل':'on'):(he?'כבוי':ar?'متوقف':'off')); }
+  cprClock(); if(!CPR.on){ var w=document.getElementById('cpr-swap'); if(w) w.hidden=true; }
 }
-function cprStart(){
+function cprStart(quiet){
   if(CPR.on) return;
   try{ var AC=window.AudioContext||window.webkitAudioContext; if(!CPR.ctx) CPR.ctx=new AC(); if(CPR.ctx.state==='suspended') CPR.ctx.resume(); }catch(e){ CPR.ctx=null; }
   if(!CPR.ctx){ try{ toast(currentLang==='he'?'אין צליל במכשיר':'No sound on this device','amb'); }catch(e){} return; }
   CPR.on=true; CPR.n=0; CPR.times=[]; CPR.next=CPR.ctx.currentTime+0.06;
+  CPR.t0=Date.now(); CPR.lastSwap=0; if(CPR.ui) clearInterval(CPR.ui); CPR.ui=setInterval(cprClock,500);
+  if(!quiet && !gRead.playing){ CPR.next+=2.6; try{ gReadSay(CPR_SAY.go[gdLang()]); }catch(e){} }   /* v462: one calm spoken line, then the beat */
   cprTick(); CPR.timer=setInterval(cprTick,25);
+  setTimeout(function(){ if(CPR.on&&CPR.ctx&&CPR.ctx.state!=='running'){ cprStop(); var w=document.getElementById('cpr-swap'), L=gdLang();   /* the phone kept the sound locked: say so, never fake a silent beat */
+    if(w){ w.hidden=false; w.textContent=(L==='he'?'הקש/י על "הפעלת קצב" כדי לשמוע את הקצב.':L==='ar'?'اضغط على "تشغيل الإيقاع" لسماع الإيقاع.':'Tap "Start beat" to hear the beat.'); } } },700);
   try{ if(typeof _wakeLock==='undefined'||!_wakeLock) acquireWake(); }catch(e){}
   cprUi();
 }
 function cprStop(){
   var was=CPR.on; CPR.on=false;
   if(CPR.timer){ clearInterval(CPR.timer); CPR.timer=null; }
+  if(CPR.ui){ clearInterval(CPR.ui); CPR.ui=null; } try{ if(was&&!gRead.playing) fcHush(); }catch(e){} if(was){ try{ navigator.vibrate&&navigator.vibrate(0); }catch(e){} }
   CPR.vis.forEach(clearTimeout); CPR.vis=[];
   try{ if(CPR.ctx){ CPR.ctx.close(); } }catch(e){} CPR.ctx=null;   /* already-queued beeps end here */
   if(was){ try{ if(!(typeof sosActive!=='undefined'&&sosActive) && !gRead.playing) releaseWake(); }catch(e){} }
@@ -10123,6 +10180,268 @@ function cprStop(){
 }
 function cprToggle(){ if(CPR.on) cprStop(); else cprStart(); }
 document.addEventListener&&document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible'&&CPR.on){ try{ if(!_wakeLock) acquireWake(); if(CPR.ctx&&CPR.ctx.state==='suspended') CPR.ctx.resume(); }catch(e){} } });
+/* ══ v462 (Dave, 14 Dec 2026): PICTURE STEPS for the hands-on first-aid cards ══
+   Original simple line pictures (SH✡MER navy line, the card colour as accent), one per step, drawn in
+   code so they stay sharp, light and offline. 200x130 each. Made by 3Shamrocks Studio. */
+var GA_N='#1B3A6B', GA_RED='#B21D2B', GA_BLUE='#2E7DD1';
+function gaT(x,y,s,t,col){ return '<text x="'+x+'" y="'+y+'" text-anchor="middle" font-family="system-ui,Roboto,Arial,sans-serif" font-weight="900" font-size="'+s+'" fill="'+(col||'%C')+'" stroke="none" direction="ltr">'+t+'</text>'; }
+var GA={
+ /* phone with the emergency number and speaker waves */
+ phone:function(n){ return '<rect x="74" y="12" width="52" height="104" rx="11"/><path d="M93 22h14"/>'
+   +gaT(100,66,n.length>3?17:22,n)
+   +'<circle cx="100" cy="92" r="11" fill="%C" stroke="none"/><path d="M95 88.5c.6 3.6 3 6 6.6 6.6l1.6-1.8 2.6 1.4-.4 2.4c-6.6.2-12.4-5.6-12.2-12.2l2.4-.4 1.4 2.6Z" fill="#fff" stroke="none"/>'
+   +'<g stroke="%C"><path d="M140 48a20 20 0 0 1 0 30M151 40a32 32 0 0 1 0 46"/><path d="M60 48a20 20 0 0 0 0 30M49 40a32 32 0 0 0 0 46"/></g>'; },
+ /* person lying on the back, side view, head on the left */
+ sup:'<path d="M14 118H186" stroke="#C9D3E3" stroke-width="3"/><circle cx="34" cy="100" r="11"/><rect x="48" y="91" width="72" height="20" rx="10"/><rect x="118" y="95" width="62" height="13" rx="6.5"/>',
+ /* rescuer kneeling over the chest, straight arms */
+ kneel:function(up){ var h=up?80:88; return '<circle cx="74" cy="22" r="10"/><path d="M78 34Q98 46 116 84"/><path d="M68 38L69 '+(h-2)+'M82 38L77 '+(h-2)+'"/><ellipse cx="73" cy="'+h+'" rx="12" ry="5.5" fill="%C"/>'; },
+ hands:'<ellipse cx="100" cy="74" rx="30" ry="17" fill="#fff"/><path d="M76 66q24-14 48 0" /><ellipse cx="100" cy="68" rx="26" ry="13" fill="%C"/><path d="M86 64h28M88 71h24" stroke="#fff" stroke-width="3"/>',
+ torso:'<path d="M84 14a16 16 0 0 1 32 0"/><path d="M84 14Q60 18 50 30L46 120M116 14Q140 18 150 30L154 120"/><path d="M100 28V96" stroke="#C9D3E3" stroke-width="3"/>',
+ clock:function(cx,cy,r){ return '<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'"/><path d="M'+cx+' '+(cy-r*0.6)+'V'+cy+'L'+(cx+r*0.45)+' '+(cy+r*0.3)+'" stroke="%C"/><path d="M'+(cx-6)+' '+(cy-r-8)+'h12M'+cx+' '+(cy-r-8)+'v8"/>'; },
+ arrowDown:function(x,y1,y2){ return '<path d="M'+x+' '+y1+'V'+y2+'M'+(x-8)+' '+(y2-9)+'L'+x+' '+(y2+1)+'L'+(x+8)+' '+(y2-9)+'" stroke="%C" stroke-width="5"/>'; },
+ arrowUp:function(x,y1,y2){ return '<path d="M'+x+' '+y1+'V'+y2+'M'+(x-8)+' '+(y2+9)+'L'+x+' '+(y2-1)+'L'+(x+8)+' '+(y2+9)+'" stroke="%C" stroke-width="5"/>'; },
+ arm:'<rect x="14" y="66" width="172" height="32" rx="16"/>',
+ limb:'<rect x="14" y="70" width="172" height="28" rx="14"/>',
+ drop:function(x,y){ return '<path d="M'+x+' '+(y-12)+'c5 7 9 11 9 16a9 9 0 0 1-18 0c0-5 4-9 9-16Z" fill="'+GA_RED+'" stroke="none"/>'; },
+ recov:'<path d="M14 118H186" stroke="#C9D3E3" stroke-width="3"/><circle cx="32" cy="96" r="11"/><rect x="46" y="88" width="68" height="22" rx="11"/><path d="M60 94L48 114H30"/><path d="M112 104L180 110"/><path d="M110 94L142 76L150 112"/>',
+ legsUp:'<path d="M14 118H186" stroke="#C9D3E3" stroke-width="3"/><circle cx="30" cy="104" r="11"/><rect x="44" y="96" width="62" height="18" rx="9"/><path d="M104 104L176 74" stroke-width="14" stroke="#fff"/><path d="M104 98L174 68M108 110L178 80"/><rect x="134" y="92" width="40" height="26" rx="4" fill="%C"/>',
+ sit:'<path d="M14 118H186" stroke="#C9D3E3" stroke-width="3"/><path d="M40 20V118" stroke="#C9D3E3" stroke-width="6"/><circle cx="62" cy="42" r="12"/><path d="M60 56L78 104H112L104 70"/><path d="M78 104L104 70L130 116"/><path d="M68 70L94 84"/>',
+ cycle:function(cx,cy,r){ return '<g stroke="%C" stroke-width="5"><path d="M'+(cx-r)+' '+cy+'a'+r+' '+r+' 0 0 1 '+(r*1.7)+' -'+(r*0.5)+'"/><path d="M'+(cx+r)+' '+cy+'a'+r+' '+r+' 0 0 1 -'+(r*1.7)+' '+(r*0.5)+'"/><path d="M'+(cx+r*0.7-9)+' '+(cy-r*0.5-6)+'l9 6-3 10M'+(cx-r*0.7+9)+' '+(cy+r*0.5+6)+'l-9-6 3-10"/></g>'; }
+};
+function gaSvg(inner,c){ return '<svg class="gd-art-svg" viewBox="0 0 200 130" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><g fill="none" stroke="'+GA_N+'" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">'+inner.replace(/%C/g,c)+'</g></svg>'; }
+var GUIDE_ART={
+ cpr:[
+  function(){ return GA.sup+'<path d="M66 40V84M58 52l8-12 8 12" /><g stroke="%C"><path d="M52 84l-6-6M80 84l6-6M66 92v0"/></g>'+gaT(34,70,30,'?')+'<path d="M146 54q8-10 16 0t16 0" stroke="#9AA9C2"/>'; },
+  function(n){ return '<g transform="translate(-36 0)">'+GA.phone(n)+'</g><rect x="128" y="34" width="56" height="60" rx="9"/><path d="M156 76s-14-8-14-18a8 8 0 0 1 14-5 8 8 0 0 1 14 5c0 10-14 18-14 18Z" fill="%C" stroke="none"/><path d="M158 54l-5 8h5l-3 8" stroke="#fff" stroke-width="3"/>'; },
+  function(){ return GA.torso+'<circle cx="100" cy="70" r="5" fill="%C" stroke="none"/>'+GA.hands; },
+  function(){ return GA.sup+GA.kneel()+GA.arrowDown(36,30,62)+'<g stroke="%C"><path d="M50 80h-8M96 80h8"/></g>'; },
+  function(){ return GA.sup+GA.kneel(1)+GA.arrowUp(36,64,30)+'<path d="M56 90q17-8 34 0" stroke="%C" stroke-dasharray="4 6"/>'; },
+  function(){ return gaT(56,78,46,'30')+gaT(144,78,46,'2')+'<path d="M92 60l10 6-10 6" stroke="#9AA9C2"/>'+'<ellipse cx="56" cy="104" rx="20" ry="7" fill="%C"/><path d="M134 100q6-6 0-12M144 104q8-10 0-20M154 100q6-6 0-12" stroke="%C"/>'; },
+  function(){ return '<g transform="translate(0 -6)">'+GA.hands+'</g>'+GA.cycle(100,62,54); },
+  function(){ return '<g transform="translate(-28 0) scale(.92)">'+GA.torso+'<rect x="66" y="34" width="22" height="30" rx="4" fill="%C" transform="rotate(-12 77 49)"/><rect x="122" y="70" width="22" height="30" rx="4" fill="%C" transform="rotate(18 133 85)"/></g><path d="M72 46Q120 20 150 54M118 86Q140 100 150 86" stroke="#9AA9C2" stroke-width="3"/><rect x="144" y="50" width="44" height="50" rx="8"/><path d="M166 84s-11-6-11-14a6 6 0 0 1 11-4 6 6 0 0 1 11 4c0 8-11 14-11 14Z" fill="%C" stroke="none"/>'; },
+  function(){ return GA.sup+GA.kneel()+GA.arrowDown(36,30,62)+'<g transform="translate(150 40) scale(.55)">'+GA.clock(0,0,30).replace(/%C/g,'%C')+'</g>'+'<path d="M126 70h44" stroke="#C9D3E3" stroke-width="3" stroke-dasharray="5 6"/>'; }
+ ],
+ choke:[
+  function(){ return '<circle cx="96" cy="42" r="18"/><path d="M60 122Q60 76 96 72Q132 76 132 122"/><path d="M124 34q10-6 20 0M126 46q12 0 22 6M124 56q10 6 18 14" stroke="%C"/>'; },
+  function(){ return '<circle cx="52" cy="72" r="14"/><path d="M66 64Q100 34 146 42M70 80Q104 56 140 62"/><path d="M146 42L152 120M140 62L134 120"/><ellipse cx="112" cy="34" rx="15" ry="8" fill="%C" transform="rotate(-20 112 34)"/><path d="M98 14l4 8M112 10v9M126 14l-4 8" stroke="%C"/>'+gaT(170,30,22,'x5'); },
+  function(){ return '<circle cx="100" cy="24" r="15"/><path d="M70 124V62Q70 42 100 40Q130 42 130 62V124"/><path d="M38 56Q54 88 90 84M162 56Q146 88 110 84"/><circle cx="100" cy="86" r="11" fill="%C"/><path d="M100 102V100Q100 86 112 74" stroke="%C" stroke-width="5"/><path d="M104 72l9-1 1 9" stroke="%C" stroke-width="5"/>'+gaT(170,30,22,'x5'); },
+  function(){ return '<ellipse cx="54" cy="56" rx="17" ry="9" fill="%C" transform="rotate(-20 54 56)"/><path d="M40 36l4 8M54 32v9M68 36l-4 8" stroke="%C"/><circle cx="146" cy="56" r="13" fill="%C"/><path d="M146 40q0-12 10-18" stroke="%C"/>'+gaT(54,108,26,'5',GA_N)+gaT(146,108,26,'5',GA_N)+'<path d="M80 50q20-14 40 0M120 70q-20 14-40 0" stroke="#9AA9C2"/><path d="M114 44l6 6-8 3M86 76l-6-6 8-3" stroke="#9AA9C2"/>'; },
+  function(){ return '<path d="M164 52L46 96" stroke-width="16" stroke="#E3E9F2"/><path d="M164 44L42 88M166 60L52 104"/><circle cx="60" cy="80" r="10"/><ellipse cx="104" cy="66" rx="30" ry="12" transform="rotate(-20 104 66)"/><ellipse cx="112" cy="34" rx="14" ry="7" fill="%C" transform="rotate(-20 112 34)"/><path d="M100 14l4 8M114 10v9M128 14l-4 8" stroke="%C"/>'+gaT(170,30,22,'x5'); },
+  function(){ return GA.sup+GA.kneel()+GA.arrowDown(36,30,62); }
+ ],
+ bleed:[
+  function(n){ return GA.phone(n); },
+  function(){ return GA.arm+GA.drop(126,88)+'<rect x="88" y="60" width="50" height="30" rx="5" fill="#fff"/><path d="M96 70h34M96 79h34" stroke="#C9D3E3" stroke-width="3"/><path d="M84 58Q84 34 106 32L150 30Q162 32 160 44L150 56Q120 62 84 58Z" fill="%C"/>'+GA.arrowDown(60,20,48)+GA.arrowDown(174,20,48); },
+  function(){ return GA.arm+'<rect x="94" y="58" width="42" height="48" rx="4" fill="#fff"/><g stroke="%C" stroke-width="7"><path d="M88 60L104 104M104 60L120 104M120 60L136 104M136 60L148 96"/></g><path d="M150 62q10-10 18-2" stroke="%C" stroke-width="5"/>'; },
+  function(){ return GA.limb+GA.drop(150,88)+'<rect x="92" y="62" width="16" height="44" rx="4" fill="%C"/><path d="M84 56L116 50" stroke-width="6"/><path d="M114 44H140M114 44l7-5M114 44l7 5M140 44l-7-5M140 44l-7 5" stroke="#9AA9C2" stroke-width="3"/>'; },
+  function(){ return GA.clock(76,72,38)+'<rect x="138" y="40" width="16" height="60" rx="4" fill="%C"/><path d="M130 56L162 50" stroke-width="6"/>'; },
+  function(){ return GA.sup+'<path d="M52 98Q52 80 70 80H172Q184 80 184 94V116H52Z" fill="%C" fill-opacity=".85"/><path d="M76 86v28M104 86v28M132 86v28M160 86v28" stroke="#fff" stroke-width="2"/>'; }
+ ],
+ burn:[
+  function(){ return '<path d="M52 24c4 18-12 26-12 44a20 20 0 0 0 40 0c0-10-6-16-6-16 0 8-4 12-8 12 4-14-4-28-14-40Z" fill="%C"/><path d="M96 70H140M130 58l12 12-12 12" stroke="#9AA9C2" stroke-width="5"/><circle cx="166" cy="40" r="9"/><path d="M166 50v34M166 84l-10 28M166 84l10 28M152 62l14-6 14 6"/>'; },
+  function(){ return '<path d="M20 18H72V34M60 34h24" /><g stroke="'+GA_BLUE+'" stroke-width="4"><path d="M64 42v26M72 42v30M80 42v26"/></g><rect x="30" y="78" width="110" height="26" rx="13" transform="rotate(-8 85 91)"/><circle cx="160" cy="58" r="24"/><path d="M154 30h12M160 30v4" />'+gaT(160,66,20,'20'); },
+  function(){ return '<path d="M60 124V78Q60 64 74 64H126Q140 64 140 78V124"/><rect x="62" y="20" width="16" height="50" rx="8"/><rect x="82" y="12" width="16" height="58" rx="8"/><rect x="102" y="14" width="16" height="56" rx="8"/><rect x="122" y="24" width="16" height="46" rx="8"/><rect x="99" y="34" width="22" height="9" rx="4" fill="%C"/><path d="M110 28V4M102 12l8-8 8 8" stroke="%C" stroke-width="5"/>'; },
+  function(){ return GA.arm+'<path d="M26 60Q40 52 54 60T82 60T110 60T138 60T166 60T190 60V102Q176 110 162 102T134 102T106 102T78 102T50 102T22 102Z" fill="'+GA_BLUE+'" fill-opacity=".18" stroke="'+GA_BLUE+'" stroke-width="3" stroke-dasharray="6 5"/>'; },
+  function(n){ return GA.phone(n); }
+ ],
+ bone:[
+  function(){ return GA.limb+GA.drop(100,90)+'<rect x="62" y="56" width="22" height="18" rx="4" fill="%C"/><rect x="116" y="56" width="22" height="18" rx="4" fill="%C"/>'+GA.arrowDown(73,22,46)+GA.arrowDown(127,22,46); },
+  function(){ return GA.limb+'<path d="M96 78l8 6-8 6" stroke="#9AA9C2" stroke-width="3"/><path d="M40 66Q40 46 60 46H76Q84 46 84 56V70" fill="%C"/><path d="M116 70V56Q116 46 124 46H140Q160 46 160 66" fill="%C"/>'; },
+  function(){ return GA.limb+'<rect x="22" y="100" width="156" height="12" rx="4" fill="%C"/><g stroke="#fff" stroke-width="8"><path d="M56 64V114M146 64V114"/></g><path d="M56 64V114M146 64V114" stroke="%C" stroke-width="4"/>'; },
+  function(){ return GA.limb+'<path d="M58 52Q100 40 142 52L148 76Q100 64 52 76Z" fill="#fff"/><path d="M64 58Q100 50 136 58" stroke="#C9D3E3" stroke-width="3"/><g fill="'+GA_BLUE+'" fill-opacity=".35" stroke="'+GA_BLUE+'" stroke-width="3"><rect x="78" y="34" width="16" height="16" rx="3"/><rect x="100" y="30" width="16" height="16" rx="3"/><rect x="120" y="36" width="14" height="14" rx="3"/></g>'; },
+  function(n){ return GA.phone(n); },
+  function(){ return '<path d="M14 118H186" stroke="#C9D3E3" stroke-width="3"/><rect x="96" y="82" width="70" height="30" rx="12" fill="%C"/><rect x="20" y="88" width="130" height="22" rx="11" transform="rotate(-14 85 99)" fill="#fff"/><g stroke="%C" stroke-width="5"><path d="M108 76l6 20M120 72l6 20"/></g><rect x="138" y="44" width="22" height="16" rx="4" fill="'+GA_BLUE+'" fill-opacity=".35" stroke="'+GA_BLUE+'" stroke-width="3"/>'; }
+ ],
+ seizure:[
+  function(){ return GA.sup+'<ellipse cx="100" cy="98" rx="94" ry="30" stroke="%C" stroke-width="3" stroke-dasharray="7 7"/><g stroke="%C"><path d="M60 80q4-6 0-10M96 80q4-6 0-10M140 84q4-6 0-10"/></g>'; },
+  function(){ return GA.sup+'<rect x="12" y="106" width="46" height="12" rx="6" fill="%C"/><path d="M22 86Q20 72 34 70M46 86Q48 72 34 70" stroke="%C"/>'; },
+  function(){ return GA.sup+'<rect x="150" y="34" width="30" height="24" rx="3"/><path d="M154 58v14M176 58v14"/><path d="M128 52h-20M118 44l-10 8 10 8" stroke="#9AA9C2" transform="rotate(180 118 52)"/><circle cx="34" cy="44" r="9"/><path d="M34 32V22" /><path d="M58 46h20M68 38l10 8-10 8" stroke="#9AA9C2" transform="rotate(180 68 46)"/>'; },
+  function(){ return GA.clock(100,72,40); },
+  function(){ return GA.recov; },
+  function(){ return GA.recov+'<path d="M100 40s-16-9-16-20a9 9 0 0 1 16-6 9 9 0 0 1 16 6c0 11-16 20-16 20Z" fill="%C" stroke="none"/>'; }
+ ],
+ stroke:[
+  function(){ return '<circle cx="100" cy="64" r="46"/><circle cx="82" cy="52" r="5" fill="'+GA_N+'"/><circle cx="118" cy="56" r="5" fill="'+GA_N+'"/><path d="M78 84Q94 92 104 88T126 96" stroke="%C" stroke-width="6"/>'+gaT(174,40,34,'F'); },
+  function(){ return '<circle cx="100" cy="24" r="14"/><path d="M76 124V62Q76 44 100 42Q124 44 124 62V124"/><path d="M76 56L40 20"/><path d="M124 56L156 44" stroke="%C" stroke-width="5"/><path d="M160 52v22M152 66l8 9 8-9" stroke="%C" stroke-width="4"/>'+gaT(30,110,34,'A'); },
+  function(){ return '<circle cx="60" cy="72" r="34"/><circle cx="50" cy="64" r="4" fill="'+GA_N+'"/><circle cx="72" cy="64" r="4" fill="'+GA_N+'"/><path d="M50 86q10 6 22 0"/><path d="M102 30H178Q186 30 186 38V70Q186 78 178 78H120L106 90V78Q102 78 102 70Z"/><path d="M114 54q8-12 16 0t16 0t16 0t14 0" stroke="%C" stroke-width="5"/>'+gaT(30,28,34,'S'); },
+  function(n){ return '<g transform="translate(-40 0)">'+GA.phone(n)+'</g>'+GA.clock(150,72,30)+gaT(150,124,22,'T'); },
+  function(){ return '<path d="M56 30h40l-6 80H62Z"/><path d="M62 56h28" stroke="'+GA_BLUE+'" stroke-width="3"/><path d="M126 46c0-10 8-16 18-16s18 6 18 16v30h-36Z"/><path d="M40 112L176 22" stroke="%C" stroke-width="6"/>'; },
+  function(){ return GA.recov; }
+ ],
+ allergy:[
+  function(){ return '<rect x="30" y="50" width="130" height="30" rx="15"/><rect x="156" y="56" width="22" height="18" rx="4" fill="%C"/><rect x="40" y="56" width="14" height="18" rx="3" fill="'+GA_BLUE+'" fill-opacity=".35" stroke="'+GA_BLUE+'" stroke-width="3"/><path d="M70 65h70" stroke="#C9D3E3" stroke-width="3"/><path d="M186 58v14" stroke="%C" stroke-width="4"/>'; },
+  function(){ return '<path d="M20 74Q60 60 112 64Q150 66 186 80" /><path d="M20 112Q70 104 186 112"/><path d="M60 70Q70 102 64 112" stroke="#C9D3E3" stroke-width="3"/><g transform="rotate(-80 110 40)"><rect x="60" y="26" width="90" height="26" rx="13" fill="#fff"/><rect x="146" y="31" width="16" height="16" rx="3" fill="%C"/></g>'+gaT(160,40,24,'3s'); },
+  function(n){ return GA.phone(n); },
+  function(){ return GA.legsUp; },
+  function(){ return GA.clock(64,66,32)+gaT(64,124,22,"5'")+'<rect x="122" y="56" width="64" height="22" rx="11"/><rect x="180" y="60" width="10" height="14" rx="3" fill="%C"/>'+gaT(150,112,26,'2'); },
+  function(){ return GA.sup+'<path d="M112 46q18-22 36 0q-18 22-36 0Z"/><circle cx="130" cy="46" r="6" fill="%C" stroke="none"/>'; },
+  function(){ return GA.sup+GA.kneel()+GA.arrowDown(36,30,62); }
+ ],
+ drown:[
+  function(){ return '<path d="M14 92q12-8 24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0" stroke="'+GA_BLUE+'"/><circle cx="150" cy="86" r="11"/><path d="M134 104q16-10 32 0" stroke="'+GA_BLUE+'"/><circle cx="96" cy="70" r="16" stroke="%C" stroke-width="8"/><path d="M30 40Q60 30 82 58" stroke-dasharray="5 6"/><circle cx="26" cy="38" r="9"/><path d="M26 48v30"/>'; },
+  function(){ return '<path d="M120 118q10-8 20 0t20 0t20 0" stroke="'+GA_BLUE+'"/>'+GA.sup.replace('M14 118H186','M14 118H110')+'<path d="M126 70H156M136 60l-10 10 10 10" stroke="#9AA9C2" stroke-width="5"/>'; },
+  function(n){ return GA.phone(n); },
+  function(){ return GA.sup+'<path d="M36 84q8-12 0-22M48 84q12-16 0-30" stroke="%C" stroke-width="4"/>'+gaT(96,64,40,'5')+'<path d="M120 44l10 6-10 6" stroke="#9AA9C2"/>'+gaT(160,64,22,'CPR'); },
+  function(){ return GA.recov; },
+  function(){ return gaT(56,78,46,'30')+gaT(144,78,46,'2')+'<path d="M92 60l10 6-10 6" stroke="#9AA9C2"/><ellipse cx="56" cy="104" rx="20" ry="7" fill="%C"/><path d="M134 100q6-6 0-12M144 104q8-10 0-20M154 100q6-6 0-12" stroke="%C"/>'; }
+ ],
+ shock:[
+  function(n){ return GA.phone(n); },
+  function(){ return GA.arm+GA.drop(126,88)+'<rect x="88" y="60" width="50" height="30" rx="5" fill="#fff"/><path d="M84 58Q84 34 106 32L150 30Q162 32 160 44L150 56Q120 62 84 58Z" fill="%C"/>'+GA.arrowDown(60,20,48); },
+  function(){ return GA.sup; },
+  function(){ return GA.legsUp; },
+  function(){ return GA.sup+'<path d="M52 98Q52 80 70 80H172Q184 80 184 94V116H52Z" fill="%C" fill-opacity=".85"/>'; },
+  function(){ return '<path d="M40 124V70Q40 50 70 44L100 64L130 44Q160 50 160 70V124"/><path d="M70 44L84 30H116L130 44"/><path d="M100 64V124"/><circle cx="100" cy="80" r="4" fill="'+GA_N+'"/><path d="M84 30l-12-10M116 30l12-10" stroke="%C" stroke-width="5"/><path d="M66 20h-12v12M134 20h12v12" stroke="%C" stroke-width="4"/>'; }
+ ],
+ faint:[
+  function(){ return GA.legsUp; },
+  function(){ return GA.legsUp+'<path d="M178 62V96" stroke="%C" stroke-width="3"/>'+gaT(150,52,18,'30 cm'); },
+  function(){ return GA.recov+'<path d="M76 88q8-18 22-4" stroke="%C" stroke-width="5"/>'; },
+  function(n){ return GA.sup+'<path d="M146 54q8-10 16 0t16 0" stroke="#9AA9C2"/>'+gaT(60,60,26,n)+'<path d="M96 52l10 6-10 6" stroke="#9AA9C2"/>'+gaT(140,62,22,'CPR'); },
+  function(){ return '<path d="M14 118H186" stroke="#C9D3E3" stroke-width="3"/><circle cx="56" cy="76" r="10"/><path d="M56 88L60 104H84L80 118"/><path d="M56 88L74 96"/><circle cx="150" cy="30" r="10"/><path d="M150 42V84L140 118M150 84l10 34M150 54l-12 20M150 54l12 20"/><path d="M92 92Q110 60 132 50" stroke="%C" stroke-dasharray="5 7"/>'; }
+ ],
+ heart:[
+  function(){ return GA.torso+'<path d="M100 58s-16-9-16-20a9 9 0 0 1 16-6 9 9 0 0 1 16 6c0 11-16 20-16 20Z" fill="%C" stroke="none"/><g stroke="%C" stroke-width="4"><path d="M120 60l18 8M122 74l20 16M80 60l-18 8"/></g>'; },
+  function(){ return '<circle cx="100" cy="34" r="16"/><path d="M66 124V80Q66 56 100 54Q134 56 134 80V124"/><path d="M126 22q12-6 22 2M128 36q14 0 22 8" stroke="%C"/><path d="M60 30q-10 6-10 16" stroke="'+GA_BLUE+'"/>'; },
+  function(n){ return GA.phone(n); },
+  function(){ return GA.sit; },
+  function(){ return '<circle cx="72" cy="66" r="26" fill="#fff"/><path d="M72 40V92"/>'+gaT(146,74,22,'300 mg',GA_N)+'<path d="M46 108h52" stroke="%C" stroke-width="5"/>'; },
+  function(){ return GA.sup+GA.kneel()+GA.arrowDown(36,30,62); }
+ ]
+
+};
+/* One step at a time, with its picture: no long scrolling in a panic. Prev / next buttons (48px+),
+   swipe on the picture, "Step 2 of 6" in words (screen readers announce it), and the full list one tap
+   away. Read-aloud moves the steps too, and tapping next while it reads jumps the reading there. */
+var GD_SP={id:null,i:0,n:0};
+function gdLang(){ return currentLang==='ar'?'ar':currentLang==='en'?'en':'he'; }
+function gdArtFor(id,L){ var A=GUIDE_ART[id], g=EMERGENCY_GUIDE.find(function(x){return x.id===id;}); return (A&&g&&g.steps[L]&&A.length===g.steps[L].length)?A:null; }
+function gdStepperHtml(g,L,col){
+  var he=L==='he', ar=L==='ar';
+  GD_SP={id:g.id,i:0,n:g.steps[L].length};
+  return '<div class="gd-sp" id="gd-sp" role="group" aria-label="'+(he?'שלבים עם תמונות':ar?'الخطوات بالصور':'Steps with pictures')+'">'
+   +'<div class="gd-sp-art" id="gd-sp-art" style="border-color:'+col+'" aria-hidden="true"></div>'
+   +'<div class="gd-sp-row" id="gd-sp-row" aria-live="off" aria-atomic="true"></div>'
+   +'<div class="gd-sp-nav">'
+   +'<button type="button" class="pv" id="gd-sp-prev" onclick="if(GD_SP.i>0)gdStepGo(GD_SP.i-1)" aria-label="'+(he?'שלב קודם':ar?'الخطوة السابقة':'Previous step')+'">'+gReadIcon(he||ar?'next':'prev')+'</button>'
+   +'<span class="gd-sp-ct" id="gd-sp-ct"></span>'
+   +'<button type="button" class="nx" id="gd-sp-next" onclick="gdStepGo(GD_SP.i+1)"><span id="gd-sp-nlbl"></span>'+gReadIcon(he||ar?'prev':'next')+'</button>'
+   +'</div>'
+   +'<button type="button" class="gd-sp-all" id="gd-sp-all" onclick="gdStepsAll()" aria-expanded="false" aria-controls="gd-steps-all">'+(he?'הצגת כל השלבים ברשימה':ar?'عرض كل الخطوات كقائمة':'Show all steps as a list')+'</button>'
+   +'</div>';
+}
+function gdStepGo(i,fromRead){
+  var g=EMERGENCY_GUIDE.find(function(x){return x.id===GD_SP.id;}); if(!g) return;
+  var L=gdLang(), he=L==='he', ar=L==='ar', A=gdArtFor(g.id,L); if(!A) return;
+  var n=g.steps[L].length; if(i<0) i=0; if(i>=n) i=0;
+  GD_SP.i=i; GD_SP.n=n;
+  var col=guideCatColor(g.id), num='101'; try{ num=String(ambulanceNum()); }catch(e){}
+  var art=document.getElementById('gd-sp-art'), row=document.getElementById('gd-sp-row'), ct=document.getElementById('gd-sp-ct'),
+      pv=document.getElementById('gd-sp-prev'), nl=document.getElementById('gd-sp-nlbl');
+  if(!art||!row) return;
+  try{ art.innerHTML=gaSvg(A[i](num),col); }catch(e){ art.innerHTML=''; }
+  var cnt=(he?'שלב ':ar?'الخطوة ':'Step ')+(i+1)+(he?' מתוך ':ar?' من ':' of ')+n;
+  row.setAttribute('aria-live',(fromRead||gRead.playing)?'off':'polite');   /* the voice already says it while reading */
+  row.innerHTML='<span class="gd-sr">'+cnt+'. </span><span class="gd-num" aria-hidden="true" style="background:'+col+'">'+(i+1)+'</span><span class="gd-step-tx">'+ESC(emLocalize(g.steps[L][i]))+'</span>';
+  if(ct){ ct.textContent=cnt; ct.setAttribute('aria-hidden','true'); }
+  if(pv) pv.setAttribute('aria-disabled',i===0?'true':'false');   /* keep focus on the button (no real disabled) */
+  if(nl) nl.textContent=(i===n-1)?(he?'מההתחלה':ar?'من البداية':'Start again'):(he?'הבא':ar?'التالي':'Next');
+  if(!fromRead && g.id==='cpr') cprPrime();
+  if(!fromRead && gRead.id===g.id && gRead.items.length){
+    var k=-1; gRead.items.forEach(function(x,ix){ if(x.k==='s'&&x.i===i) k=ix; });
+    if(k>=0){ gRead.i=k; if(gRead.playing){ try{ fcHush(); }catch(e){} gReadRun(); } }   /* paused: resume from here */
+  }
+}
+function gdStepsAll(){
+  var L=gdLang(), he=L==='he', ar=L==='ar';
+  var all=document.getElementById('gd-steps-all'), b=document.getElementById('gd-sp-all'); if(!all||!b) return;
+  all.hidden=!all.hidden;
+  b.setAttribute('aria-expanded',all.hidden?'false':'true');
+  b.textContent=all.hidden?(he?'הצגת כל השלבים ברשימה':ar?'عرض كل الخطوات كقائمة':'Show all steps as a list'):(he?'הסתרת הרשימה':ar?'إخفاء القائمة':'Hide the list');
+}
+function gdSwipeInit(){
+  var a=document.getElementById('gd-sp-art'); if(!a) return; var x0=null, y0=0;
+  a.addEventListener('touchstart',function(e){ var t=e.touches&&e.touches[0]; if(!t) return; x0=t.clientX; y0=t.clientY; },{passive:true});
+  a.addEventListener('touchend',function(e){ if(x0===null) return; var t=e.changedTouches&&e.changedTouches[0]; if(!t){ x0=null; return; }
+    var dx=t.clientX-x0, dy=t.clientY-y0; x0=null;
+    if(Math.abs(dx)<40||Math.abs(dx)<Math.abs(dy)*1.5) return;
+    var fwd=(gdLang()==='en')?(dx<0):(dx>0); gdStepGo(GD_SP.i+(fwd?1:-1)); },{passive:true});
+}
+
+/* ══ v462: "WHAT DO YOU SEE?" ══
+   For someone who does not know what is wrong. Plain signs, most dangerous first, each opens the right
+   card. It never names a diagnosis, and "call 101" sits at the top and the bottom. */
+var GUIDE_SIGNS=[
+ ['drown',{he:'הוצא/ה עכשיו מהמים',en:'Just pulled out of the water',ar:'أُخرج للتوّ من الماء'}],
+ ['cpr',{he:'לא מגיב/ה ולא נושם/ת כרגיל (או רק מתנשף/ת)',en:'Not responding, and not breathing normally (or only gasping)',ar:'لا يستجيب ولا يتنفّس بشكل طبيعي (أو يلهث فقط)'}],
+ ['bleed',{he:'דם זורם בחוזקה או מתיז',en:'Blood pouring or spurting',ar:'دم يتدفّق بقوة أو يندفع'}],
+ ['choke',{he:'לא מצליח/ה לנשום, להשתעל או לדבר. משהו תקוע',en:'Can\'t breathe, cough or speak. Something is stuck',ar:'لا يستطيع التنفّس أو السعال أو الكلام. شيء عالق'}],
+ ['allergy',{he:'נפיחות פתאומית בשפתיים, בלשון או בגרון, או צפצופים בנשימה, אחרי אוכל, עקיצה או תרופה',en:'Sudden swelling of lips, tongue or throat, or wheezing, after food, a sting or a medicine',ar:'تورّم مفاجئ في الشفتين أو اللسان أو الحلق، أو صفير في التنفّس، بعد طعام أو لسعة أو دواء'}],
+ ['stroke',{he:'פתאום: צד אחד של הפנים נפול, יד אחת חלשה, או דיבור משובש',en:'Suddenly: one side of the face droops, one arm is weak, or speech is slurred',ar:'فجأة: تدلّي جانب من الوجه، أو ضعف في ذراع، أو كلام متلعثم'}],
+ ['heart',{he:'כאב או לחץ בחזה, לפעמים עם זיעה קרה או קוצר נשימה',en:'Chest pain or pressure, maybe with a cold sweat or short of breath',ar:'ألم أو ضغط في الصدر، ربما مع عرق بارد أو ضيق في التنفّس'}],
+ ['seizure',{he:'רעידות או עוויתות בכל הגוף, לא בהכרה מלאה',en:'Jerking or shaking all over, not aware',ar:'ارتعاش أو تشنّجات في الجسم، وغير واعٍ'}],
+ ['shock',{he:'חיוור/ת, קר/ה, מזיע/ה וחלש/ה, לרוב אחרי פציעה או דימום',en:'Pale, cold, sweaty and weak, often after an injury or bleeding',ar:'شاحب، بارد، متعرّق وضعيف، غالباً بعد إصابة أو نزيف'}],
+ ['burn',{he:'כוויה מאש, מנוזל רותח, מחומר כימי או מחשמל',en:'A burn from fire, hot liquid, a chemical or electricity',ar:'حرق من نار أو سائل ساخن أو مادة كيميائية أو كهرباء'}],
+ ['faint',{he:'התעלף/ה והתעורר/ה',en:'Fainted and woke up',ar:'أُغمي عليه ثم استفاق'}],
+ ['bone',{he:'יד או רגל כואבת, נפוחה או עקומה אחרי נפילה או מכה',en:'A painful, swollen or bent arm or leg after a fall or a hit',ar:'ذراع أو ساق مؤلمة أو متورّمة أو ملتوية بعد سقوط أو ضربة'}],
+ ['ptsd',{he:'בפאניקה, קפוא/ה, או חווה שוב משהו נורא',en:'Panicking, frozen, or reliving something terrible',ar:'في حالة ذعر، أو متجمّد، أو يعيش شيئاً فظيعاً من جديد'}]
+];
+var GSY={
+ btn:{he:'מה את/ה רואה? מצא/י את הכרטיס הנכון',en:'What do you see? Find the right card',ar:'ماذا ترى؟ اعثر على البطاقة الصحيحة'},
+ ttl:{he:'מה את/ה רואה?',en:'What do you see?',ar:'ماذا ترى؟'},
+ note:{he:'זה לא אבחון. זה מוביל אותך להוראות הנכונות.',en:'This is not a diagnosis. It points you to the right instructions.',ar:'هذا ليس تشخيصاً. إنه يوجّهك إلى التعليمات الصحيحة.'},
+ top:{he:'לא בטוח/ה? חייג/י {n} עכשיו. המוקד ידריך אותך.',en:'Not sure? Call {n} now. The dispatcher will guide you.',ar:'لست متأكداً؟ اتصل بـ{n} الآن. سيرشدك موظّف الطوارئ.'},
+ tip:{he:'בחר/י את הראשון שמתאים. הדחוף ביותר למעלה.',en:'Tap the first one that matches. Most urgent first.',ar:'اختر أول ما يطابق. الأكثر إلحاحاً في الأعلى.'},
+ card:{he:'כרטיס: ',en:'Card: ',ar:'البطاقة: '},
+ none:{he:'אף אחד מאלה? חייג/י {n} ותאר/י מה את/ה רואה.',en:'None of these? Call {n} and say what you see.',ar:'لا شيء من هذا؟ اتصل بـ{n} وصف ما تراه.'}
+};
+function guideSymptoms(){
+  var L=gdLang(), he=L==='he', ar=L==='ar', d=document.getElementById('guide-detail'); if(!d) return;
+  try{ gReadStop(); }catch(e){} try{ cprStop(); }catch(e){} gRead.id=null;
+  var n='101'; try{ n=String(ambulanceNum()); }catch(e){}
+  var T=function(o){ return ESC(o[L]).replace(/\{n\}/g,ESC(n)); };
+  var h='<div class="gd-d-hd"><span style="flex:1;min-width:0"><span class="gd-d-ttl" id="gd-sym-ttl" tabindex="-1">'+T(GSY.ttl)+'</span><span class="gd-d-sub">'+T(GSY.note)+'</span></span></div>';
+  h+='<button type="button" class="gd-sym-call" onclick="callNum(ambulanceNum())">📞 '+T(GSY.top)+'</button>';
+  h+='<div class="gd-sym-tip">'+T(GSY.tip)+'</div><div role="list">';
+  GUIDE_SIGNS.forEach(function(s){ var g=EMERGENCY_GUIDE.find(function(x){return x.id===s[0];}); if(!g) return; var col=guideCatColor(g.id);
+    h+='<div role="listitem"><button type="button" class="gd-row gd-sym" style="border-inline-start:4px solid '+col+'" onclick="openGuideTopic(\''+g.id+'\')">'
+      +'<span class="gd-picwrap" style="border-color:'+col+'">'+guideImg(g.id,'gd-pic')+'</span>'
+      +'<span style="flex:1;min-width:0"><span class="gd-row-t">'+T(s[1])+'</span><span class="gd-row-s">'+T(GSY.card)+ESC(g.t[L])+'</span></span>'
+      +'<span class="gd-chev" aria-hidden="true">'+(he||ar?'‹':'›')+'</span></button></div>'; });
+  h+='</div><button type="button" class="gd-sym-call" style="margin-top:6px" onclick="callNum(ambulanceNum())">📞 '+T(GSY.none)+'</button>';
+  h+='<div class="gd-disc" style="margin-top:12px">'+GUIDE_DISC[L]+'</div>';
+  d.innerHTML=h;
+  document.getElementById('guide-list-view').style.display='none';
+  document.getElementById('guide-detail-view').style.display='block';
+  var body=document.querySelector('#sh-guide .sh-body'); if(body) body.scrollTop=0;
+  try{ var t=document.getElementById('gd-sym-ttl'); t&&t.focus({preventScroll:true}); }catch(e){}
+}
+
+/* ══ v462: CPR BEAT, made for first-timers and for every body ══
+   Sound + vibration + a visual pulse that works even with "reduce motion" on (the colour flips, nothing
+   has to animate). A running count and clock, a calm spoken start, and every 2 minutes a prompt to swap
+   with a helper without stopping (AHA 2025: switch about every 2 minutes). The screen stays awake. */
+CPR.vib=(function(){ try{ return localStorage.getItem('cprVib')!=='0'; }catch(e){ return true; } })();
+CPR.t0=0; CPR.ui=null; CPR.lastSwap=0;
+var CPR_SAY={
+ go:{he:'לחצו חזק ומהר במרכז החזה, בכל צליל.',en:'Push hard and fast in the centre of the chest, with every beep.',ar:'اضغطوا بقوة وبسرعة في وسط الصدر، مع كل صوت.'},
+ swap:{he:'עברו שתי דקות. אם מישהו יכול להחליף אותך, החליפו עכשיו, עם עצירה קצרה ככל האפשר.',en:'Two minutes. If someone can take over, swap now and keep the pause very short.',ar:'مرّت دقيقتان. إذا استطاع أحد أن يحلّ محلّك، تبادلوا الآن مع أقصر توقّف ممكن.'}
+};
+function cprPrime(){ try{ var AC=window.AudioContext||window.webkitAudioContext; if(!CPR.ctx&&AC) CPR.ctx=new AC(); if(CPR.ctx&&CPR.ctx.state==='suspended') CPR.ctx.resume(); }catch(e){} }
+function cprVibToggle(){ CPR.vib=!CPR.vib; try{ localStorage.setItem('cprVib',CPR.vib?'1':'0'); }catch(e){} if(!CPR.vib){ try{ navigator.vibrate&&navigator.vibrate(0); }catch(e){} } cprUi(); }
+function cprClock(){
+  var L=gdLang(), he=L==='he', ar=L==='ar', s=document.getElementById('cpr-stat'); if(!s) return;
+  if(!CPR.on){ s.textContent=''; return; }
+  var sec=Math.max(0,Math.floor((Date.now()-CPR.t0)/1000)), mm=Math.floor(sec/60), ss=sec%60;
+  s.innerHTML='<span>'+mm+':'+(ss<10?'0':'')+ss+'</span><span>'+CPR.n+' '+(he?'פעימות':ar?'نبضة':'beats')+'</span>';
+  if(sec>=120 && sec-CPR.lastSwap>=120){ CPR.lastSwap=sec-(sec%120); cprSwapCue(); }
+}
+function cprSwapCue(){
+  var L=gdLang(), w=document.getElementById('cpr-swap');
+  if(w){ w.hidden=false; w.textContent=''; setTimeout(function(){ w.textContent=CPR_SAY.swap[L]; },60); clearTimeout(cprSwapCue._t); cprSwapCue._t=setTimeout(function(){ w.hidden=true; },12000); }
+  try{ if(CPR.vib) navigator.vibrate&&navigator.vibrate([300,120,300]); }catch(e){}
+  if(!gRead.playing){ try{ gReadSay(CPR_SAY.swap[L]); }catch(e){} }
+}
 function guideBackToList(){ try{ gReadStop(); }catch(e){} try{ cprStop(); }catch(e){} var lv=document.getElementById('guide-list-view'), dv=document.getElementById('guide-detail-view'); if(lv)lv.style.display='block'; if(dv)dv.style.display='none'; try{ var b=document.querySelector('#sh-guide .sh-body'); if(b) b.scrollTop=0; }catch(e){} }
 /* v280: every screen, sheet and popup opens at its top. Watches for anything that becomes
    visible (class open/on/show/active, or aria-hidden="false") and resets its scroll. */
