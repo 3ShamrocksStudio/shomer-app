@@ -15,6 +15,10 @@ on:
         description: 'Rebuild with this versionCode instead of the run number (e.g. a fixed rebuild of the same release)'
         type: string
         default: ''
+      stash_aab:
+        description: 'Branch builds only: also push the AAB to the private play-aab branch (for a hand upload to Play)'
+        type: boolean
+        default: false
   push:
     tags:
       - 'android-*'
@@ -292,6 +296,20 @@ jobs:
           name: shomer-release-aab
           path: native/android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: warn
+
+      # 209: the artifact zip cannot be fetched from every environment, and a hand upload to Play needs
+      # the bare .aab. A branch build can put it on the play-aab branch, which is never served (only
+      # main is the website). Main never runs this.
+      - name: Stash the AAB on the play-aab branch
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.stash_aab && github.ref != 'refs/heads/main' }}
+        run: |
+          set -e
+          VC="${{ inputs.version_code }}"; [ -n "$VC" ] || VC=${GITHUB_RUN_NUMBER}
+          D=$(mktemp -d); cp native/android/app/build/outputs/bundle/release/app-release.aab "$D/shomer-${VC}.aab"
+          cd "$D"; git init -q; git checkout -q -b play-aab
+          git config user.name "github-actions[bot]"; git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add "shomer-${VC}.aab"; git commit -q -m "AAB build ${VC} for the Play upload"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:play-aab
 
       # The AAB was built on every run and then only ever kept as a GitHub artifact, so Play only
       # ever had whatever was last uploaded by hand. Testers on Play therefore sat on an old shell
