@@ -87,15 +87,18 @@ a{text-decoration:none;color:inherit}
 h1,h2,h3{line-height:1.2;font-weight:800}
 .wrap{max-width:var(--maxw);margin:0 auto;padding:0 24px}
 .star{color:#FAAC22}
-:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(252,153,24,.6);border-radius:8px}
+:focus-visible{outline:3px solid #C96F00;outline-offset:2px}
+/* a11y 14 Dec 2026: skip link, hidden until focused */
+.skip{position:absolute;top:8px;inset-inline-start:8px;z-index:1000;background:#0C1B3A;color:#fff;font-weight:800;padding:10px 16px;border-radius:8px;transform:translateY(-200%)}
+.skip:focus{transform:none}
 
 /* ── orange pill CTA ── */
-.btn-orange{display:inline-flex;align-items:center;justify-content:center;gap:10px;background:var(--orange);color:#fff;
+.btn-orange{display:inline-flex;align-items:center;justify-content:center;gap:10px;background:var(--orange);color:#0C1B3A;
   font-weight:800;font-size:17px;min-height:56px;padding:0 46px;border-radius:999px;white-space:nowrap;
   transition:background .18s,transform .12s,box-shadow .18s;box-shadow:0 6px 18px rgba(252,153,24,.28)}
 .btn-orange:hover{background:var(--orange-d);transform:translateY(-1px)}
 .btn-orange:active{transform:scale(.98)}
-.btn-orange svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.btn-orange svg{width:18px;height:18px;fill:none;stroke:#0C1B3A;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 
 /* ══ TOP BAR ══ */
 header.bar{position:relative;z-index:60;background:var(--bar)}
@@ -132,9 +135,9 @@ header.bar{position:relative;z-index:60;background:var(--bar)}
 .arrive{background:#0d1a30;padding:clamp(40px,5vw,72px) 0}
 .arrive-inner{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center;direction:ltr}
 .arrive-text{direction:rtl;text-align:right;position:relative;z-index:2}
-.arrive-kicker{font-size:13.5px;color:var(--orange);margin-bottom:10px;font-weight:600;letter-spacing:.01em;text-transform:uppercase;letter-spacing:.08em}
+.arrive-kicker{font-size:13.5px;color:#B25E00;margin-bottom:10px;font-weight:600;letter-spacing:.01em;text-transform:uppercase;letter-spacing:.08em}
 .arrive-lead{font-size:clamp(18px,1.7vw,23px);color:rgba(255,255,255,.75);font-weight:800;margin-bottom:6px}
-.arrive-big{font-size:clamp(56px,8.5vw,160px);line-height:.94;font-weight:900;color:var(--orange);letter-spacing:-2px}
+.arrive-big{font-size:clamp(56px,8.5vw,160px);line-height:.94;font-weight:900;color:#B25E00;letter-spacing:-2px}
 .arrive-figure{position:relative;display:flex;justify-content:center;align-items:center;min-height:300px}
 .arrive-figure .blk{display:none}
 .arrive-figure img{position:relative;z-index:1;border-radius:26px;width:100%;max-width:410px;
@@ -354,11 +357,11 @@ header.bar{border-bottom:1px solid rgba(250,172,34,.14)}
 /* ═══ ARRIVE → WHITE, image LEFT / text RIGHT, orange blocks behind image ═══ */
 .arrive{background:#FFFFFF!important;padding:clamp(66px,8.5vw,124px) 0!important}
 .arrive-inner{direction:rtl!important;gap:clamp(36px,5vw,80px)!important;align-items:center!important}
-.arrive-kicker{color:var(--orange)!important;font-weight:700!important;letter-spacing:.06em!important;margin-bottom:14px!important}
+.arrive-kicker{color:#B25E00!important;font-weight:700!important;letter-spacing:.06em!important;margin-bottom:14px!important}
 .arrive-kicker .wordmark{color:var(--ink)!important}
 .arrive-kicker .wordmark .star{color:#FAAC22!important}
 .arrive-lead{color:var(--ink)!important;font-weight:800!important}
-.arrive-big{color:var(--orange)!important;letter-spacing:-2px!important}
+.arrive-big{color:#B25E00!important;letter-spacing:-2px!important}
 .arrive-figure{min-height:auto!important}
 .arrive-figure .blk{display:block!important;position:absolute!important;border-radius:28px!important;z-index:0!important}
 .arrive-figure .blk.b1{left:-5%!important;top:9%!important;width:46%!important;height:82%!important;
@@ -474,6 +477,7 @@ header.bar{border-bottom:1px solid rgba(250,172,34,.14)}
 </style>
 </head>
 <body>
+<a class="skip" href="#main" data-i="skip">דלג לתוכן</a>
 
 <!-- ══ TOP BAR ══ -->
 <header class="bar">
@@ -496,6 +500,7 @@ header.bar{border-bottom:1px solid rgba(250,172,34,.14)}
   </div>
 </header>
 
+<main id="main">
 <!-- ══ HERO ══ -->
 <section class="hero">
   <img class="hero-bg" src="hero-alley_clean.jpg" alt="" aria-hidden="true">
@@ -606,6 +611,7 @@ header.bar{border-bottom:1px solid rgba(250,172,34,.14)}
     <p class="nat-p" data-i="np">שומרים על מי שאין לו קול</p>
   </div>
 </section>
+</main>
 <!-- ══ FOOTER ══ -->
 <div class="disc-wrap"><div class="wrap"><div class="disc-card"><p class="disc-txt" data-i-html="disc"><strong>SH✡MER הוא כלי עזר קהילתי בלבד, לא שירות חירום ולא תחליף לו.</strong><br>השימוש על אחריות המשתמש בלבד; 3Shamrocks Studio אינה אחראית לכל נזק ישיר או עקיף. בחירום חייגו <span class="foot-nums">101</span> · <span class="foot-nums">100</span> · <span class="foot-nums">102</span>.</p>
     </div></div></div>
@@ -636,7 +642,7 @@ header.bar{border-bottom:1px solid rgba(250,172,34,.14)}
 </footer>
 
 <script>
-var I18N={nsoon:{he:"בקרוב · COMING SOON",en:"COMING SOON",ar:"قريبًا · COMING SOON"},np:{he:"שומרים על מי שאין לו קול",en:"Guarding what has no voice",ar:"نحرس من لا صوت له"},ncta:{he:"גלה/י עוד",en:"Discover more",ar:"اكتشف المزيد"},
+var I18N={skip:{he:"דלג לתוכן",en:"Skip to content",ar:"تخطَّ إلى المحتوى"},nsoon:{he:"בקרוב · COMING SOON",en:"COMING SOON",ar:"قريبًا · COMING SOON"},np:{he:"שומרים על מי שאין לו קול",en:"Guarding what has no voice",ar:"نحرس من لا صوت له"},ncta:{he:"גלה/י עוד",en:"Discover more",ar:"اكتشف المزيد"},
  cta:{he:"להורדה - חינם!",en:"Download - free!",ar:"تحميل - مجانًا!"},
  cta2:{he:"להורדה - חינם!",en:"Download - free!",ar:"تحميل - مجانًا!"},
  cta3:{he:"להורדה - חינם!",en:"Download - free!",ar:"تحميل - مجانًا!"},
