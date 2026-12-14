@@ -2257,6 +2257,32 @@ function _presDay(e){ var m=String(e.status||'').match(/^d1:[0-9a-f]+:(\d{4}-\d{
 function _ilDay(ts){ try{ return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jerusalem',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(ts)); }catch(e){ return new Date(ts).toISOString().slice(0,10); } }
 /* sample network counts for demo mode only - labelled 'הדגמה' wherever shown */
 var DEMO_NET={onlineNow:38,activeToday:214,territoryActive:126,onlineTerr:21,activeEvents:0,reportersTerr:9,outTerr24:88,demo:true};
+/* scale 1214: the live board used to download the WHOLE 90-day feed every 12 s, so each open board
+   cost grew with every user's daily marker (~150 bytes x daily users x 90, every 12 s). Now: one full
+   read, then every poll fetches only rows written since the last one (beats rewrite their row with a
+   new ts, so they show up), and a full re-read once a minute catches resolved alarms and deleted rows.
+   Same object shape as before, so nothing downstream changes. A failed read returns null (shown as "-"). */
+var _FEED={rows:null,lastAt:0,fullAt:0};
+/* scale 1214: a full 90-day read at most once a minute (catches resolved SOS, deleted rows and phones with a slow clock);
+   in between only rows stamped since this screen's own last poll, minus 3 minutes. The start never follows a phone's clock. */
+function _feedGet(DB){
+  var now=Date.now(), win=now-90*864e5-36e5, full=!_FEED.rows||(now-_FEED.fullAt)>6e4||(now-_FEED.lastAt)>12e4;
+  var url=DB+'/dashfeed.json?orderBy=%22ts%22&startAt='+(full?win:Math.max(win,_FEED.lastAt-18e4));
+  return fetch(url,{cache:'no-store'}).then(function(r){ return r.ok?r.json().then(function(j){ return {ok:1,j:j}; }):{ok:0}; }).catch(function(){ return {ok:0}; }).then(function(res){
+    if(!res.ok) return null;   /* a failed read is shown as "-", never as old numbers */
+    var obj=res.j;
+    if(!obj||typeof obj!=='object'){ if(full) return null; _FEED.lastAt=now; return _feedCopy(win); }   /* no new rows since the last poll */
+    if(full){ _FEED.rows={}; _FEED.fullAt=now; }
+    _FEED.lastAt=now;
+    Object.keys(obj).forEach(function(k){ var v=obj[k]; if(!v||typeof v!=='object') return; _FEED.rows[k]=v; });
+    return _feedCopy(win);
+  });
+}
+function _feedCopy(win){
+  var out={}, R=_FEED.rows||{};
+  Object.keys(R).forEach(function(k){ var v=R[k]; if(!v) return; if(typeof v.ts==='number'&&v.ts<win){ delete R[k]; return; } var o={}; for(var f in v) o[f]=v[f]; out[k]=o; });
+  return out;
+}
 function loadLive(c){
   _curCityObj=c;
   var demo=!!(CLIENT&&CLIENT.demo);
@@ -2264,7 +2290,7 @@ function loadLive(c){
   if(demo){ window._revReal=[]; demoLive(c); }
   var DB='https://shomergency-default-rtdb.firebaseio.com';
   var initial=!_liveInitDone, reqC=c;
-  fetch(DB+'/dashfeed.json?orderBy=%22ts%22&startAt='+(Date.now()-90*864e5-36e5),{cache:'no-store'})   /* scale: only the 90-day retention window downloads (indexed on ts); nothing older is kept or shown */.then(function(r){return r.ok?r.json():null;}).catch(function(){return null;}).then(function(obj){
+  _feedGet(DB)   /* scale 1214: full 90-day window at most once a minute, only new rows in between (see _feedGet) */.then(function(obj){
     if(_curCityObj!==reqC) return; /* territory changed while loading */
     var now=Date.now(), DAY=864e5, ONLINE=15e4; /* 150s = "online": the app beats every 30-40s on screen and its background service every 60s */
     var evList=[], revReal=[], presTerr=[], presAll=[], active24={}, onlineUsers={}, onlineTerrUsers={}, active24Terr={}, reps={};
