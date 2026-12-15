@@ -1537,24 +1537,24 @@ function _respLogKind(l){
 function _respLogHtml(lines){
   if(!lines||!lines.length) return '<div class="rl-empty">אין עדיין רישומים</div>';
   return lines.map(function(l){
-    var parts=String(l).split(' — '), tm=parts.length>1?parts.shift():'', tx=parts.join(' — ');
+    var _s=String(l), _m=_s.match(/^(\d+\.\d+\.\d+ \d+:\d+:\d+) (?:\u2014|\u00b7) ([\s\S]*)$/), tm=_m?_m[1]:'', tx=_m?_m[2]:_s;   /* older entries used a long dash */
     var k=_respLogKind(l);
     return '<div class="rl-row">'
       +'<span class="rl-dot" style="background:'+k[1]+'"></span>'
       +'<span class="rl-kind" style="color:'+k[1]+'">'+k[2]+'</span>'
-      +'<span class="rl-tx">'+tx+'</span>'
-      +'<span class="rl-t">'+tm+'</span>'
+      +'<span class="rl-tx">'+ESC(tx)+'</span>'
+      +'<span class="rl-t">'+ESC(tm)+'</span>'
       +'</div>';
   }).join('');
 }
-function respLog(id,txt){ var o=_liveEvents[id]; if(!o)return; if(!o._log){ try{ o._log=(((_boardLoad().reviews||{})[id]||{}).resp||[]).slice(); }catch(e){ o._log=[]; } } o._log.push(ilFull(Date.now())+' — '+txt); try{ var _B=_boardLoad(), _r=_B.reviews[id]||(_B.reviews[id]={}); _r.resp=(_r.resp||[]).concat([o._log[o._log.length-1]]).slice(-50); _boardSave(_B); }catch(e){}   /* kept with the event record - survives a reload */ var el=document.getElementById('resp-log'); if(el)el.innerHTML=_respLogHtml(o._log); }
+function respLog(id,txt){ var o=_liveEvents[id]; if(!o)return; if(!o._log){ try{ o._log=(((_boardLoad().reviews||{})[id]||{}).resp||[]).slice(); }catch(e){ o._log=[]; } } o._log.push(ilFull(Date.now())+' · '+txt); try{ var _B=_boardLoad(), _r=_B.reviews[id]||(_B.reviews[id]={}); _r.resp=(_r.resp||[]).concat([o._log[o._log.length-1]]).slice(-50); _boardSave(_B); }catch(e){}   /* kept with the event record - survives a reload */ var el=document.getElementById('resp-log'); if(el)el.innerHTML=_respLogHtml(o._log); }
 function respDispatch(id){
  var sel=Object.keys(_respSel||{}).filter(function(k){return _respSel[k];});
  if(!sel.length){ try{alert('בחר/י לפחות קבוצה אחת לשיגור');}catch(e){} return; }
  var groups=_respGroups((_liveEvents[id]||{}).e||{});
  var names=sel.map(function(k){var gg=groups.filter(function(x){return x.k===k;})[0];return gg?gg.t:k;}).join(' · ');
- if(!confirm('לסמן לשיגור: '+names+' · רדיוס '+_respRadius.toFixed(1)+' ק"מ?\nשיגור אוטומטי טרם חובר — לא תישלח התראה לאף אחד. יש ליצור קשר ישיר עם הכוחות.')) return;
- respLog(id,'סומן לשיגור: '+names+' (שיגור אוטומטי טרם חובר — יש ליצור קשר ישיר)');
+ if(!confirm('לרשום ביומן מי יוצא לאירוע: '+names+', רדיוס '+_respRadius.toFixed(1)+' ק"מ?\nמכאן לא נשלחת התראה. יוצרים קשר ישיר עם הכוחות.')) return;
+ respLog(id,'נרשם מי יוצא לאירוע: '+names+'. השיגור עצמו בקשר או בטלפון.');
  try{ respStep(3); }catch(e){}   /* v412: dispatch done -> straight to tracking */
 }
 function bigSosAlert(id){
@@ -1890,8 +1890,7 @@ function openResponse(id){
       rather than inside the thing you click. "בקש תגבור" was removed outright: its own tooltip
       said the update "טרם חובר", so it was a button that did nothing at all. */
    +'      <button class="resp-send" onclick="respDispatch(\''+id+'\')">✓ סמן מי יוצא לאירוע</button>'
-   +'      <div class="rsec-hint" style="margin-top:7px">נרשם ביומן האירוע בלבד. השיגור עצמו נעשה בקשר/בטלפון — אין שיגור אוטומטי.</div>'
-   +'      <div class="resp-two" style="margin-top:9px"><div class="resp-bc" onclick="respLog(\''+id+'\',\'הודעה לקבוצה — לא נשלחה (שליחה מהדשבורד טרם חוברה)\')">📢 הודעה לקבוצה</div></div>'
+   +'      <div class="rsec-hint" style="margin-top:7px">נרשם ביומן האירוע בלבד. השיגור עצמו נעשה בקשר או בטלפון. אין שיגור אוטומטי.</div>'
    +'      <details class="rfold"><summary>מענה מוכח לסוג אירוע זה</summary>'+_respMenim(e,m)+'</details>'
    +'    </div></div>'
 
@@ -2010,14 +2009,6 @@ function respShareLoc(lat,lng,id){
     try{ var _f=ov.querySelector('.shr-ck')||ov.querySelector('#share-card'); if(_f) _f.focus(); }catch(e){}
     _shareUpdateCount();
   }catch(e){ try{console.error(e);}catch(_){} }
-}
-function respReinforce(id){
-  try{
-    var cur=(typeof _respRadius==='number'?_respRadius:1.5); var nr=Math.min(5,Math.round((cur+1.5)*10)/10);
-    var sl=document.querySelector('.resp-slider'); if(sl){ sl.value=nr; }
-    try{ respSetRadius(nr); }catch(e){} try{ respFitRadius(); }catch(e){}
-    respLog(id,'בקשת תגבור — טווח ההתראה הורחב ל-'+nr.toFixed(1)+' ק"מ (עדכון אוטומטי לשומרים ול'+(isIntl(curC())?'מוקד העירוני':'מוקד 106')+' טרם חובר — יש ליצור קשר ישיר)');
-  }catch(e){}
 }
 function respGeocode(lat,lng,demo){
  var box=document.getElementById('resp-addr'); if(!box) return;
@@ -2485,7 +2476,8 @@ async function teamSend(uid,level){
   try{
     await TEAM.db.ref('ping/'+uid+'/'+TEAM.uid).set({name:teamName(),ts:now,level:level,id:id});
     TEAM.out[uid]={id:id,level:level,ts:now,st:'sent'}; teamLS('out',TEAM.out);
-    if(level!=='check'){ try{ await teamAlarm({fromUid:TEAM.uid,toUid:uid,ts:now,tag:'ga-'+level,title:(level==='alarm'?'🚨 ':'🔔 ')+'SH✡MER - '+teamName(),body:level==='alarm'?'אזעקת חירום - פתח/י והזן/י קוד ביטול':'התראה דחופה - פתח/י והזן/י קוד ביטול'}); }catch(e){} }
+    if(level!=='check'){ try{ await teamAlarm({fromUid:TEAM.uid,toUid:uid,ts:now,tag:'ga-'+level,title:(level==='alarm'?'🚨 ':'🔔 ')+'SH✡MER - '+teamName(),body:level==='alarm'?'אזעקת חירום - פתח/י והזן/י קוד ביטול':'התראה דחופה - פתח/י והזן/י קוד ביטול'}); }
+      catch(e){ TEAM.out[uid].push='fail'; teamLS('out',TEAM.out); try{ alert('ההתראה לטלפון של '+(L.name||'ראש הצוות')+' לא יצאה. היא תופיע רק כשיפתח/תפתח את האפליקציה. כדאי להתקשר אליו/ה.'); }catch(_){} } }   /* audit 1215: a failed push is no longer silent */
     setTimeout(function(){ var o=TEAM.out[uid]; if(o&&o.id===id&&o.st==='sent'){ o.st='noans'; teamLS('out',TEAM.out); teamRender(); } },120000);
   }catch(e){ alert('השליחה נכשלה - ייתכן שראש הצוות ביטל את החיבור.'); }
   teamRender();
@@ -2519,7 +2511,7 @@ function teamRing(text,from,v){
 function teamStatus(uid){
   var o=TEAM.out[uid]; if(!o||Date.now()-o.ts>12*3600000) return '';
   var t=new Date(o.ats||o.ts), hm=('0'+t.getHours()).slice(-2)+':'+('0'+t.getMinutes()).slice(-2);
-  return {ok:'✓ ענה/תה: הכל טוב',help:'🆘 ביקש/ה עזרה',coded:'✓ עצר/ה בקוד הביטול',stopped:'נעצר מכאן',noans:'⚠ לא ענה/תה',sent:'⏳ ממתין לתשובה'}[o.st]+' · '+hm;
+  return {ok:'✓ ענה/תה: הכל טוב',help:'🆘 ביקש/ה עזרה',coded:'✓ עצר/ה בקוד הביטול',stopped:'נעצר מכאן',noans:'⚠ לא ענה/תה',sent:'⏳ ממתין לתשובה'}[o.st]+(o.push==='fail'?' · ⚠ ההתראה לטלפון לא יצאה':'')+' · '+hm;
 }
 function teamRender(){
   var box=document.getElementById('team-list'); if(!box) return;
