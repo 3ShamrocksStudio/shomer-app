@@ -57,6 +57,10 @@ var css=''
  +'.cm-lg .pr.dim{border-color:'+GOLD_DIM+';box-shadow:0 0 0 1px rgba(10,22,40,.85)}'
  +'.cm-lg .bd{width:18px;height:0;border-top:2px dashed #fff;flex:0 0 18px;opacity:.9}'
  +'.cm-lg .st{width:16px;height:16px;flex:0 0 16px;display:inline-flex}'
+ +'.cm-z14 .leaflet-cmStats-pane path{pointer-events:none!important}'
+ +'#spread-btn.on{background:'+GOLD+'!important;color:#0A1628!important;border-color:'+GOLD+'!important}'
+ +'.pres-dot.day,.cm-lg .pr.day{border-style:dashed!important}'
+ +'.cm-lg .pp{width:14px;height:18px;flex:0 0 14px;display:inline-flex;opacity:.62}.cm-lg .pp svg{width:100%;height:100%}'
  +'.cm-lg .cl-empty{color:#AEB9CC;font-weight:600}';
 try{ var st=document.createElement('style'); st.id='cmd-map-css'; st.textContent=css; document.head.appendChild(st); }catch(e){}
 
@@ -87,7 +91,7 @@ try{ if(window.L&&L.Marker&&!L.Marker._cmAria){ L.Marker._cmAria=1; L.Marker.add
 /* ---------- crime statistics: the app's areas ---------- */
 var _stCircles=[];
 /* at street level a city area covers the whole map: let clicks and hovers reach the map and pins */
-function stHit(){ try{ var z=MAP.getZoom(), off=z>13; _stCircles.forEach(function(c){ if(c._path) c._path.style.pointerEvents=off?'none':''; }); }catch(e){} }
+function stHit(){ try{ MAP.getContainer().classList.toggle('cm-z14',MAP.getZoom()>13); }catch(e){} }
 window._cmdStats=function(cur){
  try{ if(!window.L||typeof MAP==='undefined'||!MAP||typeof cityLayer==='undefined'||!cityLayer||typeof DATA==='undefined'||!DATA) return;
   if(!MAP.getPane('cmStats')){ MAP.createPane('cmStats'); MAP.getPane('cmStats').style.zIndex=340; }
@@ -106,13 +110,14 @@ window._cmdStats=function(cur){
      +'<div style="font-size:11px;color:#8c9bbd;margin-bottom:6px">עבירות שנרשמו · '+esc(per)+'</div>'
      +'<div style="font-size:24px;font-weight:900;color:'+f.c+';margin-bottom:6px">'+(+ct.total).toLocaleString()+'</div>'+rows
      +'<div style="margin-top:8px;padding-top:7px;border-top:1px solid rgba(255,255,255,.1);font-size:10px;color:#8c9bbd;line-height:1.5">מקור: משטרת ישראל · data.gov.il<br>נתונים סטטיסטיים, אינם אירועים חיים</div></div>',{maxWidth:260});
-   /* the donut and the map stay linked, as before: a slice keeps only its areas, an area opens its slice */
-   circ._pol=tc; circ.on('click',function(){ try{ if(typeof focusCat==='function'&&ct===cur) focusCat(tc); }catch(_f){} });
+   /* the map opens the donut drill-down: clicking the current city's area opens its main offence */
+   /* no _pol: a donut slice must never empty the map of areas */
+   circ.on('click',function(){ try{ if(typeof focusCat==='function'&&ct===cur) focusCat(tc); }catch(_f){} });
    circ.addTo(cityLayer); _stCircles.push(circ);
    if(typeof _lgAdd==='function') _lgAdd('cat',f.c,f.k);
   });
   stHit();
- }catch(e){ try{ console.warn('cmd stats',e); window._cmdStats=null; if(typeof render==='function'&&DATA&&DATA._idx!=null) render(DATA._idx); }catch(_r){} }
+ }catch(e){ try{ console.warn('cmd stats',e); window._cmdStats=null; /* next draw uses the page's own statistics, once, outside this call */ setTimeout(function(){ try{ if(typeof render==='function'&&DATA&&DATA._idx!=null) render(DATA._idx); }catch(_r){} },0); }catch(_r){} }
 };
 
 /* ---------- legend ---------- */
@@ -140,8 +145,8 @@ window.renderLegend=function(){
  var ev=[];
  if(P) EV_ORDER.forEach(function(t){ if(!cnt[t]) return; var o=t==='sos'?{color:'#FF1A40',icon:'sos'}:(P.TYPES[t]||P.TYPES['new']);
    ev.push(item(disc(o.color,svg(P.glyph(o.icon))),EV_LBL[t],cnt[t])); });
- if(past) ev.push(item('<span class="ldc" style="background:#9aa6bb;opacity:.7" aria-hidden="true"></span>','אירועי עבר (30 יום)',past));
- if(vis('live')||ev.length) out.push(ev.length?sec('אירועים במפה'+(demo?' (הדגמה)':''),ev):'<div class="cl-sec" role="group" aria-label="אירועים במפה'+(demo?' (הדגמה)':'')+'"><span class="cl-h" aria-hidden="true">אירועים במפה'+(demo?' (הדגמה)':'')+'</span><span class="cl-empty">אין אירוע פתוח במפה</span></div>');
+ if(past&&P) ev.push(item('<span class="pp" aria-hidden="true">'+String(P.eventPin('new')).replace('<svg','<svg aria-hidden="true" focusable="false"')+'</span>','אירועי עבר (30 יום), דהויים',past));
+ if(vis('live')||ev.length) out.push(ev.length?sec('אירועים במפה'+(demo?' (הדגמה)':''),ev):'<div class="cl-sec" role="group" aria-label="אירועים במפה'+(demo?' (הדגמה)':'')+'"><span class="cl-h" aria-hidden="true">אירועים במפה'+(demo?' (הדגמה)':'')+'</span><span class="cl-empty">'+((!demo&&typeof _feedLive==='function'&&!_feedLive())?'אין חיבור לנתונים חיים':'אין אירוע פתוח במפה')+'</span></div>');
  /* 2. published news (events-preview-dash.js), the app's round news pins */
  if(P&&vis('news')){ var nw=[], rev={}; Object.keys(P.NEWS_LBL.he).forEach(function(k){ rev[P.NEWS_LBL.he[k]]=k; });
    Object.keys(LG('news')).forEach(function(lb){ var k=rev[lb]||'other', o=P.NEWS[k]||P.NEWS.other; nw.push(item(disc(o.color,svg(P.glyph(o.icon))),lb)); });
@@ -151,7 +156,7 @@ window.renderLegend=function(){
    function add(k,mark,lb){ if(seen[k])return; seen[k]=1; pr.push(item(mark,lb)); }
    if(vis('pres')) Object.keys(LG('pres')).forEach(function(lb){
      if(/מייסד/.test(lb)) add('f',STAR,'מייסד');
-     else if(/פעילים היום/.test(lb)) add('d','<span class="pr dim" aria-hidden="true"></span>','פעילים היום (אזור של כ-10 ק״מ)');
+     else if(/פעילים היום/.test(lb)) add('d','<span class="pr dim day" aria-hidden="true"></span>','פעילים היום (אזור של כ-10 ק״מ)');
      else if(/לא מחוברים|נראה ב-30/.test(lb)) add('r','<span class="pr dim" aria-hidden="true"></span>','מכשיר, נראה ב-30 הדק׳ האחרונות');
      else add('o','<span class="pr" aria-hidden="true"></span>','מכשיר מחובר עכשיו'); });
    if(vis('spread')&&Object.keys(LG('spread')).length) add('s','<span class="pr" aria-hidden="true"></span>','פיזור הדגמה, לא אמיתי');
