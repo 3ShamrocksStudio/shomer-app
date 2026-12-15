@@ -2127,7 +2127,8 @@ function renderLive(c,list,opts){
  list.slice(0,40).forEach(function(e){
   var m=_liveMeta(e), id=_evId(e);
   _liveEvents[id]={e:e,m:m,demo:!!opts.demo};
-  if(liveLayer){
+  var _rs0=(B.reviews[id]||{}).status;   /* Dave 15 Dec 2026: handled or closed events leave the map */
+  if(liveLayer&&_rs0!=='handled'&&_rs0!=='closed'){
    /* the active event (top SOS) always gets the pulsing beacon exactly on its location */
    var mk=window.SHOMER_PINS?L.marker([e.lat,e.lng],{icon:_pinIcon(m),zIndexOffset:(m.sos||id===_topSosId)?1200:1000,keyboard:true,title:m.t})
      :((m.sos||id===_topSosId)?L.marker([e.lat,e.lng],{icon:_sosIcon(),zIndexOffset:1200}):L.circleMarker([e.lat,e.lng],{radius:9,color:'#fff',weight:2.5,fillColor:m.c,fillOpacity:1}));
@@ -2151,7 +2152,8 @@ function renderLive(c,list,opts){
  window._boardRows={live:liveRows,rev:revRows,all:liveRows.concat(revRows),demo:!!opts.demo};
  /* Past events (last 30 days) are on the map too - smaller and dimmer than live ones. Hover
     previews them, a click opens the full record: when, where, status, notes and history. */
- if(liveLayer){ var _pastN=0; revRows.forEach(function(r){ var e=r.e; if(r.ex||r.live||e.lat==null||e.lng==null||liveLayer._byId[r.id]) return;
+ /* Dave 15 Dec 2026: old, closed and handled events stay off the map to avoid confusion. Their records stay in the list below. */
+ if(liveLayer&&window._SHOW_PAST_PINS===true){ var _pastN=0; revRows.forEach(function(r){ var e=r.e; if(r.ex||r.live||e.lat==null||e.lng==null||liveLayer._byId[r.id]) return;
    var pm=window.SHOMER_PINS?L.marker([+e.lat,+e.lng],{icon:_pinIcon(r.m,true),zIndexOffset:600,keyboard:true,title:r.m.t})
      :L.circleMarker([+e.lat,+e.lng],{radius:6,color:'#c9d4e6',weight:1.5,dashArray:'2 2',fillColor:r.m.c,fillOpacity:.45});
    pm._pol=r.m.pol||null; pm._always=!!(r.m.sos||r.m.at==='abduct'||r.m.at==='missing');
