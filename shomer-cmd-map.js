@@ -52,6 +52,7 @@ var css=''
  +'.cm-lg .ldc{width:16px;height:16px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex:0 0 16px;color:#fff;border:1.2px solid rgba(255,255,255,.85);box-sizing:border-box}'
  +'.cm-lg .ldc svg{width:10px;height:10px;display:block}'
  +'.cm-lg .sk{width:9px;height:9px;border-radius:50%;flex:0 0 9px;box-shadow:0 0 0 1.5px rgba(255,255,255,.65)}'
+ +'.cm-lg .sa{width:14px;height:14px;border-radius:50%;flex:0 0 14px;box-sizing:border-box;border:1.5px solid}' /* a small copy of the map's soft statistics area */
  +'.cm-lg .pr{width:10px;height:10px;border-radius:50%;flex:0 0 10px;box-sizing:content-box;border:2.5px solid '+GOLD+';box-shadow:0 0 0 1px rgba(10,22,40,.85),0 0 6px rgba(224,168,40,.35)}'
  +'.cm-lg .pr.dim{border-color:'+GOLD_DIM+';box-shadow:0 0 0 1px rgba(10,22,40,.85)}'
  +'.cm-lg .bd{width:18px;height:0;border-top:2px dashed #fff;flex:0 0 18px;opacity:.9}'
@@ -78,9 +79,15 @@ function liveMeta(e){ var P=window.SHOMER_PINS, cs=(typeof catShort==='function'
 if(window.SHOMER_PINS && typeof window._pinIcon!=='function'){ window._liveMeta=liveMeta; }
 window._cmdPin=function(m,dim){ var P=window.SHOMER_PINS; if(!P||!window.L) return null;
  if(!m.at){ m.at=m.sos?'sos':'new'; }
- return L.divIcon({className:'sp-pin'+(m.sos?' sp-sos':'')+(dim?' sp-dim':''),html:m.sos?P.sosPin(m.sub):P.eventPin(m.at),iconSize:[40,50],iconAnchor:[20,48],popupAnchor:[0,-46],tooltipAnchor:[0,-44]}); };
+ return L.divIcon({className:'sp-pin'+(m.sos?' sp-sos':'')+(dim?' sp-dim':''),html:String(m.sos?P.sosPin(m.sub):P.eventPin(m.at)).replace('<svg','<svg aria-hidden="true" focusable="false"'),iconSize:[40,50],iconAnchor:[20,48],popupAnchor:[0,-46],tooltipAnchor:[0,-44]}); };
+
+/* screen readers: every map pin says what it is (its title), not just "marker" */
+try{ if(window.L&&L.Marker&&!L.Marker._cmAria){ L.Marker._cmAria=1; L.Marker.addInitHook(function(){ this.on('add',function(){ var el=this._icon, t=this.options&&this.options.title; if(el&&t){ el.setAttribute('aria-label',t); var sv=el.querySelector('svg'); if(sv){ sv.setAttribute('aria-hidden','true'); sv.setAttribute('focusable','false'); } } }); }); } }catch(e){}
 
 /* ---------- crime statistics: the app's areas ---------- */
+var _stCircles=[];
+/* at street level a city area covers the whole map: let clicks and hovers reach the map and pins */
+function stHit(){ try{ var z=MAP.getZoom(), off=z>13; _stCircles.forEach(function(c){ if(c._path) c._path.style.pointerEvents=off?'none':''; }); }catch(e){} }
 window._cmdStats=function(cur){
  try{ if(!window.L||typeof MAP==='undefined'||!MAP||typeof cityLayer==='undefined'||!cityLayer||typeof DATA==='undefined'||!DATA) return;
   if(!MAP.getPane('cmStats')){ MAP.createPane('cmStats'); MAP.getPane('cmStats').style.zIndex=340; }
@@ -88,21 +95,24 @@ window._cmdStats=function(cur){
   if(cur&&cur.cats&&cur.total>0&&cities.indexOf(cur)<0) cities.push(cur);
   var max=Math.max.apply(null,cities.map(function(x){return +x.total||0;}).concat([1]));
   if(typeof _lgClear==='function') _lgClear('cat');
+  _stCircles=[]; if(!MAP._cmStHit){ MAP._cmStHit=1; MAP.on('zoomend',stHit); }
   cities.forEach(function(ct){
-   var f=famOf(topCat(ct.cats)), r=900+Math.sqrt(ct.total)/Math.sqrt(max)*5200, isCur=(ct===cur);
+   var tc=topCat(ct.cats), f=famOf(tc), r=900+Math.sqrt(ct.total)/Math.sqrt(max)*5200, isCur=(ct===cur);
    var circ=L.circle([+ct.lat,+ct.lng],{radius:r,color:f.c,weight:isCur?1.4:1,opacity:isCur?.6:.35,fillColor:f.c,fillOpacity:.10,interactive:true,pane:'cmStats'});
-   var per=(DATA.period||'2025'), rows=Object.keys(ct.cats).sort(function(x,y){return ct.cats[y]-ct.cats[x];}).map(function(k){
+   var per=String(DATA.period||'2025').replace(/\s*[–—]\s*/g,'-'), rows=Object.keys(ct.cats).sort(function(x,y){return ct.cats[y]-ct.cats[x];}).map(function(k){
      return '<div style="display:flex;justify-content:space-between;gap:10px;font-size:11.5px;padding:2px 0"><span style="color:#8c9bbd">'+esc(k)+'</span><b>'+(+ct.cats[k]).toLocaleString()+'</b></div>'; }).join('');
    /* the app's own statistics popup (statsRender in shomer.html) */
    circ.bindPopup('<div style="font-family:inherit;min-width:210px" dir="rtl"><div style="font-weight:900;font-size:15px">'+esc(ct.city)+'</div>'
      +'<div style="font-size:11px;color:#8c9bbd;margin-bottom:6px">עבירות שנרשמו · '+esc(per)+'</div>'
      +'<div style="font-size:24px;font-weight:900;color:'+f.c+';margin-bottom:6px">'+(+ct.total).toLocaleString()+'</div>'+rows
      +'<div style="margin-top:8px;padding-top:7px;border-top:1px solid rgba(255,255,255,.1);font-size:10px;color:#8c9bbd;line-height:1.5">מקור: משטרת ישראל · data.gov.il<br>נתונים סטטיסטיים, אינם אירועים חיים</div></div>',{maxWidth:260});
-   circ.bindTooltip(esc(ct.city)+': בעיקר '+f.l,{direction:'top',sticky:true});
-   circ.addTo(cityLayer);
+   /* the donut and the map stay linked, as before: a slice keeps only its areas, an area opens its slice */
+   circ._pol=tc; circ.on('click',function(){ try{ if(typeof focusCat==='function'&&ct===cur) focusCat(tc); }catch(_f){} });
+   circ.addTo(cityLayer); _stCircles.push(circ);
    if(typeof _lgAdd==='function') _lgAdd('cat',f.c,f.k);
   });
- }catch(e){}
+  stHit();
+ }catch(e){ try{ console.warn('cmd stats',e); window._cmdStats=null; if(typeof render==='function'&&DATA&&DATA._idx!=null) render(DATA._idx); }catch(_r){} }
 };
 
 /* ---------- legend ---------- */
@@ -120,15 +130,18 @@ window.renderLegend=function(){
  var P=window.SHOMER_PINS, out=[];
  el.classList.add('cm-lg'); el.setAttribute('role','region'); el.setAttribute('aria-label','מקרא מפה');
  /* 1. events now on the map, counted by type, drawn as the app draws them */
- var cnt={}, demo=false;
+ var cnt={}, past=0, demo=!!(window._lastLive&&window._lastLive.opts&&window._lastLive.opts.demo);
  try{ var lay=(typeof liveLayer!=='undefined')?liveLayer:null;
-  if(lay&&MAP&&MAP.hasLayer(lay)&&lay._byId){ demo=!!(window._lastLive&&window._lastLive.opts&&window._lastLive.opts.demo);
+  if(lay&&MAP&&MAP.hasLayer(lay)&&lay._byId){
    Object.keys(lay._byId).forEach(function(id){ var r=(typeof _liveEvents!=='undefined')&&_liveEvents[id]; if(!r) return; var m=r.m||{};
+     var mk=lay._byId[id], cls=(mk&&mk.options&&mk.options.icon&&mk.options.icon.options&&mk.options.icon.options.className)||'';
+     if(/sp-dim/.test(cls)){ past++; return; }
      var at=m.sos?'sos':(m.at||(r.e?appType(r.e):'new')); cnt[at]=(cnt[at]||0)+1; }); } }catch(e){}
  var ev=[];
  if(P) EV_ORDER.forEach(function(t){ if(!cnt[t]) return; var o=t==='sos'?{color:'#FF1A40',icon:'sos'}:(P.TYPES[t]||P.TYPES['new']);
    ev.push(item(disc(o.color,svg(P.glyph(o.icon))),EV_LBL[t],cnt[t])); });
- if(vis('live')||ev.length) out.push(ev.length?sec('אירועים במפה'+(demo?' (הדגמה)':''),ev):'<div class="cl-sec" role="group" aria-label="אירועים במפה"><span class="cl-h" aria-hidden="true">אירועים במפה</span><span class="cl-empty">אין אירוע פתוח במפה</span></div>');
+ if(past) ev.push(item('<span class="ldc" style="background:#9aa6bb;opacity:.7" aria-hidden="true"></span>','אירועי עבר (30 יום)',past));
+ if(vis('live')||ev.length) out.push(ev.length?sec('אירועים במפה'+(demo?' (הדגמה)':''),ev):'<div class="cl-sec" role="group" aria-label="אירועים במפה'+(demo?' (הדגמה)':'')+'"><span class="cl-h" aria-hidden="true">אירועים במפה'+(demo?' (הדגמה)':'')+'</span><span class="cl-empty">אין אירוע פתוח במפה</span></div>');
  /* 2. published news (events-preview-dash.js), the app's round news pins */
  if(P&&vis('news')){ var nw=[], rev={}; Object.keys(P.NEWS_LBL.he).forEach(function(k){ rev[P.NEWS_LBL.he[k]]=k; });
    Object.keys(LG('news')).forEach(function(lb){ var k=rev[lb]||'other', o=P.NEWS[k]||P.NEWS.other; nw.push(item(disc(o.color,svg(P.glyph(o.icon))),lb)); });
@@ -145,7 +158,7 @@ window.renderLegend=function(){
    out.push(sec('מכשירי SH✡MER',pr,pr.length?'מיקום משוער (~1 ק״מ), ללא פרטים מזהים. מספר = כמה מכשירים באזור':'')); }
  /* 4. crime statistics, exactly the app's key (its three families always shown, as in the app) */
  if(vis('cat')&&Object.keys(LG('cat')).length){ var used={}; Object.keys(LG('cat')).forEach(function(k){ used[k]=1; });
-   var sk=ST_FAM.filter(function(f){ return f.k!=='other'||used.other; }).map(function(f){ return item('<span class="sk" style="background:'+f.c+'" aria-hidden="true"></span>',f.l); });
+   var sk=ST_FAM.filter(function(f){ return f.k!=='other'||used.other; }).map(function(f){ return item('<span class="sa" style="background:'+f.c+'26;border-color:'+f.c+'" aria-hidden="true"></span>',f.l); });
    out.push(sec('נתוני פשיעה · משטרת ישראל 2025',sk,'הצבע = סוג העבירה הנפוץ ביותר באזור. הגודל = כמות. מקור: data.gov.il · סטטיסטיקה, לא אירועים חיים')); }
  /* 5. jurisdiction line */
  if(vis('bound')){ var bd=Object.keys(LG('bound')).map(function(lb){ return item('<span class="bd" aria-hidden="true"></span>',nodash(lb)); }); out.push(sec('גבול',bd)); }

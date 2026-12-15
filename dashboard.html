@@ -1286,7 +1286,7 @@ function toggleSpread(c){
  spreadLayer=L.layerGroup().addTo(MAP); if(btn)btn.classList.add('on');
  var n=180;
  for(var i=0;i<n;i++){ var a=Math.random()*Math.PI*2, d=Math.random()*0.045; var la=c.lat+Math.cos(a)*d, ln=c.lng+Math.sin(a)*d/Math.cos(c.lat*Math.PI/180);
-   if(i%3===0) L.marker([la,ln],{icon:_presDot(i%9===0?'on':'recent'),interactive:false}).addTo(spreadLayer); else L.circleMarker([la,ln],{radius:2.6,color:PRES_G,weight:0,fillColor:PRES_G,fillOpacity:.6,interactive:false}).addTo(spreadLayer); }
+   if(i%3===0) L.marker([la,ln],{icon:_presDot(i%9===0?'on':'recent'),interactive:false}).addTo(spreadLayer); else L.circleMarker([la,ln],{radius:3.2,color:PRES_G,weight:1.6,opacity:.85,fill:false,interactive:false}) /* app ring (Dave 15 Dec 2026) */.addTo(spreadLayer); }
  _lgClear('spread'); _lgAdd('spread',PRES_G,'פיזור הדגמה — לא אמיתי'); try{renderLegend();}catch(_l){}
 }
 
@@ -3311,6 +3311,6 @@ function render(idx){
 boot();
 </script>
 <script>/* v322 published-news events layer: on for everyone (never in stats); ?evp=0 hides it */try{ if(!/[?&]evp=0\b/.test(location.search)){ var _evs=document.createElement('script'); _evs.src='events-preview-dash.js?nosw&v=333'; document.head.appendChild(_evs); } }catch(e){}</script>
-<script src="shomer-cmd-map.js?v=1"></script>
+<script src="shomer-cmd-map.js?v=3"></script>
 </body>
 </html>
