@@ -14,8 +14,8 @@
 if(window._cmdMapV) return; window._cmdMapV=1;
 var GOLD='#E0A828', GOLD_DIM='#8A7A4E';
 /* the app legend's own words (shomer.html #map-legend, l1-l7) */
-var EV_LBL={sos:'SOS חי',sex:'עבירת מין',viol:'תקיפה / אלימות',stalk:'הטרדה / מעקב',theft:'גנבה / רכוש',drug:'סמים',med:'רפואי',abduct:'חשד לחטיפה',missing:'אדם נעדר','new':'דיווח אחר'};
-var EV_ORDER=['sos','abduct','missing','sex','viol','stalk','theft','drug','med','new'];
+var EV_LBL={sos:'SOS חי',sex:'עבירת מין',viol:'תקיפה',stalk:'מעקב',theft:'גנבה',drug:'סמים',med:'רפואי',abduct:'חטיפה',missing:'אדם נעדר','new':'דיווח אחר'}; /* same words as the app legend (shomer-pins LBL.he) */
+var EV_ORDER=['sos','sex','viol','stalk','theft','drug','med','abduct','missing','new']; /* app legend order */
 /* statsColor() in shomer.html, same families and colours */
 var ST_FAM=[{k:'body',c:'#E5484D',l:'נגד גוף'},{k:'prop',c:'#2962FF',l:'רכוש'},{k:'order',c:'#A05CC8',l:'סדר ציבורי'},{k:'other',c:'#7E8CA0',l:'אחר'}];
 function famOf(cat){ cat=String(cat||''); if(/גוף|מין/.test(cat))return ST_FAM[0]; if(/רכוש|מרמה/.test(cat))return ST_FAM[1]; if(/סדר/.test(cat))return ST_FAM[2]; return ST_FAM[3]; }
@@ -146,7 +146,7 @@ window.renderLegend=function(){
  /* 4. crime statistics, exactly the app's key (its three families always shown, as in the app) */
  if(vis('cat')&&Object.keys(LG('cat')).length){ var used={}; Object.keys(LG('cat')).forEach(function(k){ used[k]=1; });
    var sk=ST_FAM.filter(function(f){ return f.k!=='other'||used.other; }).map(function(f){ return item('<span class="sk" style="background:'+f.c+'" aria-hidden="true"></span>',f.l); });
-   out.push(sec('נתוני פשיעה, משטרת ישראל 2025',sk,'הצבע = סוג העבירה הנפוץ ביותר באזור. הגודל = כמות. סטטיסטיקה, לא אירועים')); }
+   out.push(sec('נתוני פשיעה · משטרת ישראל 2025',sk,'הצבע = סוג העבירה הנפוץ ביותר באזור. הגודל = כמות. מקור: data.gov.il · סטטיסטיקה, לא אירועים חיים')); }
  /* 5. jurisdiction line */
  if(vis('bound')){ var bd=Object.keys(LG('bound')).map(function(lb){ return item('<span class="bd" aria-hidden="true"></span>',nodash(lb)); }); out.push(sec('גבול',bd)); }
  el.innerHTML=out.join('');
