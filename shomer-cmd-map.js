@@ -21,7 +21,7 @@ var ST_FAM=[{k:'body',c:'#E5484D',l:'נגד גוף'},{k:'prop',c:'#2962FF',l:'ר
 function famOf(cat){ cat=String(cat||''); if(/גוף|מין/.test(cat))return ST_FAM[0]; if(/רכוש|מרמה/.test(cat))return ST_FAM[1]; if(/סדר/.test(cat))return ST_FAM[2]; return ST_FAM[3]; }
 function topCat(cats){ var top='',v=-1; Object.keys(cats||{}).forEach(function(k){ if(+cats[k]>v){v=+cats[k];top=k;} }); return top; }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
-function nodash(s){ return String(s||'').replace(/\s*[–—]\s*/g,', ').replace(/\s·\s/g,', '); }
+function nodash(s){ return String(s||'').replace(/\s*[–—]\s*/g,' · '); } /* same separator as the app legend */
 
 /* ---------- styles: app marks + app legend look ---------- */
 var css=''
@@ -60,7 +60,7 @@ var css=''
  +'.cm-z14 .leaflet-cmStats-pane path{pointer-events:none!important}'
  +'#spread-btn.on{background:'+GOLD+'!important;color:#0A1628!important;border-color:'+GOLD+'!important}'
  +'.pres-dot.day,.cm-lg .pr.day{border-style:dashed!important}'
- +'.cm-lg .pp{width:14px;height:18px;flex:0 0 14px;display:inline-flex;opacity:.62}.cm-lg .pp svg{width:100%;height:100%}'
+ +'.cm-lg .pp{width:14px;height:18px;flex:0 0 14px;display:inline-flex;opacity:.62}.cm-lg .pp svg{width:100%;height:100%;transform:scale(.78);transform-origin:50% 96%}'
  +'.cm-lg .cl-empty{color:#AEB9CC;font-weight:600}';
 try{ var st=document.createElement('style'); st.id='cmd-map-css'; st.textContent=css; document.head.appendChild(st); }catch(e){}
 
@@ -114,6 +114,7 @@ window._cmdStats=function(cur){
    /* no _pol: a donut slice must never empty the map of areas */
    circ.on('click',function(){ try{ if(typeof focusCat==='function'&&ct===cur) focusCat(tc); }catch(_f){} });
    circ.addTo(cityLayer); _stCircles.push(circ);
+   try{ if(circ._path){ circ._path.setAttribute('role','img'); circ._path.setAttribute('aria-label',ct.city+': '+(+ct.total).toLocaleString()+' עבירות שנרשמו, בעיקר '+f.l); } }catch(_a){}
    if(typeof _lgAdd==='function') _lgAdd('cat',f.c,f.k);
   });
   stHit();
@@ -145,7 +146,7 @@ window.renderLegend=function(){
  var ev=[];
  if(P) EV_ORDER.forEach(function(t){ if(!cnt[t]) return; var o=t==='sos'?{color:'#FF1A40',icon:'sos'}:(P.TYPES[t]||P.TYPES['new']);
    ev.push(item(disc(o.color,svg(P.glyph(o.icon))),EV_LBL[t],cnt[t])); });
- if(past&&P) ev.push(item('<span class="pp" aria-hidden="true">'+String(P.eventPin('new')).replace('<svg','<svg aria-hidden="true" focusable="false"')+'</span>','אירועי עבר (30 יום), דהויים',past));
+ if(past&&P) ev.push(item('<span class="pp" aria-hidden="true">'+String(P.eventPin('new')).replace('<svg','<svg aria-hidden="true" focusable="false"')+'</span>','אירועי עבר (30 יום): סיכה דהויה בצבע הסוג',past));
  if(vis('live')||ev.length) out.push(ev.length?sec('אירועים במפה'+(demo?' (הדגמה)':''),ev):'<div class="cl-sec" role="group" aria-label="אירועים במפה'+(demo?' (הדגמה)':'')+'"><span class="cl-h" aria-hidden="true">אירועים במפה'+(demo?' (הדגמה)':'')+'</span><span class="cl-empty">'+((!demo&&typeof _feedLive==='function'&&!_feedLive())?'אין חיבור לנתונים חיים':'אין אירוע פתוח במפה')+'</span></div>');
  /* 2. published news (events-preview-dash.js), the app's round news pins */
  if(P&&vis('news')){ var nw=[], rev={}; Object.keys(P.NEWS_LBL.he).forEach(function(k){ rev[P.NEWS_LBL.he[k]]=k; });
@@ -164,7 +165,8 @@ window.renderLegend=function(){
  /* 4. crime statistics, exactly the app's key (its three families always shown, as in the app) */
  if(vis('cat')&&Object.keys(LG('cat')).length){ var used={}; Object.keys(LG('cat')).forEach(function(k){ used[k]=1; });
    var sk=ST_FAM.filter(function(f){ return f.k!=='other'||used.other; }).map(function(f){ return item('<span class="sa" style="background:'+f.c+'26;border-color:'+f.c+'" aria-hidden="true"></span>',f.l); });
-   out.push(sec('נתוני פשיעה · משטרת ישראל 2025',sk,'הצבע = סוג העבירה הנפוץ ביותר באזור. הגודל = כמות. מקור: data.gov.il · סטטיסטיקה, לא אירועים חיים')); }
+   var yr=(String((typeof DATA!=='undefined'&&DATA&&DATA.period)||'').match(/\d{4}/)||['2025'])[0];
+   out.push(sec('נתוני פשיעה · משטרת ישראל '+yr,sk,'הצבע = סוג העבירה הנפוץ ביותר באזור. הגודל = כמות. מקור: data.gov.il · סטטיסטיקה, לא אירועים חיים')); }
  /* 5. jurisdiction line */
  if(vis('bound')){ var bd=Object.keys(LG('bound')).map(function(lb){ return item('<span class="bd" aria-hidden="true"></span>',nodash(lb)); }); out.push(sec('גבול',bd)); }
  el.innerHTML=out.join('');
