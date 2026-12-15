@@ -1647,7 +1647,7 @@ function _respLogHtml(lines){
 }
 function respLog(id,txt){ var o=_liveEvents[id]; if(!o)return; if(!o._log){ try{ o._log=(((_boardLoad().reviews||{})[id]||{}).resp||[]).slice(); }catch(e){ o._log=[]; } } o._log.push(ilFull(Date.now())+' · '+txt); try{ var _B=_boardLoad(), _r=_B.reviews[id]||(_B.reviews[id]={}); _r.resp=(_r.resp||[]).concat([o._log[o._log.length-1]]).slice(-50); _boardSave(_B); }catch(e){}   /* kept with the event record - survives a reload */ var el=document.getElementById('resp-log'); if(el)el.innerHTML=_respLogHtml(o._log); }
 function respDispatch(id){
- try{ setTimeout(function(){ try{ if(((_liveEvents[id]||{})._log||[]).some(function(x){return /סומן לשיגור/.test(x);})) _scMark(id,'contact'); }catch(e){} },0); }catch(e){}
+ try{ setTimeout(function(){ try{ if(((_liveEvents[id]||{})._log||[]).some(function(x){return /סומן לשיגור|נרשם מי יוצא לאירוע/.test(x);})) _scMark(id,'contact'); }catch(e){} },0); }catch(e){}
  var sel=Object.keys(_respSel||{}).filter(function(k){return _respSel[k];});
  if(!sel.length){ try{ var _dn=document.getElementById('disp-err'); if(!_dn){ var _db=document.querySelector('#resp [onclick^="respDispatch"]'); _dn=document.createElement('div'); _dn.id='disp-err'; _dn.className='evid-err'; _dn.setAttribute('role','alert'); if(_db&&_db.parentNode) _db.parentNode.insertBefore(_dn,_db.nextSibling); } _dn.textContent='בחרו לפחות קבוצה אחת שיוצאת לאירוע.'; }catch(e){} return; }
  try{ var _de=document.getElementById('disp-err'); if(_de) _de.remove(); }catch(e){}
@@ -2056,7 +2056,7 @@ function respSendAlert(id){
   var rad=window._shareRad||1.5;
   var names={shomrim:'שומרים',police:'שוטרים',med:'צוותי רפואה',fire:'כבאות',all:'כל המגיבים'};
   var who=sel.map(function(k){return names[k]||k;}).join(', ');
-  try{ respLog(id,'📣 התראת מיקום לא נשלחה (שליחה מהדשבורד טרם חוברה), נמענים שנבחרו: '+who+', רדיוס '+rad.toFixed(1)+' ק"מ'); }catch(e){}
+  try{ respLog(id,'📣 התראת מיקום לא נשלחה מהדשבורד, נמענים שנבחרו: '+who+', רדיוס '+rad.toFixed(1)+' ק"מ'); }catch(e){}
   var card=document.getElementById('share-card');
   if(card){ card.innerHTML='<div style="text-align:center;padding:26px 18px"><div style="font-size:40px">📣</div><div id="share-h" style="font-size:17px;font-weight:800;color:#f0c75a;margin-top:8px">שליחה מהדשבורד טרם חוברה</div><div style="font-size:13px;color:#9aa6bd;margin-top:6px">לא נשלחה התראה לאף אחד ('+who+', רדיוס '+rad.toFixed(1)+' ק"מ). הבקשה תועדה ביומן התגובה.</div><button type="button" id="share-done" class="resp-send" style="margin-top:14px" onclick="closeShare()">סגירה</button></div>'; try{ var lv=document.getElementById('share-live'); if(lv) lv.textContent='שליחה מהדשבורד טרם חוברה. לא נשלחה התראה לאף אחד. הבקשה תועדה ביומן.'; var db=document.getElementById('share-done'); if(db) db.focus(); }catch(e){} }
 }
@@ -2101,7 +2101,7 @@ function incidentReport(id){
     var log=(o._log||[]).slice(), ll=(+e.lat).toFixed(5)+', '+(+e.lng).toFixed(5);
     var org=(typeof CLIENT!=='undefined'&&CLIENT&&CLIENT.org)?CLIENT.org:'';
     var css='@page{size:A4;margin:14mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{font-family:Heebo,Arial,sans-serif;color:#1a2232;margin:0;background:#fff;line-height:1.6;font-size:13px}.wrap{max-width:780px;margin:0 auto;padding:26px}.hd{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #E0A828;padding-bottom:12px}.brand{font-size:20px;font-weight:700;color:#0c1b39}h1{font-size:22px;margin:16px 0 4px;color:#0c1b39}h2{font-size:14px;color:#0c1b39;margin:18px 0 6px;border-bottom:1px solid #e3e7ef;padding-bottom:4px}table{width:100%;border-collapse:collapse}td{padding:6px 8px;border-bottom:1px solid #eef1f6;vertical-align:top}td:first-child{width:150px;color:#6a7488;font-weight:700}ol{margin:0;padding-inline-start:20px}li{margin:3px 0}.badge{display:inline-block;font-size:11px;font-weight:700;color:#8a5a00;background:#fff3d6;border:1px solid #efd08a;border-radius:6px;padding:4px 10px;margin:8px 0}.sig{margin-top:26px;display:flex;gap:30px}.sig div{flex:1;border-top:1px solid #9aa3b5;padding-top:6px;font-size:11px;color:#6a7488}.ft{margin-top:24px;border-top:2px solid #0c1b39;padding-top:8px;font-size:10px;color:#6a7488;display:flex;justify-content:space-between}.noprint{display:block;margin:0 0 14px auto;background:#0c1b39;color:#E0A828;border:none;border-radius:9px;padding:10px 18px;font:700 14px Heebo,sans-serif;cursor:pointer}@media print{.noprint{display:none}.wrap{padding:0}}';
-    log.unshift(ilFull(e.ts||Date.now())+' — התקבלה קריאה: '+((o.m&&o.m.t)||'אירוע'));
+    log.unshift(ilFull(e.ts||Date.now())+' · התקבלה קריאה: '+((o.m&&o.m.t)||'אירוע'));
     var rows=[['סוג האירוע',(o.m&&o.m.t)||''],['מועד',ilFull(e.ts||Date.now())],['מיקום',(addr&&!/מאתר/.test(addr)?addr+', ':'')+ll],['רשות',org],['בסיס חוקי להעברה',h.basis||'לא נבחר'],['נמען מורשה',h.rec||'לא נבחר']];
     var html='<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>דוח אירוע, SH✡MER Command</title><style>'+css+'</style></head><body><div class="wrap">'
      +'<button class="noprint" onclick="window.print()">⬇ שמירה / הדפסה כ-PDF</button>'

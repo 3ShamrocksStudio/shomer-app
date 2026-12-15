@@ -1879,7 +1879,7 @@ function openResponse(id){
    /* ── STEP 2 · DISPATCH ──────────────────────────── */
    +'  <div class="rstep" id="rstep2"><div class="rstep-h" onclick="respStep(2)"><span class="rstep-n">2</span>שיגור לכוחות<span class="rstep-v" id="resp-rv">1.5 ק"מ</span></div>'
    +'    <div class="rstep-b">'
-   +'      <div class="rsec-hint">1 · טווח ההתראה — מסומן על המפה בעיגול מקווקו:</div>'
+   +'      <div class="rsec-hint">1 · טווח ההתראה, מסומן על המפה בעיגול מקווקו:</div>'
    +'      <input class="resp-slider" type="range" min="0.2" max="5" step="0.1" value="1.5" oninput="respSetRadius(this.value)" onchange="respFitRadius()"><div class="resp-reach" id="resp-reach"></div>'
    +'      <div class="rsec-hint" style="margin-top:11px">2 · למי לשגר:</div>'
    +'      <div class="rg">'+gHtml+'</div>'
@@ -1974,7 +1974,7 @@ function respSendAlert(id){
   var rad=window._shareRad||1.5;
   var names={shomrim:'שומרים',police:'שוטרים',med:'צוותי רפואה',fire:'כבאות',all:'כל המגיבים'};
   var who=sel.map(function(k){return names[k]||k;}).join(', ');
-  try{ respLog(id,'📣 התראת מיקום לא נשלחה (שליחה מהדשבורד טרם חוברה) · נמענים שנבחרו: '+who+' · רדיוס '+rad.toFixed(1)+' ק"מ'); }catch(e){}
+  try{ respLog(id,'📣 התראת מיקום לא נשלחה מהדשבורד · נמענים שנבחרו: '+who+' · רדיוס '+rad.toFixed(1)+' ק"מ'); }catch(e){}
   var card=document.getElementById('share-card');
   if(card){ card.innerHTML='<div style="text-align:center;padding:26px 18px"><div style="font-size:40px">📣</div><div id="share-h" style="font-size:17px;font-weight:800;color:#f0c75a;margin-top:8px">שליחה מהדשבורד טרם חוברה</div><div style="font-size:13px;color:#9aa6bd;margin-top:6px">לא נשלחה התראה לאף אחד ('+who+', רדיוס '+rad.toFixed(1)+' ק"מ). הבקשה תועדה ביומן התגובה.</div><button type="button" id="share-done" class="resp-send" style="margin-top:14px" onclick="closeShare()">סגירה</button></div>'; try{ var lv=document.getElementById('share-live'); if(lv) lv.textContent='שליחה מהדשבורד טרם חוברה. לא נשלחה התראה לאף אחד. הבקשה תועדה ביומן.'; var db=document.getElementById('share-done'); if(db) db.focus(); }catch(e){} }
 }
@@ -2475,9 +2475,9 @@ async function teamSend(uid,level){
   var id='ga'+teamRand(8), now=Date.now();
   try{
     await TEAM.db.ref('ping/'+uid+'/'+TEAM.uid).set({name:teamName(),ts:now,level:level,id:id});
-    TEAM.out[uid]={id:id,level:level,ts:now,st:'sent'}; teamLS('out',TEAM.out);
+    var rec=TEAM.out[uid]={id:id,level:level,ts:now,st:'sent'}; teamLS('out',TEAM.out);
     if(level!=='check'){ try{ await teamAlarm({fromUid:TEAM.uid,toUid:uid,ts:now,tag:'ga-'+level,title:(level==='alarm'?'🚨 ':'🔔 ')+'SH✡MER - '+teamName(),body:level==='alarm'?'אזעקת חירום - פתח/י והזן/י קוד ביטול':'התראה דחופה - פתח/י והזן/י קוד ביטול'}); }
-      catch(e){ TEAM.out[uid].push='fail'; teamLS('out',TEAM.out); try{ alert('ההתראה לטלפון של '+(L.name||'ראש הצוות')+' לא יצאה. היא תופיע רק כשיפתח/תפתח את האפליקציה. כדאי להתקשר אליו/ה.'); }catch(_){} } }   /* audit 1215: a failed push is no longer silent */
+      catch(e){ rec.push='fail'; teamLS('out',TEAM.out); try{ alert('ההתראה לטלפון של '+(L.name||'ראש הצוות')+' לא יצאה. היא תופיע רק כשיפתח/תפתח את האפליקציה. כדאי להתקשר אליו/ה.'); }catch(_){} } }   /* audit 1215: a failed push is no longer silent */
     setTimeout(function(){ var o=TEAM.out[uid]; if(o&&o.id===id&&o.st==='sent'){ o.st='noans'; teamLS('out',TEAM.out); teamRender(); } },120000);
   }catch(e){ alert('השליחה נכשלה - ייתכן שראש הצוות ביטל את החיבור.'); }
   teamRender();
