@@ -165,7 +165,7 @@ window.renderLegend=function(){
  /* 4. crime statistics, exactly the app's key (its three families always shown, as in the app) */
  if(vis('cat')&&Object.keys(LG('cat')).length){ var used={}; Object.keys(LG('cat')).forEach(function(k){ used[k]=1; });
    var sk=ST_FAM.filter(function(f){ return f.k!=='other'||used.other; }).map(function(f){ return item('<span class="sa" style="background:'+f.c+'26;border-color:'+f.c+'" aria-hidden="true"></span>',f.l); });
-   var yr=(String((typeof DATA!=='undefined'&&DATA&&DATA.period)||'').match(/\d{4}/)||['2025'])[0];
+   var yr=(String((typeof DATA!=='undefined'&&DATA&&DATA.period)||'').match(/\d{4}(?!.*\d{4})/)||['2025'])[0];
    out.push(sec('נתוני פשיעה · משטרת ישראל '+yr,sk,'הצבע = סוג העבירה הנפוץ ביותר באזור. הגודל = כמות. מקור: data.gov.il · סטטיסטיקה, לא אירועים חיים')); }
  /* 5. jurisdiction line */
  if(vis('bound')){ var bd=Object.keys(LG('bound')).map(function(lb){ return item('<span class="bd" aria-hidden="true"></span>',nodash(lb)); }); out.push(sec('גבול',bd)); }
