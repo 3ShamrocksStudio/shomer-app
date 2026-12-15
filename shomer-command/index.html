@@ -2041,7 +2041,7 @@ function _respMenim(e,m){
   return '<div class="rloc" style="border-color:rgba(79,195,232,.25)"><div class="rloc-a" style="color:#cfe8ff">'+men.d+'</div><div class="rloc-acc"><a href="'+men.u+'" target="_blank" rel="noopener" style="color:#7fd0f0">מקור: '+men.s+' ↗</a></div></div>';
 }
 var _shareSel={};
-function _locText(lat,lng){ var b=document.getElementById('resp-addr'), parts=[]; if(b){ var h=b.querySelector('b'); if(h){ var t0=(h.textContent||'').replace('📍','').trim(); if(t0) parts.push(t0); } [].forEach.call(b.querySelectorAll('.rloc-sub'),function(s){ var t=(s.textContent||'').trim(); if(t&&!/הדגמה|מקורבת|\d+\.\d+,\s*\d/.test(t)) parts.push(t); }); } return (parts.length?parts.join(', ')+' · ':'')+(+lat).toFixed(5)+', '+(+lng).toFixed(5); }
+function _locText(lat,lng){ var b=document.getElementById('resp-addr'), parts=[]; if(b){ var h=b.querySelector('b'); if(h){ var t0=(h.textContent||'').replace('📍','').trim(); if(t0&&!/לדוגמה/.test(t0)) parts.push(t0); } [].forEach.call(b.querySelectorAll('.rloc-sub'),function(s){ var t=(s.textContent||'').trim(); if(t&&!/הדגמה|מקורבת|\d+\.\d+,\s*\d/.test(t)) parts.push(t); }); } return (parts.length?parts.join(', ')+' · ':'')+(+lat).toFixed(5)+', '+(+lng).toFixed(5); }
 function _copyLoc(btn,id){ var t=btn.getAttribute('data-t')||'', lv=document.getElementById('share-live');
   var done=function(ok){ btn.textContent=ok?'✓ הועתק':'לא הועתק. הכתובת מופיעה למעלה לסימון ידני'; if(lv) lv.textContent=ok?'הכתובת והקואורדינטות הועתקו':'ההעתקה לא הצליחה'; if(ok){ try{ respLog(id,'📋 כתובת וקואורדינטות הועתקו'); }catch(e){} } };
   try{ if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(t).then(function(){ done(true); },function(){ done(false); }); } else { done(false); } }catch(e){ done(false); } }
@@ -2059,8 +2059,7 @@ function respSendAlert(id){
   var who=sel.map(function(k){return names[k]||k;}).join(', ');
   try{ respLog(id,'📣 התראת מיקום לא נשלחה (שליחה מהדשבורד טרם חוברה), נמענים שנבחרו: '+who+', רדיוס '+rad.toFixed(1)+' ק"מ'); }catch(e){}
   var card=document.getElementById('share-card');
-  if(card){ card.innerHTML='<div style="text-align:center;padding:26px 18px"><div style="font-size:40px">📣</div><div style="font-size:17px;font-weight:800;color:#f0c75a;margin-top:8px">שליחה מהדשבורד טרם חוברה</div><div style="font-size:13px;color:#9aa6bd;margin-top:6px">לא נשלחה התראה לאף אחד ('+who+', רדיוס '+rad.toFixed(1)+' ק"מ). הבקשה תועדה ביומן התגובה.</div><button class="resp-send" style="margin-top:14px" onclick="closeShare()">סגור</button></div>'; }
-  setTimeout(closeShare, 4500);
+  if(card){ card.innerHTML='<div style="text-align:center;padding:26px 18px"><div style="font-size:40px">📣</div><div style="font-size:17px;font-weight:800;color:#f0c75a;margin-top:8px">שליחה מהדשבורד טרם חוברה</div><div style="font-size:13px;color:#9aa6bd;margin-top:6px">לא נשלחה התראה לאף אחד ('+who+', רדיוס '+rad.toFixed(1)+' ק"מ). הבקשה תועדה ביומן התגובה.</div><button type="button" id="share-done" class="resp-send" style="margin-top:14px" onclick="closeShare()">סגירה</button></div>'; try{ var lv=document.getElementById('share-live'); if(lv) lv.textContent='שליחה מהדשבורד טרם חוברה. לא נשלחה התראה לאף אחד. הבקשה תועדה ביומן.'; var db=document.getElementById('share-done'); if(db) db.focus(); }catch(e){} }
 }
 function respShareLoc(lat,lng,id){
   try{
@@ -2082,11 +2081,13 @@ function respShareLoc(lat,lng,id){
       +'<button class="resp-send" style="margin-top:12px" onclick="respSendAlert(\''+id+'\')">📣 שליחה מהדשבורד טרם חוברה, תיעוד ביומן</button>'
       +'<div class="resp-two" style="margin-top:9px"><button type="button" class="resp-bc" data-t="'+ESC(locTxt)+'" onclick="_copyLoc(this,\''+id+'\')">📋 העתקת כתובת וקואורדינטות</button>'+'</div>'
       +'<div class="acct-note">השליחה וההעתקה נרשמות ביומן האירוע ובדוח.</div>'
-      +'<div id="share-live" class="sr-only" role="status" aria-live="polite"></div>'
       +'</div>';
     document.body.appendChild(ov);
     ov.onclick=function(e){ if(e.target===ov)closeShare(); };
-    ov.addEventListener('keydown',function(e){ if(e.key==='Escape'){ e.preventDefault(); closeShare(); } });
+    ov.insertAdjacentHTML('beforeend','<div id="share-live" class="sr-only" role="status" aria-live="polite"></div>');
+    ov.addEventListener('keydown',function(e){ if(e.key==='Escape'){ e.preventDefault(); closeShare(); return; }
+      if(e.key==='Tab'){ var f=[].filter.call(ov.querySelectorAll('button,input,[href],[tabindex]:not([tabindex="-1"])'),function(x){ return !x.disabled&&x.offsetParent!==null||x===document.activeElement; }); if(!f.length) return; var a=f[0], z=f[f.length-1];
+        if(e.shiftKey&&document.activeElement===a){ e.preventDefault(); z.focus(); } else if(!e.shiftKey&&document.activeElement===z){ e.preventDefault(); a.focus(); } } });
     try{ var _f=ov.querySelector('.shr-ck')||ov.querySelector('#share-card'); if(_f) _f.focus(); }catch(e){}
     _shareUpdateCount();
   }catch(e){ try{console.error(e);}catch(_){} }
