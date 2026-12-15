@@ -3288,7 +3288,7 @@ function render(idx){
  if(spreadLayer){MAP.removeLayer(spreadLayer);spreadLayer=null;var sp=document.getElementById('spread-btn');if(sp)sp.classList.remove('on');}
  _lgClear('cat'); _lgClear('bound'); _lgClear('spread');
  drawTerritory(c);
- if(hasStats(c)){
+ if(window._cmdStats){ _cmdStats(c); } else if(hasStats(c)){   /* Dave 15 Dec 2026: crime statistics drawn as the app draws them (shomer-cmd-map.js) */
   var cats=Object.keys(c.cats),maxCat=Math.max.apply(null,cats.map(function(k){return c.cats[k];}));
   /* city-level totals per category — drawn around the centre as symbols, NOT incident locations */
   cats.forEach(function(k){var ang=(cats.indexOf(k)/cats.length)*Math.PI*2,dist=0.012+(c.cats[k]/maxCat)*0.022;var la=c.lat+Math.cos(ang)*dist,ln=c.lng+Math.sin(ang)*dist/Math.cos(c.lat*Math.PI/180);
@@ -3311,5 +3311,6 @@ function render(idx){
 boot();
 </script>
 <script>/* v322 published-news events layer: on for everyone (never in stats); ?evp=0 hides it */try{ if(!/[?&]evp=0\b/.test(location.search)){ var _evs=document.createElement('script'); _evs.src='events-preview-dash.js?nosw&v=333'; document.head.appendChild(_evs); } }catch(e){}</script>
+<script src="shomer-cmd-map.js?v=1"></script>
 </body>
 </html>

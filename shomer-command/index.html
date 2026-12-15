@@ -2250,7 +2250,7 @@ function renderLive(c,list,opts){
   var _rs0=(B.reviews[id]||{}).status;   /* Dave 15 Dec 2026: handled or closed events leave the map */
   if(liveLayer&&_rs0!=='handled'&&_rs0!=='closed'){
    /* the active event (top SOS) always gets the pulsing beacon exactly on its location */
-   var mk; if(m.sos||id===_topSosId){ mk=L.marker([e.lat,e.lng],{icon:_sosIcon(),zIndexOffset:1200}); } else { mk=L.circleMarker([e.lat,e.lng],{radius:9,color:'#fff',weight:2.5,fillColor:m.c,fillOpacity:1}); }
+   var mk; if(window._cmdPin&&_cmdPin(m)){ mk=L.marker([e.lat,e.lng],{icon:_cmdPin(m),zIndexOffset:(m.sos||id===_topSosId)?1200:1000,keyboard:true,title:m.t}); } else if(m.sos||id===_topSosId){ mk=L.marker([e.lat,e.lng],{icon:_sosIcon(),zIndexOffset:1200}); } else { mk=L.circleMarker([e.lat,e.lng],{radius:9,color:'#fff',weight:2.5,fillColor:m.c,fillOpacity:1}); }   /* app pins (Dave 15 Dec 2026) */
    mk.on('click',(function(eid){return function(){openResponse(eid);};})(id)); try{if(mk._path)mk._path.style.cursor='pointer';}catch(_e){}
    try{ mk.bindTooltip(_evTip(m,e,'חי, לחצו לפרטים ותגובה'),{direction:'top',offset:[0,-8]}); }catch(_t){}
    mk.addTo(liveLayer); liveLayer._byId[id]=mk;
@@ -2272,7 +2272,7 @@ function renderLive(c,list,opts){
     previews them, a click opens the full record: when, where, status, notes and history. */
  /* Dave 15 Dec 2026: old, closed and handled events stay off the map to avoid confusion. Their records stay in the list below. */
  if(liveLayer&&window._SHOW_PAST_PINS===true){ var _pastN=0; revRows.forEach(function(r){ var e=r.e; if(r.ex||r.live||e.lat==null||e.lng==null||liveLayer._byId[r.id]) return;
-   var pm=L.circleMarker([+e.lat,+e.lng],{radius:6,color:'#c9d4e6',weight:1.5,dashArray:'2 2',fillColor:r.m.c,fillOpacity:.45});
+   var pm=(window._cmdPin&&_cmdPin(r.m,true))?L.marker([+e.lat,+e.lng],{icon:_cmdPin(r.m,true),zIndexOffset:600,keyboard:true,title:r.m.t}):L.circleMarker([+e.lat,+e.lng],{radius:6,color:'#c9d4e6',weight:1.5,dashArray:'2 2',fillColor:r.m.c,fillOpacity:.45});
    pm.bindTooltip(_evTip(r.m,e,ST_LBL[r.status]+', לחצו לתיעוד המלא'),{direction:'top',offset:[0,-6]});
    pm.on('click',(function(eid){return function(){ openEvEdit(eid); };})(r.id)); pm.addTo(liveLayer); liveLayer._byId[r.id]=pm; _pastN++; });
    if(_pastN) _lgAdd('live','#9aa6bb','אירוע קודם (30 יום), לחצו לתיעוד'); }
@@ -3390,7 +3390,7 @@ function render(idx){
  if(spreadLayer){MAP.removeLayer(spreadLayer);spreadLayer=null;var sp=document.getElementById('spread-btn');if(sp)sp.classList.remove('on');}
  _lgClear('cat'); _lgClear('bound'); _lgClear('spread');
  drawTerritory(c);
- if(hasStats(c)){
+ if(window._cmdStats){ _cmdStats(c); } else if(hasStats(c)){   /* Dave 15 Dec 2026: crime statistics drawn as the app draws them (shomer-cmd-map.js) */
   var cats=Object.keys(c.cats),maxCat=Math.max.apply(null,cats.map(function(k){return c.cats[k];}));
   /* city-level totals per category — drawn around the centre as symbols, NOT incident locations */
   cats.forEach(function(k){var ang=(cats.indexOf(k)/cats.length)*Math.PI*2,dist=0.012+(c.cats[k]/maxCat)*0.022;var la=c.lat+Math.cos(ang)*dist,ln=c.lng+Math.sin(ang)*dist/Math.cos(c.lat*Math.PI/180);
@@ -3693,5 +3693,7 @@ function _perfCsv(mode){
 /* shomer-app.co.il/shomer-command/: demo only. Sample data, no live feed, no sign-in, no geocoder. */
 demoBoot();
 </script>
+<script src="../shomer-pins.js?v=1"></script>
+<script src="../shomer-cmd-map.js?v=1"></script>
 </body>
 </html>
