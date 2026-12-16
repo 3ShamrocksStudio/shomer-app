@@ -346,7 +346,8 @@ body.emg .c-map{animation:emgIn .22s cubic-bezier(.2,.8,.3,1)}
 .resp-slider{width:100%;accent-color:#4fc3e8}
 .resp-reach{font-size:11.5px;color:#9aa6bd;margin-top:5px}
 .resp-two{display:flex;gap:8px}
-.resp-two div{flex:1;border-radius:10px;padding:9px;text-align:center;font-size:12px;font-weight:700;cursor:pointer}
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.resp-two div,.resp-two button{flex:1;font-family:inherit;border-radius:10px;padding:9px;text-align:center;font-size:12px;font-weight:700;cursor:pointer}
 .resp-esc{background:#241a10;border:1px solid #BA7517;color:#f0c75a}
 /* v430: these two sat in the open response panel in cornflower blue - the one colour that is
    not in this brand and the one an operator reads as "police". Gold, like every other
@@ -1395,7 +1396,7 @@ function toggleSpread(c){
  spreadLayer=L.layerGroup().addTo(MAP); if(btn)btn.classList.add('on');
  var n=180;
  for(var i=0;i<n;i++){ var a=Math.random()*Math.PI*2, d=Math.random()*0.045; var la=c.lat+Math.cos(a)*d, ln=c.lng+Math.sin(a)*d/Math.cos(c.lat*Math.PI/180);
-   if(i%3===0) L.marker([la,ln],{icon:_presDot(i%9===0?'on':'recent'),interactive:false}).addTo(spreadLayer); else L.circleMarker([la,ln],{radius:2.6,color:PRES_G,weight:0,fillColor:PRES_G,fillOpacity:.6,interactive:false}).addTo(spreadLayer); }
+   if(i%3===0) L.marker([la,ln],{icon:_presDot(i%9===0?'on':'recent'),interactive:false}).addTo(spreadLayer); else L.circleMarker([la,ln],{radius:3.2,color:PRES_G,weight:1.6,opacity:.85,fill:false,interactive:false}) /* app ring (Dave 15 Dec 2026) */.addTo(spreadLayer); }
  _lgClear('spread'); _lgAdd('spread',PRES_G,'פיזור הדגמה — לא אמיתי'); try{renderLegend();}catch(_l){}
 }
 
@@ -1634,25 +1635,25 @@ function _respLogKind(l){
 function _respLogHtml(lines){
   if(!lines||!lines.length) return '<div class="rl-empty">אין עדיין רישומים</div>';
   return lines.map(function(l){
-    var parts=String(l).split(' — '), tm=parts.length>1?parts.shift():'', tx=parts.join(' — ');
+    var _s=String(l), _m=_s.match(/^(\d+\.\d+\.\d+ \d+:\d+:\d+) (?:\u2014|\u00b7) ([\s\S]*)$/), tm=_m?_m[1]:'', tx=_m?_m[2]:_s;   /* older entries used a long dash */
     var k=_respLogKind(l);
     return '<div class="rl-row">'
       +'<span class="rl-dot" style="background:'+k[1]+'"></span>'
       +'<span class="rl-kind" style="color:'+k[1]+'">'+k[2]+'</span>'
-      +'<span class="rl-tx">'+tx+'</span>'
-      +'<span class="rl-t">'+tm+'</span>'
+      +'<span class="rl-tx">'+ESC(tx)+'</span>'
+      +'<span class="rl-t">'+ESC(tm)+'</span>'
       +'</div>';
   }).join('');
 }
-function respLog(id,txt){ var o=_liveEvents[id]; if(!o)return; if(!o._log){ try{ o._log=(((_boardLoad().reviews||{})[id]||{}).resp||[]).slice(); }catch(e){ o._log=[]; } } o._log.push(ilFull(Date.now())+' — '+txt); try{ var _B=_boardLoad(), _r=_B.reviews[id]||(_B.reviews[id]={}); _r.resp=(_r.resp||[]).concat([o._log[o._log.length-1]]).slice(-50); _boardSave(_B); }catch(e){}   /* kept with the event record - survives a reload */ var el=document.getElementById('resp-log'); if(el)el.innerHTML=_respLogHtml(o._log); }
+function respLog(id,txt){ var o=_liveEvents[id]; if(!o)return; if(!o._log){ try{ o._log=(((_boardLoad().reviews||{})[id]||{}).resp||[]).slice(); }catch(e){ o._log=[]; } } o._log.push(ilFull(Date.now())+' · '+txt); try{ var _B=_boardLoad(), _r=_B.reviews[id]||(_B.reviews[id]={}); _r.resp=(_r.resp||[]).concat([o._log[o._log.length-1]]).slice(-50); _boardSave(_B); }catch(e){}   /* kept with the event record - survives a reload */ var el=document.getElementById('resp-log'); if(el)el.innerHTML=_respLogHtml(o._log); }
 function respDispatch(id){
- try{ setTimeout(function(){ try{ if(((_liveEvents[id]||{})._log||[]).some(function(x){return /סומן לשיגור/.test(x);})) _scMark(id,'contact'); }catch(e){} },0); }catch(e){}
+ try{ setTimeout(function(){ try{ if(((_liveEvents[id]||{})._log||[]).some(function(x){return /סומן לשיגור|נרשם מי יוצא לאירוע/.test(x);})) _scMark(id,'contact'); }catch(e){} },0); }catch(e){}
  var sel=Object.keys(_respSel||{}).filter(function(k){return _respSel[k];});
  if(!sel.length){ try{ var _dn=document.getElementById('disp-err'); if(!_dn){ var _db=document.querySelector('#resp [onclick^="respDispatch"]'); _dn=document.createElement('div'); _dn.id='disp-err'; _dn.className='evid-err'; _dn.setAttribute('role','alert'); if(_db&&_db.parentNode) _db.parentNode.insertBefore(_dn,_db.nextSibling); } _dn.textContent='בחרו לפחות קבוצה אחת שיוצאת לאירוע.'; }catch(e){} return; }
  try{ var _de=document.getElementById('disp-err'); if(_de) _de.remove(); }catch(e){}
  var groups=_respGroups((_liveEvents[id]||{}).e||{});
  var names=sel.map(function(k){var gg=groups.filter(function(x){return x.k===k;})[0];return gg?gg.t:k;}).join(', ');
-  respLog(id,'סומן לשיגור: '+names+' (שיגור אוטומטי טרם חובר — יש ליצור קשר ישיר)');
+  respLog(id,'נרשם מי יוצא לאירוע: '+names+'. השיגור עצמו בקשר או בטלפון.');
  try{ respStep(3); }catch(e){}   /* v412: dispatch done -> straight to tracking */
 }
 function bigSosAlert(id){
@@ -1941,9 +1942,9 @@ function openResponse(id){
 
    /* ── STEP 1, WHERE ─────────────────────────────── */
    +'  <div class="rstep on" id="rstep1"><div class="rstep-h" onclick="respStep(1)"><span class="rstep-n">1</span>אימות מקום וקריאה לשירותי חירום</div>'
-   +'    <div class="rstep-b"><div class="rstep-why rw-top">מוודאים איפה בדיוק האירוע, מתקשרים לשירותי החירום אם צריך, ושולחים את המיקום למי שיוצא.</div>'
-   +'      <div class="rloc-btns"><button class="rlb rlb-p" onclick="flyToLive('+lat+','+lng+',\''+id+'\')">זום לרחוב</button><button class="rlb" onclick="respWaLoc('+lat+','+lng+',\''+id+'\')">שליחת המיקום בוואטסאפ</button></div>'
-   +'      <div class="rstep-why">"שליחת המיקום" פותחת וואטסאפ עם הכתובת וקישור למפה, מוכנים לשליחה לקבוצת הכוננות או לשומר שבדרך.</div>'
+   +'    <div class="rstep-b"><div class="rstep-why rw-top">מוודאים איפה בדיוק האירוע, מתקשרים לשירותי החירום אם צריך, ומעבירים את המיקום לצוות שיוצא.</div>'
+   +'      <div class="rloc-btns"><button class="rlb rlb-p" onclick="flyToLive('+lat+','+lng+',\''+id+'\')">זום לרחוב</button><button class="rlb" onclick="respShareLoc('+lat+','+lng+',\''+id+'\')" aria-haspopup="dialog">חלון שליחה לצוות</button></div>'
+   +'      <div class="rstep-why">"חלון שליחה לצוות" נשאר בתוך SH✡MER Command: בוחרים נמענים ורדיוס, והבקשה נרשמת ביומן האירוע. שליחה לטלפונים של השומרים עוד לא חוברה.</div>'
    +'      '+natBtns
    +'      <div class="rsec-hint" style="margin:9px 0 0">אין שיגור אוטומטי — ההעברה לשירותי החירום ידנית.</div>'
    /* v426: this was a full-width primary CTA sitting directly under "שתף מיקום אירוע", so two
@@ -1967,15 +1968,14 @@ function openResponse(id){
       rather than inside the thing you click. "בקש תגבור" was removed outright: its own tooltip
       said the update "טרם חובר", so it was a button that did nothing at all. */
    +'      <button class="resp-send" onclick="respDispatch(\''+id+'\')">✓ סמן מי יוצא לאירוע</button>'
-   +'      <div class="rsec-hint" style="margin-top:7px">נרשם ביומן האירוע בלבד. השיגור עצמו נעשה בקשר/בטלפון — אין שיגור אוטומטי.</div>'
-   +'      <div class="resp-two" style="margin-top:9px"><div class="resp-bc" onclick="respLog(\''+id+'\',\'הודעה לקבוצה — לא נשלחה (שליחה מהדשבורד טרם חוברה)\')">📢 הודעה לקבוצה</div></div>'
+   +'      <div class="rsec-hint" style="margin-top:7px">נרשם ביומן האירוע בלבד. השיגור עצמו נעשה בקשר או בטלפון. אין שיגור אוטומטי.</div>'
    +'      <details class="rfold"><summary>מענה מוכח לסוג אירוע זה</summary>'+_respMenim(e,m)+'</details>'
    +'    </div></div>'
 
    /* ── STEP 3, TRACK ─────────────────────────────── */
    +'  <div class="rstep" id="rstep3"><div class="rstep-h" onclick="respStep(3)"><span class="rstep-n">3</span>מעקב אירוע<span class="rstep-v">מתועד</span></div>'
    +'    <div class="rstep-b"><div class="rstep-why rw-top">כל פעולה שעשיתם נרשמת כאן אוטומטית, עם השעה. זה יומן האירוע.</div>'
-   +'      <div class="resp-log" id="resp-log"><div>• '+hh+' — אותר ע״י רשת שומרים</div></div>'
+   +'      <div class="resp-log" id="resp-log"><div>• '+hh+' · אותר ע״י רשת שומרים</div></div>'
    +'      <button class="resp-send" style="margin-top:10px;background:#15202f;border:1px solid #2a3450;color:#cdd6e8" onclick="respStep(4)">סיום טיפול ←</button>'
    +'    </div></div>'
 
@@ -2040,8 +2040,12 @@ function _respMenim(e,m){
   return '<div class="rloc" style="border-color:rgba(79,195,232,.25)"><div class="rloc-a" style="color:#cfe8ff">'+men.d+'</div><div class="rloc-acc"><a href="'+men.u+'" target="_blank" rel="noopener" style="color:#7fd0f0">מקור: '+men.s+' ↗</a></div></div>';
 }
 var _shareSel={};
-function closeShare(){ var o=document.getElementById('share-ov'); if(o)o.remove(); }
-function _shareToggle(k,el){ _shareSel[k]=!_shareSel[k]; if(el)el.classList.toggle('on'); _shareUpdateCount(); }
+function _locText(lat,lng){ var b=document.getElementById('resp-addr'), parts=[]; if(b){ var h=b.querySelector('b'); if(h){ var t0=(h.textContent||'').replace('📍','').trim(); if(t0&&!/לדוגמה/.test(t0)) parts.push(t0); } [].forEach.call(b.querySelectorAll('.rloc-sub'),function(s){ var t=(s.textContent||'').trim(); if(t&&!/הדגמה|מקורבת|\d+\.\d+,\s*\d/.test(t)) parts.push(t); }); } return (parts.length?parts.join(', ')+' · ':'')+(+lat).toFixed(5)+', '+(+lng).toFixed(5); }
+function _copyLoc(btn,id){ var t=btn.getAttribute('data-t')||'', lv=document.getElementById('share-live');
+  var done=function(ok){ btn.textContent=ok?'✓ הועתק':'לא הועתק. הכתובת מופיעה למעלה לסימון ידני'; if(lv) lv.textContent=ok?'הכתובת והקואורדינטות הועתקו':'ההעתקה לא הצליחה'; if(ok){ try{ respLog(id,'📋 כתובת וקואורדינטות הועתקו'); }catch(e){} } };
+  try{ if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(t).then(function(){ done(true); },function(){ done(false); }); } else { done(false); } }catch(e){ done(false); } }
+function closeShare(){ var o=document.getElementById('share-ov'); if(o)o.remove(); var r=window._shareRet; window._shareRet=null; try{ if(r&&r.focus&&document.body.contains(r)) r.focus(); }catch(e){} }
+function _shareToggle(k,el){ _shareSel[k]=!_shareSel[k]; if(el){ el.classList.toggle('on'); el.setAttribute('aria-pressed',_shareSel[k]?'true':'false'); } _shareUpdateCount(); }
 function _shareUpdateCount(){
   /* no recipient counts: there is no real recipient directory or push dispatch connected to the dashboard */
 }
@@ -2052,47 +2056,44 @@ function respSendAlert(id){
   var rad=window._shareRad||1.5;
   var names={shomrim:'שומרים',police:'שוטרים',med:'צוותי רפואה',fire:'כבאות',all:'כל המגיבים'};
   var who=sel.map(function(k){return names[k]||k;}).join(', ');
-  try{ respLog(id,'📣 התראת מיקום לא נשלחה (שליחה מהדשבורד טרם חוברה), נמענים שנבחרו: '+who+', רדיוס '+rad.toFixed(1)+' ק"מ'); }catch(e){}
+  try{ respLog(id,'📣 התראת מיקום לא נשלחה מהדשבורד, נמענים שנבחרו: '+who+', רדיוס '+rad.toFixed(1)+' ק"מ'); }catch(e){}
   var card=document.getElementById('share-card');
-  if(card){ card.innerHTML='<div style="text-align:center;padding:26px 18px"><div style="font-size:40px">📣</div><div style="font-size:17px;font-weight:800;color:#f0c75a;margin-top:8px">שליחה מהדשבורד טרם חוברה</div><div style="font-size:13px;color:#9aa6bd;margin-top:6px">לא נשלחה התראה לאף אחד ('+who+', רדיוס '+rad.toFixed(1)+' ק"מ). הבקשה תועדה ביומן התגובה.</div><div style="font-size:11px;color:#6d7893;margin-top:10px">לשיתוף בפועל — העתיקו את קישור המפה ושלחו ידנית.</div><button class="resp-send" style="margin-top:14px" onclick="closeShare()">סגור</button></div>'; }
-  setTimeout(closeShare, 4500);
+  if(card){ card.innerHTML='<div style="text-align:center;padding:26px 18px"><div style="font-size:40px">📣</div><div id="share-h" style="font-size:17px;font-weight:800;color:#f0c75a;margin-top:8px">שליחה מהדשבורד טרם חוברה</div><div style="font-size:13px;color:#9aa6bd;margin-top:6px">לא נשלחה התראה לאף אחד ('+who+', רדיוס '+rad.toFixed(1)+' ק"מ). הבקשה תועדה ביומן התגובה.</div><button type="button" id="share-done" class="resp-send" style="margin-top:14px" onclick="closeShare()">סגירה</button></div>'; try{ var lv=document.getElementById('share-live'); if(lv) lv.textContent='שליחה מהדשבורד טרם חוברה. לא נשלחה התראה לאף אחד. הבקשה תועדה ביומן.'; var db=document.getElementById('share-done'); if(db) db.focus(); }catch(e){} }
 }
 function respShareLoc(lat,lng,id){
   try{
     if(document.getElementById('share-ov'))return;
     _shareSel={shomrim:true}; window._shareRad=(typeof _respRadius==='number'?_respRadius:1.5);
     var addrEl=document.getElementById('resp-addr'); var addr=addrEl?(addrEl.textContent||'').trim():'';
-    var mapUrl='https://www.google.com/maps?q='+lat.toFixed(5)+','+lng.toFixed(5);
-    var chip=function(k,col,lbl){ return '<button class="shr-ck'+(_shareSel[k]?' on':'')+'" style="--cc:'+col+'" onclick="_shareToggle(\''+k+'\',this)"><i></i>'+lbl+'</button>'; };
+    var locTxt=_locText(lat,lng); window._shareRet=document.activeElement;
+    var chip=function(k,col,lbl){ return '<button type="button" class="shr-ck'+(_shareSel[k]?' on':'')+'" aria-pressed="'+(_shareSel[k]?'true':'false')+'" style="--cc:'+col+'" onclick="_shareToggle(\''+k+'\',this)"><i aria-hidden="true"></i>'+lbl+'</button>'; };
     var ov=document.createElement('div'); ov.id='share-ov'; ov.className='acct-ov';
-    ov.innerHTML='<div class="acct-card" id="share-card" style="max-width:440px">'
-      +'<div class="acct-head"><h3>שיתוף מיקום האירוע והתראה לשומרים</h3><button class="acct-x" onclick="closeShare()">✕</button></div>'
-      +'<div class="acct-sub">שליחת התראה מהדשבורד טרם חוברה — ניתן לבחור נמענים ולתעד ביומן, או להעתיק קישור מפה ולשלוח ידנית.</div>'
+    ov.innerHTML='<div class="acct-card" id="share-card" style="max-width:440px" role="dialog" aria-modal="true" aria-labelledby="share-h" tabindex="-1">'
+      +'<div class="acct-head"><h3 id="share-h">שיתוף מיקום האירוע והתראה לשומרים</h3><button type="button" class="acct-x" aria-label="סגירה" onclick="closeShare()">✕</button></div>'
+      +'<div class="acct-sub">הכול נשאר בתוך SH✡MER Command. בוחרים נמענים ורדיוס, והבקשה נרשמת ביומן האירוע. שליחה לטלפונים של השומרים עוד לא חוברה.</div>'
+      +'<div class="shr-loc" style="margin-top:10px;font-size:12.5px;color:#cfe8ff;user-select:all">📍 <bdi>'+ESC(locTxt)+'</bdi></div>'
       +'<div style="margin:12px 0 6px;font-size:12px;color:#9aa6bd;font-weight:700">נמענים</div>'
       +'<div class="shr-chips">'+chip('shomrim','#E0A828','שומרים')+chip('police','#2962FF','שוטרים')+chip('med','#16A06A','רפואה')+chip('fire','#FF7A1A','כבאות')+chip('all','#ff6b78','כולם')+'</div>'
       +'<div id="share-warn" style="display:none;color:#ff6b70;font-size:11.5px;margin-top:6px">בחר/י לפחות נמען אחד</div>'
       +'<div style="margin:14px 0 4px;font-size:12px;color:#9aa6bd;font-weight:700">רדיוס התראה <span id="share-radv" style="color:#f0c75a">'+window._shareRad.toFixed(1)+' ק"מ</span></div>'
       +'<input class="resp-slider" type="range" min="0.2" max="5" step="0.1" value="'+window._shareRad+'" oninput="_shareRad(this.value)">'
       +'<button class="resp-send" style="margin-top:12px" onclick="respSendAlert(\''+id+'\')">📣 שליחה מהדשבורד טרם חוברה, תיעוד ביומן</button>'
-      +'<div class="resp-two" style="margin-top:9px"><div class="resp-bc" onclick="(function(){try{navigator.clipboard&&navigator.clipboard.writeText(\''+mapUrl+'\');respLog(\''+id+'\',\'🔗 קישור מיקום הועתק\');}catch(e){}})()">🔗 העתק קישור מפה</div>'+(navigator.share?'<div class="resp-esc" onclick="navigator.share({title:\'מיקום אירוע\',url:\''+mapUrl+'\'}).catch(function(){})">↗ שתף</div>':'')+'</div>'
-      +'<div class="acct-note">שליחת Push מהדשבורד טרם חוברה. לשיתוף בפועל השתמשו ב״העתק קישור מפה״.</div>'
+      +'<div class="resp-two" style="margin-top:9px"><button type="button" class="resp-bc" data-t="'+ESC(locTxt)+'" onclick="_copyLoc(this,\''+id+'\')">📋 העתקת כתובת וקואורדינטות</button>'+'</div>'
+      +'<div class="acct-note">השליחה וההעתקה נרשמות ביומן האירוע ובדוח.</div>'
       +'</div>';
     document.body.appendChild(ov);
     ov.onclick=function(e){ if(e.target===ov)closeShare(); };
+    ov.insertAdjacentHTML('beforeend','<div id="share-live" class="sr-only" role="status" aria-live="polite"></div>');
+    ov.addEventListener('keydown',function(e){ if(e.key==='Escape'){ e.preventDefault(); closeShare(); return; }
+      if(e.key==='Tab'){ var f=[].filter.call(ov.querySelectorAll('button,input,[href],[tabindex]:not([tabindex="-1"])'),function(x){ return !x.disabled&&x.offsetParent!==null||x===document.activeElement; }); if(!f.length) return; var a=f[0], z=f[f.length-1];
+        var ae=document.activeElement, inF=f.indexOf(ae)>=0; if(e.shiftKey&&(ae===a||!inF)){ e.preventDefault(); z.focus(); } else if(!e.shiftKey&&(ae===z||!inF)){ e.preventDefault(); a.focus(); } } });
+    try{ var _f=ov.querySelector('.shr-ck')||ov.querySelector('#share-card'); if(_f) _f.focus(); }catch(e){}
     _shareUpdateCount();
   }catch(e){ try{console.error(e);}catch(_){} }
 }
-/* v444 (Dave, 1 Dec 2026): step 1 sends the location where security teams actually talk (WhatsApp),
+/* v444 (Dave, 1 Dec 2026), changed 15 Dec: step 1 sends the location inside Command (no WhatsApp exit),
    and step 4 ends in a real document: a one-page incident report to save as PDF and hand over. */
-function respWaLoc(lat,lng,id){
-  try{
-    var o=_liveEvents[id]||{}, addrEl=document.getElementById('resp-addr'), addr=addrEl?(addrEl.textContent||'').split('בהדגמה')[0].replace('📍','').trim():'';
-    var t=(o.m&&o.m.t)||'אירוע', url='https://www.google.com/maps?q='+(+lat).toFixed(5)+','+(+lng).toFixed(5);
-    var msg='🚨 '+t+'\n📍 '+(addr&&!/מאתר/.test(addr)?addr:'מיקום האירוע')+'\n'+url+'\nנרשם '+ilHM((o.e&&o.e.ts)||Date.now())+', SH✡MER Command'+(o.demo?'\n(הדגמה, נתוני דוגמה)':'');
-    window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank','noopener');
-    respLog(id,'המיקום נפתח לשליחה בוואטסאפ');
-  }catch(e){ try{console.error(e);}catch(_){} }
-}
+function respWaLoc(lat,lng,id){ return respShareLoc(+lat,+lng,id); }   /* Dave 15 Dec: users stay inside Command; no WhatsApp exit */
 function incidentReport(id){
   try{
     var o=_liveEvents[id]; if(!o) return; var e=o.e||{}, h=o._handoff||{}, demo=!!o.demo;
@@ -2100,7 +2101,7 @@ function incidentReport(id){
     var log=(o._log||[]).slice(), ll=(+e.lat).toFixed(5)+', '+(+e.lng).toFixed(5);
     var org=(typeof CLIENT!=='undefined'&&CLIENT&&CLIENT.org)?CLIENT.org:'';
     var css='@page{size:A4;margin:14mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{font-family:Heebo,Arial,sans-serif;color:#1a2232;margin:0;background:#fff;line-height:1.6;font-size:13px}.wrap{max-width:780px;margin:0 auto;padding:26px}.hd{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #E0A828;padding-bottom:12px}.brand{font-size:20px;font-weight:700;color:#0c1b39}h1{font-size:22px;margin:16px 0 4px;color:#0c1b39}h2{font-size:14px;color:#0c1b39;margin:18px 0 6px;border-bottom:1px solid #e3e7ef;padding-bottom:4px}table{width:100%;border-collapse:collapse}td{padding:6px 8px;border-bottom:1px solid #eef1f6;vertical-align:top}td:first-child{width:150px;color:#6a7488;font-weight:700}ol{margin:0;padding-inline-start:20px}li{margin:3px 0}.badge{display:inline-block;font-size:11px;font-weight:700;color:#8a5a00;background:#fff3d6;border:1px solid #efd08a;border-radius:6px;padding:4px 10px;margin:8px 0}.sig{margin-top:26px;display:flex;gap:30px}.sig div{flex:1;border-top:1px solid #9aa3b5;padding-top:6px;font-size:11px;color:#6a7488}.ft{margin-top:24px;border-top:2px solid #0c1b39;padding-top:8px;font-size:10px;color:#6a7488;display:flex;justify-content:space-between}.noprint{display:block;margin:0 0 14px auto;background:#0c1b39;color:#E0A828;border:none;border-radius:9px;padding:10px 18px;font:700 14px Heebo,sans-serif;cursor:pointer}@media print{.noprint{display:none}.wrap{padding:0}}';
-    log.unshift(ilFull(e.ts||Date.now())+' — התקבלה קריאה: '+((o.m&&o.m.t)||'אירוע'));
+    log.unshift(ilFull(e.ts||Date.now())+' · התקבלה קריאה: '+((o.m&&o.m.t)||'אירוע'));
     var rows=[['סוג האירוע',(o.m&&o.m.t)||''],['מועד',ilFull(e.ts||Date.now())],['מיקום',(addr&&!/מאתר/.test(addr)?addr+', ':'')+ll],['רשות',org],['בסיס חוקי להעברה',h.basis||'לא נבחר'],['נמען מורשה',h.rec||'לא נבחר']];
     var html='<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>דוח אירוע, SH✡MER Command</title><style>'+css+'</style></head><body><div class="wrap">'
      +'<button class="noprint" onclick="window.print()">⬇ שמירה / הדפסה כ-PDF</button>'
@@ -2116,14 +2117,6 @@ function incidentReport(id){
     respLog(id,'דוח האירוע נפתח לשמירה כ-PDF');
     try{ _scMark(id,'file'); }catch(e){}
   }catch(err){ try{console.error(err);}catch(_){} }
-}
-function respReinforce(id){
-  try{
-    var cur=(typeof _respRadius==='number'?_respRadius:1.5); var nr=Math.min(5,Math.round((cur+1.5)*10)/10);
-    var sl=document.querySelector('.resp-slider'); if(sl){ sl.value=nr; }
-    try{ respSetRadius(nr); }catch(e){} try{ respFitRadius(); }catch(e){}
-    respLog(id,'בקשת תגבור — טווח ההתראה הורחב ל-'+nr.toFixed(1)+' ק"מ (עדכון אוטומטי לשומרים ול'+(isIntl(curC())?'מוקד העירוני':'מוקד 106')+' טרם חובר — יש ליצור קשר ישיר)');
-  }catch(e){}
 }
 function respGeocode(lat,lng,demo){
  var box=document.getElementById('resp-addr'); if(!box) return;
@@ -2250,7 +2243,7 @@ function renderLive(c,list,opts){
   var _rs0=(B.reviews[id]||{}).status;   /* Dave 15 Dec 2026: handled or closed events leave the map */
   if(liveLayer&&_rs0!=='handled'&&_rs0!=='closed'){
    /* the active event (top SOS) always gets the pulsing beacon exactly on its location */
-   var mk; if(m.sos||id===_topSosId){ mk=L.marker([e.lat,e.lng],{icon:_sosIcon(),zIndexOffset:1200}); } else { mk=L.circleMarker([e.lat,e.lng],{radius:9,color:'#fff',weight:2.5,fillColor:m.c,fillOpacity:1}); }
+   var mk; if(window._cmdPin&&_cmdPin(m)){ mk=L.marker([e.lat,e.lng],{icon:_cmdPin(m),zIndexOffset:(m.sos||id===_topSosId)?1200:1000,keyboard:true,title:m.t}); } else if(m.sos||id===_topSosId){ mk=L.marker([e.lat,e.lng],{icon:_sosIcon(),zIndexOffset:1200}); } else { mk=L.circleMarker([e.lat,e.lng],{radius:9,color:'#fff',weight:2.5,fillColor:m.c,fillOpacity:1}); }   /* app pins (Dave 15 Dec 2026) */
    mk.on('click',(function(eid){return function(){openResponse(eid);};})(id)); try{if(mk._path)mk._path.style.cursor='pointer';}catch(_e){}
    try{ mk.bindTooltip(_evTip(m,e,'חי, לחצו לפרטים ותגובה'),{direction:'top',offset:[0,-8]}); }catch(_t){}
    mk.addTo(liveLayer); liveLayer._byId[id]=mk;
@@ -2272,7 +2265,7 @@ function renderLive(c,list,opts){
     previews them, a click opens the full record: when, where, status, notes and history. */
  /* Dave 15 Dec 2026: old, closed and handled events stay off the map to avoid confusion. Their records stay in the list below. */
  if(liveLayer&&window._SHOW_PAST_PINS===true){ var _pastN=0; revRows.forEach(function(r){ var e=r.e; if(r.ex||r.live||e.lat==null||e.lng==null||liveLayer._byId[r.id]) return;
-   var pm=L.circleMarker([+e.lat,+e.lng],{radius:6,color:'#c9d4e6',weight:1.5,dashArray:'2 2',fillColor:r.m.c,fillOpacity:.45});
+   var pm=(window._cmdPin&&_cmdPin(r.m,true))?L.marker([+e.lat,+e.lng],{icon:_cmdPin(r.m,true),zIndexOffset:600,keyboard:true,title:r.m.t}):L.circleMarker([+e.lat,+e.lng],{radius:6,color:'#c9d4e6',weight:1.5,dashArray:'2 2',fillColor:r.m.c,fillOpacity:.45});
    pm.bindTooltip(_evTip(r.m,e,ST_LBL[r.status]+', לחצו לתיעוד המלא'),{direction:'top',offset:[0,-6]});
    pm.on('click',(function(eid){return function(){ openEvEdit(eid); };})(r.id)); pm.addTo(liveLayer); liveLayer._byId[r.id]=pm; _pastN++; });
    if(_pastN) _lgAdd('live','#9aa6bb','אירוע קודם (30 יום), לחצו לתיעוד'); }
@@ -3390,7 +3383,7 @@ function render(idx){
  if(spreadLayer){MAP.removeLayer(spreadLayer);spreadLayer=null;var sp=document.getElementById('spread-btn');if(sp)sp.classList.remove('on');}
  _lgClear('cat'); _lgClear('bound'); _lgClear('spread');
  drawTerritory(c);
- if(hasStats(c)){
+ if(window._cmdStats){ _cmdStats(c); } else if(hasStats(c)){   /* Dave 15 Dec 2026: crime statistics drawn as the app draws them (shomer-cmd-map.js) */
   var cats=Object.keys(c.cats),maxCat=Math.max.apply(null,cats.map(function(k){return c.cats[k];}));
   /* city-level totals per category — drawn around the centre as symbols, NOT incident locations */
   cats.forEach(function(k){var ang=(cats.indexOf(k)/cats.length)*Math.PI*2,dist=0.012+(c.cats[k]/maxCat)*0.022;var la=c.lat+Math.cos(ang)*dist,ln=c.lng+Math.sin(ang)*dist/Math.cos(c.lat*Math.PI/180);
@@ -3656,7 +3649,7 @@ function _perfCsv(mode){
   {sel:'#sc-state',h:'תושב לוחץ SOS',p:'לחצו על הכפתור כדי לראות מה קורה ברגע אמת.',act:'הפעלת אזעקת דוגמה'},
   {sel:'#sos-pop-go, #live-strip',h:'פותחים את האירוע',p:'האזעקה מופיעה מיד על המסך. לחצו "ניהול אירוע" כדי לטפל בה.',wait:1}
  ];
- var LAST={sel:'#resp',h:'4 שלבים, מההתחלה עד הדוח',p:'1. מאמתים מיקום ושולחים אותו בוואטסאפ. 2. מסמנים מי יוצא. 3. הכול נרשם ביומן. 4. מפיקים דוח אירוע (PDF) וסוגרים. נסו בעצמכם.',end:1};
+ var LAST={sel:'#resp',h:'4 שלבים, מההתחלה עד הדוח',p:'1. מאמתים מיקום ומעבירים אותו לצוות בתוך המערכת. 2. מסמנים מי יוצא. 3. הכול נרשם ביומן. 4. מפיקים דוח אירוע (PDF) וסוגרים. נסו בעצמכם.',end:1};
  var i=0,ov=null,steps=S.concat([LAST]);
  function close(){ if(ov){ov.remove();ov=null;} window.removeEventListener('resize',place); }
  function place(){
@@ -3693,5 +3686,7 @@ function _perfCsv(mode){
 /* shomer-app.co.il/shomer-command/: demo only. Sample data, no live feed, no sign-in, no geocoder. */
 demoBoot();
 </script>
+<script src="../shomer-pins.js?v=1"></script>
+<script src="../shomer-cmd-map.js?v=5"></script>
 </body>
 </html>
