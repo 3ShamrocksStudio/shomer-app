@@ -1678,7 +1678,7 @@ try{ setTimeout(_respNagArm,4000); }catch(e){}
 function closeResponse(abandonOk){
   /* leaving with work started and nothing finished is the case worth stopping on */
   try{
-    var id=_respOpenId, done=_respDone(_respSel);
+    var id=_respOpenId, done=(typeof _flCount==='function'?_flCount(id):_respDone(_respSel));
     if(id && !abandonOk){
       var B=_boardLoad(), st=((B.reviews||{})[id]||{}).status;
       if(st!=='handled' && st!=='closed'){
@@ -1828,6 +1828,457 @@ function emgEnter(){ try{ if(document.body.classList.contains('emg')) return;
 function emgLeave(){ try{ clearTimeout(window._emgT); document.body.classList.remove('emg','emg-out');
   if(window.MAP&&MAP.invalidateSize) setTimeout(function(){ try{MAP.invalidateSize(true);}catch(_){} },60);
  }catch(e){} }
+/* v460 flow dependencies: closing outcomes (same list as SC_OUT) and the branded confirm used before closing */
+var EV_OUT=['טופל במקום','הועבר למשטרה','פונה לטיפול רפואי','אזעקת שווא','אחר'];
+var _askKey=null;
+function shAsk(o){
+ o=o||{}; try{ if(_askKey) document.removeEventListener('keydown',_askKey,true); _askKey=null; var old=document.getElementById('ask-ov'); if(old) old.remove(); }catch(e){}
+ var hasIn=(o.input!=null), ov=document.createElement('div'); ov.id='ask-ov'; ov.className='acct-ov'; ov.style.zIndex='100005';
+ ov.innerHTML='<div class="acct-card ev-form ask-card" role="alertdialog" aria-modal="true" aria-labelledby="ask-h"'+(o.text?' aria-describedby="ask-tx"':'')+' style="max-width:420px"><div class="acct-head"><h3 id="ask-h">'+ESC(o.title||'')+'</h3><button type="button" class="acct-x" aria-label="סגירה" id="ask-x">✕</button></div>'
+  +(o.text?'<div class="ask-tx" id="ask-tx">'+ESC(o.text).replace(/\n/g,'<br>')+'</div>':'')
+  +(hasIn?'<label for="ask-in">'+ESC(o.inputLabel||'')+'</label><input id="ask-in" dir="auto" maxlength="120" autocomplete="off" placeholder="'+ESC(o.placeholder||'')+'" value="'+ESC(o.input||'')+'"><div class="sc-err" id="ask-err" role="alert"></div>':'')
+  +'<div class="ev-btns"><button type="button" class="'+(o.danger?'del':'pri')+'" id="ask-ok">'+ESC(o.ok||'הבנתי')+'</button>'+(o.cancel?'<button type="button" id="ask-no">'+ESC(o.cancel)+'</button>':'')+'</div></div>';
+ document.body.appendChild(ov);
+ function done(ok){
+  var v=hasIn?String((document.getElementById('ask-in')||{}).value||'').trim():true;
+  if(ok&&hasIn&&!v){ var er=document.getElementById('ask-err'); if(er) er.textContent=o.inputErr||'מלאו את השדה.'; return; }
+  try{ ov.remove(); }catch(e){} document.removeEventListener('keydown',key,true); if(_askKey===key) _askKey=null;
+  try{ if(ok){ if(o.onOk) o.onOk(v); } else if(o.onCancel) o.onCancel(); }catch(e){}
+ }
+ function key(ev){ if(!document.getElementById('ask-ov')) return;
+  if(ev.key==='Escape'){ ev.preventDefault(); ev.stopPropagation(); done(!!o.escOk); }
+  else if(ev.key==='Enter'&&hasIn&&document.activeElement&&document.activeElement.id==='ask-in'){ ev.preventDefault(); done(true); } }
+ document.addEventListener('keydown',key,true); _askKey=key;
+ document.getElementById('ask-ok').onclick=function(){ done(true); };
+ var n=document.getElementById('ask-no'); if(n) n.onclick=function(){ done(false); };
+ document.getElementById('ask-x').onclick=function(){ done(!!o.escOk); };
+ ov.addEventListener('click',function(ev){ if(ev.target===ov) done(!!o.escOk); });
+ setTimeout(function(){ try{ var f=document.getElementById(hasIn?'ask-in':((o.danger&&n)?'ask-no':'ask-ok')); if(f) f.focus({preventScroll:true}); }catch(e){} },30);
+}
+/* ══ v460, GUIDED EVENT FLOW (Dave, 14 Dec 2026: "users cannot skip steps in event handling") ══
+   Four stages: קליטה, הערכה, טיפול, סגירה ותיעוד. Every step in a stage is either done or marked
+   "not relevant" with a reason. The next stage opens only when the one before it is complete, and
+   the event closes only when all four are. Nothing is skipped silently: every step is written to the
+   event log with its time, and the board status follows the flow (stage 1 done = בטיפול, stage 3
+   done = הסתיים, חסר דוח, close = נסגר).
+   Based on: Interior Ministry security-officer guide (events log, shift handover), Data Security
+   Regulations 2017, Penal Law 368ד, and NENA / APCO call-handling standards (best practice). */
+var FL_ST=[{k:'rcv',t:'קליטה',d:'מה קרה ואיפה. מוודאים את הפרטים לפני שפועלים.'},
+ {k:'ass',t:'הערכה',d:'כמה זה דחוף ולמי חובה להודיע.'},
+ {k:'act',t:'טיפול',d:'מי יצא לשטח, מי עודכן ומה קורה במקום.'},
+ {k:'cls',t:'סגירה ותיעוד',d:'איך זה הסתיים ומה נשאר לחוק ולמשמרת הבאה.'}];
+var FL_DANGER=[['none','אין סכנה מיידית'],['life','סכנת חיים'],['injured','יש פצועים'],['weapon','נשק'],['child','מעורב ילד'],['fire','אש או עשן']];
+var FL_BODY={p100:'משטרה 100',m101:'מד״א 101',f102:'כבאות 102',sec:'ביטחון העירייה',wel:'רווחה עירונית',hfc:'פיקוד העורף 104'};
+var FL_TEL={p100:'100',m101:'101',f102:'102',hfc:'104'};
+var FL_EVTO={p100:'משטרה 100',m101:'מד״א 101',f102:'כבאות 102',sec:'ביטחון העירייה'};
+var _flView=null, _flMiss=null, _flTick=null, _flTmp={};
+function _flKind(o){ var e=(o&&o.e)||{}, t=e.type||e.k||''; if(t==='sos'||t==='abduct'||t==='missing') return t;
+ var c=String(e.t||''); if(/גוף/.test(c)) return 'violence'; if(/רכוש/.test(c)) return 'property'; if(/סדר/.test(c)) return 'disorder'; return 'other'; }
+function _flGet(id){ var B=_boardLoad(); B.flow=B.flow||{}; return B.flow[id]||{v:{}}; }
+function _flPut(id,k,val){ var B=_boardLoad(); B.flow=B.flow||{}; var F=B.flow[id]||(B.flow[id]={v:{},at:Date.now()});
+ if(val==null) delete F.v[k]; else { val.ts=Date.now(); F.v[k]=val; } _boardSave(B); return F; }
+function _flDg(F){ return ((F.v.danger||{}).v)||[]; }
+/* bodies the desk MUST notify, from the event type and the danger answers. They cannot be unticked. */
+function _flLocks(o,F){ var k=_flKind(o), dg=_flDg(F), L={};
+ function add(b,why){ if(!L[b]) L[b]=why; }
+ if(k==='missing'||k==='abduct') add('p100','נעדר או חשד לחטיפה: מדווחים למשטרה מיד');
+ if(k==='violence') add('p100','אלימות: מדווחים למשטרה');
+ if(dg.indexOf('weapon')>=0) add('p100','יש נשק במקום');
+ if(dg.indexOf('life')>=0||dg.indexOf('injured')>=0) add('m101','סכנת חיים או פצועים');
+ if(dg.indexOf('fire')>=0) add('f102','אש או עשן');
+ return L; }
+function _flNotified(F){ var n=(F.v.notify||{}).v; return Array.isArray(n)?n:[]; }
+/* the steps of one stage, for this event */
+function _flItems(o,F,s){ var k=_flKind(o), I=[];
+ if(s===0){
+  I.push({k:'loc',t:'המיקום אומת',ty:'choice',opts:['אומת מול המדווח','אומת מהמפה ומהמערכת'],h:'בודקים שהנקודה במפה היא המקום הנכון, לפני ששולחים מישהו.',loc:true});
+  I.push({k:'cb',t:'מספר טלפון לחזרה',ty:'text',ph:'למשל 050-1234567',dir:'ltr',h:'אם השיחה תתנתק, צריך לדעת לאן לחזור.',na:['מספר מאומת באפליקציה','המדווח לא השאיר מספר']});
+  I.push({k:'who',t:'מי מדווח',ty:'text',ph:'שם המדווח',na:['מדווח אנונימי','דיווח אוטומטי מהמערכת']});
+  I.push({k:'nat',t:'מה קורה, במשפט אחד',ty:'text',ph:'למשל: אישה קוראת לעזרה ליד הגן',min:4});
+  I.push({k:'danger',t:'יש סכנה מיידית?',ty:'multi',opts:FL_DANGER,h:'התשובה קובעת למי חובה להודיע בשלב הבא.'});
+  I.push({k:'dup',t:'אירוע חדש או המשך לאירוע קיים?',ty:'choice',opts:['אירוע חדש','המשך לאירוע שכבר פתוח'],h:'כך לא שולחים כוח פעמיים לאותו מקום.'});
+ }
+ if(s===1){
+  var top=(k==='sos'||k==='abduct'||_flDg(F).some(function(x){ return x==='life'||x==='weapon'; }));
+  I.push({k:'prio',t:'דחיפות',ty:'choice',opts:['דחוף מאוד','דחוף','רגיל'],h:top?'מומלץ: דחוף מאוד, לפי סוג האירוע והסכנה.':'בוחרים לפי הסכנה שסימנתם בשלב הקליטה.'});
+  I.push({k:'notify',t:'למי חובה להודיע',ty:'bodies',h:'הגורמים המסומנים בנעילה הם חובה לפי סוג האירוע. אפשר להוסיף עוד.'});
+  if(k==='missing'||k==='abduct') I.push({k:'q_last',t:'מתי ואיפה נראה לאחרונה, ומה לבש',ty:'text',ph:'למשל: 16:40 ליד בית הספר, חולצה אדומה',min:4});
+  if(k==='abduct'){ I.push({k:'q_susp',t:'חשוד, רכב וכיוון',ty:'text',ph:'למשל: רכב לבן, נסע צפונה',na:['אין פרטים על חשוד']});
+   I.push({k:'q_phone',t:'לא מתקשרים לטלפון של הילד',ty:'ack',b:'הבנתי, לא נתקשר',h:'שיחה יכולה לחשוף את הילד. רק המשטרה מחליטה על זה.'}); }
+  if(k==='violence') I.push({k:'q_safe',t:'התוקף עדיין במקום?',ty:'choice',opts:['עדיין במקום','עזב את המקום','לא ידוע']});
+  if(k==='property') I.push({k:'q_pres',t:'המדווח התבקש לא לגעת בזירה',ty:'ack',b:'נאמר למדווח',h:'שומרים על הזירה עד שהמשטרה מגיעה.',na:['אין זירה לשמור']});
+  if(k==='disorder') I.push({k:'q_pow',t:'פקחים אוכפים רק בנוכחות שוטר',ty:'ack',b:'הבנתי',h:'סמכות האכיפה של פקחים עירוניים חלה רק כשיש שוטר במקום.',na:['לא נשלחים פקחים']});
+  if(k==='sos') I.push({k:'q_ans',t:'המדווח עונה?',ty:'choice',opts:['ענה ודיבר איתנו','אין מענה']});
+ }
+ if(s===2){
+  I.push({k:'disp',t:'מי יוצא לשטח',ty:'disp',h:'הלוח לא שולח לכוחות האלה. מזניקים אותם בקשר או בטלפון, וכאן רושמים מי יצא.',na:['לא נדרש כוח בשטח','הטיפול הועבר לגורם חיצוני']});
+  I.push({k:'team',t:'התראה לצוות השומרים',ty:'team',h:'נשלחת מכאן לאפליקציית SH✡MER של ראשי הצוות ומצלצלת עד שהם עונים. כאן רואים מי קיבל ומי ענה.',na:['לא נדרשת התראה לצוות','הצוות עודכן בקשר או בטלפון']});
+  _flNotified(F).forEach(function(b){ I.push({k:'n_'+b,t:'עודכן: '+FL_BODY[b],ty:'text',ph:'מספר פנייה, או שם מי שקיבל את הדיווח',body:b,min:2,b:'נרשם'}); });
+  I.push({k:'upd',t:'עדכון מהשטח',ty:'upd',ph:'למשל: הסיור הגיע, המצב רגוע',h:'רושמים מה קורה במקום. אם אין עדכון 10 דקות אחרי השיגור, זה מסומן.',na:['לא נשלח כוח לשטח']});
+  I.push({k:'evid',t:'ראיות ותיעוד',ty:'choice',opts:['צולמו תמונות או וידאו','התבקשו צילומי מצלמות'],na:['אין מה לתעד']});
+ }
+ if(s===3){
+  I.push({k:'out',t:'איך זה הסתיים',ty:'choice',opts:EV_OUT});
+  I.push({k:'sum',t:'סיכום קצר לדוח',ty:'text',ph:'למשל: הסיור הגיע תוך 6 דקות, לא נדרש פינוי',min:5});
+  I.push({k:'loop',t:'המדווח עודכן איך זה הסתיים',ty:'ack',b:'עודכן',na:['מדווח אנונימי','אין דרך ליצור איתו קשר']});
+  if(_flDg(F).indexOf('child')>=0) I.push({k:'law368',t:'חובת דיווח על קטין (סעיף 368ד)',ty:'choice',opts:['דווח לפקיד סעד או למשטרה'],h:'אם עולה חשד לפגיעה בקטין, חלה חובת דיווח. היועץ המשפטי של הרשות יאשר את הנוהל.',na:['לא עולה חשד לפגיעה בקטין']});
+  I.push({k:'hand',t:'מה עובר למשמרת הבאה',ty:'text',ph:'למשל: לחזור לתושבת מחר בבוקר',na:['אין מה להעביר']});
+  var hi=((F.v.prio||{}).v==='דחוף מאוד');
+  I.push({k:'deb',t:'תחקיר',ty:'choice',opts:['תחקיר נקבע','תחקיר בוצע'],h:hi?'באירוע דחוף מאוד תחקיר הוא חובה.':'',na:hi?null:['אירוע שגרתי, אין צורך']});
+ }
+ return I; }
+function _flOk(it,o,F){ var x=F.v[it.k]; if(!x) return false; if(x.na) return !!(it.na&&String(x.na).trim().length>1);
+ var v=x.v;
+ if(it.ty==='text') return String(v||'').trim().length>=(it.min||2);
+ if(it.ty==='multi') return Array.isArray(v)&&v.length>0;
+ if(it.ty==='bodies'){ var L=_flLocks(o,F), n=Array.isArray(v)?v:[]; return Object.keys(L).every(function(b){ return n.indexOf(b)>=0; }); }
+ if(it.ty==='team') return Array.isArray(v)&&v.some(function(r){ return r.st!=='fail'&&r.st!=='unconf'; });
+ if(it.ty==='upd'||it.ty==='disp') return Array.isArray(v)&&v.length>0;
+ return v!=null&&v!==''; }
+function _flStageOk(o,F,s){ return _flItems(o,F,s).every(function(it){ return _flOk(it,o,F); }); }
+function _flCur(o,F){ for(var s=0;s<4;s++){ if(!_flStageOk(o,F,s)) return s; } return 4; }
+function _flCount(id){ try{ var o=_liveEvents[id], F=_flGet(id), n=0; for(var s=0;s<4;s++) _flItems(o,F,s).forEach(function(it){ if(_flOk(it,o,F)) n++; }); return n; }catch(e){ return 0; } }
+function _flDoneTo(id,n){ try{ var o=_liveEvents[id]; if(!o) return true; var F=_flGet(id); for(var s=0;s<n;s++){ if(!_flStageOk(o,F,s)) return false; } return true; }catch(e){ return true; } }
+function _flVal(it,x){ if(!x) return ''; if(x.na) return 'לא רלוונטי: '+x.na; var v=x.v;
+ if(it.ty==='multi') return v.map(function(k){ var d=FL_DANGER.filter(function(z){ return z[0]===k; })[0]; return d?d[1]:k; }).join(', ');
+ if(it.ty==='bodies') return v.length?v.map(function(b){ return FL_BODY[b]||b; }).join(', '):'אין גורם חיצוני';
+ if(it.ty==='disp') return v.join(', ');
+ if(it.ty==='team') return _flTeamSum(v);
+ if(it.ty==='upd') return v.length+(v.length===1?' עדכון':' עדכונים')+', אחרון: '+v[v.length-1].t;
+ if(it.ty==='ack') return it.b||'בוצע';
+ return String(v); }
+/* the board record follows the flow, with who handled and who was told, for the export */
+function _flD(id,pd){ var F=_flGet(id), d={}; pd=pd||{}; var dsp=((F.v.disp||{}).v)||[];
+ if(dsp.length) d.who=dsp.join(', ').slice(0,60); else if(pd.who) d.who=pd.who;
+ var to=_flNotified(F).map(function(b){ return FL_EVTO[b]; }).filter(Boolean); d.to=to.length?to:['לא הועבר'];
+ var refs=_flNotified(F).map(function(b){ var x=F.v['n_'+b]; return x&&x.v?(FL_BODY[b]+' '+x.v):''; }).filter(Boolean).join(', ');
+ if(refs) d.ref=refs.slice(0,120); if(pd.files) d.files=pd.files; return d; }
+function _flStatus(id,st,note){ try{ var B=_boardLoad(); B.reviews=B.reviews||{}; var pv=B.reviews[id]||{}, R={open:0,inprog:1,handled:2,closed:3};
+ if((R[pv.status]||0)>=R[st]) return; var lg=(pv.log||[]).slice(-49); lg.push({ts:Date.now(),st:st,note:note||''});
+ B.reviews[id]={status:st,note:note||pv.note||'',out:pv.out,at:Date.now(),log:lg,resp:pv.resp,d:_flD(id,pv.d)}; _boardSave(B); }catch(e){}
+ try{ boardRefresh(); }catch(e){} }
+function _flSay(t){ try{ if(/ביקשו עזרה|אין מענה|לא ניתן היה לעצור/.test(String(t))){ var u=document.getElementById('fl-live3'); if(!u){ u=document.createElement('div'); u.id='fl-live3'; u.className='fl-sr'; u.setAttribute('aria-live','assertive'); u.setAttribute('role','alert'); document.body.appendChild(u); } var q3=(window._flSayQ3=window._flSayQ3||[]); q3.push(t); if(q3.length>1) return; u.textContent=''; setTimeout(function(){ u.textContent=q3.map(function(z){ return String(z).replace(/\.+\s*$/,''); }).join('. ')+'.'; window._flSayQ3=[]; },80); return; }
+ var a=document.getElementById('fl-live2'); if(!a){ a=document.createElement('div'); a.id='fl-live2'; a.className='fl-sr'; a.setAttribute('aria-live','polite'); a.setAttribute('role','status'); document.body.appendChild(a); }
+ var q=(window._flSayQ=window._flSayQ||[]); q.push(t); if(q.length>1) return; a.textContent=''; setTimeout(function(){ a.textContent=q.map(function(z){ return String(z).replace(/\.+\s*$/,''); }).join('. ')+'.'; window._flSayQ=[]; },80); }catch(e){} }
+/* text that goes into the event log and the report: plain text only */
+function _flClean(t){ return String(t==null?'':t).replace(/[<>]/g,'').slice(0,300); }
+function _flToast(html,ms){ try{ var t=document.createElement('div'); t.className='rfin-toast fl-toast'; t.setAttribute('role','status'); t.innerHTML=html; document.body.appendChild(t); setTimeout(function(){ try{ t.remove(); }catch(e){} },ms||7000); }catch(e){} }
+/* save one step, log it, move the board status, and re-draw */
+function _flSet(id,k,val,label){ var o=_liveEvents[id]; if(!o) return; var F0=_flGet(id), s0=_flCur(o,F0);
+ var F=_flPut(id,k,val), it=null; for(var s=0;s<4&&!it;s++) it=_flItems(o,F,s).filter(function(z){ return z.k===k; })[0];
+ try{ respLog(id,_flClean((it?it.t:k)+': '+(label||_flVal(it||{},F.v[k])))); }catch(e){}
+ if(k==='loc') try{ _scMark(id,'locate'); }catch(e){}
+ if(k==='disp'||k.indexOf('n_')===0) try{ _scMark(id,'contact'); }catch(e){}
+ var s1=_flCur(o,F);
+ if(s1>s0){ _flView=Math.min(s1,3); _flMiss=null;
+  if(s0===0&&s1>=1) _flStatus(id,'inprog','שלב הקליטה הושלם');
+  if(s1>=3&&s0<3){ _flStatus(id,'handled','שלב הטיפול הושלם, נשאר לתעד ולסגור'); try{ _scMark(id,'resolve'); }catch(e){} }
+  if(s1<4) _flSay('שלב '+FL_ST[s0].t+' הושלם. עכשיו: '+FL_ST[s1].t); else _flSay('כל השלבים הושלמו. אפשר לסגור את האירוע.');
+ } else _flSay('נשמר: '+(it?it.t:''));
+ if(_flMiss) _flMiss=_flMiss.filter(function(x){ return x!==k; });
+ _flRender(id); _flFocusNext(); }
+function flChoose(id,k,i){ var o=_liveEvents[id]; if(!o) return; var F=_flGet(id), it=null; for(var s=0;s<4&&!it;s++) it=_flItems(o,F,s).filter(function(z){ return z.k===k; })[0];
+ if(!it) return; var v=it.opts[i]; if(k==='loc'&&v==='אומת מהמפה ומהמערכת') try{ flyToLive(+o.e.lat,+o.e.lng,id); }catch(e){}
+ _flSet(id,k,{v:v}); }
+function flText(id,k){ var el=document.getElementById('fl-in-'+k), v=String((el||{}).value||'').trim().slice(0,200), o=_liveEvents[id]; if(!o) return;
+ var F=_flGet(id), it=null; for(var s=0;s<4&&!it;s++) it=_flItems(o,F,s).filter(function(z){ return z.k===k; })[0];
+ if(v.length<((it&&it.min)||2)){ _flErr(k,'כתבו כאן כמה מילים, או סמנו ״לא רלוונטי״ אם זה לא מתאים.'); try{ el.focus(); }catch(e){} return; }
+ _flSet(id,k,{v:v}); }
+function flAck(id,k){ _flSet(id,k,{v:1}); }
+function flMultiTog(b,k){ var on=!b.classList.contains('on'), v=b.getAttribute('data-v'), g=b.parentNode;
+ [].forEach.call(g.children,function(x){ var xv=x.getAttribute('data-v'); if(on&&x!==b&&(v==='none'||xv==='none')){ x.classList.remove('on'); x.setAttribute('aria-pressed','false'); } });
+ b.classList.toggle('on',on); b.setAttribute('aria-pressed',on?'true':'false'); }
+function flMultiSave(id,k){ var v=[].map.call(document.querySelectorAll('#fl-it-'+k+' .fl-chips button.on'),function(b){ return b.getAttribute('data-v'); });
+ if(!v.length){ _flErr(k,'בחרו לפחות תשובה אחת. אם אין סכנה, בחרו ״אין סכנה מיידית״.'); return; } _flSet(id,k,{v:v}); }
+function flBodiesSave(id){ var v=[].map.call(document.querySelectorAll('#fl-it-notify .fl-chips button.on'),function(b){ return b.getAttribute('data-v'); }); _flSet(id,'notify',{v:v}); }
+function flDispSave(id){ var o=_liveEvents[id]; if(!o) return; var g=_respGroups(o.e||{}), v=[].map.call(document.querySelectorAll('#fl-it-disp .fl-chips button.on'),function(b){ var k=b.getAttribute('data-v'), x=g.filter(function(z){ return z.k===k; })[0]; return x?x.t:k; });
+ var ex=String((document.getElementById('fl-in-disp')||{}).value||'').trim().slice(0,60); if(ex) v.push(ex);
+ if(!v.length){ _flErr('disp','סמנו מי יצא, או בחרו ״לא רלוונטי״ עם הסיבה.'); return; } _flSet(id,'disp',{v:v}); }
+function flUpd(id){ var el=document.getElementById('fl-in-upd'), t=String((el||{}).value||'').trim().slice(0,160); if(t.length<3){ _flErr('upd','כתבו מה קורה בשטח, במשפט אחד.'); return; }
+ var F=_flGet(id), a=(((F.v.upd||{}).v)||[]).slice(-19); a.push({ts:Date.now(),t:t}); _flSet(id,'upd',{v:a},t); }
+function flNaOpen(k){ var w=document.getElementById('fl-na-'+k); if(w){ w.hidden=!w.hidden; if(!w.hidden) try{ w.querySelector('button,input').focus(); }catch(e){} } }
+function flNa(id,k,i){ var o=_liveEvents[id]; if(!o) return; var F=_flGet(id), it=null; for(var s=0;s<4&&!it;s++) it=_flItems(o,F,s).filter(function(z){ return z.k===k; })[0];
+ var r=(i==null)?String((document.getElementById('fl-nar-'+k)||{}).value||'').trim().slice(0,120):(it&&it.na?it.na[i]:'');
+ if(r.length<3){ _flErr(k,'כתבו בכמה מילים למה זה לא רלוונטי.'); return; } if(k==='team'&&window._flTmBusy===id){ _flErr(k,'השליחה עוד בתהליך. אפשר לסמן ״לא רלוונטי״ כשהיא תסתיים.'); return; } var tv=(k==='team'&&F.v.team&&Array.isArray(F.v.team.v))?F.v.team.v:null; _flSet(id,k,tv?{na:r,v:tv}:{na:r}); }
+function flEdit(id,k){ _flTmp[k]=1; _flRender(id); try{ var x=document.querySelector('#fl-it-'+k+' button,#fl-it-'+k+' input'); if(x) x.focus(); }catch(e){} }
+function _flErr(k,t){ var e=document.getElementById('fl-er-'+k); if(e){ e.textContent=''; setTimeout(function(){ e.textContent=t; },60); } else _flSay(t); }
+function flGo(id,s){ var o=_liveEvents[id]; if(!o) return; var F=_flGet(id), c=_flCur(o,F);
+ if(s<=c){ _flView=s; _flMiss=null; _flRender(id); try{ document.getElementById('fl-body').scrollIntoView({block:'nearest',behavior:'smooth'}); }catch(e){} return; }
+ /* locked: say exactly what is missing and take them to it */
+ _flView=c; _flMiss=_flItems(o,F,c).filter(function(it){ return !_flOk(it,o,F); }).map(function(it){ return it.k; });
+ _flRender(id); var n=_flMiss.length;
+ _flSay('אי אפשר לעבור לשלב '+FL_ST[s].t+' עדיין. בשלב '+FL_ST[c].t+' '+(n===1?'חסר צעד אחד':'חסרים '+n+' צעדים')+', הם מסומנים באדום.');
+ _flFocusNext(); }
+function flNext(id){ var o=_liveEvents[id]; if(!o) return; var s=(_flView==null?_flCur(o,_flGet(id)):_flView); flGo(id,s+1); }
+function _flFocusNext(){ setTimeout(function(){ try{ var x=document.querySelector('#fl-body .fl-it.miss .fl-ctl button, #fl-body .fl-it.miss .fl-ctl input, #fl-body .fl-it.todo .fl-ctl button, #fl-body .fl-it.todo .fl-ctl input, #fl-next');
+ if(x){ x.focus({preventScroll:true}); var r=x.closest('.fl-it')||x; if(r.scrollIntoView) r.scrollIntoView({block:'nearest',behavior:'smooth'}); } }catch(e){} },60); }
+function _flItemHtml(o,id,F,it,s){ var x=F.v[it.k], ok=_flOk(it,o,F), q=_jsq(id), edit=!!_flTmp[it.k], miss=(_flMiss||[]).indexOf(it.k)>=0;
+ var h='<div class="fl-it '+(ok&&!edit?'ok':(miss?'miss todo':'todo'))+'" id="fl-it-'+it.k+'">'
+  +'<div class="fl-ih"><span class="fl-mk" aria-hidden="true">'+(ok&&!edit?'✓':'')+'</span><span class="fl-t">'+ESC(it.t)+'</span>'
+  +(ok&&!edit?'<span class="fl-sr">, בוצע</span>':'<span class="fl-req">'+(it.na?'חובה, או לא רלוונטי':'חובה')+'</span>')+'</div>';
+ if(ok&&!edit){ var wn=(it.ty==='team'&&x&&Array.isArray(x.v)&&_flTeamWarn(x.v)); h+='<div class="fl-done'+(wn?' warn':'')+'"><span class="fl-v" dir="auto">'+ESC(_flVal(it,x))+'</span><span class="fl-tm" dir="ltr">'+ilHM(x.ts)+'</span>'
+   +('<button type="button" class="fl-ed" onclick="flEdit(\''+q+'\',\''+it.k+'\')" aria-label="שינוי: '+ESC(it.t)+'">שינוי</button>')+'</div>';
+   if(it.ty==='team'&&x&&(!x.na||Array.isArray(x.v))){ h+='<div class="fl-ctl">'+_flTeamHtml(id,F)+'<div class="fl-er" id="fl-er-team" role="alert"></div></div>'; }
+   if(it.ty==='upd'){ h+='<div class="fl-ctl fl-row"><input id="fl-in-upd" dir="auto" maxlength="160" placeholder="עדכון נוסף מהשטח" aria-label="עדכון נוסף מהשטח" onkeydown="if(event.key===\'Enter\'){event.preventDefault();flUpd(\''+q+'\');}"><button type="button" class="fl-b" onclick="flUpd(\''+q+'\')">הוספה</button></div>'; }
+   return h+'</div>'; }
+ if(it.h) h+='<div class="fl-h">'+ESC(it.h)+'</div>';
+ h+='<div class="fl-ctl">';
+ var cur=x&&x.v;
+ if(it.ty==='choice') h+='<div class="fl-chips" role="group" aria-label="'+ESC(it.t)+'">'+it.opts.map(function(op,i){ var on=(cur===op); return '<button type="button" aria-pressed="'+on+'" class="'+(on?'on':'')+'" onclick="flChoose(\''+q+'\',\''+it.k+'\','+i+')">'+ESC(op)+'</button>'; }).join('')+'</div>';
+ if(it.loc) h+='<div class="fl-row fl-sub"><button type="button" class="fl-b2" onclick="flyToLive('+(+o.e.lat)+','+(+o.e.lng)+',\''+q+'\')">זום לרחוב</button><button type="button" class="fl-b2" onclick="flCopyLoc(this,'+(+o.e.lat)+','+(+o.e.lng)+',\''+q+'\')">העתקת הנ״צ</button></div>';
+ if(it.ty==='text'){ var tv=(x&&x.v)?String(x.v):''; if(!tv&&it.k==='nat') tv=(o.m&&o.m.t)||'';
+  h+='<div class="fl-row"><input id="fl-in-'+it.k+'" '+(it.dir?'dir="'+it.dir+'"':'dir="auto"')+' maxlength="200" value="'+ESC(tv)+'" placeholder="'+ESC(it.ph||'')+'" aria-label="'+ESC(it.t)+'" onkeydown="if(event.key===\'Enter\'){event.preventDefault();flText(\''+q+'\',\''+it.k+'\');}">'
+   +'<button type="button" class="fl-b" onclick="flText(\''+q+'\',\''+it.k+'\')">'+(it.b||'שמירה')+'</button></div>';
+  if(it.body&&FL_TEL[it.body]) h+='<div class="fl-row fl-sub"><a class="fl-b2" href="tel:'+FL_TEL[it.body]+'">התקשרות ל-'+FL_TEL[it.body]+'</a><span class="fl-h" style="margin:0">רושמים את מספר הפנייה שנותנים לכם בשיחה.</span></div>'; }
+ if(it.ty==='ack') h+='<button type="button" class="fl-b" onclick="flAck(\''+q+'\',\''+it.k+'\')">'+ESC(it.b||'בוצע')+'</button>';
+ if(it.ty==='multi'){ var mv=(x&&x.v)||[]; h+='<div class="fl-chips" role="group" aria-label="'+ESC(it.t)+'">'+it.opts.map(function(op){ var on=mv.indexOf(op[0])>=0; return '<button type="button" aria-pressed="'+on+'" class="'+(on?'on':'')+(op[0]==='none'?'':' warn')+'" data-v="'+op[0]+'" onclick="flMultiTog(this)">'+ESC(op[1])+'</button>'; }).join('')+'</div><button type="button" class="fl-b" onclick="flMultiSave(\''+q+'\',\''+it.k+'\')">אישור התשובה</button>'; }
+ if(it.ty==='bodies'){ var L=_flLocks(o,F), bv=(x&&x.v)||Object.keys(L);
+  h+='<div class="fl-chips" role="group" aria-label="'+ESC(it.t)+'">'+Object.keys(FL_BODY).map(function(b){ var lk=!!L[b], on=lk||bv.indexOf(b)>=0;
+   return '<button type="button" data-v="'+b+'" aria-pressed="'+on+'" class="'+(on?'on':'')+(lk?' lock':'')+'"'+(lk?' aria-disabled="true" title="'+ESC(L[b])+'"':' onclick="flMultiTog(this)"')+'>'+(lk?'🔒 ':'')+ESC(FL_BODY[b])+'</button>'; }).join('')+'</div>';
+  var lw=Object.keys(L).map(function(b){ return '<div class="fl-lock">🔒 '+ESC(FL_BODY[b])+': '+ESC(L[b])+'</div>'; }).join('');
+  h+=lw+'<button type="button" class="fl-b" onclick="flBodiesSave(\''+q+'\')">אישור רשימת הגורמים</button>'; }
+ if(it.ty==='disp'){ var g=_respGroups(o.e||{});
+  h+='<div class="fl-chips" role="group" aria-label="'+ESC(it.t)+'">'+g.map(function(z){ return '<button type="button" data-v="'+z.k+'" aria-pressed="false" onclick="flMultiTog(this)">'+z.i+' '+ESC(z.t)+'</button>'; }).join('')+'</div>'
+   +'<div class="fl-row"><input id="fl-in-disp" dir="auto" maxlength="60" placeholder="שם הסייר או הצוות (לא חובה)" aria-label="שם הסייר או הצוות"><button type="button" class="fl-b" onclick="flDispSave(\''+q+'\')">רישום מי יצא</button></div>'; }
+ if(it.ty==='team') h+=_flTeamHtml(id,F);
+ if(it.ty==='upd') h+='<div class="fl-row"><input id="fl-in-upd" dir="auto" maxlength="160" placeholder="'+ESC(it.ph)+'" aria-label="'+ESC(it.t)+'" onkeydown="if(event.key===\'Enter\'){event.preventDefault();flUpd(\''+q+'\');}"><button type="button" class="fl-b" onclick="flUpd(\''+q+'\')">הוספה</button></div><div class="fl-stale" id="fl-stale" role="status"></div>';
+ h+='</div>';
+ if(it.na){ h+='<button type="button" class="fl-nab" onclick="flNaOpen(\''+it.k+'\')" aria-expanded="false">לא רלוונטי כאן?</button><div class="fl-na" id="fl-na-'+it.k+'" hidden><div class="fl-h" style="margin:0 0 6px">בחרו סיבה. היא נרשמת ביומן.</div><div class="fl-chips">'
+   +it.na.map(function(r,i){ return '<button type="button" onclick="flNa(\''+q+'\',\''+it.k+'\','+i+')">'+ESC(r)+'</button>'; }).join('')+'</div>'
+   +'<div class="fl-row"><input id="fl-nar-'+it.k+'" dir="auto" maxlength="120" placeholder="סיבה אחרת" aria-label="סיבה אחרת"><button type="button" class="fl-b2" onclick="flNa(\''+q+'\',\''+it.k+'\')">שמירת הסיבה</button></div></div>'; }
+ h+='<div class="fl-er" id="fl-er-'+it.k+'" role="alert">'+(miss?(it.ty==='text'&&it.k==='nat'?'חסר. בודקים את הטקסט ולוחצים ״שמירה״ כדי לאשר.':(it.na?'חסר. צריך לבצע את זה, או לסמן ״לא רלוונטי״ עם סיבה.':'חסר. זה צעד חובה, אי אפשר לדלג עליו.')):'')+'</div>';
+ return h+'</div>'; }
+function _flRender(id){ var w=document.getElementById('fl-wrap'), o=_liveEvents[id]; if(!w||!o) return;
+ if(!o._log){ try{ o._log=(((_boardLoad().reviews||{})[id]||{}).resp||[]).slice(); }catch(e){ o._log=[]; } }
+ var F=_flGet(id), c=_flCur(o,F), v=(_flView==null||_flView>c)?Math.min(c,3):Math.min(_flView,3); _flView=v; var q=_jsq(id);
+ var h='<div class="fl-top" role="list" aria-label="שלבי הטיפול באירוע">'+FL_ST.map(function(S,i){ var st=i<c?'ok':(i===c?'now':'lock');
+   return '<button type="button" role="listitem" class="fl-sg '+st+(i===v?' view':'')+'"'+(i===v?' aria-current="step"':'')+(st==='lock'?' aria-disabled="true"':'')+' onclick="flGo(\''+q+'\','+i+')"><span class="fl-sgi" aria-hidden="true">'+(st==='ok'?'✓':(st==='lock'?'🔒':'●'))+'</span><b>'+S.t+'</b><span class="fl-sgs">'+(st==='ok'?'הושלם':(st==='now'?'עכשיו':'נעול'))+'</span></button>'; }).join('')+'</div>';
+ var items=_flItems(o,F,v), nOk=items.filter(function(it){ return _flOk(it,o,F); }).length;
+ h+='<div class="fl-body" id="fl-body"><div class="fl-bh"><b>שלב '+(v+1)+' מתוך 4: '+FL_ST[v].t+'</b><span>'+nOk+' מתוך '+items.length+' צעדים</span></div><div class="fl-bd">'+FL_ST[v].d+'</div>';
+ h+=items.map(function(it){ return _flItemHtml(o,id,F,it,v); }).join('');
+ if(v===2) h+='<details class="rfold"><summary>העברת ראיות לגורם מוסמך</summary><div id="resp-evid">'+_evidenceHtml(o,id)+'</div></details>';
+ if(v===1) h+='<details class="rfold"><summary>מענה מוכח לסוג אירוע זה</summary>'+_respMenim(o.e||{},o.m||{})+'</details>';
+ h+='</div>';
+ if(v<3){ var ok=nOk===items.length; h+='<button type="button" id="fl-next" class="fl-next'+(ok?' go':'')+'" onclick="flNext(\''+q+'\')">'+(ok?'המשך לשלב '+(v+2)+': '+FL_ST[v+1].t+' ←':'כדי להמשיך לשלב '+FL_ST[v+1].t+((items.length-nOk)===1?' חסר צעד אחד':' חסרים '+(items.length-nOk)+' צעדים'))+'</button>'; }
+ else { var all=(c>=4);
+  h+='<div class="rfin"><button type="button" id="fl-next" class="rfin-btn'+(all?'':' fl-off')+'" aria-disabled="'+(!all)+'" onclick="flClose(\''+q+'\')">✓ סגירת האירוע</button>'
+   +'<div class="rfin-h">'+(all?'האירוע יירד מהמפה, והכול נשמר ביומן ובדוח המיוצא.':'אפשר לסגור רק כשכל הצעדים בארבעת השלבים בוצעו או סומנו ״לא רלוונטי״ עם סיבה.')+'</div>'
+   +(typeof incidentReport==='function'?'<button type="button" class="fl-b2" style="margin-top:8px" onclick="incidentReport(\''+q+'\')">תצוגת דוח האירוע (PDF)</button>':'')+'</div>'; }
+ h+='<details class="rfold"><summary>יומן האירוע, כל צעד עם השעה</summary><div class="resp-log" id="resp-log">'+_respLogHtml(o._log||[])+'</div></details>';
+ var tk=window._flTmNoKeep?null:[].map.call(document.querySelectorAll('#fl-it-team .fl-tlb'),function(b){ return [b.getAttribute('data-u'),b.classList.contains('on')]; }); window._flTmNoKeep=0;
+ _flTmp={}; w.innerHTML=h; _flStale(id);
+ if(tk&&tk.length) tk.forEach(function(z){ [].forEach.call(document.querySelectorAll('#fl-it-team .fl-tlb'),function(b){ if(b.getAttribute('data-u')===z[0]){ b.classList.toggle('on',z[1]); b.setAttribute('aria-pressed',String(z[1])); } }); });
+ _flTeamPaint();
+ if(!_flTick) _flTick=setInterval(function(){ try{ if(!document.getElementById('fl-wrap')){ clearInterval(_flTick); _flTick=null; return; } _flStale(_respOpenId); }catch(e){} },30000); }
+/* v462, TEAM ALERT INSIDE THE FLOW (Dave, 15 Dec 2026: "what happens when users connect other things?").
+   The one channel Command really sends on today: team leaders linked to this Command through their own
+   SH✡MER app (👥 צוות שומרים). The alert rings their phone until they answer, and their answer comes back
+   here. Each leader row says what actually happened: not sent, sent and waiting, answered, asked for help,
+   or no answer in 2 minutes (then: call them). Nothing on this step pretends to send what it doesn't. */
+var FL_TM_ST={sent:['wait','נשלחה, ממתינים לתשובה'],ok:['ok','ענו: הכול בסדר'],coded:['ok','אישרו שקיבלו'],help:['bad','ביקשו עזרה. התקשרו עכשיו או פנו בקשר'],noans:['bad','אין מענה אחרי 2 דקות. התקשרו או פנו בקשר'],fail:['bad','לא נשלחה. התקשרו או פנו בקשר'],unconf:['bad','לא התקבל אישור שההתראה יצאה. התקשרו או פנו בקשר'],over:['bad','הוחלפה בהתראה חדשה יותר לאותו ראש צוות. התקשרו כדי לוודא'],unk:['bad','לא ידוע: אין חיבור, התשובות לא מתעדכנות. התקשרו כדי לוודא'],nostop:['bad','לא ניתן היה לעצור את ההתראה. הודיעו לראש הצוות בטלפון'],stopping:['wait','עוצרים את ההתראה…'],stopped:['','ההתראה נעצרה']};
+var FL_TM_SH={sent:'ממתינים לתשובה',ok:'הכול בסדר',coded:'אישרו',help:'ביקשו עזרה',noans:'אין מענה',fail:'לא נשלחה',unconf:'לא אושרה שליחה',over:'הוחלפה, לוודא בטלפון',unk:'לא ידוע, אין חיבור',nostop:'ההתראה לא נעצרה',stopping:'עוצרים…',stopped:'נעצרה'}, FL_TM_WAIT=120000;
+function _flTeamMode(){ try{ if(typeof TEAM==='undefined'||typeof teamSend!=='function'||(typeof CLIENT!=='undefined'&&CLIENT&&CLIENT.demo)) return 'demo'; return TEAM.ready?'live':'wait'; }catch(e){ return 'demo'; } }
+function _flTeamList(){ var m=_flTeamMode();
+ if(m==='demo') return [{u:'dm1',n:'ראש צוות צפון (הדגמה)'},{u:'dm2',n:'ראש צוות מרכז (הדגמה)'}];
+ if(m!=='live') return []; return Object.keys(TEAM.leaders||{}).map(function(u){ return {u:u,n:_flClean((TEAM.leaders[u]||{}).name||'ראש צוות').slice(0,40)}; }); }
+/* the status lives on the event's own record. A live answer to this alert wins. A newer alert to the same leader
+   (one alert slot per leader) shows as replaced, with that alert's answer. "No answer" is decided only while the
+   team connection is up, so a reload or an offline console never invents it */
+function _flTeamSt(r){ if(!r) return null;
+ if(r.demo){ if(r.st&&r.st!=='sent') return r.st; var t=Date.now()-(r.ts||0); return r.u==='dm1'?(t<3000?'sent':'ok'):(t<6000?'sent':'noans'); }
+ var st=r.st||'sent', ready=false, o=null; try{ ready=!!TEAM.ready; o=(TEAM.out||{})[r.u]; }catch(e){}
+ var off=(window._flTmOn===false)||(!ready&&!!window._flTmFail), late=r.ts&&Date.now()-r.ts>FL_TM_WAIT;
+ if(ready&&o&&o.id===r.id&&o.st&&o.st!=='sent'&&(st==='sent'||st==='noans')) return (o.st==='noans'&&off)?'unk':o.st;
+ if(st==='stopping'){ if(ready&&o&&o.id===r.id&&o.st==='stopped') return 'stopped'; return (Date.now()-(r.sts||0)>9000)?'nostop':'stopping'; }
+ if(st!=='sent') return st;
+ if(off) return late?'unk':'sent';
+ if(!ready||!window._flTmPings) return 'sent';
+ if(o&&o.id!==r.id&&o.ts>r.ts) return 'over';
+ return Date.now()-r.ts>FL_TM_WAIT?'noans':'sent'; }
+/* "no answer" is decided only after the answers already waiting in the team inbox have loaded */
+function _flTmPingsLoad(){ try{ if(window._flTmPings||window._flTmPingsP||!TEAM.ready||!TEAM.db) return; window._flTmPingsP=1;
+ try{ TEAM.db.ref('.info/connected').on('value',function(c){ var on=!!c.val(), was=window._flTmOn; window._flTmOn=on; if(was!=null&&was!==on) _flTeamRedraw(); }); }catch(e){}
+ TEAM.db.ref('ping/'+TEAM.uid).once('value').then(function(){ setTimeout(function(){ window._flTmPings=1; window._flTmPingsP=0; _flTeamPaint(); },300); },function(){ window._flTmPingsP=0; }); }catch(e){} }
+function _flTeamTxt(r,st){ var d=FL_TM_ST[st]; if(!d) return '';
+ if(r&&r.demo&&st==='noans') return 'אין מענה (בהדגמה אחרי 6 שניות, בפועל אחרי 2 דקות). התקשרו או פנו בקשר';
+ return d[1]; }
+function _flTeamLast(v){ var last={}; (v||[]).forEach(function(r){ last[r.u]=r; }); return last; }
+function _flTeamSum(v){ var last=_flTeamLast(v); return Object.keys(last).map(function(u){ var r=last[u]; return r.n+': '+(FL_TM_SH[_flTeamSt(r)]||''); }).join('; '); }
+function _flTeamWarn(v){ var last=_flTeamLast(v); return Object.keys(last).some(function(u){ var st=_flTeamSt(last[u]); return st==='help'||st==='noans'||st==='fail'||st==='unconf'||st==='over'||st==='unk'||st==='nostop'; }); }
+function _flTeamRec(id,rid,patch){ try{ var B=_boardLoad(), x=((B.flow||{})[id]||{v:{}}).v.team; if(!x||!Array.isArray(x.v)) return;
+ x.v.forEach(function(r){ if(r.id===rid) for(var k in patch) r[k]=patch[k]; }); _boardSave(B); }catch(e){} }
+function _flClosed(id){ try{ var o=_liveEvents[id]; if(!o||o.closed) return true; return (((_boardLoad().reviews||{})[id]||{}).status)==='closed'; }catch(e){ return true; } }
+/* redraw only the team step, keeping exactly the operator's ticks and focus, so typing elsewhere is never lost */
+function _flTeamRedraw(){ try{ var id=_respOpenId, o=id&&_liveEvents[id], el=document.getElementById('fl-it-team'); if(!o||!el) return;
+ var F=_flGet(id), it=null; for(var s=0;s<4&&!it;s++) it=_flItems(o,F,s).filter(function(z){ return z.k==='team'; })[0]; if(!it) return;
+ var had=el.querySelectorAll('.fl-tlb').length>0, keep=[].map.call(el.querySelectorAll('.fl-tlb.on'),function(b){ return b.getAttribute('data-u'); }), ae=document.activeElement, fu=(ae&&el.contains(ae))?(ae.getAttribute('data-u')||ae.id||''):null;
+ var t=document.createElement('div'); t.innerHTML=_flItemHtml(o,id,F,it,2); var n=t.firstChild; el.parentNode.replaceChild(n,el);
+ if(had) [].forEach.call(n.querySelectorAll('.fl-tlb'),function(b){ var on=keep.indexOf(b.getAttribute('data-u'))>=0; b.classList.toggle('on',on); b.setAttribute('aria-pressed',String(on)); });
+ if(fu!=null) try{ var fx=fu&&(n.querySelector('[data-u="'+(window.CSS&&CSS.escape?CSS.escape(fu):fu)+'"]')||document.getElementById(fu)); (fx||n.querySelector('button')).focus(); }catch(e){}
+ _flTeamPaint(); }catch(e){} }
+function flTeamRetry(){ window._flTmFail=0; window._flTmInit=0; _flTeamRedraw(); }
+function _flTeamConnect(){ if(window._flTmInit||typeof teamInit!=='function') return; window._flTmInit=1;
+ Promise.race([teamInit(),new Promise(function(ok,no){ setTimeout(function(){ no(new Error('timeout')); },8000); })]).then(function(){ try{ teamLS('on',1); }catch(e){} window._flTmWarm=Date.now(); _flTmPingsLoad(); _flTeamRedraw(); setTimeout(_flTeamRedraw,5500); },
+  function(){ if(typeof TEAM!=='undefined'&&TEAM.ready){ window._flTmWarm=Date.now(); _flTeamRedraw(); return; } window._flTmInit=0; window._flTmFail=1; _flTeamRedraw(); }); }
+function _flTeamHtml(id,F){ var q=_jsq(id), L=_flTeamList(), m=_flTeamMode(), x=F.v.team, sent=(x&&Array.isArray(x.v))?x.v:[], h='', busy=(window._flTmBusy===id);
+ if(m==='wait'){
+  if(window._flTmFail&&sent.length) return '<div class="fl-tl-note" data-tmw="1" role="status">אין חיבור לצוות השומרים כרגע, לכן התשובות לא מתעדכנות. התקשרו לראשי הצוות כדי לוודא.</div><div class="fl-row fl-sub"><button type="button" class="fl-b2" id="fl-tm-retry" onclick="flTeamRetry()">ניסיון חיבור נוסף</button></div>';
+  if(window._flTmFail) return '<div class="fl-tl-note" data-tmw="1" role="status">אין חיבור לצוות השומרים כרגע. מעדכנים את ראשי הצוות בקשר או בטלפון, ובוחרים ״לא רלוונטי״ עם הסיבה.</div><div class="fl-row fl-sub"><button type="button" class="fl-b2" id="fl-tm-retry" onclick="flTeamRetry()">ניסיון חיבור נוסף</button></div>';
+  _flTeamConnect(); return '<div class="fl-tl-note" data-tmw="1" role="status">'+(sent.length?'מתחברים לצוות השומרים כדי לעדכן תשובות…':'מתחברים לצוות השומרים…')+'</div>'; }
+ if(!L.length){ if(m==='live'&&Date.now()-(window._flTmWarm||0)<5000) return '<div class="fl-tl-note" data-tmw="1" role="status">טוענים את רשימת ראשי הצוות…</div>';
+  return '<div class="fl-tl-note" data-tmw="1">עדיין אין ראשי צוות מחוברים. כל ראש צוות מתחבר פעם אחת: שולחים הזמנה, והחיבור מאושר באפליקציה של ראש הצוות. מאז אפשר להתריע מכאן.</div>'
+  +'<div class="fl-row fl-sub"><button type="button" class="fl-b2" onclick="openTeam()">👥 הזמנת ראש צוות</button></div>'; }
+ if(m==='live'&&window._flTmOn===false) h+='<div class="fl-tl-note" role="status">אין חיבור לצוות השומרים כרגע, לכן התשובות לא מתעדכנות. התקשרו לראשי הצוות כדי לוודא.</div>';
+ h+='<div class="fl-tl" role="group" aria-label="ראשי הצוות. סמנו את מי להתריע">'+L.map(function(p){ var r=sent.filter(function(z){ return z.u===p.u; }).pop(), st=_flTeamSt(r), d=st&&FL_TM_ST[st], on=(st==='noans'||st==='fail'||st==='unconf'), sid='fl-tls-'+ESC(p.u);
+   return '<div class="fl-tlr" id="fl-tl-'+ESC(p.u)+'"><button type="button" class="fl-tlb'+(on?' on':'')+'" aria-pressed="'+on+'" aria-describedby="'+sid+'" data-u="'+ESC(p.u)+'" data-n="'+ESC(p.n)+'" onclick="flMultiTog(this)">'+ESC(p.n)+'</button>'
+    +'<span class="fl-tls '+(d?d[0]:'')+'" id="'+sid+'">'+(d?ESC(_flTeamTxt(r,st)):'לא נשלחה התראה')+'</span></div>'; }).join('')+'</div>';
+ var any=sent.some(function(r){ return r.st!=='fail'&&r.st!=='unconf'; }), retry=sent.length&&!any;
+ h+='<div class="fl-row"><button type="button" id="fl-tm-go" class="'+(any?'fl-b2':'fl-b')+'"'+(busy?' disabled':'')+' onclick="flTeamSend(\''+q+'\')">'+(busy?'שולחים…':(retry?'ניסיון שליחה נוסף':(any?'התראה נוספת למסומנים':'שליחת התראה למסומנים')))+'</button></div>';
+ h+='<div class="fl-h">'+(m==='demo'?'בהדגמה לא יוצאת התראה אמיתית. בחשבון רשות היא מגיעה לאפליקציה של ראשי הצוות.':'ההתראה מצלצלת באפליקציה של ראש הצוות עד שעונים. מי שלא עונה תוך 2 דקות מסומן ״אין מענה״. למי שביקשו עזרה מתקשרים, לא שולחים התראה נוספת.')+'</div>';
+ return h; }
+function flTeamSend(id){ if(window._flTmBusy){ if(window._flTmBusy!==id) _flErr('team','שליחה באירוע אחר עוד בתהליך. נסו שוב בעוד כמה שניות.'); return; }
+ var bs=[].filter.call(document.querySelectorAll('#fl-it-team .fl-tlb'),function(b){ return b.classList.contains('on'); });
+ if(!bs.length){ _flErr('team','סמנו את ראשי הצוות שצריך להתריע, או בחרו ״לא רלוונטי״ עם הסיבה.'); return; }
+ window._flTmBusy=id; var go=document.getElementById('fl-tm-go'); if(go){ go.disabled=true; go.textContent='שולחים…'; }
+ var F=_flGet(id), prev=(F.v.team&&Array.isArray(F.v.team.v)&&F.v.team.v)||[], now=Date.now(), recs=[], bad=[], m=_flTeamMode();
+ function nm(a,p){ p=p||''; var x=a.map(function(r){ return p+r.n; }); return x.length<2?x.join(''):x.slice(0,-1).join(', ')+' ו'+x[x.length-1]; }
+ var jobs=bs.map(function(b){ var u=b.getAttribute('data-u'), n=_flClean(b.getAttribute('data-n')).slice(0,40);
+  if(m==='demo'){ recs.push({u:u,n:n,id:'dm'+now+u,ts:now,demo:1}); setTimeout(_flTeamPaint,u==='dm1'?3100:6100); return Promise.resolve(); }
+  window._flTmQuiet=(window._flTmQuiet||0)+1; var done=0, okd=0;
+  function out(st){ if(done) return; done=1; window._flTmQuiet--; if(st) bad.push({u:u,n:n,id:'nf'+now+u,ts:now,st:st,lg:st}); }
+  return Promise.race([Promise.resolve().then(function(){ return teamSend(u,'alert'); }).then(function(){ var o=(TEAM.out||{})[u]; if(o&&o.ts>=now-1000&&o.level==='alert'){ if(!done){ recs.push({u:u,n:n,id:o.id,ts:o.ts}); out(null); } else if(!okd) _flTeamLate(id,'nf'+now+u,n,{u:u,id:o.id,ts:o.ts}); } else out('fail'); },function(){ out('fail'); }),
+   new Promise(function(ok){ setTimeout(function(){ var o=null; try{ o=(TEAM.out||{})[u]; }catch(e){} if(!done&&o&&o.ts>=now-1000&&o.level==='alert'){ recs.push({u:u,n:n,id:o.id,ts:o.ts}); okd=1; out(null); } else out('unconf'); ok(); },10000); })]); });
+ function nb(){ var f=bad.filter(function(r){ return r.st==='fail'; }), c=bad.filter(function(r){ return r.st==='unconf'; }); return (f.length?'לא נשלחה '+nm(f,'ל'):'')+(f.length&&c.length?'. ':'')+(c.length?'לא אושרה שליחה '+nm(c,'ל'):''); }
+ Promise.all(jobs).then(function(){ window._flTmBusy=0; var dm=(m==='demo'?' (הדגמה, לא יצאה התראה אמיתית)':''), open=(id===_respOpenId);
+  if(!recs.length){ _flBgSet(id,{v:prev.concat(bad).slice(-20)}); try{ respLog(id,_flClean('התראה לצוות השומרים: '+nb())); }catch(e){}
+   if(open){ var nx=document.getElementById('fl-next'); if(nx&&nx.disabled){ _flRender(id); var g=document.getElementById('fl-tm-go'); if(g) g.focus(); } else _flTeamRedraw(); _flErr('team',nb()+'. התקשרו או פנו בקשר, ואפשר לנסות שוב.'); } else { _flTeamToast(id,nb(),1); _flTeamRedraw(); } return; }
+  var lab='נשלחה '+nm(recs,'ל')+(bad.length?'. '+nb():'')+dm, val={v:prev.concat(recs,bad).slice(-20)};
+  if(open){ var cF=_flGet(id).v.team; if(cF&&cF.na) val.na=cF.na; window._flTmNoKeep=1; _flSet(id,'team',val,lab); _flSay((dm?'הדגמה, לא יצאה התראה אמיתית. ':'')+'נשלחה '+nm(recs,'ל')+(bad.length?'. '+nb()+', התקשרו':'')+'. התשובות יופיעו כאן.'); }
+  else { _flBgSet(id,val); try{ respLog(id,_flClean('התראה לצוות השומרים: '+lab)); }catch(e){} _flTeamToast(id,lab,bad.length>0); _flTeamRedraw(); } }); }
+function _flBgStage(id,s0){ try{ var o=_liveEvents[id]; if(!o) return; var c=_flCur(o,_flGet(id)); if(s0!=null&&c<=s0) return;
+ if(c>=1) _flStatus(id,'inprog','שלב הקליטה הושלם'); if(c>=3){ _flStatus(id,'handled','שלב הטיפול הושלם, נשאר לתעד ולסגור'); try{ _scMark(id,'resolve'); }catch(e){} } }catch(e){} }
+function _flBgSet(id,val){ var o=_liveEvents[id]; if(!o) return; var s0=_flCur(o,_flGet(id)), F=_flGet(id), cur=F.v.team;
+ if(cur&&cur.na) val.na=cur.na; _flPut(id,'team',val); _flBgStage(id,s0); if(id===_respOpenId&&_flCur(o,_flGet(id))!==s0) _flRender(id); }
+function _flTeamLate(id,rid,n,o){ var ev=_liveEvents[id], s0=ev?_flCur(ev,_flGet(id)):0; _flTeamRec(id,rid,{id:o.id,ts:o.ts||Date.now(),st:'sent',lg:''}); try{ respLog(id,_flClean('התראה לצוות השומרים: נשלחה באיחור ל'+n)); }catch(e){}
+ if(_flClosed(id)){ _flTeamStopOne(id,{u:o&&o.u||null,id:o.id,n:n,ts:o.ts},true); return; }
+ _flBgStage(id,null); if(id===_respOpenId){ if(ev&&_flCur(ev,_flGet(id))>s0) _flRender(id); else _flTeamRedraw(); _flSay('ההתראה ל'+n+' נשלחה באיחור. התשובה תופיע כאן.'); } else _flTeamToast(id,'ההתראה ל'+n+' נשלחה באיחור'); }
+/* before closing: alerts still ringing are stopped, and a close while a leader asked for help or never answered is confirmed and logged */
+function _flTmLive(){ try{ return !!TEAM.ready&&window._flTmOn!==false; }catch(e){ return false; } }
+function _flTeamOpenTxt(F){ var x=F.v.team; if(!x||!Array.isArray(x.v)) return ''; var last=_flTeamLast(x.v), w=[], p=[], hp=[], ring=0;
+ Object.keys(last).forEach(function(u){ var r=last[u], st=_flTeamSt(r); if(!r.demo&&(st==='sent'||st==='noans'||st==='unk')) ring++;
+  if(st==='sent') p.push(r.n); else if(st==='help') hp.push(r.n); else if(st==='noans'||st==='over'||st==='unconf'||st==='fail'||st==='unk') w.push(r.n+' ('+FL_TM_SH[st]+')'); });
+ return (hp.length?'ביקשו עזרה: '+hp.join(', ')+'. התקשרו לפני הסגירה. ':'')+(w.length?'עדיין לא ברור מה קורה אצל: '+w.join(', ')+'. כדאי לוודא איתם בטלפון לפני הסגירה. ':'')+(p.length?'עדיין ממתינים לתשובה '+p.map(function(n,i){ return (i&&i===p.length-1?'ו':'')+'מ'+n; }).join(', ').replace(/, (ומ)/,' $1')+'. ':'')
+  +(ring?(_flTmLive()?'התראות שעוד מצלצלות ייעצרו עם הסגירה.':'אין חיבור לצוות השומרים, לכן לא ניתן לעצור התראות שעוד מצלצלות. הודיעו לראשי הצוות בטלפון.'):''); }
+function _flTeamStopOne(id,r,late){ var u=r.u, o=null; try{ o=(TEAM.out||{})[u]; }catch(e){}
+ function bad(){ _flTeamRec(id,r.id,{st:'nostop',lg:'nostop'}); try{ respLog(id,_flClean('צוות השומרים: '+r.n+', '+FL_TM_ST.nostop[1])); }catch(e){} _flTeamToast(id,r.n+', '+FL_TM_ST.nostop[1],1); }
+ if(!_flTmLive()||typeof teamStop!=='function'){ bad(); return; }
+ if(!(o&&o.id===r.id)) return;
+ _flTeamRec(id,r.id,{st:'stopping',lg:'stopping',sts:Date.now()}); var fin=0; setTimeout(function(){ if(!fin){ fin=1; bad(); } },8000);
+ Promise.resolve().then(function(){ return teamStop(u); }).then(function(){ var z=(TEAM.out||{})[u], okz=z&&z.id===r.id&&z.st==='stopped'; if(fin){ if(okz){ _flTeamRec(id,r.id,{st:'stopped',lg:'stopped'}); try{ respLog(id,_flClean('צוות השומרים: '+r.n+', ההתראה נעצרה (באיחור)')); }catch(e){} _flTeamToast(id,'ההתראה ל'+r.n+' נעצרה בסוף, באיחור'); } return; } fin=1; if(okz){ _flTeamRec(id,r.id,{st:'stopped',lg:'stopped'}); try{ respLog(id,_flClean('צוות השומרים: '+r.n+', ההתראה נעצרה'+(late?', כי האירוע כבר נסגר':' עם סגירת האירוע'))); }catch(e){} } else bad(); },function(){ if(!fin){ fin=1; bad(); } }); }
+function _flTeamStopAll(id,F){ try{ var x=F.v.team; if(!x||!Array.isArray(x.v)) return; var last=_flTeamLast(x.v);
+ Object.keys(last).forEach(function(u){ var r=last[u], st=_flTeamSt(r); if(r.demo){ if(st==='sent'||st==='noans'){ _flTeamRec(id,r.id,{st:'stopped',lg:'stopped'}); try{ respLog(id,_flClean('צוות השומרים: '+r.n+', ההתראה נעצרה עם סגירת האירוע (הדגמה)')); }catch(e){} } return; } if(st!=='sent'&&st!=='noans'&&st!=='unk') return; _flTeamStopOne(id,r,false); }); }catch(e){} }
+function _flTeamNeedsLink(F){ try{ if(_flTeamMode()==='demo'||_flTmLive()||window._flTmFail) return false; var x=F.v.team; if(!x||!Array.isArray(x.v)) return false;
+ var last=_flTeamLast(x.v); return Object.keys(last).some(function(u){ var r=last[u]; return !r.demo&&((r.st||'sent')==='sent'||r.st==='noans'); }); }catch(e){ return false; } }
+function _flTeamToast(id,txt,warn){ var o=_liveEvents[id]||{}, ev=((o.m||{}).t)||'אירוע', cl=_flClosed(id);
+ try{ var c=document.getElementById('fl-toasts'); if(!c){ c=document.createElement('div'); c.id='fl-toasts'; c.className='fl-toasts'; document.body.appendChild(c); }
+  var t=document.createElement('div'); t.className='fl-tt'+(warn?' warn':'');
+  t.innerHTML='<div><b>'+ESC(ev)+(cl?' (סגור)':'')+'</b>: '+ESC(txt)+'</div><div>'+(cl?'':'<button type="button" class="fl-b2" onclick="try{openResponse(\''+_jsq(id)+'\')}catch(e){};this.parentNode.parentNode.remove()">פתיחת האירוע</button>')+'<button type="button" class="fl-b2" onclick="this.parentNode.parentNode.remove()">סגירה</button></div>';
+  c.appendChild(t); var plain=[].filter.call(c.children,function(z){ return !z.classList.contains('warn'); }); while(plain.length>3) plain.shift().remove(); }catch(e){}
+ _flSay(ev+(cl?' (סגור)':'')+': '+txt); }
+/* answers for every open event are written to its log once and kept on its record, so a reload neither repeats nor loses them;
+   every change is announced together, and an answer on an event that isn't open comes up with a way to open it */
+function _flTeamPaint(){ try{ var fl=(_boardLoad().flow)||{}, say=[];
+ Object.keys(fl).forEach(function(id){ var x=((fl[id]||{}).v||{}).team; if(!x||!Array.isArray(x.v)||!_liveEvents[id]) return; var last=_flTeamLast(x.v), cl=_flClosed(id); if(cl&&Object.keys(last).every(function(u){ var t=_flTeamSt(last[u]); return t==='sent'||last[u].lg===t; })&&!Object.keys(last).some(function(u){ return _flTeamSt(last[u])==='sent'; })) return; var open=(id===_respOpenId&&!cl), vis=open&&!!document.getElementById('fl-it-team');
+  Object.keys(last).forEach(function(u){ var r=last[u], st=_flTeamSt(r), d=st&&FL_TM_ST[st]; if(!d) return; var tx=_flTeamTxt(r,st);
+   if(st!=='sent'&&st!=='unk'&&r.lg!==st){ _flTeamRec(id,r.id,{st:st,lg:st}); r.st=st; r.lg=st; try{ respLog(id,_flClean('צוות השומרים: '+r.n+', '+tx)); }catch(e){}
+    if(open) say.push(r.n+': '+tx); if((!vis)&&(st==='help'||st==='noans'||st==='over')) _flTeamToast(id,r.n+', '+tx,1); }
+   if(open){ var el=document.getElementById('fl-tls-'+u); if(el&&el.textContent!==tx){ el.textContent=tx; el.className='fl-tls '+d[0]; } } });
+  if(open){ var dn=document.querySelector('#fl-it-team .fl-done'); if(dn){ dn.classList.toggle('warn',_flTeamWarn(x.v)); var fv=dn.querySelector('.fl-v'), sm=(x.na?'לא רלוונטי: '+x.na+'. ':'')+_flTeamSum(x.v); if(fv&&fv.textContent!==sm) fv.textContent=sm; } } });
+ if(say.length) _flSay(say.join('. ')); try{ if(TEAM.ready&&!window._flTmPings) _flTmPingsLoad(); }catch(e){} }catch(e){} }
+function flCopyLoc(btn,lat,lng,id){ var t=(+lat).toFixed(5)+', '+(+lng).toFixed(5);
+ function done(ok){ btn.textContent=ok?'הנ״צ הועתק':'הנ״צ: '+t; _flSay(ok?'הנ״צ הועתק':'הנ״צ: '+t); if(ok) try{ respLog(id,'הנ״צ הועתק: '+t); }catch(e){} }
+ try{ navigator.clipboard.writeText(t).then(function(){ done(true); },function(){ done(false); }); }catch(e){ done(false); } }
+/* answers arrive through the team panel's own refresh: paint them into the flow, redraw the step once the team
+   connects or its first leader joins, check every 15 s for alerts that passed 2 minutes with no answer, reconnect
+   after a reload when an open event still waits on a leader, and keep the team panel's failure box quiet while
+   the flow reports the failure itself */
+(function(){ try{ if(typeof teamRender==='function'&&!teamRender._fl){ var _tr=teamRender; teamRender=function(){ var r=_tr.apply(this,arguments);
+ try{ if(_respOpenId&&document.querySelector('#fl-it-team [data-tmw]')&&_flTeamMode()==='live'&&_flTeamList().length) _flTeamRedraw(); }catch(e){}
+ _flTeamPaint(); return r; }; teamRender._fl=1; }
+ if(typeof shAsk==='function'&&!shAsk._fl){ var _sa=shAsk; shAsk=function(o){ if((window._flTmQuiet||0)>0&&o&&o.title==='השליחה נכשלה') return; return _sa.apply(this,arguments); }; shAsk._fl=1; }
+ if(!window._flTmIv) window._flTmIv=setInterval(_flTeamPaint,15000);
+ setTimeout(function(){ try{ if(_flTeamMode()!=='wait') return; var fl=(_boardLoad().flow)||{};
+  if(Object.keys(fl).some(function(id){ var x=((fl[id]||{}).v||{}).team; return x&&Array.isArray(x.v)&&!_flClosed(id)&&x.v.some(function(r){ return !r.demo&&((r.st||'sent')==='sent'||r.st==='noans'); }); })) _flTeamConnect(); }catch(e){} },2500); }catch(e){} })();
+/* no word from the field 10 minutes after dispatch: the update step turns amber and says so */
+function _flStale(id){ var el=document.getElementById('fl-stale'); if(!el||!id) return; var F=_flGet(id), d=F.v.disp, u=((F.v.upd||{}).v)||[];
+ if(!d||d.na){ el.textContent=''; return; } var last=u.length?u[u.length-1].ts:d.ts, m=Math.floor((Date.now()-last)/60000);
+ el.textContent=m>=10?('עברו '+m+' דקות בלי עדכון מהשטח. כדאי ליצור קשר עם הכוח בשטח.'):''; el.classList.toggle('on',m>=10); }
+function flClose(id){ var o=_liveEvents[id]; if(!o) return; var F=_flGet(id), c=_flCur(o,F);
+ if(c<4){ var miss=[]; for(var s=0;s<4;s++) _flItems(o,F,s).forEach(function(it){ if(!_flOk(it,o,F)) miss.push(FL_ST[s].t+': '+it.t); });
+  _flView=c; _flMiss=_flItems(o,F,c).filter(function(it){ return !_flOk(it,o,F); }).map(function(it){ return it.k; }); _flRender(id);
+  _flSay('אי אפשר לסגור עדיין. חסר: '+miss.slice(0,4).join('; ')+(miss.length>4?' ועוד '+(miss.length-4):'')); _flFocusNext(); return; }
+ if(window._flTmBusy===id){ var bb=document.getElementById('fl-next'); if(bb){ bb.disabled=true; bb.textContent='ההתראה לצוות עוד נשלחת…'; } _flSay('ההתראה לצוות השומרים עוד נשלחת. אפשר לסגור בעוד כמה שניות.'); return; }
+ if(window._flClWait===id){ _flSay('עוד בודקים את החיבור לצוות השומרים.'); return; }
+ if(window._flClDone!==id&&_flTeamNeedsLink(F)){ window._flClWait=id; var cb=document.getElementById('fl-next'); if(cb){ cb.disabled=true; cb.textContent='בודקים חיבור לצוות השומרים…'; }
+  _flSay('בודקים את החיבור לצוות השומרים לפני הסגירה…'); var t0=Date.now(); _flTeamConnect();
+  (function w(){ if(_flTmLive()||window._flTmFail||Date.now()-t0>8500){ window._flClWait=0; if(_flClosed(id)||_respOpenId!==id) return; window._flClDone=id; try{ _flRender(id); flClose(id); }catch(e){} return; } setTimeout(w,300); })(); return; }
+ var tw=_flTeamOpenTxt(F); if(tw&&!window._flClOk&&typeof shAsk==='function'){ shAsk({title:'לסגור את האירוע עכשיו?',text:tw,ok:'סגירת האירוע',cancel:'חזרה לאירוע',onOk:function(){ window._flClOk=1; window._flClTw=tw; try{ flClose(id); }catch(e){} window._flClOk=0; window._flClTw=''; }}); return; }
+ if(window._flClOk&&window._flClTw){ try{ respLog(id,_flClean('נסגר לפני שהתבררו כל התשובות מצוות השומרים. '+window._flClTw)); }catch(e){} window._flClTw=''; }
+ var out=(F.v.out||{}).v||'אחר', sum=String((F.v.sum||{}).v||''), note=(out+(sum?', '+sum:'')).slice(0,300);
+ try{ respLog(id,'האירוע נסגר. כל ארבעת השלבים הושלמו'); }catch(e){}
+ try{ var B=_boardLoad(); B.reviews=B.reviews||{}; var pv=B.reviews[id]||{}, lg=(pv.log||[]).slice(-49); lg.push({ts:Date.now(),st:'closed',note:note});
+  B.reviews[id]={status:'closed',note:note,out:out,at:Date.now(),log:lg,resp:(o._log||pv.resp||[]).slice(-50),d:_flD(id,pv.d)}; B.flow=B.flow||{}; if(B.flow[id]) B.flow[id].closed=Date.now(); _boardSave(B); }catch(e){}
+ try{ _scMark(id,'resolve'); _scMark(id,'file'); }catch(e){}
+ try{ o.closed=true; _alarmId=null; _alarmSilenced=false; }catch(e){} _flTeamStopAll(id,F);
+ try{ _respClearProgress(id); }catch(e){}
+ try{ var st=document.getElementById('live-strip'); if(st){ st.classList.add('attended'); st.style.display='none'; } }catch(e){}
+ try{ document.body.classList.remove('sc-emerg'); }catch(e){}
+ try{ stopAlarm(); }catch(e){} try{ _playResolveTone(); }catch(e){}
+ _respOpenId=null; try{ closeResponse(true); }catch(e){}
+ try{ boardRefresh(); }catch(e){}
+ _flToast('✓ האירוע נסגר ויורד מהמפה. כל הצעדים נשמרו ביומן.'+(typeof incidentReport==='function'?' <button type="button" class="fl-b2" onclick="incidentReport(\''+_jsq(id)+'\')">דוח PDF</button> <button type="button" class="fl-b2" onclick="this.parentNode.remove()">סגירה</button>':''),typeof incidentReport==='function'?864e5:9000); }
+/* the event pop-up: a live event moves to "הסתיים" or "נסגר" only through the guided flow */
+function _flEvGate(st){ var f=window._evForm||{}, id=f.id, sb=document.getElementById('ev-save'); if(sb){ sb.removeAttribute('aria-disabled'); sb.classList.remove('fl-off'); }
+ if(!id||f.ex||!_liveEvents[id]) return false;
+ var need=st==='closed'?4:(st==='handled'?3:0); if(!need||_flDoneTo(id,need)) return false;
+ var o=_liveEvents[id], F=_flGet(id), c=_flCur(o,F), nx=document.getElementById('ev-next');
+ if(nx) nx.innerHTML='כדי לסמן ״'+ESC(ST_LBL[st])+'״ צריך להשלים את שלבי הטיפול באירוע. עכשיו: שלב '+(c+1)+', '+FL_ST[Math.min(c,3)].t+'. <button type="button" class="fl-b" style="margin-top:7px" onclick="closeEvEdit();openResponse(\''+_jsq(id)+'\')">המשך בשלב '+FL_ST[Math.min(c,3)].t+' ←</button>';
+ var q2=document.getElementById('ev-q2w'); if(q2) q2.hidden=true;
+ var b=document.getElementById('ev-save'); if(b){ b.setAttribute('aria-disabled','true'); b.classList.add('fl-off'); }
+ return true; }
+/* the SOS checklist next to the map shows the same four stages, and one button to continue */
+function _flScRender(box,card){ var cur=_scG&&_scStore[_scG], o=_scG&&_liveEvents[_scG]; if(!cur||cur.closed||!o) return false;
+ var F=_flGet(_scG), c=_flCur(o,F), sig='fl|'+_scG+'|'+c; if(!box.hidden&&box._sig===sig) return true; box._sig=sig;
+ var h='<div class="scg-h"><span class="scg-t">מה עושים עכשיו</span><span class="scg-ev">'+ESC(o.m.t)+(o.demo?' (דוגמה)':'')+'</span><span class="scg-n">'+Math.min(c,4)+' / 4</span></div><ol class="scg-list">';
+ FL_ST.forEach(function(S,i){ var done=i<c, on=i===c;
+  h+='<li class="scg-s '+(done?'done':(on?'on':'wait'))+'"'+(on?' aria-current="step"':'')+'><span class="scg-num" aria-hidden="true">'+(done?'✓':(i+1))+'</span><div><div class="scg-st">'+S.t+(done?'<span class="fl-sr">, הושלם</span>':'')+'</div>'
+   +(on?'<div class="scg-d">'+S.d+'</div><div class="scg-btns"><button type="button" class="scg-go" onclick="openResponse(\''+_jsq(_scG)+'\')">המשך בשלב '+S.t+'</button></div>':'')+'</div></li>'; });
+ h+='</ol>'; if(c>=4) h+='<div class="scg-done"><b>כל השלבים הושלמו</b>נשאר ללחוץ ״סגירת האירוע״ בניהול האירוע.<div class="scg-btns"><button type="button" class="scg-go" onclick="openResponse(\''+_jsq(_scG)+'\')">לסגירת האירוע</button></div></div>';
+ box.innerHTML=h; box.hidden=false; if(card) card.classList.add('sc-on'); return true; }
+(function(){ try{ var css='.fl{margin-top:12px}.fl-top{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:10px}'
+ +'.fl-sg{display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 4px;border-radius:11px;border:1px solid #232c40;background:rgba(255,255,255,.02);color:#8e99ad;font:700 12.5px Heebo,system-ui,sans-serif;cursor:pointer;min-height:58px}'
+ +'.fl-sg b{font-size:13px}.fl-sgi{font-size:13px;line-height:1.2}.fl-sgs{font-size:10.5px;font-weight:600;opacity:.85}'
+ +'.fl-sg.ok{border-color:#2e7d4f;color:#8fe0b0;background:rgba(43,196,126,.07)}.fl-sg.now{border-color:#E0A828;color:#f5d98a;background:rgba(224,168,40,.08)}.fl-sg.lock{opacity:.6;cursor:not-allowed}'
+ +'.fl-sg.view{box-shadow:0 0 0 2px #4fc3e8 inset}.fl-sg:focus-visible,.fl-b:focus-visible,.fl-b2:focus-visible,.fl-chips button:focus-visible,.fl-next:focus-visible{outline:3px solid #4fc3e8;outline-offset:2px}'
+ +'.fl-body{border:1px solid #2f3d5c;border-radius:13px;background:rgba(79,195,232,.035);padding:12px}.fl-bh{display:flex;justify-content:space-between;gap:8px;align-items:baseline;color:#eef1f7;font-size:14px}.fl-bh span{font-size:12px;color:#8e99ad}.fl-bd{font-size:12.5px;color:#aab4c6;margin:3px 0 10px}'
+ +'.fl-it{border:1px solid #232c40;border-radius:11px;padding:9px 10px;margin:0 0 8px;background:rgba(10,14,24,.35)}.fl-it.ok{border-color:#24543a}.fl-it.miss{border-color:#FF4D6A;background:rgba(255,26,64,.06)}'
+ +'.fl-ih{display:flex;align-items:center;gap:7px;font-size:13.5px;font-weight:800;color:#eef1f7}.fl-mk{width:18px;height:18px;border-radius:50%;border:1.5px solid #4a5672;display:inline-flex;align-items:center;justify-content:center;font-size:11px;flex:none}'
+ +'.fl-it.ok .fl-mk{background:#1d4d33;border-color:#2e7d4f;color:#8fe0b0}.fl-t{flex:1}.fl-req{font-size:11px;font-weight:700;color:#f0c75a}.fl-it.miss .fl-req{color:#ff8a9c}'
+ +'.fl-done{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#cdd6e8;margin-top:4px;padding-inline-start:25px}.fl-v{flex:1}.fl-tm{color:#8e99ad;font-size:11.5px}.fl-ed{background:none;border:0;color:#4fc3e8;font:700 12px Heebo,sans-serif;cursor:pointer;text-decoration:underline;padding:4px 8px;min-height:40px;min-width:40px}.fl-done.warn{color:#ffd27a}.fl-done.warn .fl-v::before{content:"⚠ ";}'
+ +'.fl-h{font-size:12px;color:#9aa6ba;margin:4px 0 7px;line-height:1.5}.fl-ctl{margin-top:4px}.fl-row{display:flex;gap:6px;align-items:center;margin-top:7px;flex-wrap:wrap}.fl-row input{flex:1;min-width:150px;background:#0d1320;border:1px solid #2a3450;border-radius:9px;color:#eef1f7;font:500 14px Heebo,sans-serif;padding:9px 10px;min-height:40px}'
+ +'.fl-chips{display:flex;flex-wrap:wrap;gap:6px}.fl-chips button{background:#121a2a;border:1px solid #2a3450;color:#cdd6e8;border-radius:9px;padding:8px 11px;font:600 13px Heebo,sans-serif;cursor:pointer;min-height:40px}'
+ +'.fl-chips button.on{background:#1a3350;border-color:#4fc3e8;color:#fff}.fl-chips button.on::before{content:"✓ "}.fl-chips button.warn.on{background:#4a1822;border-color:#FF4D6A}.fl-chips button.lock{cursor:not-allowed;border-color:#E0A828;background:#3a2c0a;color:#f5d98a}.fl-chips button.lock::before{content:""}'
+ +'.fl-lock{font-size:12px;color:#f0c75a;margin:6px 0 0}.fl-b{background:linear-gradient(135deg,#C09020,#E0A828 60%,#F5C840);color:#23170a;border:0;border-radius:9px;padding:9px 14px;font:800 13.5px Heebo,sans-serif;cursor:pointer;min-height:40px;margin-top:7px}'
+ +'.fl-b2{display:inline-flex;align-items:center;background:#15202f;border:1px solid #2a3450;color:#cdd6e8;border-radius:9px;padding:8px 12px;font:700 12.5px Heebo,sans-serif;cursor:pointer;min-height:40px;text-decoration:none}.fl-sub{margin-top:8px}'
+ +'.fl-nab{background:none;border:0;color:#8e99ad;font:600 12px Heebo,sans-serif;cursor:pointer;text-decoration:underline;padding:6px 0 0;min-height:40px}.fl-na{margin-top:6px;padding:8px;border:1px dashed #3a4562;border-radius:9px}'
+ +'.fl-er{font-size:12px;color:#ff8a9c;font-weight:700;min-height:0}.fl-er:empty{display:none}.fl-stale{font-size:12px;color:#f0c75a;font-weight:700;margin-top:6px}.fl-stale:empty{display:none}'
+ +'.fl-next{width:100%;margin-top:10px;padding:12px;border-radius:11px;border:1px dashed #3a4562;background:#121a2a;color:#9aa6ba;font:700 14px Heebo,sans-serif;cursor:pointer;min-height:46px}.fl-next.go{border:0;background:linear-gradient(135deg,#C09020,#E0A828 60%,#F5C840);color:#23170a;font-weight:800}'
+ +'.fl-off{opacity:.55;filter:grayscale(.4)}.fl-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.fl-toast .fl-b2{margin-inline-start:8px;min-height:40px;padding:4px 12px}.fl-toasts{position:fixed;bottom:16px;inset-inline-end:16px;z-index:100000;display:flex;flex-direction:column;gap:8px;max-width:360px;max-height:70vh;overflow-y:auto}.fl-tt{background:#141c2e;border:1px solid #3a4562;border-radius:12px;padding:10px 12px;color:#e8edf7;font:500 13px Heebo,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.45)}.fl-tt.warn{border-color:#ffb020;border-inline-start-width:4px}.fl-tt .fl-b2{min-height:40px;margin-top:8px;margin-inline-end:6px}'
+ +'.fl-tl{display:flex;flex-direction:column;gap:6px}.fl-tlr{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.fl-tlb{background:#121a2a;border:1px solid #2a3450;color:#cdd6e8;border-radius:9px;padding:8px 11px;font:600 13px Heebo,sans-serif;cursor:pointer;min-height:40px}.fl-tlb.on{background:#1a3350;border-color:#4fc3e8;color:#fff}.fl-tlb.on::before{content:"✓ "}.fl-tlb:focus-visible{outline:3px solid #4fc3e8;outline-offset:2px}'
+ +'.fl-tls{font-size:12.5px;font-weight:700;color:#9aa6ba}.fl-tls::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#4a5672;margin-inline-end:6px;vertical-align:middle}.fl-tls.wait{color:#f0c75a}.fl-tls.wait::before{background:#E0A828}.fl-tls.ok{color:#8fe0b0}.fl-tls.ok::before{background:#2BC47E}.fl-tls.bad{color:#ff8a9c}.fl-tls.bad::before{background:#FF4D6A}.fl-tl-note{font-size:12.5px;color:#cdd6e8;line-height:1.55}'
+ +'.ask-tx{font-size:13.5px;color:var(--tx2);line-height:1.6;margin:2px 0 4px}.ask-card .ev-btns .del{background:rgba(239,72,83,.16)}'
+ +'@media (prefers-reduced-motion:reduce){.fl *{transition:none!important}}@media (max-width:520px){.fl-top{grid-template-columns:repeat(2,1fr)}}';
+ var s=document.createElement('style'); s.id='fl-css'; s.textContent=css; document.head.appendChild(s); }catch(e){} })();
 function openResponse(id){
  try{
   var o=_liveEvents[id]; if(!o){ return; }
@@ -1863,59 +2314,12 @@ function openResponse(id){
    +'    <div class="rkey-a" id="resp-addr"><span class="rloc-sp"></span>מאתר כתובת מדויקת…</div>'
    +'    <div class="rkey-m"><span dir="ltr">'+coord+'</span> · נרשם <span dir="ltr">'+hh+'</span> · '+accTxt+'</div></div>'
 
-   /* ── STEP 1 · WHERE ─────────────────────────────── */
-   +'  <div class="rstep on" id="rstep1"><div class="rstep-h" onclick="respStep(1)"><span class="rstep-n">1</span>אימות מקום וקריאה לשירותי חירום</div>'
-   +'    <div class="rstep-b">'
-   +'      <div class="rloc-btns"><button class="rlb rlb-p" onclick="flyToLive('+lat+','+lng+',\''+id+'\')">זום לרחוב</button><button class="rlb" onclick="respShareLoc('+lat+','+lng+',\''+id+'\')" aria-haspopup="dialog">חלון שליחה לצוות</button></div>'
-   +'      '+natBtns
-   +'      <div class="rsec-hint" style="margin:9px 0 0">אין שיגור אוטומטי — ההעברה לשירותי החירום ידנית.</div>'
-   /* v426: this was a full-width primary CTA sitting directly under "שתף מיקום אירוע", so two
-      buttons of equal weight offered what looked like the same thing. Only one of them is an
-      action; this one is just navigation to the next step, so it stops competing and looks like
-      what it is. */
-   +'      <button class="rstep-next" onclick="respStep(2)">המשך לשלב 2 · שיגור ←</button>'
-   +'    </div></div>'
-
-   /* ── STEP 2 · DISPATCH ──────────────────────────── */
-   +'  <div class="rstep" id="rstep2"><div class="rstep-h" onclick="respStep(2)"><span class="rstep-n">2</span>שיגור לכוחות<span class="rstep-v" id="resp-rv">1.5 ק"מ</span></div>'
-   +'    <div class="rstep-b">'
-   +'      <div class="rsec-hint">1 · טווח ההתראה, מסומן על המפה בעיגול מקווקו:</div>'
-   +'      <input class="resp-slider" type="range" min="0.2" max="5" step="0.1" value="1.5" oninput="respSetRadius(this.value)" onchange="respFitRadius()"><div class="resp-reach" id="resp-reach"></div>'
-   +'      <div class="rsec-hint" style="margin-top:11px">2 · למי לשגר:</div>'
-   +'      <div class="rg">'+gHtml+'</div>'
-   /* v426: the button used to be labelled "סמן לשיגור · שיגור אוטומטי טרם חובר" - a primary CTA
-      that admits in its own label that it does nothing. In a live incident an operator presses
-      that and believes forces were sent. Nothing is sent. The button now says what it actually
-      does (records who is going, in the log), and the caveat lives in the hint where it belongs
-      rather than inside the thing you click. "בקש תגבור" was removed outright: its own tooltip
-      said the update "טרם חובר", so it was a button that did nothing at all. */
-   +'      <button class="resp-send" onclick="respDispatch(\''+id+'\')">✓ סמן מי יוצא לאירוע</button>'
-   +'      <div class="rsec-hint" style="margin-top:7px">נרשם ביומן האירוע בלבד. השיגור עצמו נעשה בקשר או בטלפון. אין שיגור אוטומטי.</div>'
-   +'      <details class="rfold"><summary>מענה מוכח לסוג אירוע זה</summary>'+_respMenim(e,m)+'</details>'
-   +'    </div></div>'
-
-   /* ── STEP 3 · TRACK ─────────────────────────────── */
-   +'  <div class="rstep" id="rstep3"><div class="rstep-h" onclick="respStep(3)"><span class="rstep-n">3</span>מעקב אירוע<span class="rstep-v">מתועד</span></div>'
-   +'    <div class="rstep-b">'
-   +'      <div class="resp-log" id="resp-log"><div>• '+hh+' · אותר ע״י רשת שומרים</div></div>'
-   +'      <button class="resp-send" style="margin-top:10px;background:#15202f;border:1px solid #2a3450;color:#cdd6e8" onclick="respStep(4)">סיום טיפול ←</button>'
-   +'    </div></div>'
-
-   /* ── STEP 4 · CLOSE ─────────────────────────────── */
-   +'  <div class="rstep" id="rstep4"><div class="rstep-h" onclick="respStep(4)"><span class="rstep-n">4</span>סגירה והעברה חוקית</div>'
-   +'    <div class="rstep-b">'
-   +'      <div id="resp-evid">'+_evidenceHtml(o,id)+'</div>'
-   +'      <div class="resp-nat" style="margin-top:9px">העברת ראיות לאכיפה ('+(isIntl(curC())?'רשויות האכיפה המקומיות':'משטרה 100 / פרקליטות')+') מתבצעת ידנית ע״י הרשות, עם בסיס חוקי ותיעוד מלא. <span style="color:#f0c75a">אין שיגור אוטומטי.</span> העברה לגורמי ביטחון לאומי — בערוצים משפטיים פורמליים בלבד, לא דרך כלי זה.</div>'
-   +'    </div></div>'
-   /* v427: the flow used to stop dead at step 4 - nothing closed the event, nothing brought the
-      board back, so the operator was left sitting inside an incident with no way out except the
-      X. An event has a beginning and an end; this is the end. */
-   +'  <div class="rfin">'
-   +'    <button class="rfin-btn" onclick="respFinish(\''+id+'\')">✓ סגור אירוע וחזור ללוח</button>'
-   +'    <div class="rfin-h">הסגירה תירשם ביומן האירוע · הלוח המלא יחזור</div>'
-   +'  </div>'
+   /* v460: emergency numbers stay one tap away above the stages; the flow never blocks a call */
+   +'  '+natBtns
+   +'  <div class="fl" id="fl-wrap"></div>'
    +'</div>';
   document.body.appendChild(p);
+  try{ _flView=null; _flMiss=null; _flRender(id); }catch(_f){ try{console.error(_f);}catch(e){} }
   setTimeout(function(){ p.classList.add('on'); respSetRadius(1.5); try{respGeocode(lat,lng,o.demo);}catch(e){} },20);
  }catch(err){ try{console.error(err);}catch(e){} }
 }
@@ -2084,7 +2488,7 @@ function openEvEdit(id){
  function p2(n){return ('0'+n).slice(-2);}
  var dtv=d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())+'T'+p2(d.getHours())+':'+p2(d.getMinutes());
  var curT=(e.type==='event'?'event|'+(e.t||''):(e.type+'|'));
- var stSel='<select id="ev-st">'+['open','handled','closed'].map(function(s){return '<option value="'+s+'"'+(r.status===s?' selected':'')+'>'+ST_LBL[s]+'</option>';}).join('')+'</select>';
+ var stSel='<select id="ev-st" onchange="_flEvGate(this.value)">'+['open','handled','closed'].map(function(s){return '<option value="'+s+'"'+(r.status===s?' selected':'')+'>'+ST_LBL[s]+'</option>';}).join('')+'</select>';
  var body=ex?('<label>תיאור</label><input id="ev-nm" maxlength="80" value="'+ESC(e.nm||'')+'">'
    +'<div class="ev-row2"><div><label>סוג</label><select id="ev-ty">'+EV_TYPES.map(function(t){return '<option value="'+ESC(t[0])+'"'+(t[0]===curT?' selected':'')+'>'+t[1]+'</option>';}).join('')+'</select></div>'
    +'<div><label>מועד</label><input id="ev-dt" type="datetime-local" dir="ltr" value="'+dtv+'"></div></div>')
@@ -2099,12 +2503,16 @@ function openEvEdit(id){
   +'<div class="acct-sub" style="margin-bottom:4px">'+(ex?'<span class="ex-tag" style="margin:0 0 0 6px">דוגמה</span>נשמר בדפדפן זה בלבד · לא נכלל בדוח המיוצא.':'המצב וההערה נשמרים בדפדפן זה ונכללים בדוח המיוצא.')+'</div>'
   +body+'<label>מצב</label>'+stSel
   +'<label>הערת תוצאה (קצר)</label><textarea id="ev-note" maxlength="300" placeholder="מה נעשה ומה היה הסוף? למשל: סיור הגיע תוך 6 דק׳, הועבר למשטרה">'+ESC(r.note||'')+'</textarea>'
-  +'<div class="ev-btns"><button class="pri" onclick="saveEvEdit(\''+_jsq(id)+'\')">שמירה</button><button onclick="closeEvEdit()">ביטול</button>'+(ex?'<button class="del" onclick="boardDelete(\''+_jsq(id)+'\')">מחיקה</button>':'')+'</div></div>';
+  +'<div class="fl-tl-note" id="ev-next" role="status" style="margin-top:8px"></div>'
+  +'<div class="ev-btns"><button class="pri" id="ev-save" onclick="saveEvEdit(\''+_jsq(id)+'\')">שמירה</button><button onclick="closeEvEdit()">ביטול</button>'+(ex?'<button class="del" onclick="boardDelete(\''+_jsq(id)+'\')">מחיקה</button>':'')+'</div></div>';
  document.body.appendChild(ov); ov.addEventListener('click',function(ev){ if(ev.target===ov)closeEvEdit(); });
+ window._evForm={id:id,ex:ex}; try{ _flEvGate((document.getElementById('ev-st')||{}).value||'open'); }catch(e){}
 }
 function saveEvEdit(id){
  var r=_boardFind(id); if(!r)return; var B=_boardLoad();
  var st=(document.getElementById('ev-st')||{}).value||'open'; if(!ST_LBL[st])st='open';
+ /* v460: no skipping. A live event reaches טופל or נסגר only through the guided stages */
+ window._evForm={id:id,ex:!!r.ex}; if(!r.ex&&_flEvGate(st)){ try{ var _gn=document.getElementById('ev-next'); var _gb=_gn&&_gn.querySelector('button'); if(_gb) _gb.focus(); }catch(e){} return; }
  var note=String((document.getElementById('ev-note')||{}).value||'').trim().slice(0,300);
  if(r.ex){ var x=B.examples.filter(function(y){return y.id===id;})[0]; if(x){
    var nm=String((document.getElementById('ev-nm')||{}).value||'').trim().slice(0,80); if(nm)x.nm=nm;
