@@ -10573,7 +10573,7 @@ function gdStepGo(i,fromRead){
   var art=document.getElementById('gd-sp-art'), row=document.getElementById('gd-sp-row'), ct=document.getElementById('gd-sp-ct'),
       pv=document.getElementById('gd-sp-prev'), nl=document.getElementById('gd-sp-nlbl');
   if(!art||!row) return;
-  try{ var _in=A[i](num); if(g.id!=='cpr') _in=gaMotion(_in); art.innerHTML=gaSvg(_in,col); }catch(e){ art.innerHTML=''; }
+  try{ var _in=A[i](num); if(g.id!=='cpr'&&!A.fa) _in=gaMotion(_in); art.innerHTML=gaSvg(_in,col); }catch(e){ art.innerHTML=''; }
   var cnt=(he?'שלב ':ar?'الخطوة ':'Step ')+(i+1)+(he?' מתוך ':ar?' من ':' of ')+n;
   row.setAttribute('aria-live',(fromRead||gRead.playing)?'off':'polite');   /* the voice already says it while reading */
   row.innerHTML='<span class="gd-sr">'+cnt+'. </span><span class="gd-num" aria-hidden="true" style="background:'+col+'">'+(i+1)+'</span><span class="gd-step-tx">'+ESC(emLocalize(g.steps[L][i]))+'</span>';
@@ -14485,7 +14485,7 @@ try{ hydrateIcons(document); }catch(e){}
 /* Loaded-build version - shown in the diagnostic panel so a phone can prove
    whether it's on the latest build or a STALE cached one. Keep in lock-step
    with sw.js SW_VERSION on every deploy. */
-var APP_VER='v466';
+var APP_VER='v467';
 var FB={ready:false,uid:null,db:null,_presTimer:null,connected:false,listening:false,pushState:'default',near:0,swVer:'?',
   authState:'connecting',sdkLoaded:false,persist:'',permErr:null,err:null,wsProbe:'',csp:''};
 /* Always log connection diagnostics to the console so the real failure can be SEEN in Chrome. */
@@ -20592,6 +20592,14 @@ function placeRender(keepInputs){
 <script src="native-bridge.js?v=351"></script>
 <script src="danger-zones.js?v=452"></script>
 <script src="ev-dedupe.js?v=461"></script>
+<script src="cpr4f.js?v=467"></script>
+<script src="fa-cards.js?v=467"></script>
+<script>/* First-aid cards: every step picture in the approved CPR step 4 style (art in fa-cards.js). (c) 2026 3Shamrocks Studio / Dave Markovich */
+(function(){ if(typeof faArt!=='function'||typeof GUIDE_ART==='undefined') return;
+ Object.keys(FA_SCENES).forEach(function(c){ var A=(c==='cpr')?CPA_CPR:GUIDE_ART[c], g=EMERGENCY_GUIDE.find(function(x){return x.id===c;});
+  if(!A||!g||FA_SCENES[c].length!==g.steps.he.length) return;
+  A.length=0; for(var i=0;i<FA_SCENES[c].length;i++) A.push(faArt(c,i)); A.fa=1; });
+})();</script>
 
 <script>
 /* Founder debug: add ?dbg=1 to the URL to outline+label every fixed/absolute element on screen.

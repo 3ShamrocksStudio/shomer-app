@@ -1,0 +1,193 @@
+/* SH✡MER first-aid cards: CPR, choking, bleeding, burns, heart attack. One style for every step, the approved CPR step 4 style.
+   Art: original Adobe Firefly Image 5 generations (15 Dec 2026), backgrounds recoloured to SH✡MER navy; callouts, icons, AED pads, labels and motion made by hand.
+   (c) 2026 3Shamrocks Studio / Dave Markovich. All rights reserved. */
+var FA_IMG=(typeof window!=='undefined'&&window.SHOMER_FA_IMG)||'img/cpr/fa-';
+var FA_EXT=(typeof window!=='undefined'&&window.SHOMER_FA_EXT)||'.webp';
+var FA_N=0;
+var FA_FONT='Heebo,Assistant,Arial,sans-serif', FA_GOLD='#F5C840', FA_INK='#E6ECF6', FA_NAVY='#0A1628';
+
+/* line icons, drawn around (0,0), about 13 units wide */
+var FA_IC={
+  heart:'<path d="M0 5.6C-4.8 2.2-6.4-.4-6.4-2.6c0-2.2 1.6-3.6 3.4-3.6 1.4 0 2.4.8 3 2 .6-1.2 1.6-2 3-2 1.8 0 3.4 1.4 3.4 3.6 0 2.2-1.6 4.8-6.4 8.2z"/>',
+  aed:'<path d="M0 5.6C-4.8 2.2-6.4-.4-6.4-2.6c0-2.2 1.6-3.6 3.4-3.6 1.4 0 2.4.8 3 2 .6-1.2 1.6-2 3-2 1.8 0 3.4 1.4 3.4 3.6 0 2.2-1.6 4.8-6.4 8.2z"/><path d="M.8-3.4-1.4.2H1.2L-.8 3.4" stroke-width="1.2"/>',
+  breath:'<path d="M-6-3.2c2-1.6 4-1.6 6 0s4 1.6 6 0M-6 .6c2-1.6 4-1.6 6 0s4 1.6 6 0M-6 4.4c2-1.6 4-1.6 6 0s4 1.6 6 0"/>',
+  ask:'<path d="M-2.8-2.6c0-1.8 1.3-3.2 2.9-3.2s2.9 1.2 2.9 2.8c0 2.6-2.9 2.6-2.9 5"/><circle cx=".1" cy="5" r=".9" fill="#F5C840" stroke="none"/>',
+  target:'<circle r="5.6"/><circle r="1.6" fill="#F5C840" stroke="none"/><path d="M0-8.8V-6.6M0 6.6V8.8M-8.8 0H-6.6M6.6 0H8.8" stroke-width="1.3"/>',
+  clock:'<circle r="5.9"/><path d="M0-3.6V0L2.4 1.6" stroke-width="1.3"/>',
+  drop:'<path d="M0-6.2C2.6-2.8 4.4-.6 4.4 1.8a4.4 4.4 0 0 1-8.8 0C-4.4-.6-2.6-2.8 0-6.2z"/>',
+  sweat:'<path d="M-2.6-5.4C-1-3.2 0-1.9 0-.5a2.6 2.6 0 0 1-5.2 0c0-1.4 1-2.7 2.6-4.9zM3.2-.6C4.6 1.3 5.4 2.4 5.4 3.6a2.2 2.2 0 0 1-4.4 0c0-1.2.8-2.3 2.2-4.2z"/>',
+  no:'<circle r="5.9"/><path d="M-4.2 4.2 4.2-4.2"/>',
+  band:'<rect x="-6.6" y="-2.8" width="13.2" height="5.6" rx="2.8" transform="rotate(-35)"/><rect x="-2.2" y="-2.8" width="4.4" height="5.6" transform="rotate(-35)" stroke-width="1.1"/>',
+  plus:'<path d="M0-5.2V5.2M-5.2 0H5.2" stroke-width="1.9"/>',
+  eye:'<path d="M-6.6 0C-4.6-3.4-2.4-4.6 0-4.6S4.6-3.4 6.6 0C4.6 3.4 2.4 4.6 0 4.6S-4.6 3.4-6.6 0z"/><circle r="1.9"/>',
+  pill:'<rect x="-6.4" y="-2.9" width="12.8" height="5.8" rx="2.9" transform="rotate(-35)"/><path d="M0-2.9V2.9" transform="rotate(-35)"/>',
+  speaker:'<path d="M-6 -2H-3.4L.4-5.2V5.2L-3.4 2H-6z"/><path d="M2.6-2.4a3.4 3.4 0 0 1 0 4.8M4.6-4.4a6.2 6.2 0 0 1 0 8.8" stroke-width="1.3"/>',
+  ring:'<circle cy="1.6" r="4.2"/><path d="M-1.8-2.4-.9-4.6H.9L1.8-2.4" stroke-width="1.2"/>',
+  film:'<rect x="-6.2" y="-4.6" width="12.4" height="9.2" rx="1.2"/><path d="M-3.6-1.6c1.4-1 2.8-1 4.2 0s2.6 1 3.2 0" stroke-width="1.1"/>',
+  flame:'<path d="M0 6c-3 0-4.8-2-4.8-4.4 0-2.6 2-4 2.6-6.4 1.4 1.2 1.8 2.6 1.6 3.8 1.2-.8 2-2.4 1.8-4.6C3.6-3.4 4.8-1 4.8 1.6 4.8 4 3 6 0 6z"/>',
+  bolt:'<path d="M1.4-6.2-3.2.8H.6L-1.4 6.2 3.4-.8H-.4z"/>',
+  fingers:'<path d="M-2.4 5.4V-3.8M2.4 5.4V-2.4" stroke-width="2.6"/><path d="M-5.4 6.4H5.4" stroke-width="1.2"/>',
+  bed:'<path d="M-6.4 4.6V-1.4M-6.4 1.6H6.4V4.6M-3.6-1a1.7 1.7 0 1 0 0-.1M-1.4-1.4H4.6a1.8 1.8 0 0 1 1.8 1.8V1.6"/>',
+  tired:'<rect x="-6.4" y="-3.2" width="11.2" height="6.4" rx="1.3"/><path d="M6.4-1.2V1.2" stroke-width="1.7"/><path d="M-4.4-1.2V1.2" stroke-width="1.9"/>',
+  hands:'<path d="M-5.6 3.4H5.6M-4.4 3.4c0-3 1.6-5.6 4.4-6.6 2.8 1 4.4 3.6 4.4 6.6M0-3.2V3.4"/>',
+  swap:'<path d="M-5.2-1.6A5.4 5.4 0 0 1 4.6-2.6M5.2 1.6A5.4 5.4 0 0 1-4.6 2.6"/><circle cx="4.9" cy="-2.6" r=".9" fill="#F5C840" stroke="none"/><circle cx="-4.9" cy="2.6" r=".9" fill="#F5C840" stroke="none"/>',
+  ems:'<rect x="-6.6" y="-3.4" width="13.2" height="7.4" rx="1.4"/><path d="M0-1.6V2.2M-1.9.3H1.9" stroke-width="1.3"/><path d="M-2.4-3.4V-5.2H2.4V-3.4" stroke-width="1.2"/>'
+};
+var FA_TXT={cpr:{he:'החייאה',ar:'إنعاش',en:'CPR'}};
+
+/* one card picture: navy ground, the art, then callouts in the step 4 style */
+function faScene(S,L,mv){
+  var rtl=(L==='he'||L==='ar'), ar=(L==='ar');
+  var dir=rtl?' direction="rtl" unicode-bidi="embed"':' direction="ltr"';
+  var id='fa'+(FA_N++), G='url(#'+id+'g)';
+  var tx=function(v){ if(v==null) return ''; if(typeof v==='string') return v; return v[L]||v.en; };
+  var o='<g fill="none" stroke="none" stroke-width="1">';
+  o+='<defs><linearGradient id="'+id+'g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C09020"/><stop offset=".6" stop-color="#E0A828"/><stop offset="1" stop-color="#F5C840"/></linearGradient>';
+  o+='<radialGradient id="'+id+'f" cx=".5" cy=".5" r=".5"><stop offset=".86" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>';
+  o+='<linearGradient id="'+id+'e"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".06" stop-color="#fff"/><stop offset=".94" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>';
+  o+='<linearGradient id="'+id+'t" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".08" stop-color="#fff"/><stop offset="1" stop-color="#fff"/></linearGradient></defs>';
+  o+='<rect x="0" y="0" width="200" height="130" fill="#152441"/>';
+  var img=function(name,t,extra){
+    t=t||[0,1]; var s=t[1], w=200*s, h=130*s, x=t[0], y=130-h, r='';
+    if(s<1){ /* smaller picture: soft edges melt into the navy ground; the bottom stays on the floor */
+      r+='<mask id="'+id+name+'m" maskUnits="userSpaceOnUse" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'"><rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="url(#'+id+'e)"/></mask>';
+      r+='<mask id="'+id+name+'n" maskUnits="userSpaceOnUse" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'"><rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="url(#'+id+'t)"/></mask>';
+      r+='<g'+(extra||'')+'><g mask="url(#'+id+name+'m)"><g mask="url(#'+id+name+'n)"><image href="'+FA_IMG+name+FA_EXT+'" x="'+x+'" y="'+y.toFixed(2)+'" width="'+w.toFixed(2)+'" height="'+h.toFixed(2)+'" preserveAspectRatio="none"/></g></g></g>';
+    } else r+='<g'+(extra||'')+'><image href="'+FA_IMG+name+FA_EXT+'" x="0" y="0" width="200" height="130" preserveAspectRatio="none"/></g>';
+    return r;
+  };
+  var ring=function(cx,cy,ic,pulse){
+    var s='<g transform="translate('+cx+' '+cy+') scale(.84)">';
+    s+='<circle r="11.7" fill="#0A1628" fill-opacity=".92"/>';
+    s+='<circle r="10.9" stroke="'+G+'" stroke-width="1.7">'+(pulse&&mv?'<animate attributeName="stroke-width" values="1.7;2.9;1.7" dur="1.6s" repeatCount="indefinite"/>':'')+'</circle>';
+    if(ic.charAt(0)==='#'){ var t=ic.slice(1), fs=t.length>3?6.6:(t.length>2?8:9.6);
+      s+='<text x="0" y="'+(fs*.36).toFixed(2)+'" text-anchor="middle" fill="'+FA_GOLD+'" font-family="'+FA_FONT+'" font-size="'+fs+'" font-weight="800" direction="ltr">'+t+'</text>';
+    } else if(ic==='clock'&&mv){
+      s+='<g stroke="'+FA_GOLD+'" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle r="5.9"/><path d="M0 0V-3.8" stroke-width="1.3"><animateTransform attributeName="transform" type="rotate" values="0;360" dur="4s" repeatCount="indefinite"/></path><path d="M0 0L2.4 1.6" stroke-width="1.3"/></g>';
+    } else s+='<g stroke="'+FA_GOLD+'" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">'+FA_IC[ic]+'</g>';
+    return s+'</g>';
+  };
+  var line=function(x,y,t,fs,c){
+    return '<text x="'+x+'" y="'+y.toFixed(2)+'" text-anchor="middle" fill="'+c+'" font-family="'+FA_FONT+'" font-size="'+fs+'" font-weight="'+(c===FA_GOLD?800:700)+'"'+dir+' stroke="#0A1628" stroke-width="1.4" stroke-opacity=".7" paint-order="stroke">'+t+'</text>';
+  };
+  var FA=ar?8.8:9.4, FB=ar?9.8:10.6, LY=17.6;
+  var callout=function(c){
+    var k=c.k||1, s='';
+    if(c.ic) s+=ring(c.x,c.y,c.ic,c.p);
+    var a=tx(c.a), b=tx(c.b), fa=(c.fa||FA)*k, fb=(c.fb||(c.bw?FA:FB))*k, y=c.y+LY+(c.ic?1.4:-6);
+    var ca=c.ag?FA_GOLD:FA_INK, cb=c.bw?FA_INK:FA_GOLD;
+    if(a){ s+=line(c.x,y,a,fa,ca); y+=(b?fb+1.2:0); }
+    if(b) s+=line(c.x,y,b,fb,cb);
+    return s;
+  };
+  if(S.anim&&mv){ /* two pictures that take turns (choking: back blows, then thrusts) */
+    var A=S.anim, D=A.dur+'s';
+    o+='<g>'+img(A.a,A.ta)+'<animate attributeName="opacity" values="1;1;0;0;1" keyTimes="0;.42;.5;.92;1" dur="'+D+'" repeatCount="indefinite"/></g>';
+    o+='<g opacity="0">'+img(A.b,A.tb)+'<animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;.42;.5;.92;1" dur="'+D+'" repeatCount="indefinite"/></g>';
+    o+='<g>'+(A.ca||[]).map(callout).join('')+'<animate attributeName="opacity" values="1;1;0;0;1" keyTimes="0;.42;.5;.92;1" dur="'+D+'" repeatCount="indefinite"/></g>';
+    o+='<g opacity="0">'+(A.cb||[]).map(callout).join('')+'<animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;.42;.5;.92;1" dur="'+D+'" repeatCount="indefinite"/></g>';
+  } else { o+=img(S.img,S.t); if(S.anim) o+=(S.anim.ca0||[]).map(callout).join(''); }
+  if(S.pre) o+=S.pre(mv,G,id);
+  o+=(S.c||[]).map(callout).join('');
+  if(S.post) o+=S.post(mv,G,id);
+  o+='<text x="196" y="127.4" text-anchor="end" fill="#E6ECF6" fill-opacity=".72" stroke="#0A1628" stroke-width=".8" stroke-opacity=".6" paint-order="stroke" font-family="'+FA_FONT+'" font-size="5" direction="ltr">© SH✡MER 3Shamrocks</text>';
+  return o+'</g>';
+}
+
+/* AED pads on his bare chest, wires to the machine (drawn by hand, step 8) */
+function faPads(mv){
+  /* one pad below his right collarbone, one on his left side below the armpit */
+  var pad=function(cx,cy,r){ return '<g transform="rotate('+r+' '+cx+' '+cy+')"><rect x="'+(cx-4.1)+'" y="'+(cy-2.7)+'" width="8.2" height="5.4" rx="1.3" fill="#F4F6FA" stroke="#0A1628" stroke-width=".6"/><path d="M'+(cx-.8)+' '+(cy-1.6)+'l1.4 1.6-1.2.4 1.2 1.4" stroke="#C09020" stroke-width=".6" fill="none" stroke-linejoin="round"/></g>'; };
+  var s='<g stroke-linecap="round" fill="none">';
+  s+='<path d="M154 98C160 90 172 84 183 80" stroke="#1B2433" stroke-width="1.1"/><path d="M135 102C146 92 168 85 186 80.6" stroke="#1B2433" stroke-width="1.1"/>';
+  s+=pad(152.5,100.2,-6)+pad(134,104.6,10);
+  return s+'</g>';
+}
+/* dotted leader in the step 4 style */
+function faLead(x1,y1,x2,y2){
+  return '<path d="M'+x1+' '+y1+'L'+x2+' '+y2+'" stroke="#F5C840" stroke-width="1.3" stroke-linecap="round" stroke-dasharray=".01 2.6"/><circle cx="'+x2+'" cy="'+y2+'" r="2.1" fill="#F5C840" stroke="#0A1628" stroke-width="1"/>';
+}
+
+var W101={he:'חייגו',ar:'اتصل',en:'Call'};
+var FA_CALL=[56,.72];
+var FA_SCENES={
+ cpr:[
+  {img:'c1',c:[{x:34,y:13,ic:'ask',a:{he:'בדקו',ar:'افحص',en:'Check'},b:{he:'תגובה',ar:'الاستجابة',en:'response'}},
+               {x:177,y:13,ic:'breath',a:{he:'נושם',ar:'يتنفس',en:'Breathing'},b:{he:'כרגיל?',ar:'طبيعيًا؟',en:'normally?'},k:.9}]},
+  {img:'c2',c:[{x:84,y:13,ic:'#101',p:1,a:W101,b:{he:'על רמקול',ar:'على مكبّر الصوت',en:'on speaker'}}]},
+  {img:'c3',c:[{x:164,y:13,ic:'target',k:.92,a:{he:'החצי התחתון',ar:'النصف السفلي',en:'Lower half'},b:{he:'של עצם החזה',ar:'من عظم القص',en:'of breastbone'},fb:9.4}],
+            post:function(){return faLead(146,46,88,58);}},
+  null,null,
+  {img:'c6',c:[{x:28,y:13,ic:'breath',a:{he:'יש הכשרה?',ar:'مدرَّب؟',en:'Trained?'},b:'30:2'},
+               {x:86,y:13,ic:'#2',a:{he:'הטו ראש',ar:'أمل الرأس',en:'Tilt head'},b:{he:'סגרו אף',ar:'أغلق الأنف',en:'pinch nose'},bw:1}]},
+  null,
+  {img:'c8',pre:function(mv){return faPads(mv);},
+   c:[{x:34,y:13,ic:'aed',p:1,a:{he:'הפעילו',ar:'شغّله',en:'Turn it on'},b:{he:'לפי ההוראות',ar:'اتبع التعليمات',en:'follow prompts'},fb:9},
+      {x:34,y:57,ic:'#2',a:{he:'מדבקות',ar:'اللاصقتان',en:'Pads on'},b:{he:'על חזה חשוף',ar:'على صدر عارٍ',en:'bare chest'},bw:1}],
+   post:function(){return faLead(52,64,128,101);}},
+  {img:'c9',t:[34,.84],c:[{x:30,y:13,ic:'ems',k:.9,a:{he:'המשיכו עד',ar:'استمر حتى',en:'Keep going'},b:{he:'שמגיע צוות',ar:'يصل الإسعاف',en:'until EMS'}},
+               {x:28,y:57,ic:'eye',a:{he:'או עד',ar:'أو حتى',en:'or until'},b:{he:'שהוא מתעורר',ar:'يستيقظ',en:'they wake'},bw:1}]}
+ ],
+ choke:[
+  {img:'k1',t:[-8,.92],c:[{x:164,y:13,ic:'ask',a:{he:'שאלו',ar:'اسأل',en:'Ask'},b:{he:'אתה נחנק?',ar:'هل تختنق؟',en:'Choking?'}},
+                          {x:164,y:57,ic:'breath',a:{he:'משתעל?',ar:'يسعل؟',en:'Coughing?'},b:{he:'עודדו להשתעל',ar:'دعه يسعل',en:'let them cough'},fb:9.4}]},
+  {img:'k2',t:[-6,.94],c:[{x:34,y:13,ic:'#101',a:{he:'מישהו מחייג',ar:'ليتصل أحدهم',en:'Someone calls'}},
+                          {x:172,y:13,ic:'#5',p:1,a:{he:'מכות גב',ar:'ضربات ظهر',en:'Back blows'},b:{he:'עד 5',ar:'حتى 5',en:'up to 5'}}]},
+  {img:'k3',t:[24,.9],c:[{x:31,y:13,ic:'#5',p:1,k:.94,a:{he:'לחיצות בטן',ar:'ضغطات البطن',en:'Belly thrusts'},fa:8.4,b:{he:'עד 5',ar:'حتى 5',en:'up to 5'}},
+                         {x:31,y:57,ic:'target',a:{he:'מעל הטבור',ar:'فوق السرة',en:'Above navel'},b:{he:'פנימה ומעלה',ar:'للداخل والأعلى',en:'in and up'},fa:8,fb:8}]},
+  {img:'k2',t:[-6,.94],
+   anim:{dur:4.8,a:'k2',ta:[-6,.94],b:'k3',tb:[24,.9],
+     ca:[{x:30,y:13,ic:'#5',p:1,b:{he:'מכות גב',ar:'ضربات ظهر',en:'Back blows'}}],
+     cb:[{x:30,y:13,ic:'#5',p:1,b:{he:'לחיצות בטן',ar:'ضغطات البطن',en:'Belly thrusts'},fb:9.4}],
+     ca0:[{x:30,y:13,ic:'#5+5',b:{he:'גב ובטן',ar:'ظهر وبطن',en:'back, belly'}}]},
+   c:[{x:30,y:50,ic:'swap',a:{he:'לסירוגין',ar:'بالتناوب',en:'Alternate'},b:{he:'עד שיוצא',ar:'حتى يخرج',en:'until it’s out'},bw:1}]},
+  {img:'k5',t:[-14,.92],c:[{x:34,y:13,ic:'#5',p:1,a:{he:'מכות גב',ar:'ضربات ظهر',en:'Back blows'},b:{he:'על האמה',ar:'على الساعد',en:'on forearm'},bw:1},
+                           {x:166,y:13,ic:'fingers',a:{he:'ואז 5 בחזה',ar:'ثم 5 على الصدر',en:'Then 5 on chest'},b:{he:'בשתי אצבעות',ar:'بإصبعين',en:'2 fingers'},fa:8.4,fb:9.4},
+                           {x:166,y:57,ic:'no',a:{he:'בלי לחיצות',ar:'بدون ضغطات',en:'No belly'},b:{he:'בטן',ar:'البطن',en:'thrusts'}}]},
+  {img:'c1',c:[{x:34,y:13,ic:'#101',p:1,a:W101,b:'101'},{x:174,y:13,ic:'heart',a:{he:'התחילו',ar:'ابدأ',en:'Start'},b:FA_TXT.cpr}]}
+ ],
+ bleed:[
+  {img:'call',t:FA_CALL,c:[{x:28,y:13,ic:'#101',p:1,a:W101,b:'101'},{x:28,y:57,ic:'speaker',a:{he:'על רמקול',ar:'شغّل',en:'On speaker'},b:{he:'',ar:'مكبّر الصوت',en:''},fa:8.4,fb:8.4,bw:1}]},
+  {img:'b2',t:[40,.8],c:[{x:22,y:13,ic:'drop',p:1,a:{he:'לחצו',ar:'اضغط',en:'Press'},b:{he:'חזק',ar:'بقوة',en:'hard'}},
+                         {x:22,y:57,ic:'clock',a:{he:'אל',ar:'لا ترفع',en:'Don’t'},b:{he:'תרפו',ar:'يدك',en:'let go'},bw:1}]},
+  {img:'b3',t:[40,.8],c:[{x:22,y:13,ic:'band',a:{he:'תחבושת',ar:'ضماد',en:'Bandage'},b:{he:'הדוקה',ar:'مشدود',en:'tight'}},
+                         {x:22,y:57,ic:'plus',a:{he:'נספגה?',ar:'تشبّع؟',en:'Soaked?'},b:{he:'עוד אחת',ar:'أضف آخر',en:'add one'},bw:1}]},
+  {img:'b4',t:[40,.8],c:[{x:26,y:13,ic:'band',p:1,a:{he:'חוסם עורקים',ar:'عاصبة',en:'Tourniquet'},b:{he:'מעל הפצע',ar:'فوق الجرح',en:'above wound'},fa:8,fb:8.6},
+                         {x:26,y:57,ic:'no',a:{he:'לא על',ar:'ليس على',en:'Not on'},b:{he:'מפרק',ar:'مفصل',en:'a joint'},bw:1}]},
+  {img:'b4',t:[40,.8],c:[{x:22,y:13,ic:'clock',p:1,a:{he:'רשמו',ar:'سجّل',en:'Write'},b:{he:'את השעה',ar:'الوقت',en:'the time'}}]},
+  {img:'b6',c:[{x:30,y:13,ic:'eye',a:{he:'שמרו חם',ar:'أبقِه دافئًا',en:'Keep warm'},b:{he:'והשגיחו',ar:'وراقبه',en:'and watch'}}]}
+ ],
+ burn:[
+  {img:'u1',c:[{x:28,y:13,ic:'flame',p:1,a:{he:'עצרו, שכבו',ar:'قف، انبطح',en:'Stop, drop'},b:{he:'והתגלגלו',ar:'وتدحرج',en:'and roll'}},
+               {x:86,y:13,ic:'bolt',a:{he:'חשמל?',ar:'كهرباء؟',en:'Electrical?'},b:{he:'נתקו',ar:'افصل التيار',en:'power off'},bw:1}]},
+  {img:'u2',c:[{x:72,y:13,ic:'clock',a:{he:'מים זורמים',ar:'ماء جارٍ',en:'Running water'},b:{he:'לפחות 20 דק׳',ar:'20 دقيقة على الأقل',en:'20+ min'},fa:8.8,fb:8.6}]},
+  {img:'u3',c:[{x:26,y:80,ic:'ring',a:{he:'הסירו',ar:'انزع',en:'Remove'},b:{he:'תכשיטים',ar:'الحُلي',en:'jewelry'},fb:9.2}]},
+  {img:'u4',c:[{x:28,y:13,ic:'film',a:{he:'ניילון נצמד',ar:'غلاف نايلون',en:'Cling film'},b:{he:'ברפיון',ar:'برفق',en:'loosely'}}]},
+  {img:'call',t:FA_CALL,c:[{x:28,y:13,ic:'#101',p:1,a:W101,b:'101'},{x:28,y:57,ic:'bolt',a:{he:'קשה או',ar:'شديد أو',en:'Serious or'},b:{he:'חשמלית',ar:'كهربائي',en:'electrical'},fa:8.4,fb:8.4,bw:1}]}
+ ],
+ heart:[
+  {img:'h1',t:[10,.9],c:[{x:28,y:13,ic:'heart',p:1,a:{he:'לחץ',ar:'ضغط',en:'Chest'},b:{he:'בחזה',ar:'في الصدر',en:'pressure'}},
+                         {x:28,y:57,ic:'target',a:{he:'לזרוע, ללסת',ar:'للذراع والفك',en:'Arm, jaw,'},b:{he:'לגב',ar:'والظهر',en:'back'},bw:1,fa:8.4,fb:8.4},
+                         {x:174,y:13,ic:'breath',a:{he:'קוצר',ar:'ضيق',en:'Short of'},b:{he:'נשימה',ar:'تنفس',en:'breath'},bw:1},
+                         {x:174,y:57,ic:'sweat',a:{he:'זיעה קרה',ar:'عرق بارد',en:'Cold sweat'},b:{he:'בחילה',ar:'غثيان',en:'nausea'},bw:1,fa:8.6,fb:8.6}]},
+  {img:'h2',t:[30,.85],c:[{x:30,y:13,ic:'no',p:1,a:{he:'גם בלי כאב',ar:'حتى بلا ألم',en:'Even without'},b:{he:'בחזה',ar:'في الصدر',en:'chest pain'},fa:8.4},
+                          {x:30,y:54,ic:'breath',a:{he:'קוצר נשימה',ar:'ضيق تنفس',en:'Short breath'},b:{he:'בחילה',ar:'غثيان',en:'nausea'},bw:1,fa:8.4,fb:8.4},
+                          {x:30,y:100,ic:'tired',a:{he:'עייפות',ar:'إرهاق',en:'Fatigue'},bw:1,fa:8.4}]},
+  {img:'call',t:FA_CALL,c:[{x:28,y:13,ic:'#101',p:1,a:W101,b:'101'},{x:28,y:57,ic:'clock',a:{he:'כל דקה',ar:'كل دقيقة',en:'Every minute'},b:{he:'חשובה',ar:'مهمة',en:'counts'},fa:8.4,fb:9.4}]},
+  {img:'h4',t:[14,.86],c:[{x:64,y:10,ic:'bed',a:{he:'חצי ישיבה',ar:'نصف جلوس',en:'Half sitting'},b:{he:'ברכיים כפופות',ar:'ركبتان مثنيتان',en:'knees bent'},fb:9.6}]},
+  {img:'h5',t:[32,.84],c:[{x:36,y:13,ic:'pill',p:1,a:{he:'ללעוס אספירין',ar:'أسبرين للمضغ',en:'Chew aspirin'},b:{he:'300 מ״ג',ar:'300 ملغ',en:'300 mg'},fa:8.4}]},
+  {img:'c1',c:[{x:34,y:13,ic:'#101',p:1,a:W101,b:'101'},{x:174,y:13,ic:'heart',a:{he:'התחילו',ar:'ابدأ',en:'Start'},b:FA_TXT.cpr}]}
+ ]
+};
+/* scene functions in the shape the guide expects: f(stepNumber) -> svg inner */
+function faArt(card,i){
+  return function(num){
+    var L=(typeof gdLang==='function')?gdLang():'he';
+    var mv=!(typeof window!=='undefined'&&window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    if(card==='cpr'&&FA_SCENES.cpr[i]===null&&typeof scFF4f==='function') return scFF4f(L,mv);
+    var out=faScene(FA_SCENES[card][i],L,mv);
+    num=String(num||'101'); if(/^\d{2,4}$/.test(num)&&num!=='101') out=out.replace(/>101</g,'>'+num+'<');  /* local ambulance number abroad */
+    return out;
+  };
+}
+if(typeof module!=='undefined') module.exports={faScene:faScene,FA_SCENES:FA_SCENES};
