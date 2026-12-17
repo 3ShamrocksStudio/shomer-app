@@ -2981,6 +2981,23 @@ body.otp-active .ob-steps{display:none!important;}
  @keyframes cpaShock{0%,44%,64%,100%{transform:scale(1);fill:#F0B429}50%,58%{transform:scale(1.3);fill:#FFD34D}}
  @keyframes cpaDrive{0%{transform:translateX(90px)}35%,100%{transform:translateX(0)}}
  @keyframes cpaFlash{0%{opacity:1}50%{opacity:.2}}
+ @keyframes gaGlow{0%,100%{opacity:1}50%{opacity:.55}}
+ @keyframes gaNudge{0%,100%{opacity:.45;transform:translateX(0)}50%{opacity:1;transform:translateX(3px)}}
+ @keyframes gaDown{0%,100%{transform:translateY(-3px);opacity:.55}55%{transform:translateY(4px);opacity:1}}
+ @keyframes gaUp{0%,100%{transform:translateY(3px);opacity:.55}55%{transform:translateY(-4px);opacity:1}}
+ @keyframes gaDrip{0%{transform:translateY(-6px);opacity:0}25%{opacity:1}80%{transform:translateY(6px);opacity:1}100%{transform:translateY(9px);opacity:0}}
+ @keyframes gaPress{0%,100%{transform:translateY(0)}45%{transform:translateY(3px)}}
+ @keyframes gaRing{0%{transform:scale(1);opacity:.9}100%{transform:scale(1.9);opacity:0}}
+ .gd-art-svg .ga-glow{animation:gaGlow 1.8s ease-in-out infinite;}
+ .gd-art-svg .ga-nudge{animation:gaNudge 1.4s ease-in-out infinite;}
+ .gd-art-svg .ga-down{animation:gaDown 1.3s ease-in-out infinite;}
+ .gd-art-svg .ga-up{animation:gaUp 1.3s ease-in-out infinite;}
+ .gd-art-svg .ga-drip{animation:gaDrip 1.6s ease-in infinite;}
+ .gd-art-svg .ga-press{animation:gaPress .545s ease-in-out infinite;}
+ .gd-art-svg .ga-ring{transform-box:fill-box;transform-origin:50% 50%;animation:gaRing 1.4s ease-out infinite;}
+ .gd-art-svg .ga-tick{animation:cpaSpin 6s steps(12) infinite;}
+ .gd-art-svg [class*="ga-"]{transform-box:view-box;}
+ .gd-art-svg .ga-ring{transform-box:fill-box;}
  @media (prefers-reduced-motion:reduce){.gd-art-svg .cpa-a{animation:none!important;}}
  .gd-sp-row{display:flex;gap:12px;align-items:flex-start;margin:12px 2px 6px;min-height:84px;}
  .gd-sp-row .gd-step-tx{font-size:17.5px;color:var(--tx0);font-weight:600;}
@@ -10241,24 +10258,33 @@ var GA={
  phone:function(n){ return '<rect x="74" y="12" width="52" height="104" rx="11"/><path d="M93 22h14"/>'
    +gaTx(100,66,n.length>3?17:22,n)
    +'<circle cx="100" cy="92" r="11" fill="%C" stroke="none"/><path d="M95 88.5c.6 3.6 3 6 6.6 6.6l1.6-1.8 2.6 1.4-.4 2.4c-6.6.2-12.4-5.6-12.2-12.2l2.4-.4 1.4 2.6Z" fill="#fff" stroke="none"/>'
-   +'<g stroke="%C"><path d="M140 48a20 20 0 0 1 0 30M151 40a32 32 0 0 1 0 46"/><path d="M60 48a20 20 0 0 0 0 30M49 40a32 32 0 0 0 0 46"/></g>'; },
+   +'<circle class="cpa-a ga-ring" cx="100" cy="92" r="11" fill="none" stroke="%C" stroke-width="2.5"/>'
+   +'<g stroke="%C"><path class="cpa-a cpa-w1" d="M140 48a20 20 0 0 1 0 30"/><path class="cpa-a cpa-w2" d="M151 40a32 32 0 0 1 0 46"/><path class="cpa-a cpa-w1" d="M60 48a20 20 0 0 0 0 30"/><path class="cpa-a cpa-w2" d="M49 40a32 32 0 0 0 0 46"/></g>'; },
  /* person lying on the back, side view, head on the left */
  sup:'<path d="M14 118H186" stroke="#C9D3E3" stroke-width="3"/><circle cx="34" cy="100" r="11"/><rect x="48" y="91" width="72" height="20" rx="10"/><rect x="118" y="95" width="62" height="13" rx="6.5"/>',
  /* rescuer kneeling over the chest, straight arms */
- kneel:function(up){ var h=up?80:88; return '<circle cx="74" cy="22" r="10"/><path d="M78 34Q98 46 116 84"/><path d="M68 38L69 '+(h-2)+'M82 38L77 '+(h-2)+'"/><ellipse cx="73" cy="'+h+'" rx="12" ry="5.5" fill="%C"/>'; },
+ kneel:function(up){ var h=up?80:88; return '<circle cx="74" cy="22" r="10"/><path d="M78 34Q98 46 116 84"/><path d="M68 38L69 '+(h-2)+'M82 38L77 '+(h-2)+'"/><ellipse class="cpa-a ga-press" cx="73" cy="'+h+'" rx="12" ry="5.5" fill="%C"/>'; },
  hands:'<ellipse cx="100" cy="74" rx="30" ry="17" fill="#fff"/><path d="M76 66q24-14 48 0" /><ellipse cx="100" cy="68" rx="26" ry="13" fill="%C"/><path d="M86 64h28M88 71h24" stroke="#fff" stroke-width="3"/>',
  torso:'<path d="M84 14a16 16 0 0 1 32 0"/><path d="M84 14Q60 18 50 30L46 120M116 14Q140 18 150 30L154 120"/><path d="M100 28V96" stroke="#C9D3E3" stroke-width="3"/>',
- clock:function(cx,cy,r){ return '<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'"/><path d="M'+cx+' '+(cy-r*0.6)+'V'+cy+'L'+(cx+r*0.45)+' '+(cy+r*0.3)+'" stroke="%C"/><path d="M'+(cx-6)+' '+(cy-r-8)+'h12M'+cx+' '+(cy-r-8)+'v8"/>'; },
- arrowDown:function(x,y1,y2){ return '<path d="M'+x+' '+y1+'V'+y2+'M'+(x-8)+' '+(y2-9)+'L'+x+' '+(y2+1)+'L'+(x+8)+' '+(y2-9)+'" stroke="%C" stroke-width="5"/>'; },
- arrowUp:function(x,y1,y2){ return '<path d="M'+x+' '+y1+'V'+y2+'M'+(x-8)+' '+(y2+9)+'L'+x+' '+(y2-1)+'L'+(x+8)+' '+(y2+9)+'" stroke="%C" stroke-width="5"/>'; },
+ clock:function(cx,cy,r){ return '<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'"/><g class="cpa-a ga-tick" style="transform-origin:'+cx+'px '+cy+'px"><path d="M'+cx+' '+(cy-r*0.6)+'V'+cy+'L'+(cx+r*0.45)+' '+(cy+r*0.3)+'" stroke="%C"/></g><path d="M'+(cx-6)+' '+(cy-r-8)+'h12M'+cx+' '+(cy-r-8)+'v8"/>'; },
+ arrowDown:function(x,y1,y2){ return '<path class="cpa-a ga-down" d="M'+x+' '+y1+'V'+y2+'M'+(x-8)+' '+(y2-9)+'L'+x+' '+(y2+1)+'L'+(x+8)+' '+(y2-9)+'" stroke="%C" stroke-width="5"/>'; },
+ arrowUp:function(x,y1,y2){ return '<path class="cpa-a ga-up" d="M'+x+' '+y1+'V'+y2+'M'+(x-8)+' '+(y2+9)+'L'+x+' '+(y2-1)+'L'+(x+8)+' '+(y2+9)+'" stroke="%C" stroke-width="5"/>'; },
  arm:'<rect x="14" y="66" width="172" height="32" rx="16"/>',
  limb:'<rect x="14" y="70" width="172" height="28" rx="14"/>',
- drop:function(x,y){ return '<path d="M'+x+' '+(y-12)+'c5 7 9 11 9 16a9 9 0 0 1-18 0c0-5 4-9 9-16Z" fill="'+GA_RED+'" stroke="none"/>'; },
+ drop:function(x,y){ return '<path class="cpa-a ga-drip" d="M'+x+' '+(y-12)+'c5 7 9 11 9 16a9 9 0 0 1-18 0c0-5 4-9 9-16Z" fill="'+GA_RED+'" stroke="none"/>'; },
  recov:'<path d="M14 118H186" stroke="#C9D3E3" stroke-width="3"/><circle cx="32" cy="96" r="11"/><rect x="46" y="88" width="68" height="22" rx="11"/><path d="M60 94L48 114H30"/><path d="M112 104L180 110"/><path d="M110 94L142 76L150 112"/>',
  legsUp:'<path d="M14 118H186" stroke="#C9D3E3" stroke-width="3"/><circle cx="30" cy="104" r="11"/><rect x="44" y="96" width="62" height="18" rx="9"/><path d="M104 104L176 74" stroke-width="14" stroke="#fff"/><path d="M104 98L174 68M108 110L178 80"/><rect x="134" y="92" width="40" height="26" rx="4" fill="%C"/>',
  sit:'<path d="M14 118H186" stroke="#C9D3E3" stroke-width="3"/><path d="M40 20V118" stroke="#C9D3E3" stroke-width="6"/><circle cx="62" cy="42" r="12"/><path d="M60 56L78 104H112L104 70"/><path d="M78 104L104 70L130 116"/><path d="M68 70L94 84"/>',
- cycle:function(cx,cy,r){ return '<g stroke="%C" stroke-width="5"><path d="M'+(cx-r)+' '+cy+'a'+r+' '+r+' 0 0 1 '+(r*1.7)+' -'+(r*0.5)+'"/><path d="M'+(cx+r)+' '+cy+'a'+r+' '+r+' 0 0 1 -'+(r*1.7)+' '+(r*0.5)+'"/><path d="M'+(cx+r*0.7-9)+' '+(cy-r*0.5-6)+'l9 6-3 10M'+(cx-r*0.7+9)+' '+(cy+r*0.5+6)+'l-9-6 3-10"/></g>'; }
+ cycle:function(cx,cy,r){ return '<g class="cpa-a ga-tick" style="transform-origin:'+cx+'px '+cy+'px" stroke="%C" stroke-width="5"><path d="M'+(cx-r)+' '+cy+'a'+r+' '+r+' 0 0 1 '+(r*1.7)+' -'+(r*0.5)+'"/><path d="M'+(cx+r)+' '+cy+'a'+r+' '+r+' 0 0 1 -'+(r*1.7)+' '+(r*0.5)+'"/><path d="M'+(cx+r*0.7-9)+' '+(cy-r*0.5-6)+'l9 6-3 10M'+(cx-r*0.7+9)+' '+(cy+r*0.5+6)+'l-9-6 3-10"/></g>'; }
 };
+/* v466: SHOMER first-aid step motion (c) 2026 3Shamrocks Studio (Dave Markovich). All rights reserved.
+   Every card moves: the action colour breathes, direction arrows nudge, phones ring, clocks tick, drops drip.
+   Same brand drawing as before; reduced-motion users get the still picture. */
+function gaMotion(s){
+  s=s.replace(/<(path|rect|ellipse|circle)((?:(?!class=)[^>])*?) fill="%C"/g,function(m,t,a){ return '<'+t+' class="cpa-a ga-glow"'+a+' fill="%C"'; });
+  s=s.replace(/<path((?:(?!class=)[^>])*?) stroke="#9AA9C2"/g,function(m,a){ return '<path class="cpa-a ga-nudge"'+a+' stroke="#9AA9C2"'; });
+  return s;
+}
 function gaSvg(inner,c){ return '<svg class="gd-art-svg" viewBox="0 0 200 130" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><g fill="none" stroke="'+GA_N+'" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">'+inner.replace(/%C/g,c)+'</g></svg>'; }
 /* SHOMER CPR step animations. Original artwork and code (c) 2026 3Shamrocks Studio (Dave Markovich). All rights reserved.
    9 short looping scenes, 200x130, inline SVG + CSS transforms (no video, no downloads, works offline).
@@ -10537,7 +10563,7 @@ function gdStepGo(i,fromRead){
   var art=document.getElementById('gd-sp-art'), row=document.getElementById('gd-sp-row'), ct=document.getElementById('gd-sp-ct'),
       pv=document.getElementById('gd-sp-prev'), nl=document.getElementById('gd-sp-nlbl');
   if(!art||!row) return;
-  try{ art.innerHTML=gaSvg(A[i](num),col); }catch(e){ art.innerHTML=''; }
+  try{ var _in=A[i](num); if(g.id!=='cpr') _in=gaMotion(_in); art.innerHTML=gaSvg(_in,col); }catch(e){ art.innerHTML=''; }
   var cnt=(he?'שלב ':ar?'الخطوة ':'Step ')+(i+1)+(he?' מתוך ':ar?' من ':' of ')+n;
   row.setAttribute('aria-live',(fromRead||gRead.playing)?'off':'polite');   /* the voice already says it while reading */
   row.innerHTML='<span class="gd-sr">'+cnt+'. </span><span class="gd-num" aria-hidden="true" style="background:'+col+'">'+(i+1)+'</span><span class="gd-step-tx">'+ESC(emLocalize(g.steps[L][i]))+'</span>';
@@ -14449,7 +14475,7 @@ try{ hydrateIcons(document); }catch(e){}
 /* Loaded-build version - shown in the diagnostic panel so a phone can prove
    whether it's on the latest build or a STALE cached one. Keep in lock-step
    with sw.js SW_VERSION on every deploy. */
-var APP_VER='v465';
+var APP_VER='v466';
 var FB={ready:false,uid:null,db:null,_presTimer:null,connected:false,listening:false,pushState:'default',near:0,swVer:'?',
   authState:'connecting',sdkLoaded:false,persist:'',permErr:null,err:null,wsProbe:'',csp:''};
 /* Always log connection diagnostics to the console so the real failure can be SEEN in Chrome. */
