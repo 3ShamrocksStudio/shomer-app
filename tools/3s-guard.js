@@ -95,6 +95,40 @@ for (const p of ['palerts', 'dashfeed', 'sos', 'presence', 'events', 'ping', 'in
 if (fs.existsSync(path.join(ROOT, 'worker/sos-push-worker.js')) && /fetch\(DB \+ path \+ '\.json'\)/.test(read('worker/sos-push-worker.js')))
   warn('worker-unauth-db', 'worker/sos-push-worker.js reads the database without auth and pushes to anyone within 5 km; keep it undeployed or rewrite');
 
+// 14. Android 15 foreground-service types (incident 17 Dec 2026).
+//   Play Console flagged AlarmForegroundService: a BOOT_COMPLETED receiver may not launch
+//   dataSync / camera / mediaPlayback / phoneCall / mediaProjection / microphone, and SHOMER
+//   restarts from boot. Two ways this regresses: a blocked type comes back, or the manifest
+//   type and the constant passed to startForeground drift apart (which throws at runtime).
+(function () {
+  const BLOCKED = ['dataSync', 'camera', 'mediaPlayback', 'phoneCall', 'mediaProjection', 'microphone'];
+  const MANIFESTS = ['native/android-config/AndroidManifest-additions.xml',
+                     'native/shomer-android/android/app/src/main/AndroidManifest.xml'];
+  const CONST = { specialUse: 'FOREGROUND_SERVICE_TYPE_SPECIAL_USE', location: 'FOREGROUND_SERVICE_TYPE_LOCATION',
+                  mediaPlayback: 'FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK' };
+  for (const m of MANIFESTS) {
+    if (!fs.existsSync(path.join(ROOT, m))) continue;
+    const txt = read(m);
+    const re = /<service\b[^>]*android:name="\.?([A-Za-z.]*?([A-Za-z]+))"[\s\S]*?android:foregroundServiceType="([a-zA-Z]+)"/g;
+    let s;
+    while ((s = re.exec(txt))) {
+      const cls = s[2], type = s[3];
+      // Only SHOMER's own services; the geolocation plugin's service is the library's business.
+      if (!/^(AlarmForegroundService|ShakeService)$/.test(cls)) continue;
+      if (BLOCKED.includes(type))
+        fail('fgs-boot-blocked', m + ': ' + cls + ' declares "' + type + '", which a BOOT_COMPLETED receiver may not launch on Android 15');
+      const java = 'native/shomer-android/android/app/src/main/java/il/co/shomerapp/' + cls + '.java';
+      if (!fs.existsSync(path.join(ROOT, java))) continue;
+      const want = CONST[type];
+      if (want && !new RegExp('ServiceInfo\\.' + want).test(read(java)))
+        fail('fgs-type-drift', java + ' does not pass ServiceInfo.' + want + ' to startForeground, but ' + m + ' declares "' + type + '" (startForeground throws when they differ)');
+      if (type === 'specialUse' && !new RegExp('PROPERTY_SPECIAL_USE_FGS_SUBTYPE[\\s\\S]{0,400}?' + cls).test(txt)
+          && !new RegExp(cls + '[\\s\\S]{0,400}?PROPERTY_SPECIAL_USE_FGS_SUBTYPE').test(txt))
+        fail('fgs-specialuse-subtype', m + ': ' + cls + ' is specialUse with no PROPERTY_SPECIAL_USE_FGS_SUBTYPE; Play rejects that');
+    }
+  }
+})();
+
 warns.forEach(w => console.log('WARN  ' + w));
 fails.forEach(f => console.log('FAIL  ' + f));
 console.log(fails.length ? '3S Guard: BLOCKED (' + fails.length + ')' : '3S Guard: PASS' + (warns.length ? ' with ' + warns.length + ' warning(s)' : ''));

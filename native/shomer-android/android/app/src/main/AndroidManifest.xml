@@ -35,16 +35,18 @@
         </provider>
 
         <!-- SHOMER native services -->
-        <!-- v455: specialUse, NOT mediaPlayback - Android 15 throws
-             ForegroundServiceStartNotAllowedException when a boot-launched process starts a
-             mediaPlayback FGS, which killed the siren after any reboot. See the additions file. -->
+        <!-- v455: specialUse, NOT mediaPlayback. Play Console flagged this service as a crash
+             risk under the Android 15 rule that a BOOT_COMPLETED receiver may not launch a
+             mediaPlayback FGS, and SHOMER restarts from boot. specialUse is allowed both from
+             boot and from an already-running service, and a siren is not media playback.
+             See the additions file, which is the copy CI actually ships. -->
         <service
             android:name=".AlarmForegroundService"
             android:exported="false"
             android:foregroundServiceType="specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Un-silenceable SOS emergency alarm for a personal-safety app: plays the siren on the alarm stream after the user triggers an SOS" />
+                android:value="Un-silenceable SOS emergency alarm for a personal-safety app: after the user triggers an SOS it sounds the siren on the alarm stream, and falls back to the media stream when a Do Not Disturb policy holds the alarm stream at zero" />
         </service>
         <service
             android:name=".ShakeService"
@@ -59,7 +61,6 @@
     <!-- Permissions -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />

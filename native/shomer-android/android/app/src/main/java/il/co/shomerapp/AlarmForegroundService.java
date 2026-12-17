@@ -52,11 +52,12 @@ public class AlarmForegroundService extends Service {
     }
     try { ((NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE)).cancel(7); } catch (Throwable e) {}   // v337: the pre-alarm notice is over
     Notification n = buildNotification();
-    /* v455: SPECIAL_USE, and it must match android:foregroundServiceType in the manifest or
-       startForeground throws. mediaPlayback is forbidden to any process the system launched from
-       a BOOT_COMPLETED receiver (Android 15), which is exactly how SHOMER comes back after a
-       reboot - BootReceiver starts ShakeService, ShakeService starts this when the SOS fires.
-       The siren therefore threw instead of sounding, on the one path that matters most. */
+    /* v455: SPECIAL_USE, and it MUST match android:foregroundServiceType in the manifest or
+       startForeground throws. Android 15 forbids a BOOT_COMPLETED receiver from launching a
+       mediaPlayback FGS, Play Console flagged this service under that rule, and SHOMER does
+       restart from boot (BootReceiver -> ShakeService -> here when an SOS fires). We have no
+       crash log proving the later start threw; specialUse is simply allowed on every one of
+       these paths, and a siren on USAGE_ALARM was never media playback to begin with. */
     if (Build.VERSION.SDK_INT >= 34) {
       startForeground(1, n, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
     } else {

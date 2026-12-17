@@ -19,7 +19,6 @@
 <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
 <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
 <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
-<uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
 <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 <uses-permission android:name="android.permission.HIGH_SAMPLING_RATE_SENSORS" />
 <!-- Theft-protection selfie (front camera via getUserMedia in the WebView) -->
@@ -46,20 +45,23 @@
     android:exported="false" />
 
 <!-- ── SH✡MER native services (copied into the generated project by CI) ── -->
-<!-- v455: specialUse, NOT mediaPlayback. Android 15 forbids a process launched from a
-     BOOT_COMPLETED receiver from ever starting a mediaPlayback foreground service, and
-     throws ForegroundServiceStartNotAllowedException. BootReceiver starts ShakeService at
-     boot, and ShakeService (and LockSos) start this one when an SOS fires - so after any
-     reboot on Android 15 a real SOS threw instead of sounding the siren. This is an
-     emergency alarm, not media playback; specialUse is both the honest type and the one
-     type that survives the boot path. Keep in step with AlarmForegroundService.startForeground. -->
+<!-- v455: specialUse, NOT mediaPlayback.
+     Android 15 forbids a BOOT_COMPLETED receiver from launching a mediaPlayback foreground
+     service (dataSync, camera, mediaPlayback, phoneCall, mediaProjection, microphone all throw
+     ForegroundServiceStartNotAllowedException). Play Console flagged THIS service under that
+     rule, and SHOMER does restart from boot: BootReceiver starts ShakeService, which starts
+     this one when an SOS fires (LockSos and the plugin start it too).
+     Whether the later start also threw is not something we have a crash log for; what is
+     certain is that Google flagged it and that specialUse is allowed both from boot and from
+     an already-running service. A siren is also simply not media playback.
+     Keep this type in step with AlarmForegroundService.startForeground, or it throws. -->
 <service
     android:name="il.co.shomerapp.AlarmForegroundService"
     android:exported="false"
     android:foregroundServiceType="specialUse">
     <property
         android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-        android:value="Un-silenceable SOS emergency alarm for a personal-safety app: plays the siren on the alarm stream after the user triggers an SOS" />
+        android:value="Un-silenceable SOS emergency alarm for a personal-safety app: after the user triggers an SOS it sounds the siren on the alarm stream, and falls back to the media stream when a Do Not Disturb policy holds the alarm stream at zero" />
 </service>
 <service
     android:name="il.co.shomerapp.ShakeService"
