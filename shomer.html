@@ -3000,7 +3000,7 @@ body.otp-active .ob-steps{display:none!important;}
  .gd-art-svg .ga-ring{transform-box:fill-box;transform-origin:50% 50%;animation:gaRing 1.4s ease-out infinite;}
  .gd-art-svg .ga-tick{animation:cpaSpin 6s steps(12) infinite;}
  .gd-art-svg [class*="ga-"]{transform-box:view-box;}
- .gd-art-svg .ga-ring{transform-box:fill-box;}
+ .gd-art-svg .ga-ring,.gd-art-svg .ga-breathe{transform-box:fill-box;}
  @media (prefers-reduced-motion:reduce){.gd-art-svg .cpa-a{animation:none!important;}}
  .gd-sp-row{display:flex;gap:12px;align-items:flex-start;margin:12px 2px 6px;min-height:84px;}
  .gd-sp-row .gd-step-tx{font-size:17.5px;color:var(--tx0);font-weight:600;}
@@ -10292,6 +10292,7 @@ function gaMotion(s){
   s=s.replace(/<(path|rect|ellipse|circle)([^>]*?)( (?:stroke|fill)="#2E7DD1"[^>]*>)/g,tag('ga-glow'));
   s=s.replace(/<g( fill="#2E7DD1"| stroke="#2E7DD1")([^>]*)>/g,function(m){ return /class=|transform=/.test(m)?m:m.replace('<g','<g class="cpa-a ga-glow"'); });
   s=s.replace(/<g stroke="%C"([^>]*)>/g,function(m,a){ return /class=|transform=/.test(m)?m:'<g class="cpa-a ga-glow" stroke="%C"'+a+'>'; });
+  s=s.replace(/(<g class="cpa-a ga-glow"[^>]*>)([\s\S]*?)(<\/g>)/g,function(m,o,inner,cl){ return o+inner.replace(/ class="cpa-a ga-glow"/g,'')+cl; });
   return s;
 }
 function gaSvg(inner,c){ return '<svg class="gd-art-svg" viewBox="0 0 200 130" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><g fill="none" stroke="'+GA_N+'" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">'+inner.replace(/%C/g,c)+'</g></svg>'; }
