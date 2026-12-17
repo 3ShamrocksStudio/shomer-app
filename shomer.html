@@ -10573,7 +10573,7 @@ function gdStepGo(i,fromRead){
   var art=document.getElementById('gd-sp-art'), row=document.getElementById('gd-sp-row'), ct=document.getElementById('gd-sp-ct'),
       pv=document.getElementById('gd-sp-prev'), nl=document.getElementById('gd-sp-nlbl');
   if(!art||!row) return;
-  try{ var _in=A[i](num); if(g.id!=='cpr'&&!A.fa) _in=gaMotion(_in); art.innerHTML=gaSvg(_in,col); }catch(e){ art.innerHTML=''; }
+  try{ var _in=A[i](num); if(g.id!=='cpr'&&!A.fa) _in=gaMotion(_in); art.innerHTML=gaSvg(_in,col); art.style.background=A.fa?'#152340':''; }catch(e){ art.innerHTML=''; }
   var cnt=(he?'שלב ':ar?'الخطوة ':'Step ')+(i+1)+(he?' מתוך ':ar?' من ':' of ')+n;
   row.setAttribute('aria-live',(fromRead||gRead.playing)?'off':'polite');   /* the voice already says it while reading */
   row.innerHTML='<span class="gd-sr">'+cnt+'. </span><span class="gd-num" aria-hidden="true" style="background:'+col+'">'+(i+1)+'</span><span class="gd-step-tx">'+ESC(emLocalize(g.steps[L][i]))+'</span>';
