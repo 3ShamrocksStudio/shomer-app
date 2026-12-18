@@ -57,7 +57,7 @@ var FA_IC={
   pads:'<path d="M-4.6-6.2C-6.2-3-6.2 3-4.6 6.2M4.6-6.2C6.2-3 6.2 3 4.6 6.2" stroke-width="1"/><rect x="-4.2" y="-5" width="3.8" height="4.6" rx=".8" fill="#F5C840" stroke="none"/><rect x=".6" y=".8" width="3.8" height="4.6" rx=".8" fill="#F5C840" stroke="none"/>',
   push:'<path d="M0 6.6C-3.6 4.2-4.8 2.4-4.8.8c0-1.6 1.2-2.6 2.5-2.6 1 0 1.8.6 2.3 1.4.5-.8 1.3-1.4 2.3-1.4 1.3 0 2.5 1 2.5 2.6 0 1.6-1.2 3.4-4.8 5.8z" stroke-width="1.3"/><path d="M0-7.2V-2.6M-2.2-4.6 0-2.4 2.2-4.6" stroke-width="1.5"/>',
   standup:'<circle cy="-5.2" r="1.7"/><path d="M0-3.4V1.4M0 1.4-1.8 6M0 1.4 1.8 6M-2.6-1.2H2.6" stroke-width="1.4"/><path d="M5.2 4.6V-3.4M3.6-1.8 5.2-3.6 6.8-1.8" stroke-width="1.2"/><path d="M-5.2 4.6V-3.4M-6.8-1.8-5.2-3.6-3.6-1.8" stroke-width="1.2"/>',
-  clear:'<circle r="1.4" fill="#F5C840" stroke="none"/><path d="M-3-3-6-6M-6-3.4V-6H-3.4M3-3 6-6M3.4-6H6V-3.4M-3 3-6 6M-6 3.4V6H-3.4M3 3 6 6M3.4 6H6V3.4" stroke-width="1.3"/>',
+  clear:'<path d="M-3 -5.4 1.4 2.4H-7.4z" stroke-width="1.3"/><path d="M-3-2.6V-.6" stroke-width="1.3"/><circle cx="-3" cy="1" r=".6" fill="#F5C840" stroke="none"/><path d="M2.4 3.4C4.6 2.4 5.8.6 6-1.8M3.8-1.2 6-2 6.8.2" stroke-width="1.3"/>',
   steth:'<path d="M-4.6-6V-2.2C-4.6.6-2.8 2.4-.8 2.4S3-.6 3-2.2V-6" stroke-width="1.3"/><path d="M-.8 2.4V3.8C-.8 5.6.6 6.6 2.4 6.6S5.4 5.4 5.4 3.6V1.6"/><circle cx="5.4" cy=".2" r="1.5"/>',
   spine:'<rect x="-2.6" y="-6.6" width="5.2" height="2.8" rx="1"/><rect x="-2.8" y="-2.4" width="5.6" height="2.8" rx="1"/><rect x="-3" y="1.8" width="6" height="2.8" rx="1"/><path d="M-5.6-5.2H-3M3-5.2H5.6M-5.8-1H-3.2M3.2-1H5.8M-6 3.2H-3.4M3.4 3.2H6" stroke-width="1.1"/>',
   shield:'<path d="M0-6.6 5.4-4.4V-.4C5.4 3 3 5.4 0 6.6-3 5.4-5.4 3-5.4-.4V-4.4z"/><path d="M-2.4 0-.4 2 2.8-1.8" stroke-width="1.5"/>',
@@ -66,7 +66,7 @@ var FA_IC={
   droop:'<circle r="6"/><circle cx="-2.2" cy="-1.6" r=".8" fill="#F5C840" stroke="none"/><path d="M1.4-1.2H3" stroke-width="1.3"/><path d="M-3 2.2C-1.4 2.6.4 3 3 4.4" stroke-width="1.3"/>',
   armdrop:'<circle cy="-4.6" r="1.7"/><path d="M0-2.8V3.4M0-1.6-5.6-3.4M0-1.6 5.4.8" stroke-width="1.4"/><path d="M5.6 2.8V5.8M4.4 4.8 5.6 6 6.8 4.8" stroke-width="1.1"/>',
   warn:'<path d="M0-6.2 6.6 5.2H-6.6z"/><path d="M0-2.2V1.4" stroke-width="1.5"/><circle cy="3.3" r=".85" fill="#F5C840" stroke="none"/>',
-  ems:'<rect x="-6.6" y="-3.4" width="13.2" height="7.4" rx="1.4"/><path d="M0-1.6V2.2M-1.9.3H1.9" stroke-width="1.3"/><path d="M-2.4-3.4V-5.2H2.4V-3.4" stroke-width="1.2"/>'
+  ems:'<path d="M-6.8 3.6V-2.2C-6.8-3-6.2-3.6-5.4-3.6H1.6L4.6-.6H6.4C6.8-.6 7-.2 7 .2V3.6z"/><circle cx="-3.6" cy="4" r="1.5"/><circle cx="3.6" cy="4" r="1.5"/><path d="M-3.2-2.2V1M-4.8-.6H-1.6" stroke-width="1.2"/><path d="M-1-5.6H1" stroke-width="1.4"/>'
 };
 var FA_TXT={cpr:{he:'החייאה',ar:'إنعاش',en:'CPR'}};
 
@@ -233,7 +233,7 @@ var FA_SCENES={
   {img:'call_stroke',t:FA_CALL,c:[{x:28,y:13,ic:'#101',p:1,a:{he:'חייגו מיד',ar:'اتصل فورًا',en:'Call now'},b:'101'},{x:28,y:57,ic:'clock',a:{he:'רשמו מתי',ar:'سجّل متى',en:'Note when'},b:{he:'זה התחיל',ar:'بدأت',en:'it started'},fa:8.4,fb:9}]},
   {img:'s5',c:[{x:22,y:13,ic:'eye',a:{he:'הישארו',ar:'ابقَ',en:'Stay'},b:{he:'לידו',ar:'معه',en:'with them'},fb:9},
                          {x:22,y:57,ic:'no',a:{he:'בלי אוכל',ar:'لا طعام',en:'No food'},b:{he:'ושתייה',ar:'ولا شراب',en:'or drink'},bw:1,fa:8.6,fb:8.6}]},
-  {img:'s6',t:[40,.8],c:[{x:33,y:13,ic:'breath',a:{he:'נושם?',ar:'يتنفس؟',en:'Breathing?'},b:{he:'על הצד',ar:'على جنبه',en:'on the side'},fb:9.6},
+  {img:'s6',t:[32,.9,4],c:[{x:33,y:13,ic:'breath',a:{he:'נושם?',ar:'يتنفس؟',en:'Breathing?'},b:{he:'על הצד',ar:'على جنبه',en:'on the side'},fb:9.6},
                 {x:33,y:57,ic:'#101',a:{he:'לא נושם?',ar:'لا يتنفس؟',en:'Not breathing?'},b:FA_TXT.cpr,fa:8.4}]}
  ],
  allergy:[
