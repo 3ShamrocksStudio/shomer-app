@@ -2893,6 +2893,7 @@ function loadLive(c){
     var now=Date.now(), DAY=864e5, ONLINE=15e4; /* 150s = "online": the app beats every 30-40s on screen and its background service every 60s */
     var evList=[], revReal=[], presTerr=[], presAll=[], active24={}, onlineUsers={}, onlineTerrUsers={}, active24Terr={}, reps={};
     var netPres=[], netEv=[], outTerr24={};
+    var perDay={};   /* Dave 13 Dec 2026: network size over time. The device tag changes every day (days can't be linked), so devices are counted per day only: daily average and best day, never a total across days */
     var dayDev={};   /* Dave 13 Dec 2026: today's daily markers (~10 km) also show on the map as active users */
     var RECENT_PRES=18e5; /* map pins only for users seen in the last 30 min */
     if(obj){ Object.keys(obj).forEach(function(id){
@@ -2912,6 +2913,7 @@ function loadLive(c){
       if(_isPresRow(e)){
         if(!isRealPresence(e)) return; /* unverified (pre-v279 / automated) heartbeat — not counted, not drawn */
         var dev=_presDev(e,id), mDay=_presDay(e), today=_ilDay(now);
+        (perDay[mDay||_ilDay(_ts)]||(perDay[mDay||_ilDay(_ts)]={}))[dev]=1;
         if((mDay||_ilDay(_ts))===today){ active24[dev]=1; if(inTerr) active24Terr[dev]=1; else outTerr24[dev]=1; }   /* "today" = calendar day in Israel, kept by the daily markers */
         netPres.push({ts:_ts,t:inTerr?1:0,dev:dev,day:(mDay||_ilDay(_ts))});
         if(mDay){ if(mDay===today&&!dayDev[dev]) dayDev[dev]={lat:e.lat,lng:e.lng,t:inTerr}; return; }   /* daily markers are never "online"; today's ones draw as a coarse (~10 km) active-today dot */
@@ -2928,9 +2930,11 @@ function loadLive(c){
     }); }
     /* 100% real metrics from the sanitized live feed. If the feed could not be read, show "—", never 0. */
     window._net={ok:!!obj, at:now, pres:netPres, ev:netEv, city:c.city};
+    var _dc={}, _d7=0, _peak=0, _peakDay=''; Object.keys(perDay).forEach(function(d){ var n=Object.keys(perDay[d]).length; _dc[d]=n; if(n>_peak){ _peak=n; _peakDay=d; } });
+    for(var _i=0;_i<7;_i++){ _d7+=_dc[_ilDay(now-_i*DAY)]||0; }
     window._liveStats=demo?DEMO_NET:obj?{ onlineNow:Object.keys(onlineUsers).length, activeToday:Object.keys(active24).length,
       territoryActive:Object.keys(active24Terr).length, onlineTerr:Object.keys(onlineTerrUsers).length,
-      activeEvents:evList.length, reportersTerr:Object.keys(reps).length, outTerr24:Object.keys(outTerr24).length, at:now }:{at:now};
+      activeEvents:evList.length, reportersTerr:Object.keys(reps).length, outTerr24:Object.keys(outTerr24).length, avg7:Math.round(_d7/7), peakDay:_peak, peakDate:_peakDay, at:now }:{at:now};
     window._liveNet=evList.length; window._liveReporters=window._liveStats.reportersTerr;
     if(!demo){
       window._revReal=revReal;
@@ -3225,6 +3229,8 @@ function buildReportHtml(){
    +'<tr><td>מכשירים מחוברים כעת · כל הרשת (90 שניות אחרונות)</td><td class="num">'+v(S.onlineNow)+'</td></tr>'
    +'<tr><td>מכשירים פעילים היום (מחצות) · כל הרשת</td><td class="num">'+v(S.activeToday)+'</td></tr>'
    +'<tr><td>מכשירים עד 18 ק״מ ממרכז העיר · מחוברים כעת / פעילים היום</td><td class="num">'+v(S.onlineTerr)+' / '+v(S.territoryActive)+'</td></tr>'
+   +'<tr><td>ממוצע מכשירים פעילים ביום · 7 הימים האחרונים · כל הרשת</td><td class="num">'+v(S.avg7)+'</td></tr>'
+   +'<tr><td>שיא מכשירים פעילים ביום אחד מאז 22.10.2026'+(S.peakDate?' ('+ESC(S.peakDate)+')':'')+' · כל הרשת</td><td class="num">'+v(S.peakDay)+'</td></tr>'
    +'<tr><td>מכשירים פעילים היום מעבר ל-18 ק״מ ממרכז העיר</td><td class="num">'+v(S.outTerr24)+'</td></tr>'
    +'<tr><td>אירועים חיים עד 18 ק״מ ממרכז העיר (24 ש׳)'+(demo?' — בדמו: אירועי הדגמה':'')+'</td><td class="num">'+v(demo?window._demoLiveCount:S.activeEvents)+'</td></tr>'
    +'</tbody></table><p class="note">מקור: רשת SH✡MER (dashfeed, ללא פרטים מזהים, מיקום מעוגל לכ-1 ק״מ). נספרים רק מכשירים מאומתים (גרסה v279 ומעלה, ללא דפדפנים אוטומטיים) — מאז 22.10.2026 · נכון ל-'+netAt+'.</p>')
@@ -3396,7 +3402,7 @@ function buildKPIs(idx){
  var ev=demo?window._demoLiveCount:S.activeEvents, hot=ev>0;
  var el=document.getElementById('kpis'); if(!el)return;
  el.innerHTML=''
-  +'<div class="nt nt-on" title="מכשירים מאומתים (SH✡MER v279+) שדיווחו מיקום ב-90 השניות האחרונות, בכל הרשת · מקור: רשת SH✡MER (זמן אמת) · נספרים מאז 22.10.2026"><div class="nl" style="white-space:normal;line-height:1.15"><i></i>מכשירים מחוברים כעת</div><div class="nv">'+v(S.onlineNow)+'</div><div class="ns">'+(demo?'נתוני הדגמה':'כל הרשת')+'</div></div>'
+  +'<div class="nt nt-on" title="מכשירים מאומתים (SH✡MER v279+) שדיווחו מיקום ב-90 השניות האחרונות, בכל הרשת · מקור: רשת SH✡MER (זמן אמת) · נספרים מאז 22.10.2026"><div class="nl" style="white-space:normal;line-height:1.15"><i></i>מכשירים מחוברים כעת</div><div class="nv">'+v(S.onlineNow)+'</div><div class="ns" title="היום הפעיל ביותר: הכי הרבה מכשירים מאומתים שהיו פעילים ביום אחד, מאז 22.10.2026. כל מכשיר נספר פעם אחת ביום. אי אפשר לחבר בין ימים (פרטיות), לכן אין כאן סה״כ הורדות.">'+(demo?'נתוני הדגמה':'שיא יומי '+v(S.peakDay))+'</div></div>'
   +'<div class="nt-stack">'
    +'<div class="nt-row" title="היום = מ-00:00 (שעון ישראל) ועד עכשיו. כל מכשיר מאומת שהיה פעיל בטווח הזה נספר פעם אחת, בכל הרשת. הספירה מתאפסת בחצות."><span class="nl" style="white-space:normal;line-height:1.15">מכשירים פעילים היום<small style="display:block;font-size:10px;color:var(--tx3);font-weight:400">'+(demo?'<b style="color:var(--gold)">הדגמה</b>':'00:00 עד עכשיו')+'</small></span><span class="nv">'+v(S.activeToday)+'</span></div>'
    +'<div class="nt-row" title="מכשירים עד 18 ק״מ ממרכז '+ESC(c.city)+': מחוברים כעת / פעילים היום (מחצות)"><span class="nl" style="white-space:normal;line-height:1.15">עד 18 ק״מ ממרכז העיר</span><span class="nv">'+v(S.onlineTerr)+'<small> / '+v(S.territoryActive)+'</small></span></div>'
