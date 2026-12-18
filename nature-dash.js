@@ -450,10 +450,10 @@
   NatDash.reportHTML = function () {
     var all = cases(), m = C.metrics(all, { days: 30 }), rows = rowsFor(), dir = dirOf();
     var org = (window.CLIENT && CLIENT.org) || '';
-    var css = 'body{font-family:Heebo,Alef,Arial,sans-serif;color:#12200F;margin:28px;direction:' + dir + ';font-size:14px}h1{font-size:22px;margin:0}.sub{color:#46543F;margin:4px 0 16px}'
+    var css = 'body{font-family:Heebo,Alef,Arial,sans-serif;color:#0A1628;margin:28px;direction:' + dir + ';font-size:14px}h1{font-size:22px;margin:0}.sub{color:#46543F;margin:4px 0 16px}'
       + 'dl{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 18px}dl div{border:1px solid #D3DECE;border-radius:10px;padding:8px 12px}dt{font-size:12px;color:#46543F}dd{margin:0;font-weight:700;font-size:18px}'
       + 'table{width:100%;border-collapse:collapse;font-size:12.5px}th,td{border-bottom:1px solid #DCE6D8;padding:6px 5px;text-align:start}th{background:#EEF3EB}.f{margin-top:16px;font-size:11px;color:#46543F}'
-      + 'button{font:inherit;padding:8px 14px;border-radius:8px;border:1px solid #0F1712;background:#0F1712;color:#fff;cursor:pointer;margin-bottom:12px}@media print{button{display:none}}';
+      + 'button{font:inherit;padding:8px 14px;border-radius:8px;border:1px solid #0A1628;background:#0A1628;color:#fff;cursor:pointer;margin-bottom:12px}@media print{button{display:none}}';
     return '<!DOCTYPE html><html lang="' + LANG + '" dir="' + dir + '"><head><meta charset="utf-8"><meta name="copyright" content="© 2026 3Shamrocks Studio (Dave Markovich). All rights reserved."><title>' + esc(t('rep_title')) + '</title><style>' + css + '</style></head><body>'
       + '<button type="button" onclick="window.print()">' + esc(t('print')) + '</button>'
       + '<h1>' + esc(t('rep_title')) + '</h1>'
