@@ -3012,6 +3012,17 @@ body.otp-active .ob-steps{display:none!important;}
  .gd-sp-ct{min-width:84px;text-align:center;font-size:13.5px;font-weight:800;color:var(--tx1);}
  .gd-sp-all{display:block;width:100%;min-height:44px;margin-top:6px;border:0;background:none;color:var(--g3);font-family:inherit;font-weight:800;font-size:14px;cursor:pointer;text-decoration:underline;text-underline-offset:3px;}
  .gd-steps-all[hidden]{display:none;}
+ /* v468: steps play on their own like a short clip (pause any time); the picture eases in, a gold bar shows time left */
+ .gd-sp-bar{height:4px;margin:6px 2px 0;border-radius:2px;background:var(--b2);overflow:hidden;}
+ .gd-sp-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#C09020,#E0A828 60%,#F5C840);}
+ .gd-sp-bar.run i{animation:gdBar linear forwards;}
+ @keyframes gdBar{from{width:0}to{width:100%}}
+ .gd-sp-art.kb .gd-art-svg{animation:gdIn .45s ease-out both;}
+ .gd-sp-art.kb .gd-art-svg image[href*="/fa-"]{transform-box:view-box;transform-origin:60% 62%;animation:gdKb 7s ease-out both;}
+ @keyframes gdIn{from{opacity:.25}to{opacity:1}}
+ @keyframes gdKb{from{transform:scale(1)}to{transform:scale(1.035)}}
+ .gd-sp-nav .pp{min-width:56px;}
+ @media (prefers-reduced-motion:reduce){.gd-sp-art.kb .gd-art-svg,.gd-sp-art.kb .gd-art-svg image[href*="/fa-"]{animation:none;}}
  /* v462: what do you see? */
  .gd-sym-call{display:block;width:100%;min-height:52px;margin:0 0 10px;padding:12px 14px;border-radius:14px;border:1px solid var(--r3);background:rgba(224,40,64,.16);color:#FFD0D6;font-family:inherit;font-size:15px;font-weight:800;line-height:1.4;text-align:start;cursor:pointer;}
  .gd-sym-tip{font-size:13.5px;color:var(--tx1);font-weight:600;margin:0 2px 10px;}
@@ -9898,7 +9909,7 @@ function openGuideTopic(id){ var L=currentLang==='ar'?'ar':currentLang==='en'?'e
  html+='<div class="gd-disc" style="margin-top:12px">'+GUIDE_DISC[L]+'</div>';
  html+='<div class="gd-src">'+(he?'מקור: ':L==='ar'?'المصدر: ':'Source: ')+ESC(g.src)+'</div>';
  try{ gReadStop(); }catch(e){} try{ cprStop(); }catch(e){} gRead.id=g.id;
- d.innerHTML=html; if(_art){ gdStepGo(0,1); gdSwipeInit(); } else GD_SP.id=null;
+ d.innerHTML=html; if(_art){ gdStepGo(0,1); gdSwipeInit(); gdAutoStart(); } else GD_SP.id=null;
  document.getElementById('guide-list-view').style.display='none';
  document.getElementById('guide-detail-view').style.display='block';
  var body=document.querySelector('#sh-guide .sh-body'); if(body)body.scrollTop=0; }
@@ -10148,7 +10159,7 @@ function gReadStep(d){
 }
 function gReadSpeed(){ gRead.slow=!gRead.slow; var he=currentLang==='he', ar=currentLang==='ar'; var b=document.getElementById('gr-spd'); if(b) b.textContent=gRead.slow?(he?'איטי':ar?'بطيء':'Slow'):(he?'רגיל':ar?'عادي':'Normal');
   if(gRead.playing){ try{ fcHush(); }catch(e){} gReadRun(); } }
-function gReadStop(){ var was=gRead.playing||gRead.i>=0; gRead.playing=false; gRead.tok++; gRead.i=-1; gRead.items=[]; try{ fcHush(); }catch(e){} gReadMark(); gReadUi(); if(was){ try{ if(!(typeof sosActive!=='undefined'&&sosActive) && !CPR.on) releaseWake(); }catch(e){} } }   /* v462: never let the screen sleep while the CPR beat runs */
+function gReadStop(){ var was=gRead.playing||gRead.i>=0; gRead.playing=false; gRead.tok++; gRead.i=-1; gRead.items=[]; try{ fcHush(); }catch(e){} gReadMark(); gReadUi(); try{ gdAutoKick(); }catch(e){} if(was){ try{ if(!(typeof sosActive!=='undefined'&&sosActive) && !CPR.on) releaseWake(); }catch(e){} } }   /* v462: never let the screen sleep while the CPR beat runs */
 var GUIDE_REL={ cpr:['heart','choke','drown','faint'], choke:['cpr','allergy','drown'], bleed:['shock','bone','burn'],
   burn:['bleed','shock'], stroke:['heart','seizure','faint'], heart:['cpr','stroke','faint'], allergy:['choke','shock','faint'],
   seizure:['faint','stroke','cpr'], drown:['cpr','choke','shock'], shock:['bleed','faint','allergy'], faint:['shock','seizure','heart'],
@@ -10555,8 +10566,10 @@ function gdStepperHtml(g,L,col){
   GD_SP={id:g.id,i:0,n:g.steps[L].length};
   return '<div class="gd-sp" id="gd-sp" role="group" aria-label="'+(he?'שלבים עם תמונות':ar?'الخطوات بالصور':'Steps with pictures')+'">'
    +'<div class="gd-sp-art" id="gd-sp-art" style="border-color:'+col+'" aria-hidden="true"></div>'
+   +'<div class="gd-sp-bar" id="gd-sp-bar" aria-hidden="true"><i></i></div>'
    +'<div class="gd-sp-row" id="gd-sp-row" aria-live="off" aria-atomic="true"></div>'
    +'<div class="gd-sp-nav">'
+   +'<button type="button" class="pp" id="gd-sp-play" onclick="gdAutoToggle()" aria-pressed="false"></button>'
    +'<button type="button" class="pv" id="gd-sp-prev" onclick="if(GD_SP.i>0)gdStepGo(GD_SP.i-1)" aria-label="'+(he?'שלב קודם':ar?'الخطوة السابقة':'Previous step')+'">'+gReadIcon(he||ar?'next':'prev')+'</button>'
    +'<span class="gd-sp-ct" id="gd-sp-ct"></span>'
    +'<button type="button" class="nx" id="gd-sp-next" onclick="gdStepGo(GD_SP.i+1)"><span id="gd-sp-nlbl"></span>'+gReadIcon(he||ar?'prev':'next')+'</button>'
@@ -10580,12 +10593,49 @@ function gdStepGo(i,fromRead){
   if(ct){ ct.textContent=cnt; ct.setAttribute('aria-hidden','true'); }
   if(pv) pv.setAttribute('aria-disabled',i===0?'true':'false');   /* keep focus on the button (no real disabled) */
   if(nl) nl.textContent=(i===n-1)?(he?'מההתחלה':ar?'من البداية':'Start again'):(he?'הבא':ar?'التالي':'Next');
+  try{ art.classList.remove('kb'); void art.offsetWidth; art.classList.add('kb'); }catch(e){}
+  if(fromRead===2) row.setAttribute('aria-live','off');
   if(!fromRead && g.id==='cpr') cprPrime();
   if(!fromRead && gRead.id===g.id && gRead.items.length){
     var k=-1; gRead.items.forEach(function(x,ix){ if(x.k==='s'&&x.i===i) k=ix; });
     if(k>=0){ gRead.i=k; if(gRead.playing){ try{ fcHush(); }catch(e){} gReadRun(); } }   /* paused: resume from here */
   }
+  gdAutoKick();
 }
+/* v468: the steps play by themselves, one after another, like a short looping clip, so nobody has to scroll
+   or tap in a panic. Pause / play button (WCAG 2.2.2), any tap on prev/next restarts the timer from that step.
+   Off by default with reduced motion; it waits while read-aloud is driving the steps. */
+var GD_AUTO={on:false,t:null};
+function gdAutoMs(){
+  var g=EMERGENCY_GUIDE.find(function(x){return x.id===GD_SP.id;}); if(!g) return 5000;
+  var tx=String((g.steps[gdLang()]||[])[GD_SP.i]||'');
+  return Math.max(4200,Math.min(8000,2600+tx.length*55));
+}
+function gdAutoUi(){
+  var b=document.getElementById('gd-sp-play'); if(!b) return; var L=gdLang(), he=L==='he', ar=L==='ar';
+  b.innerHTML=gReadIcon(GD_AUTO.on?'pause':'play');
+  b.setAttribute('aria-pressed',GD_AUTO.on?'true':'false');
+  b.setAttribute('aria-label',GD_AUTO.on?(he?'עצירת הניגון האוטומטי':ar?'إيقاف التشغيل التلقائي':'Pause the steps'):(he?'ניגון השלבים אוטומטית':ar?'تشغيل الخطوات تلقائيًا':'Play the steps'));
+}
+function gdAutoStop(){ GD_AUTO.on=false; clearTimeout(GD_AUTO.t); GD_AUTO.t=null; var bar=document.getElementById('gd-sp-bar'); if(bar) bar.classList.remove('run'); gdAutoUi(); }
+function gdAutoKick(){
+  clearTimeout(GD_AUTO.t); GD_AUTO.t=null;
+  var bar=document.getElementById('gd-sp-bar'), sp=document.getElementById('gd-sp');
+  if(bar) bar.classList.remove('run');
+  if(!GD_AUTO.on||!sp) return;
+  if(typeof gRead!=='undefined'&&gRead.playing) return;   /* the voice moves the steps itself */
+  var ms=gdAutoMs();
+  if(bar){ var f=bar.firstChild; if(f) f.style.animationDuration=ms+'ms'; void bar.offsetWidth; bar.classList.add('run'); }
+  GD_AUTO.t=setTimeout(function(){
+    var el=document.getElementById('gd-sp'); if(!el||!el.offsetParent){ gdAutoStop(); return; }   /* guide closed */
+    gdStepGo(GD_SP.i+1>=GD_SP.n?0:GD_SP.i+1,2);
+  },ms);
+}
+function gdAutoStart(){
+  var rm=false; try{ rm=window.matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){}
+  GD_AUTO.on=!rm; gdAutoUi(); gdAutoKick();
+}
+function gdAutoToggle(){ if(GD_AUTO.on){ gdAutoStop(); } else { GD_AUTO.on=true; gdAutoUi(); gdAutoKick(); } }
 function gdStepsAll(){
   var L=gdLang(), he=L==='he', ar=L==='ar';
   var all=document.getElementById('gd-steps-all'), b=document.getElementById('gd-sp-all'); if(!all||!b) return;
@@ -14485,7 +14535,7 @@ try{ hydrateIcons(document); }catch(e){}
 /* Loaded-build version - shown in the diagnostic panel so a phone can prove
    whether it's on the latest build or a STALE cached one. Keep in lock-step
    with sw.js SW_VERSION on every deploy. */
-var APP_VER='v467';
+var APP_VER='v468';
 var FB={ready:false,uid:null,db:null,_presTimer:null,connected:false,listening:false,pushState:'default',near:0,swVer:'?',
   authState:'connecting',sdkLoaded:false,persist:'',permErr:null,err:null,wsProbe:'',csp:''};
 /* Always log connection diagnostics to the console so the real failure can be SEEN in Chrome. */
@@ -20592,8 +20642,8 @@ function placeRender(keepInputs){
 <script src="native-bridge.js?v=351"></script>
 <script src="danger-zones.js?v=452"></script>
 <script src="ev-dedupe.js?v=461"></script>
-<script src="cpr4f.js?v=467"></script>
-<script src="fa-cards.js?v=467"></script>
+<script src="cpr4f.js?v=468"></script>
+<script src="fa-cards.js?v=468"></script>
 <script>/* First-aid cards: every step picture in the approved CPR step 4 style (art in fa-cards.js). (c) 2026 3Shamrocks Studio / Dave Markovich */
 (function(){ if(typeof faArt!=='function'||typeof GUIDE_ART==='undefined') return;
  Object.keys(FA_SCENES).forEach(function(c){ var A=(c==='cpr')?CPA_CPR:GUIDE_ART[c], g=EMERGENCY_GUIDE.find(function(x){return x.id===c;});
