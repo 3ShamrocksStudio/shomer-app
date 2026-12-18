@@ -245,8 +245,10 @@ jobs:
           M=app/src/main/AndroidManifest.xml
           grep -q 'xmlns:tools' "$M" || sed -i 's#<manifest #<manifest xmlns:tools="http://schemas.android.com/tools" #' "$M"
           # KEPT in the Play build (owner requirement - shake must fire an SOS on a locked phone):
-          #   FOREGROUND_SERVICE, FOREGROUND_SERVICE_SPECIAL_USE (ShakeService), FOREGROUND_SERVICE_MEDIA_PLAYBACK
-          #   (AlarmForegroundService), USE_FULL_SCREEN_INTENT (SOS screen over the lock screen), WAKE_LOCK.
+          #   FOREGROUND_SERVICE, FOREGROUND_SERVICE_SPECIAL_USE (ShakeService AND, since v455,
+          #   AlarmForegroundService), USE_FULL_SCREEN_INTENT (SOS screen over the lock screen), WAKE_LOCK.
+          #   FOREGROUND_SERVICE_MEDIA_PLAYBACK is still declared but no longer used by any SHOMER
+          #   service - v455 moved the siren off mediaPlayback because Android 15 forbids it after boot.
           for P in ACCESS_BACKGROUND_LOCATION FOREGROUND_SERVICE_LOCATION SCHEDULE_EXACT_ALARM REQUEST_IGNORE_BATTERY_OPTIMIZATIONS HIGH_SAMPLING_RATE_SENSORS; do
             sed -i "/android.permission.$P\"/d" "$M"
             sed -i "s#<application#    <uses-permission android:name=\"android.permission.$P\" tools:node=\"remove\" />\n    <application#" "$M"
