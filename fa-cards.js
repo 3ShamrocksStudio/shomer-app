@@ -48,7 +48,11 @@ function faScene(S,L,mv){
   o+='<defs><linearGradient id="'+id+'g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C09020"/><stop offset=".6" stop-color="#E0A828"/><stop offset="1" stop-color="#F5C840"/></linearGradient>';
   o+='<radialGradient id="'+id+'f" cx=".5" cy=".5" r=".5"><stop offset=".86" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>';
   o+='<linearGradient id="'+id+'e"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".06" stop-color="#fff"/><stop offset=".94" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>';
-  o+='<linearGradient id="'+id+'t" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".08" stop-color="#fff"/><stop offset="1" stop-color="#fff"/></linearGradient></defs>';
+  o+='<linearGradient id="'+id+'t" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".08" stop-color="#fff"/><stop offset="1" stop-color="#fff"/></linearGradient>';
+  /* 3SDS ground: navy vignette, warm gold floor light, gold hairline frame */
+  o+='<radialGradient id="'+id+'v" cx=".6" cy=".52" r=".78"><stop offset=".55" stop-color="#0A1628" stop-opacity="0"/><stop offset="1" stop-color="#0A1628" stop-opacity=".55"/></radialGradient>';
+  o+='<linearGradient id="'+id+'w" x2="0" y2="1"><stop offset=".62" stop-color="#E0A828" stop-opacity="0"/><stop offset="1" stop-color="#E0A828" stop-opacity=".2"/></linearGradient>';
+  o+='<radialGradient id="'+id+'s" cx=".62" cy=".42" r=".5"><stop offset="0" stop-color="#3A5A8C" stop-opacity=".22"/><stop offset="1" stop-color="#3A5A8C" stop-opacity="0"/></radialGradient></defs>';
   o+='<rect x="0" y="0" width="200" height="130" fill="#152441"/>';
   var img=function(name,t,extra){
     t=t||[0,1]; var s=t[1], w=200*s, h=130*s, x=t[0], y=130-h, r='';
@@ -59,6 +63,7 @@ function faScene(S,L,mv){
     } else r+='<g'+(extra||'')+'><image href="'+FA_IMG+name+FA_EXT+'" x="0" y="0" width="200" height="130" preserveAspectRatio="none"/></g>';
     return r;
   };
+  var ov='<rect width="200" height="130" fill="url(#'+id+'s)" style="mix-blend-mode:screen"/><rect width="200" height="130" fill="url(#'+id+'w)" style="mix-blend-mode:screen"/><rect width="200" height="130" fill="url(#'+id+'v)"/>';
   var ring=function(cx,cy,ic,pulse){
     var s='<g transform="translate('+cx+' '+cy+') scale(.84)">';
     s+='<circle r="11.7" fill="#0A1628" fill-opacity=".92"/>';
@@ -71,7 +76,7 @@ function faScene(S,L,mv){
     return s+'</g>';
   };
   var line=function(x,y,t,fs,c){
-    return '<text x="'+x+'" y="'+y.toFixed(2)+'" text-anchor="middle" fill="'+c+'" font-family="'+FA_FONT+'" font-size="'+fs+'" font-weight="'+(c===FA_GOLD?800:700)+'"'+dir+' stroke="#0A1628" stroke-width="1.4" stroke-opacity=".7" paint-order="stroke">'+t+'</text>';
+    return '<text x="'+x+'" y="'+y.toFixed(2)+'" text-anchor="middle" fill="'+c+'" font-family="'+FA_FONT+'" font-size="'+fs+'" font-weight="'+(c===FA_GOLD?900:800)+'"'+dir+' stroke="#0A1628" stroke-width="1.4" stroke-opacity=".7" paint-order="stroke">'+t+'</text>';
   };
   var FA=ar?8.8:9.4, FB=ar?9.8:10.6, LY=17.6;
   var callout=function(c){
@@ -86,13 +91,14 @@ function faScene(S,L,mv){
   if(S.anim&&mv){ /* two pictures that take turns (choking: back blows, then thrusts) */
     var A=S.anim, D=A.dur+'s';
     o+='<g>'+img(A.a,A.ta)+'<animate attributeName="opacity" values="1;1;0;0;1" keyTimes="0;.42;.5;.92;1" dur="'+D+'" repeatCount="indefinite"/></g>';
-    o+='<g opacity="0">'+img(A.b,A.tb)+'<animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;.42;.5;.92;1" dur="'+D+'" repeatCount="indefinite"/></g>';
+    o+='<g opacity="0">'+img(A.b,A.tb)+'<animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;.42;.5;.92;1" dur="'+D+'" repeatCount="indefinite"/></g>'+ov;
     o+='<g>'+(A.ca||[]).map(callout).join('')+'<animate attributeName="opacity" values="1;1;0;0;1" keyTimes="0;.42;.5;.92;1" dur="'+D+'" repeatCount="indefinite"/></g>';
     o+='<g opacity="0">'+(A.cb||[]).map(callout).join('')+'<animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;.42;.5;.92;1" dur="'+D+'" repeatCount="indefinite"/></g>';
-  } else { o+=img(S.img,S.t); if(S.anim) o+=(S.anim.ca0||[]).map(callout).join(''); }
+  } else { o+=img(S.img,S.t)+ov; if(S.anim) o+=(S.anim.ca0||[]).map(callout).join(''); }
   if(S.pre) o+=S.pre(mv,G,id);
   o+=(S.c||[]).map(callout).join('');
   if(S.post) o+=S.post(mv,G,id);
+  o+='<rect x=".9" y=".9" width="198.2" height="128.2" rx="5" stroke="'+G+'" stroke-width=".9" stroke-opacity=".7"/>';
   o+='<rect x="138" y="122.2" width="60" height="7.2" rx="2" fill="#0A1628" fill-opacity=".55"/>';
   o+='<text x="196" y="127.4" text-anchor="end" fill="#E6ECF6" fill-opacity=".72" stroke="#0A1628" stroke-width=".8" stroke-opacity=".6" paint-order="stroke" font-family="'+FA_FONT+'" font-size="5" direction="ltr">© SH✡MER 3Shamrocks</text>';
   return o+'</g>';
