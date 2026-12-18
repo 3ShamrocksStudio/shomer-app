@@ -183,26 +183,26 @@ var FA_SCENES={
   null
  ]
  ,stroke:[
-  {img:'s3',c:[{x:22,y:13,ic:'#F',p:1,a:{he:'בקשו',ar:'اطلب',en:'Ask to'},b:{he:'חיוך',ar:'ابتسامة',en:'smile'}},
+  {img:'s1',c:[{x:22,y:13,ic:'#F',p:1,a:{he:'בקשו',ar:'اطلب',en:'Ask to'},b:{he:'חיוך',ar:'ابتسامة',en:'smile'}},
                          {x:22,y:57,ic:'ask',a:{he:'צד אחד',ar:'جانب',en:'One side'},b:{he:'צונח?',ar:'يتدلّى؟',en:'droops?'},bw:1,fa:8.6}]},
   {img:'s2',c:[{x:22,y:13,ic:'#A',p:1,a:{he:'הרימו',ar:'ارفع',en:'Raise'},b:{he:'ידיים',ar:'الذراعين',en:'both arms'},fb:8.6},
                          {x:22,y:57,ic:'ask',a:{he:'אחת',ar:'واحدة',en:'One arm'},b:{he:'צונחת?',ar:'تهبط؟',en:'drops?'},bw:1,fa:8.6}]},
-  {img:'s3',c:[{x:22,y:13,ic:'#S',p:1,a:{he:'דיבור',ar:'كلام',en:'Slurred'},b:{he:'מעורפל?',ar:'متداخل؟',en:'speech?'},fb:9.4},
+  {img:'s4',c:[{x:22,y:13,ic:'#S',p:1,a:{he:'דיבור',ar:'كلام',en:'Slurred'},b:{he:'מעורפל?',ar:'متداخل؟',en:'speech?'},fb:9.4},
                          {x:22,y:57,ic:'ask',a:{he:'חזרו על',ar:'كرّر',en:'Repeat a'},b:{he:'משפט',ar:'جملة',en:'sentence'},bw:1,fa:8.6,fb:8.6}]},
   {img:'call',t:FA_CALL,c:[{x:28,y:13,ic:'#101',p:1,a:{he:'חייגו מיד',ar:'اتصل فورًا',en:'Call now'},b:'101'},{x:28,y:57,ic:'clock',a:{he:'רשמו מתי',ar:'سجّل متى',en:'Note when'},b:{he:'זה התחיל',ar:'بدأت',en:'it started'},fa:8.4,fb:9}]},
-  {img:'s3',c:[{x:22,y:13,ic:'eye',a:{he:'הישארו',ar:'ابقَ',en:'Stay'},b:{he:'לידו',ar:'معه',en:'with them'},fb:9},
+  {img:'s5',c:[{x:22,y:13,ic:'eye',a:{he:'הישארו',ar:'ابقَ',en:'Stay'},b:{he:'לידו',ar:'معه',en:'with them'},fb:9},
                          {x:22,y:57,ic:'no',a:{he:'בלי אוכל',ar:'لا طعام',en:'No food'},b:{he:'ושתייה',ar:'ولا شراب',en:'or drink'},bw:1,fa:8.6,fb:8.6}]},
   {img:'rec',t:[40,.8],c:[{x:33,y:13,ic:'breath',a:{he:'נושם?',ar:'يتنفس؟',en:'Breathing?'},b:{he:'על הצד',ar:'على جنبه',en:'on the side'},fb:9.6},
                 {x:33,y:57,ic:'#101',a:{he:'לא נושם?',ar:'لا يتنفس؟',en:'Not breathing?'},b:FA_TXT.cpr,fa:8.4}]}
  ],
  allergy:[
-  {img:'a2',t:[-10,.9],c:[{x:166,y:13,ic:'pen',p:1,a:{he:'מזרק אפיפן',ar:'إيبي بن',en:'EpiPen'},b:{he:'עכשיו',ar:'الآن',en:'now'}}]},
+  {img:'a1',c:[{x:32,y:13,ic:'pen',p:1,a:{he:'מזרק אפיפן',ar:'إيبي بن',en:'EpiPen'},b:{he:'עכשיו',ar:'الآن',en:'now'}}]},
   {img:'a2',t:[-16,.88],c:[{x:164,y:13,ic:'target',p:1,a:{he:'ירך חיצונית',ar:'الفخذ الخارجي',en:'Outer thigh'},b:{he:'החזיקו 3 שנ׳',ar:'ثبّته 3 ثوانٍ',en:'hold 3 sec'},fa:8.8,fb:9}]},
   {img:'call',t:FA_CALL,c:[{x:28,y:13,ic:'#101',p:1,a:W101,b:'101'},{x:30,y:57,ic:'ask',a:{he:'אמרו',ar:'قل',en:'Say'},b:{he:'אנפילקסיס',ar:'صدمة حساسية',en:'anaphylaxis'},fb:8}]},
   {img:'legs',c:[{x:32,y:13,ic:'bed',p:1,a:{he:'שכיבה',ar:'استلقاء',en:'Lie down'},b:{he:'רגליים למעלה',ar:'ارفع ساقيه',en:'legs raised'},fb:9},
                {x:32,y:56,ic:'breath',a:{he:'קשה לנשום?',ar:'صعوبة تنفس؟',en:'Breathless?'},b:{he:'הושיבו אותו',ar:'أجلسه',en:'sit them up'},bw:1,fa:7.8,fb:8.4}]},
-  {img:'a2',t:[40,.8],c:[{x:25,y:13,ic:'clock',p:1,a:{he:'אין שיפור',ar:'لا تحسّن',en:'No better'},b:{he:'תוך 5 דק׳?',ar:'بعد 5 دقائق؟',en:'in 5 min?'},fa:8.2,fb:8},
-                         {x:22,y:57,ic:'#2',a:{he:'מנה',ar:'جرعة',en:'Second'},b:{he:'שנייה',ar:'ثانية',en:'dose'}}]},
+  {img:'a5',c:[{x:30,y:13,ic:'clock',p:1,a:{he:'אין שיפור',ar:'لا تحسّن',en:'No better'},b:{he:'תוך 5 דק׳?',ar:'بعد 5 دقائق؟',en:'in 5 min?'},fa:8.2,fb:8},
+                         {x:28,y:57,ic:'#2',a:{he:'מנה',ar:'جرعة',en:'Second'},b:{he:'שנייה',ar:'ثانية',en:'dose'}}]},
   {img:'b6',c:[{x:24,y:13,ic:'eye',a:{he:'הסימנים',ar:'قد تعود',en:'Symptoms'},b:{he:'יכולים לחזור',ar:'الأعراض',en:'can return'},fa:8.4,fb:8.2},
                          {x:24,y:57,ic:'ems',a:{he:'השגחה',ar:'مراقبة',en:'Medical'},b:{he:'רפואית',ar:'طبية',en:'check'},bw:1}]},
   null
@@ -213,10 +213,10 @@ var FA_SCENES={
   {img:'z3',c:[{x:32,y:13,ic:'hands',p:1,a:{he:'רפדו',ar:'وسّد',en:'Cushion'},b:{he:'את הראש',ar:'الرأس',en:'the head'}}]},
   {img:'z2',c:[{x:34,y:13,ic:'hands',a:{he:'הרחיקו',ar:'أبعد',en:'Clear away'},b:{he:'חפצים מסוכנים',ar:'الأشياء الخطرة',en:'dangers'},fb:8.8},
                {x:34,y:57,ic:'swap',a:{he:'שחררו',ar:'فكّ',en:'Loosen'},b:{he:'צווארון',ar:'الياقة',en:'the collar'},bw:1}]},
-  {img:'z1',c:[{x:34,y:13,ic:'clock',p:1,a:{he:'מדדו',ar:'احسب',en:'Time'},b:{he:'כמה זמן',ar:'مدة النوبة',en:'the seizure'},fb:9.6}]},
+  {img:'z4',c:[{x:34,y:13,ic:'clock',p:1,a:{he:'מדדו',ar:'احسب',en:'Time'},b:{he:'כמה זמן',ar:'مدة النوبة',en:'the seizure'},fb:9.6}]},
   {img:'rec',t:[40,.8],c:[{x:33,y:13,ic:'breath',a:{he:'נושם?',ar:'يتنفس؟',en:'Breathing?'},b:{he:'על הצד',ar:'على جنبه',en:'on the side'},fb:9.6},
                 {x:33,y:57,ic:'#101',a:{he:'לא נושם?',ar:'لا يتنفس؟',en:'Not breathing?'},b:FA_TXT.cpr,fa:8.4}]},
-  {img:'rec',t:[40,.8],c:[{x:33,y:13,ic:'eye',a:{he:'הישארו',ar:'ابقَ معه',en:'Stay until'},b:{he:'עד שמתאושש',ar:'حتى يتعافى',en:'they recover'},fb:9}]}
+  {img:'z6',c:[{x:33,y:13,ic:'eye',a:{he:'הישארו',ar:'ابقَ معه',en:'Stay until'},b:{he:'עד שמתאושש',ar:'حتى يتعافى',en:'they recover'},fb:9}]}
  ],
  drown:[
   {img:'d1',c:[{x:160,y:13,ic:'ring',p:1,a:{he:'הושיטו או זרקו',ar:'مدّ أو ارمِ',en:'Reach or throw'},b:{he:'אל תקפצו',ar:'لا تقفز',en:'don’t jump in'},fa:8.6,fb:9}]},
@@ -231,14 +231,14 @@ var FA_SCENES={
                {x:28,y:57,ic:'eye',a:{he:'עד שמגיעה',ar:'حتى تصل',en:'until help'},b:{he:'עזרה',ar:'المساعدة',en:'arrives'},bw:1}]}
  ],
  shock:[
-  {img:'call',t:FA_CALL,c:[{x:28,y:13,ic:'#101',p:1,a:W101,b:'101'},{x:28,y:57,ic:'heart',a:{he:'הלם',ar:'الصدمة',en:'Shock is'},b:{he:'מסכן חיים',ar:'خطيرة جدًا',en:'an emergency'},fa:8.4,fb:8.2,bw:1}]},
+  {img:'call',t:FA_CALL,c:[{x:28,y:13,ic:'#101',p:1,a:W101,b:'101'},{x:28,y:57,ic:'heart',a:{he:'הלם',ar:'الصدمة',en:'Shock is'},b:{he:'מסכן חיים',ar:'خطيرة جدًا',en:'an emergency'},fa:8.4,fb:7.4,bw:1}]},
   {img:'b2',t:[40,.8],c:[{x:22,y:13,ic:'drop',p:1,a:{he:'עצרו',ar:'أوقف',en:'Stop the'},b:{he:'דימום',ar:'النزيف',en:'bleeding'},fb:9.2},
                          {x:22,y:57,ic:'hands',a:{he:'לחצו',ar:'اضغط',en:'Press'},b:{he:'חזק',ar:'بقوة',en:'hard'},bw:1}]},
-  {img:'legs',c:[{x:30,y:13,ic:'bed',p:1,a:{he:'השכיבו',ar:'أضجِعه',en:'Lay them'},b:{he:'על הגב',ar:'على ظهره',en:'down'}}]},
+  {img:'sh3',c:[{x:30,y:13,ic:'bed',p:1,a:{he:'השכיבו',ar:'أضجِعه',en:'Lay them'},b:{he:'על הגב',ar:'على ظهره',en:'down'}}]},
   {img:'legs',c:[{x:32,y:13,ic:'bed',p:1,a:{he:'רגליים',ar:'الساقان',en:'Legs up'},b:{he:'מעל הלב',ar:'فوق القلب',en:'above heart'},fb:9.6},
                  {x:32,y:57,ic:'no',a:{he:'לא אם פצוע',ar:'لا عند إصابة',en:'Not if hurt'},b:{he:'או קשה לנשום',ar:'أو ضيق نفَس',en:'or breathless'},bw:1,fa:8,fb:8}]},
-  {img:'b6',c:[{x:32,y:13,ic:'band',p:1,a:{he:'שמרו חם',ar:'أبقِه دافئًا',en:'Keep warm'},b:{he:'כסו אותו',ar:'غطّه',en:'cover them'},fb:9.6}]},
-  {img:'b6',c:[{x:24,y:13,ic:'swap',a:{he:'שחררו',ar:'فكّ',en:'Loosen'},b:{he:'בגדים',ar:'الملابس',en:'clothes'}},
+  {img:'sh5',c:[{x:32,y:13,ic:'band',p:1,a:{he:'שמרו חם',ar:'أبقِه دافئًا',en:'Keep warm'},b:{he:'כסו אותו',ar:'غطّه',en:'cover them'},fb:9.6}]},
+  {img:'sh6',c:[{x:24,y:13,ic:'swap',a:{he:'שחררו',ar:'فكّ',en:'Loosen'},b:{he:'בגדים',ar:'الملابس',en:'clothes'}},
                          {x:24,y:57,ic:'eye',a:{he:'הרגיעו',ar:'طمئنه',en:'Calm and'},b:{he:'והשגיחו',ar:'وراقبه',en:'watch'},bw:1}]}
  ],
  faint:[
