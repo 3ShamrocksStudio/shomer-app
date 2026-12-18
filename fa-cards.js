@@ -51,7 +51,7 @@ function faScene(S,L,mv){
   o+='<linearGradient id="'+id+'t" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".08" stop-color="#fff"/><stop offset="1" stop-color="#fff"/></linearGradient>';
   /* 3SDS ground: navy vignette, warm gold floor light, gold hairline frame */
   o+='<radialGradient id="'+id+'v" cx=".6" cy=".52" r=".78"><stop offset=".55" stop-color="#0A1628" stop-opacity="0"/><stop offset="1" stop-color="#0A1628" stop-opacity=".55"/></radialGradient>';
-  o+='<linearGradient id="'+id+'w" x2="0" y2="1"><stop offset=".62" stop-color="#E0A828" stop-opacity="0"/><stop offset="1" stop-color="#E0A828" stop-opacity=".2"/></linearGradient>';
+  o+='<linearGradient id="'+id+'w" x2="0" y2="1"><stop offset=".72" stop-color="#E0A828" stop-opacity="0"/><stop offset="1" stop-color="#E0A828" stop-opacity=".12"/></linearGradient>';
   o+='<radialGradient id="'+id+'s" cx=".62" cy=".42" r=".5"><stop offset="0" stop-color="#3A5A8C" stop-opacity=".22"/><stop offset="1" stop-color="#3A5A8C" stop-opacity="0"/></radialGradient></defs>';
   o+='<rect x="0" y="0" width="200" height="130" fill="#152441"/>';
   var img=function(name,t,extra){
