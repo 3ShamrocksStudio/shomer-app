@@ -9,13 +9,13 @@ var FA_FONT='Heebo,Assistant,Arial,sans-serif', FA_FONT_AR='Cairo,Heebo,Arial,sa
 
 /* line icons, drawn around (0,0), about 13 units wide */
 var FA_IC={
-  heartalert:'<path d="M0 5.6C-4.8 2.2-6.4-.4-6.4-2.6c0-2.2 1.6-3.6 3.4-3.6 1.4 0 2.4.8 3 2 .6-1.2 1.6-2 3-2 1.8 0 3.4 1.4 3.4 3.6 0 2.2-1.6 4.8-6.4 8.2z"/><path d="M0-2.6V.6" stroke-width="1.4"/><circle cy="2.5" r=".75" fill="#F5C840" stroke="none"/>',
+  heartalert:'<path d="M0 5.6C-4.8 2.2-6.4-.4-6.4-2.6c0-2.2 1.6-3.6 3.4-3.6 1.4 0 2.4.8 3 2 .6-1.2 1.6-2 3-2 1.8 0 3.4 1.4 3.4 3.6 0 2.2-1.6 4.8-6.4 8.2z"/><path d="M-6.4-6 6.4 6" stroke-width="1.4"/>',
   face:'<circle r="5.9"/><circle cx="-2.2" cy="-1.6" r=".7" fill="#F5C840" stroke="none"/><circle cx="2.2" cy="-1.6" r=".7" fill="#F5C840" stroke="none"/><path d="M-2.8 1.8C-1.2 2.6.8 3.2 2.8 3.8" stroke-width="1.3"/>',
   arms:'<circle cy="-3.4" r="1.7"/><path d="M0-1.3V3.2M-5.8-5.2-1.6-.6M5.8-5.2 1.6-.6M-2.2 6.2 0 3.2 2.2 6.2"/>',
   speech:'<path d="M-6.2-4.8H6.2V2.4H-1L-4 5.4V2.4H-6.2z"/><path d="M-3.6-1.8H3.6M-3.6.2H1" stroke-width="1"/>',
   buoy:'<circle r="5.8"/><circle r="2.5"/><path d="M0-5.8V-2.5M0 2.5V5.8M-5.8 0H-2.5M2.5 0H5.8" stroke-width="2.1"/>',
   heart:'<path d="M0 5.6C-4.8 2.2-6.4-.4-6.4-2.6c0-2.2 1.6-3.6 3.4-3.6 1.4 0 2.4.8 3 2 .6-1.2 1.6-2 3-2 1.8 0 3.4 1.4 3.4 3.6 0 2.2-1.6 4.8-6.4 8.2z"/>',
-  aed:'<path d="M0 5.6C-4.8 2.2-6.4-.4-6.4-2.6c0-2.2 1.6-3.6 3.4-3.6 1.4 0 2.4.8 3 2 .6-1.2 1.6-2 3-2 1.8 0 3.4 1.4 3.4 3.6 0 2.2-1.6 4.8-6.4 8.2z"/><path d="M.8-3.4-1.4.2H1.2L-.8 3.4" stroke-width="1.2"/>',
+  aed:'<path d="M0 5.6C-4.8 2.2-6.4-.4-6.4-2.6c0-2.2 1.6-3.6 3.4-3.6 1.4 0 2.4.8 3 2 .6-1.2 1.6-2 3-2 1.8 0 3.4 1.4 3.4 3.6 0 2.2-1.6 4.8-6.4 8.2z"/><path d="M.8-3.2-1.6.4H0L-.8 3 1.8-.6H.2z" fill="#F5C840" stroke="none"/>',
   breath:'<path d="M-6-3.2c2-1.6 4-1.6 6 0s4 1.6 6 0M-6 .6c2-1.6 4-1.6 6 0s4 1.6 6 0M-6 4.4c2-1.6 4-1.6 6 0s4 1.6 6 0"/>',
   ask:'<path d="M-2.8-2.6c0-1.8 1.3-3.2 2.9-3.2s2.9 1.2 2.9 2.8c0 2.6-2.9 2.6-2.9 5"/><circle cx=".1" cy="5" r=".9" fill="#F5C840" stroke="none"/>',
   target:'<circle r="5.6"/><circle r="1.6" fill="#F5C840" stroke="none"/><path d="M0-8.8V-6.6M0 6.6V8.8M-8.8 0H-6.6M6.6 0H8.8" stroke-width="1.3"/>',
@@ -23,6 +23,7 @@ var FA_IC={
   drop:'<path d="M0-6.2C2.6-2.8 4.4-.6 4.4 1.8a4.4 4.4 0 0 1-8.8 0C-4.4-.6-2.6-2.8 0-6.2z"/>',
   sweat:'<path d="M-2.6-5.4C-1-3.2 0-1.9 0-.5a2.6 2.6 0 0 1-5.2 0c0-1.4 1-2.7 2.6-4.9zM3.2-.6C4.6 1.3 5.4 2.4 5.4 3.6a2.2 2.2 0 0 1-4.4 0c0-1.2.8-2.3 2.2-4.2z"/>',
   no:'<circle r="5.9"/><path d="M-4.2 4.2 4.2-4.2"/>',
+  splint:'<rect x="-6.6" y="-1.5" width="13.2" height="3" rx="1.5"/><path d="M-6.6-3.6H6.6M-6.6 3.6H6.6" stroke-width="1.2"/><path d="M-2.8-5V5M2.8-5V5" stroke-width="1"/>',
   band:'<rect x="-6.6" y="-2.8" width="13.2" height="5.6" rx="2.8" transform="rotate(-35)"/><rect x="-2.2" y="-2.8" width="4.4" height="5.6" transform="rotate(-35)" stroke-width="1.1"/>',
   plus:'<path d="M0-5.2V5.2M-5.2 0H5.2" stroke-width="1.9"/>',
   eye:'<path d="M-6.6 0C-4.6-3.4-2.4-4.6 0-4.6S4.6-3.4 6.6 0C4.6 3.4 2.4 4.6 0 4.6S-4.6 3.4-6.6 0z"/><circle r="1.9"/>',
@@ -47,7 +48,7 @@ var FA_IC={
   swap:'<path d="M-5.2-1.6A5.4 5.4 0 0 1 4.6-2.6M5.2 1.6A5.4 5.4 0 0 1-4.6 2.6"/><circle cx="4.9" cy="-2.6" r=".9" fill="#F5C840" stroke="none"/><circle cx="-4.9" cy="2.6" r=".9" fill="#F5C840" stroke="none"/>',
   pen:'<g transform="rotate(-40)"><rect x="-4.6" y="-2" width="8.6" height="4" rx="1.2"/><path d="M-4.6-1.3H-6.8V1.3H-4.6" stroke-width="1.2"/><path d="M4-1.2 6.4-.5V.5L4 1.2" stroke-width="1.2"/><path d="M-1.4-2V2M.4-2V2" stroke-width=".9"/></g>',
   ice:'<path d="M0-6.2V6.2M-5.4-3.1 5.4 3.1M-5.4 3.1 5.4-3.1"/><path d="M-1.6-5 0-3.4 1.6-5M-1.6 5 0 3.4 1.6 5" stroke-width="1.1"/>',
-  press:'<path d="M-4.6 2.6V-2.4C-4.6-4-3.6-4.8-2.6-4.8S-.8-4-.8-2.6V-4.2C-.8-5.6.2-6.2 1.2-6.2S3-5.4 3-4.2V-1.6L4.4-3C5.2-3.8 6.4-3 5.8-2L3.6 2.6z"/><path d="M-6.6 5.2H6.6" stroke-width="1.6"/>',
+  press:'<path d="M0-6.8V-3.2M-2-5.1 0-3.1 2-5.1" stroke-width="1.2"/><path d="M-5.8 2.4V.2C-5.8-.9-5-1.6-4-1.6H4.2C5.2-1.6 5.9-.8 5.9.2V2.4z"/><path d="M-6.8 4.8H6.8" stroke-width="1.4"/>',
   pull:'<path d="M-6.4 4.4c1.6-1.1 3.2-1.1 4.8 0"/><path d="M1.6-1.4H6.6V4.6" stroke-width="1.2"/><path d="M-4 2.2C-4-2.2-1.6-4.6 2.6-4.6M.4-6.8 2.6-4.6.4-2.4"/>',
   pillow:'<path d="M-6.6 1C-3.4-.6 3.4-.6 6.6 1 5.8 2.8 5.8 3.8 6.6 5.6 3.4 6.8-3.4 6.8-6.6 5.6-5.8 3.8-5.8 2.8-6.6 1z"/><circle cy="-3.2" r="2.8"/>',
   blanket:'<circle cx="-4.2" cy="1" r="2.2"/><path d="M-1.6 3.8C-1.2-.6 1.2-2.6 3.6-2.6S6.8-.4 6.8 3.8"/><path d="M-6.8 4.4H6.8" stroke-width="1.2"/>',
@@ -163,7 +164,7 @@ var FA_SCENES={
                {x:28,y:57,ic:'eye',a:{he:'או עד',ar:'أو حتى',en:'or until'},b:{he:'שמתעורר',ar:'يستيقظ',en:'they wake'},bw:1}]}
  ],
  choke:[
-  {img:'k1',t:[-28,.92],c:[{x:164,y:13,ic:'ask',a:{he:'שאלו',ar:'اسأل',en:'Ask'},b:{he:'אתה נחנק?',ar:'هل تختنق؟',en:'Choking?'}},
+  {img:'k1',t:[-36,.9],c:[{x:164,y:13,ic:'ask',a:{he:'שאלו',ar:'اسأل',en:'Ask'},b:{he:'אתה נחנק?',ar:'هل تختنق؟',en:'Choking?'}},
                           {x:164,y:57,ic:'cough',a:{he:'משתעל?',ar:'يسعل؟',en:'Coughing?'},b:{he:'תנו להשתעל',ar:'دعه يسعل',en:'let them cough'},fb:9.4}]},
   {img:'k2',t:[12,.94],c:[{x:34,y:13,ic:'#101',a:{he:'מישהו מחייג',ar:'ليتصل أحدهم',en:'Someone calls'}},
                           {x:34,y:44,ic:'#5',p:1,a:{he:'מכות גב',ar:'ضربات ظهر',en:'Back blows'},b:{he:'עד 5',ar:'حتى 5',en:'up to 5'}}]},
@@ -283,7 +284,7 @@ var FA_SCENES={
                          {x:24,y:57,ic:'band',a:{he:'כסו',ar:'غطِّ بقماش',en:'Cover it'},b:{he:'בבד נקי',ar:'نظيف',en:'clean'},bw:1,fa:7.4,fb:8}]},
   {img:'o3',t:[18,.86],c:[{x:30,y:13,ic:'no',p:1,a:{he:'בלי',ar:'لا',en:'Keep it'},b:{he:'תזוזה',ar:'تحريك',en:'still'}},
                {x:30,y:57,ic:'#101',a:{he:'צוואר או גב?',ar:'الرقبة أو الظهر؟',en:'Neck or back?'},b:{he:'חייגו 101 מיד',ar:'اتصل 101 فورًا',en:'Call 101 now'},bw:1,fa:8.4,fb:8.6}]},
-  {img:'o2',c:[{x:32,y:13,ic:'band',p:1,a:{he:'קבעו',ar:'ثبّته',en:'Support it'},b:{he:'כמו שהוא',ar:'كما هو',en:'as it lies'}}]},
+  {img:'o2',c:[{x:32,y:13,ic:'splint',p:1,a:{he:'קבעו',ar:'ثبّته',en:'Support it'},b:{he:'כמו שהוא',ar:'كما هو',en:'as it lies'}}]},
   {img:'o4',c:[{x:30,y:13,ic:'ice',p:1,a:{he:'קרח במגבת',ar:'ثلج بمنشفة',en:'Ice in a towel'},b:{he:'לא על העור',ar:'ليس على الجلد',en:'not on skin'},fa:8.8,fb:9}]},
   {img:'call_bone',t:FA_CALL,c:[{x:28,y:13,ic:'#101',p:1,a:W101,b:'101'},{x:28,y:57,ic:'ems',a:{he:'פציעה קשה',ar:'إصابة خطيرة',en:'Serious or'},b:{he:'או גב',ar:'أو الظهر',en:'spine injury'},fa:8.4,fb:8.4,bw:1}]},
   {img:'o5',c:[{x:36,y:13,ic:'ice',p:1,a:{he:'נקע? מנוחה,',ar:'التواء؟ راحة،',en:'Sprain? Rest,'},b:{he:'קרח, חבישה, הרמה',ar:'ثلج، ربط، رفع',en:'ice, wrap, raise'},fa:8.8,fb:8.6}]}
