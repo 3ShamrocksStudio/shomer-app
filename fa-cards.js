@@ -183,14 +183,14 @@ var FA_SCENES={
   {img:'u2',t:[16,.86],c:[{x:72,y:13,ic:'clock',a:{he:'מים זורמים',ar:'ماء جارٍ',en:'Running water'},b:{he:'לפחות 20 דק׳',ar:'20 دقيقة على الأقل',en:'20+ min'},fa:8.8,fb:8.6}]},
   {img:'u3',c:[{x:26,y:80,ic:'ring',a:{he:'הסירו',ar:'انزع',en:'Remove'},b:{he:'תכשיטים',ar:'الحُلي',en:'jewelry'},fb:9.2}]},
   {img:'u4',c:[{x:28,y:13,ic:'film',a:{he:'ניילון נצמד',ar:'غلاف نايلون',en:'Cling film'},b:{he:'ברפיון',ar:'برفق',en:'loosely'}}]},
-  {img:'call',t:FA_CALL,c:[{x:28,y:13,ic:'#101',p:1,a:W101,b:'101'},{x:28,y:57,ic:'bolt',a:{he:'קשה או',ar:'شديد أو',en:'Serious or'},b:{he:'חשמלית',ar:'كهربائي',en:'electrical'},fa:8.4,fb:8.4,bw:1}]}
+  {img:'call_burn',t:FA_CALL,c:[{x:28,y:13,ic:'#101',p:1,a:W101,b:'101'},{x:28,y:57,ic:'bolt',a:{he:'קשה או',ar:'شديد أو',en:'Serious or'},b:{he:'חשמלית',ar:'كهربائي',en:'electrical'},fa:8.4,fb:8.4,bw:1}]}
  ],
  heart:[
   {img:'h1',t:[40,.8],c:[{x:30,y:13,ic:'heart',p:1,a:{he:'לחץ בחזה',ar:'ضغط في الصدر',en:'Chest pressure'},b:{he:'לזרוע, ללסת',ar:'للذراع والفك',en:'to arm, jaw'}},
                          {x:30,y:57,ic:'breath',a:{he:'קוצר נשימה',ar:'ضيق تنفس',en:'Breathless'},b:{he:'זיעה קרה',ar:'عرق بارد',en:'cold sweat'},bw:1}]},
   {img:'h2',c:[{x:30,y:13,ic:'no',p:1,a:{he:'גם בלי כאב',ar:'حتى بلا ألم',en:'Even without'},b:{he:'בחזה',ar:'في الصدر',en:'chest pain'}},
                           {x:30,y:57,ic:'breath',a:{he:'קוצר נשימה,',ar:'ضيق تنفس،',en:'Breathless,'},b:{he:'בחילה, עייפות',ar:'غثيان، إرهاق',en:'sick, very tired'},bw:1}]},
-  {img:'call',t:FA_CALL,c:[{x:28,y:13,ic:'#101',p:1,a:W101,b:'101'},{x:28,y:57,ic:'clock',a:{he:'כל דקה',ar:'كل دقيقة',en:'Every minute'},b:{he:'חשובה',ar:'مهمة',en:'counts'},fa:8.4,fb:9.4}]},
+  {img:'call_heart',t:FA_CALL,c:[{x:28,y:13,ic:'#101',p:1,a:W101,b:'101'},{x:28,y:57,ic:'clock',a:{he:'כל דקה',ar:'كل دقيقة',en:'Every minute'},b:{he:'חשובה',ar:'مهمة',en:'counts'},fa:8.4,fb:9.4}]},
   {img:'h4',c:[{x:44,y:10,ic:'bed',a:{he:'חצי ישיבה',ar:'نصف جلوس',en:'Half sitting'},b:{he:'ברכיים כפופות',ar:'ركبتان مثنيتان',en:'knees bent'},fb:9.6}]},
   {img:'h5',c:[{x:40,y:13,ic:'pill',p:1,a:{he:'אספירין 300 מ״ג',ar:'أسبرين 300 ملغ',en:'Aspirin 300 mg'},b:{he:'ללעוס, אם אין רגישות',ar:'امضغه، بلا حساسية',en:'chew, if not allergic'},fa:8.4,fb:7.6}]},
   null
@@ -202,7 +202,7 @@ var FA_SCENES={
                          {x:22,y:57,ic:'ask',a:{he:'אחת',ar:'واحدة',en:'One arm'},b:{he:'צונחת?',ar:'تهبط؟',en:'drops?'},bw:1,fa:8.6}]},
   {img:'s4',c:[{x:22,y:13,ic:'#S',p:1,a:{he:'דיבור',ar:'كلام',en:'Slurred'},b:{he:'מעורפל?',ar:'متداخل؟',en:'speech?'},fb:9.4},
                          {x:22,y:57,ic:'ask',a:{he:'חזרו על',ar:'كرّر',en:'Repeat a'},b:{he:'משפט',ar:'جملة',en:'sentence'},bw:1,fa:8.6,fb:8.6}]},
-  {img:'call',t:FA_CALL,c:[{x:28,y:13,ic:'#101',p:1,a:{he:'חייגו מיד',ar:'اتصل فورًا',en:'Call now'},b:'101'},{x:28,y:57,ic:'clock',a:{he:'רשמו מתי',ar:'سجّل متى',en:'Note when'},b:{he:'זה התחיל',ar:'بدأت',en:'it started'},fa:8.4,fb:9}]},
+  {img:'call_stroke',t:FA_CALL,c:[{x:28,y:13,ic:'#101',p:1,a:{he:'חייגו מיד',ar:'اتصل فورًا',en:'Call now'},b:'101'},{x:28,y:57,ic:'clock',a:{he:'רשמו מתי',ar:'سجّل متى',en:'Note when'},b:{he:'זה התחיל',ar:'بدأت',en:'it started'},fa:8.4,fb:9}]},
   {img:'s5',c:[{x:22,y:13,ic:'eye',a:{he:'הישארו',ar:'ابقَ',en:'Stay'},b:{he:'לידו',ar:'معه',en:'with them'},fb:9},
                          {x:22,y:57,ic:'no',a:{he:'בלי אוכל',ar:'لا طعام',en:'No food'},b:{he:'ושתייה',ar:'ولا شراب',en:'or drink'},bw:1,fa:8.6,fb:8.6}]},
   {img:'s6',t:[40,.8],c:[{x:33,y:13,ic:'breath',a:{he:'נושם?',ar:'يتنفس؟',en:'Breathing?'},b:{he:'על הצד',ar:'على جنبه',en:'on the side'},fb:9.6},
@@ -211,7 +211,7 @@ var FA_SCENES={
  allergy:[
   {img:'a1',c:[{x:32,y:13,ic:'pen',p:1,a:{he:'מזרק אפיפן',ar:'إيبي بن',en:'EpiPen'},b:{he:'עכשיו',ar:'الآن',en:'now'}}]},
   {img:'a2',c:[{x:32,y:13,ic:'target',p:1,a:{he:'ירך חיצונית',ar:'الفخذ الخارجي',en:'Outer thigh'},b:{he:'החזיקו 3 שנ׳',ar:'ثبّته 3 ثوانٍ',en:'hold 3 sec'},fa:8.8,fb:9}]},
-  {img:'call',t:FA_CALL,c:[{x:28,y:13,ic:'#101',p:1,a:W101,b:'101'},{x:30,y:57,ic:'ask',a:{he:'אמרו',ar:'قل',en:'Say'},b:{he:'אנפילקסיס',ar:'صدمة حساسية',en:'anaphylaxis'},fb:8}]},
+  {img:'call_allergy',t:FA_CALL,c:[{x:28,y:13,ic:'#101',p:1,a:W101,b:'101'},{x:30,y:57,ic:'ask',a:{he:'אמרו',ar:'قل',en:'Say'},b:{he:'אנפילקסיס',ar:'صدمة حساسية',en:'anaphylaxis'},fb:8}]},
   {img:'legs',c:[{x:32,y:13,ic:'bed',p:1,a:{he:'שכיבה',ar:'استلقاء',en:'Lie down'},b:{he:'רגליים למעלה',ar:'ارفع ساقيه',en:'legs raised'},fb:9},
                {x:32,y:56,ic:'breath',a:{he:'קשה לנשום?',ar:'صعوبة تنفس؟',en:'Breathless?'},b:{he:'הושיבו אותו',ar:'أجلسه',en:'sit them up'},bw:1,fa:7.8,fb:8.4}]},
   {img:'a5',c:[{x:30,y:13,ic:'clock',p:1,a:{he:'אין שיפור',ar:'لا تحسّن',en:'No better'},b:{he:'תוך 5 דק׳?',ar:'بعد 5 دقائق؟',en:'in 5 min?'},fa:8.2,fb:8},
@@ -237,7 +237,7 @@ var FA_SCENES={
   {img:'d1',c:[{x:160,y:13,ic:'ring',p:1,a:{he:'הושיטו או זרקו',ar:'مدّ أو ارمِ',en:'Reach or throw'},b:{he:'אל תקפצו',ar:'لا تقفز',en:'don’t jump in'},fa:8.6,fb:9}]},
   {img:'d2',c:[{x:22,y:13,ic:'pull',p:1,a:{he:'הוציאו',ar:'أخرجه',en:'Pull them'},b:{he:'מהמים',ar:'من الماء',en:'out'},fa:8.8,fb:9},
                          {x:22,y:57,ic:'clock',a:{he:'מהר',ar:'بسرعة',en:'Fast'},b:{he:'ובבטחה',ar:'وأمان',en:'and safe'},bw:1,fb:9}]},
-  {img:'call',t:FA_CALL,c:[{x:28,y:13,ic:'#101',p:1,a:W101,b:'101'},{x:28,y:57,ic:'speaker',a:{he:'על רמקול',ar:'شغّل',en:'On speaker'},b:{he:'',ar:'مكبّر الصوت',en:''},fa:8.4,fb:8.4,bw:1}]},
+  {img:'call_drown',t:FA_CALL,c:[{x:28,y:13,ic:'#101',p:1,a:W101,b:'101'},{x:28,y:57,ic:'speaker',a:{he:'על רמקול',ar:'شغّل',en:'On speaker'},b:{he:'',ar:'مكبّر الصوت',en:''},fa:8.4,fb:8.4,bw:1}]},
   {img:'c6',c:[{x:36,y:13,ic:'#5',p:1,a:{he:'לא נושם?',ar:'لا يتنفس؟',en:'Not breathing?'},b:{he:'5 הנשמות קודם',ar:'5 أنفاس أولًا',en:'5 breaths first'},fa:8.4,fb:8.4},
                {x:36,y:57,ic:'heart',a:{he:'ואז',ar:'ثم',en:'Then'},b:FA_TXT.cpr,bw:1}]},
   {img:'rec',t:[40,.8],c:[{x:33,y:13,ic:'breath',a:{he:'נושם?',ar:'يتنفس؟',en:'Breathing?'},b:{he:'על הצד',ar:'على جنبه',en:'on the side'},fb:9.6},
@@ -246,7 +246,7 @@ var FA_SCENES={
                {x:28,y:57,ic:'eye',a:{he:'עד שמגיעה',ar:'حتى تصل',en:'until help'},b:{he:'עזרה',ar:'المساعدة',en:'arrives'},bw:1}]}
  ],
  shock:[
-  {img:'call',t:FA_CALL,c:[{x:28,y:13,ic:'#101',p:1,a:W101,b:'101'},{x:28,y:57,ic:'heart',a:{he:'הלם',ar:'الصدمة',en:'Shock is'},b:{he:'מסכן חיים',ar:'خطيرة جدًا',en:'an emergency'},fa:8.4,fb:7.4,bw:1}]},
+  {img:'call_shock',t:FA_CALL,c:[{x:28,y:13,ic:'#101',p:1,a:W101,b:'101'},{x:28,y:57,ic:'heart',a:{he:'הלם',ar:'الصدمة',en:'Shock is'},b:{he:'מסכן חיים',ar:'خطيرة جدًا',en:'an emergency'},fa:8.4,fb:7.4,bw:1}]},
   {img:'b2',t:[40,.8],c:[{x:22,y:13,ic:'drop',p:1,a:{he:'עצרו',ar:'أوقف',en:'Stop the'},b:{he:'דימום',ar:'النزيف',en:'bleeding'},fb:9.2},
                          {x:22,y:57,ic:'press',a:{he:'לחצו',ar:'اضغط',en:'Press'},b:{he:'חזק',ar:'بقوة',en:'hard'},bw:1}]},
   {img:'sh3',c:[{x:30,y:13,ic:'bed',p:1,a:{he:'השכיבו',ar:'أضجِعه',en:'Lay them'},b:{he:'על הגב',ar:'على ظهره',en:'down'}}]},
@@ -272,7 +272,7 @@ var FA_SCENES={
                {x:30,y:57,ic:'#101',a:{he:'צוואר או גב?',ar:'الرقبة أو الظهر؟',en:'Neck or back?'},b:{he:'חייגו 101 מיד',ar:'اتصل 101 فورًا',en:'Call 101 now'},bw:1,fa:8.4,fb:8.6}]},
   {img:'o2',c:[{x:32,y:13,ic:'band',p:1,a:{he:'קבעו',ar:'ثبّته',en:'Support it'},b:{he:'כמו שהוא',ar:'كما هو',en:'as it lies'}}]},
   {img:'o4',c:[{x:92,y:13,ic:'ice',p:1,a:{he:'קרח במגבת',ar:'ثلج بمنشفة',en:'Ice in a towel'},b:{he:'לא על העור',ar:'ليس على الجلد',en:'not on skin'},fa:8.8,fb:9}]},
-  {img:'call',t:FA_CALL,c:[{x:28,y:13,ic:'#101',p:1,a:W101,b:'101'},{x:28,y:57,ic:'ems',a:{he:'פציעה קשה',ar:'إصابة خطيرة',en:'Serious or'},b:{he:'או גב',ar:'أو الظهر',en:'spine injury'},fa:8.4,fb:8.4,bw:1}]},
+  {img:'call_bone',t:FA_CALL,c:[{x:28,y:13,ic:'#101',p:1,a:W101,b:'101'},{x:28,y:57,ic:'ems',a:{he:'פציעה קשה',ar:'إصابة خطيرة',en:'Serious or'},b:{he:'או גב',ar:'أو الظهر',en:'spine injury'},fa:8.4,fb:8.4,bw:1}]},
   {img:'o5',c:[{x:36,y:13,ic:'#RICE',p:1,a:{he:'רק נקע?',ar:'التواء فقط؟',en:'Sprain only?'},b:{he:'מנוחה, קרח, הרמה',ar:'راحة، ثلج، رفع',en:'Rest, ice, raise'},fa:8.8,fb:8.6}]}
  ]
 };
