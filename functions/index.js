@@ -1,5 +1,5 @@
 /* SH✡MER Cloud Functions (Blaze) — closed-app / background push via FCM.
-   - sosFanout:   on a new /sos event, push to the sender's paired guardians (even if app closed);
+   - sosFanout:   on a new /sos event, push to the sender's paired SHOMERs (even if app closed);
                   a later re-mark as a nature report sends ONE replacing update (same tag).
    - alarmFanout: on a /alarms/{id} item {toUid,title,body}, push to that user's device (used by
                   the mutual check-in miss + geofence arrival), then delete the queue item.

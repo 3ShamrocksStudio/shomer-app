@@ -27,10 +27,15 @@ test('N2 closing needs a known outcome', () => {
   assert.ok(C.step({status: 'handled'}, 'closed', {outcome: 'waste_removed'}));
 });
 
-test('N3 no moving backwards; a step may be skipped; reopen only from closed', () => {
+test('N3 no moving backwards; no skipped steps; early close only for duplicate / nothing found with a reason; reopen only from closed', () => {
   assert.equal(C.step({status: 'handled'}, 'enroute'), null);
   assert.equal(C.step({status: 'enroute'}, 'enroute'), null);
-  assert.ok(C.step({status: 'open'}, 'closed', {outcome: 'duplicate'}), 'duplicate closes straight away');
+  assert.equal(C.step({status: 'open'}, 'handled'), null, 'en route cannot be skipped');
+  assert.equal(C.step({status: 'enroute'}, 'closed', {outcome: 'animal_vet'}), null, 'handled cannot be skipped');
+  assert.equal(C.step({status: 'open'}, 'closed', {outcome: 'duplicate'}), null, 'early close needs a reason');
+  const early = C.step({status: 'open'}, 'closed', {outcome: 'duplicate', note: 'Same dump as the report at 09:10'});
+  assert.ok(early, 'duplicate closes early with a reason');
+  assert.deepEqual(early.log.map((x) => [x.st, !!x.na]), [['enroute', true], ['handled', true], ['closed', false]], 'passed stages logged as not relevant');
   assert.equal(C.step({status: 'handled'}, 'open'), null);
   const re = C.step({status: 'closed', outcome: 'no_finding'}, 'open');
   assert.equal(re.status, 'open');
@@ -38,20 +43,20 @@ test('N3 no moving backwards; a step may be skipped; reopen only from closed', (
   assert.equal(C.step(null, 'bogus'), null);
 });
 
-test('N4 time to handle = report -> first handled (or closed if skipped)', () => {
+test('N4 time to handle = report -> first handled (or an early close)', () => {
   let s = C.step(null, 'enroute', {ts: T0 + 10 * MIN});
   assert.equal(C.handleMinutes(T0, s), null, 'en route is not handled');
   s = C.step(s, 'handled', {ts: T0 + 45 * MIN});
   s = C.step(s, 'closed', {ts: T0 + 90 * MIN, outcome: 'fire_out'});
   assert.equal(C.handleMinutes(T0, s), 45);
-  const d = C.step(null, 'closed', {ts: T0 + 7 * MIN, outcome: 'duplicate'});
+  const d = C.step(null, 'closed', {ts: T0 + 7 * MIN, outcome: 'duplicate', note: 'Already reported'});
   assert.equal(C.handleMinutes(T0, d), 7);
 });
 
 test('N5 metrics: open / en route / closed, median time to handle, documentation', () => {
   const now = T0 + 120 * MIN;
-  const closed = C.step(C.step(null, 'handled', {ts: T0 + 30 * MIN}), 'closed', {ts: T0 + 50 * MIN, outcome: 'waste_removed'});
-  const handled = C.step(null, 'handled', {ts: T0 + 60 * MIN});
+  const closed = C.step(C.step(C.step(null, 'enroute', {ts: T0 + 10 * MIN}), 'handled', {ts: T0 + 30 * MIN}), 'closed', {ts: T0 + 50 * MIN, outcome: 'waste_removed'});
+  const handled = C.step(C.step(null, 'enroute', {ts: T0 + 20 * MIN}), 'handled', {ts: T0 + 60 * MIN});
   const cases = [
     {id: 'a', type: 'dumping', ts: T0, photo: 'x', state: closed},
     {id: 'b', type: 'dumping', ts: T0, state: handled},

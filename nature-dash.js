@@ -40,7 +40,7 @@
       priv: 'מוצג רק מה שצריך לטיפול: סוג, זמן, מיקום מקורב ותוצאה. בלי שמות ובלי מזהים.',
       both_note: 'הדיווח הזה מופיע גם בשכבת SH✡MER, כי ייתכן שאנשים בסכנה.', tth: 'זמן טיפול', min: 'דק׳', h: 'שע׳',
       t_moved: 'עודכן', t_closed: 'הדיווח נסגר', t_new: 'דיווח טבע חדש', t_new_n: '{n} דיווחי טבע חדשים', saved_local: 'המעקב נשמר בדפדפן הזה.',
-      outcome_need: 'בחרו תוצאה לפני סגירה', reporter_sees: 'המדווח/ת רואים', r_received: 'התקבל', r_handled: 'טופל',
+      outcome_need: 'בחרו תוצאה לפני סגירה', early: 'סגירה מוקדמת, רק לדיווח כפול או כשלא נמצא דבר. כתבו את הסיבה, והיא נשמרת ביומן.', reason: 'הסיבה (חובה)', reason_need: 'כתבו סיבה לפני סגירה מוקדמת', na: 'לא רלוונטי', reporter_sees: 'המדווח/ת רואים', r_received: 'התקבל', r_handled: 'טופל',
       rep_title: 'דוח SH✡MER Nature', rep_period: 'תקופה: 30 הימים האחרונים', rep_none: 'אין דיווחים בתקופה.', print: 'הדפסה',
       col_type: 'סוג', col_area: 'אזור', col_when: 'דווח', col_status: 'מצב', col_outcome: 'תוצאה', col_tth: 'זמן טיפול (דק׳)', col_layer: 'שכבה',
       ago_now: 'עכשיו', ago_m: 'לפני {n} דק׳', ago_h: 'לפני {n} שע׳',
@@ -64,7 +64,7 @@
       priv: 'Only what the work needs: type, time, approximate location and outcome. No names, no identifiers.',
       both_note: 'This report also shows in the SH✡MER layer, because people may be at risk.', tth: 'Time to handle', min: 'min', h: 'h',
       t_moved: 'Updated', t_closed: 'Report closed', t_new: 'New nature report', t_new_n: '{n} new nature reports', saved_local: 'The trail is saved in this browser.',
-      outcome_need: 'Choose an outcome before closing', reporter_sees: 'The reporter sees', r_received: 'Received', r_handled: 'Handled',
+      outcome_need: 'Choose an outcome before closing', early: 'Early close, only for a duplicate or when nothing was found. Write the reason; it is kept in the log.', reason: 'Reason (required)', reason_need: 'Write a reason before an early close', na: 'not relevant', reporter_sees: 'The reporter sees', r_received: 'Received', r_handled: 'Handled',
       rep_title: 'SH✡MER Nature report', rep_period: 'Period: last 30 days', rep_none: 'No reports in this period.', print: 'Print',
       col_type: 'Type', col_area: 'Area', col_when: 'Reported', col_status: 'Status', col_outcome: 'Outcome', col_tth: 'Time to handle (min)', col_layer: 'Layer',
       ago_now: 'now', ago_m: '{n} min ago', ago_h: '{n} h ago',
@@ -88,7 +88,7 @@
       priv: 'فقط ما يلزم للعمل: النوع، الوقت، موقع تقريبي والنتيجة. بلا أسماء وبلا معرّفات.',
       both_note: 'هذا البلاغ يظهر أيضاً في طبقة SH✡MER، لأن أشخاصاً قد يكونون في خطر.', tth: 'وقت المعالجة', min: 'د', h: 'س',
       t_moved: 'تم التحديث', t_closed: 'أُغلق البلاغ', t_new: 'بلاغ طبيعة جديد', t_new_n: '{n} بلاغات طبيعة جديدة', saved_local: 'السجل محفوظ في هذا المتصفح.',
-      outcome_need: 'اختر نتيجة قبل الإغلاق', reporter_sees: 'المُبلّغ يرى', r_received: 'تم الاستلام', r_handled: 'تمت المعالجة',
+      outcome_need: 'اختر نتيجة قبل الإغلاق', early: 'إغلاق مبكر، فقط لبلاغ مكرر أو عندما لم يُعثر على شيء. اكتب السبب، ويُحفظ في السجل.', reason: 'السبب (إلزامي)', reason_need: 'اكتب سبباً قبل الإغلاق المبكر', na: 'غير ذي صلة', reporter_sees: 'المُبلّغ يرى', r_received: 'تم الاستلام', r_handled: 'تمت المعالجة',
       rep_title: 'تقرير SH✡MER Nature', rep_period: 'الفترة: آخر 30 يوماً', rep_none: 'لا توجد بلاغات في هذه الفترة.', print: 'طباعة',
       col_type: 'النوع', col_area: 'المنطقة', col_when: 'وقت البلاغ', col_status: 'الحالة', col_outcome: 'النتيجة', col_tth: 'وقت المعالجة (د)', col_layer: 'الطبقة',
       ago_now: 'الآن', ago_m: 'قبل {n} د', ago_h: 'قبل {n} س',
@@ -384,11 +384,12 @@
     if (!docHTML) docHTML = '<p class="nd-note">' + esc(t('no_doc')) + '</p>';
     var acts = '';
     if (st === 'open') acts += '<button type="button" class="nd-btn pri" data-go="enroute">' + esc(t('a_enroute')) + '</button>';
-    if (st === 'open' || st === 'enroute') acts += '<button type="button" class="nd-btn" data-go="handled">' + esc(t('a_handled')) + '</button>';
+    if (st === 'enroute') acts += '<button type="button" class="nd-btn pri" data-go="handled">' + esc(t('a_handled')) + '</button>';
+    var early = st === 'open' || st === 'enroute', ocList = early ? C.EARLY : C.OUTCOMES;
     var closeHTML = st === 'closed'
       ? '<p class="nd-oc">✓ ' + esc(oc(c.state.outcome)) + '</p>' + (c.state.note ? '<p>' + esc(c.state.note) + '</p>' : '') + '<div class="nd-acts"><button type="button" class="nd-btn" data-go="open">' + esc(t('a_reopen')) + '</button></div>'
-      : '<div class="nd-close"><label for="nd-oc">' + esc(t('outcome')) + '</label><select id="nd-oc"><option value="">' + esc(t('pick')) + '</option>' + C.OUTCOMES.map(function (k) { return '<option value="' + k + '">' + esc(oc(k)) + '</option>'; }).join('') + '</select>'
-        + '<label for="nd-note">' + esc(t('note')) + '</label><textarea id="nd-note" maxlength="300" placeholder="' + esc(t('note_ph')) + '"></textarea>'
+      : '<div class="nd-close">' + (early ? '<p class="nd-note" id="nd-early">' + esc(t('early')) + '</p>' : '') + '<label for="nd-oc">' + esc(t('outcome')) + '</label><select id="nd-oc"' + (early ? ' aria-describedby="nd-early"' : '') + '><option value="">' + esc(t('pick')) + '</option>' + ocList.map(function (k) { return '<option value="' + k + '">' + esc(oc(k)) + '</option>'; }).join('') + '</select>'
+        + '<label for="nd-note">' + esc(t(early ? 'reason' : 'note')) + '</label><textarea id="nd-note" maxlength="300"' + (early ? ' aria-required="true"' : ' placeholder="' + esc(t('note_ph')) + '"') + '></textarea>'
         + '<div class="nd-err" id="nd-oc-err" role="alert"></div><div class="nd-acts"><button type="button" class="nd-btn go" id="nd-close-go">' + esc(t('a_close')) + '</button></div></div>';
     ov.innerHTML = '<div class="nd-dr" role="dialog" aria-modal="true" aria-labelledby="nd-dr-h">'
       + '<div class="nd-dh"><span class="nd-dic" aria-hidden="true">' + (pins() ? pins().icon((pins().TYPES[c.type] || {}).icon || 'clipboard', 22) : '') + '</span><h3 id="nd-dr-h" tabindex="-1">' + esc(ty(c.type)) + '</h3><span class="nd-st ' + st + '">' + esc(t('s_' + st)) + '</span><button type="button" class="nd-x" aria-label="' + esc(t('close')) + '">✕</button></div>'
@@ -407,7 +408,7 @@
       + '</dl></section>'
       + '<section class="nd-sec" aria-labelledby="nd-doc-h"><h4 id="nd-doc-h">' + esc(t('doc')) + '</h4>' + docHTML + '</section>'
       + '<section class="nd-sec" aria-labelledby="nd-out-h"><h4 id="nd-out-h">' + esc(t('outcome')) + '</h4>' + closeHTML + '</section>'
-      + (log.length ? '<section class="nd-sec" aria-labelledby="nd-tr-h"><h4 id="nd-tr-h">' + esc(t('trail')) + '</h4><ul class="nd-trail">' + log.map(function (x) { return '<li><time dir="ltr">' + esc(full(x.ts)) + '</time> ' + esc(t('s_' + x.st)) + (x.outcome ? ', ' + esc(oc(x.outcome)) : '') + (x.note ? ': ' + esc(x.note) : '') + '</li>'; }).join('') + '</ul><p class="nd-note">' + esc(t('saved_local')) + '</p></section>' : '')
+      + (log.length ? '<section class="nd-sec" aria-labelledby="nd-tr-h"><h4 id="nd-tr-h">' + esc(t('trail')) + '</h4><ul class="nd-trail">' + log.map(function (x) { return '<li><time dir="ltr">' + esc(full(x.ts)) + '</time> ' + esc(t('s_' + x.st)) + (x.na ? ' (' + esc(t('na')) + ')' : '') + (x.outcome ? ', ' + esc(oc(x.outcome)) : '') + (x.note ? ': ' + esc(x.note) : '') + '</li>'; }).join('') + '</ul><p class="nd-note">' + esc(t('saved_local')) + '</p></section>' : '')
       + '<p class="nd-priv">' + esc(t('priv')) + '</p>'
       + '</div></div>';
     document.body.appendChild(ov);
@@ -426,6 +427,7 @@
     if (cg) cg.onclick = function () {
       var o = ov.querySelector('#nd-oc').value, n = ov.querySelector('#nd-note').value;
       if (!o) { ov.querySelector('#nd-oc-err').textContent = t('outcome_need'); ov.querySelector('#nd-oc').setAttribute('aria-invalid', 'true'); ov.querySelector('#nd-oc').focus(); return; }
+      if (early && n.trim().length < 2) { ov.querySelector('#nd-oc-err').textContent = t('reason_need'); ov.querySelector('#nd-note').setAttribute('aria-invalid', 'true'); ov.querySelector('#nd-note').focus(); return; }
       move(id, 'closed', { outcome: o, note: n });
     };
     try { ov.querySelector('#nd-dr-h').focus(); } catch (_) {}
@@ -450,9 +452,9 @@
   NatDash.reportHTML = function () {
     var all = cases(), m = C.metrics(all, { days: 30 }), rows = rowsFor(), dir = dirOf();
     var org = (window.CLIENT && CLIENT.org) || '';
-    var css = 'body{font-family:Heebo,Alef,Arial,sans-serif;color:#0A1628;margin:28px;direction:' + dir + ';font-size:14px}h1{font-size:22px;margin:0}.sub{color:#46543F;margin:4px 0 16px}'
-      + 'dl{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 18px}dl div{border:1px solid #D3DECE;border-radius:10px;padding:8px 12px}dt{font-size:12px;color:#46543F}dd{margin:0;font-weight:700;font-size:18px}'
-      + 'table{width:100%;border-collapse:collapse;font-size:12.5px}th,td{border-bottom:1px solid #DCE6D8;padding:6px 5px;text-align:start}th{background:#EEF3EB}.f{margin-top:16px;font-size:11px;color:#46543F}'
+    var css = 'body{font-family:Heebo,Alef,Arial,sans-serif;color:#0A1628;margin:28px;direction:' + dir + ';font-size:14px}h1{font-size:22px;margin:0}.sub{color:#454c5c;margin:4px 0 16px}'
+      + 'dl{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 18px}dl div{border:1px solid #D3DECE;border-radius:10px;padding:8px 12px}dt{font-size:12px;color:#454c5c}dd{margin:0;font-weight:700;font-size:18px}'
+      + 'table{width:100%;border-collapse:collapse;font-size:12.5px}th,td{border-bottom:1px solid #DCE6D8;padding:6px 5px;text-align:start}th{background:#EEF3EB}.f{margin-top:16px;font-size:11px;color:#454c5c}'
       + 'button{font:inherit;padding:8px 14px;border-radius:8px;border:1px solid #0A1628;background:#0A1628;color:#fff;cursor:pointer;margin-bottom:12px}@media print{button{display:none}}';
     return '<!DOCTYPE html><html lang="' + LANG + '" dir="' + dir + '"><head><meta charset="utf-8"><meta name="copyright" content="© 2026 3Shamrocks Studio (Dave Markovich). All rights reserved."><title>' + esc(t('rep_title')) + '</title><style>' + css + '</style></head><body>'
       + '<button type="button" onclick="window.print()">' + esc(t('print')) + '</button>'

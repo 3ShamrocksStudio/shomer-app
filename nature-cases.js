@@ -23,26 +23,32 @@
     return RANK.hasOwnProperty(s) ? s : 'open';
   }
 
-  /* Can a case move from -> to? Forward only (a step may be skipped: a duplicate is closed
-     straight away). Closing needs an outcome. Reopening a closed case goes back to 'open'. */
-  function canMove(from, to, outcome) {
+  /* Can a case move from -> to? One step forward at a time, never skipped (Dave, 14 Dec 2026:
+     "users cannot skip steps in event handling"). Closing needs an outcome. The one early close is a
+     duplicate or a report with nothing found, and only with a written reason: the stages it passes
+     are written to the trail as "not relevant" with that reason, so nothing is skipped silently.
+     Reopening a closed case goes back to 'open'. */
+  var EARLY = ['duplicate', 'no_finding'];
+  function canMove(from, to, outcome, note) {
     from = RANK.hasOwnProperty(from) ? from : 'open';
     if (!RANK.hasOwnProperty(to)) return false;
     if (to === 'open') return from === 'closed';
     if (RANK[to] <= RANK[from]) return false;
-    if (to === 'closed') return OUTCOMES.indexOf(outcome) >= 0;
-    return true;
+    if (to === 'closed' && OUTCOMES.indexOf(outcome) < 0) return false;
+    if (RANK[to] === RANK[from] + 1) return true;
+    return to === 'closed' && EARLY.indexOf(outcome) >= 0 && String(note == null ? '' : note).trim().length >= 2;
   }
 
   /* Returns the new state, or null when the move is not allowed. The trail keeps every step. */
   function step(state, to, opts) {
     var o = opts || {};
     var from = statusOf(state);
-    if (!canMove(from, to, o.outcome)) return null;
+    if (!canMove(from, to, o.outcome, o.note)) return null;
     var prev = state || {};
-    var log = (Array.isArray(prev.log) ? prev.log : []).slice(-49);
+    var log = (Array.isArray(prev.log) ? prev.log : []).slice(-45);
     var ts = typeof o.ts === 'number' ? o.ts : Date.now();
     var note = String(o.note == null ? '' : o.note).slice(0, 300);
+    for (var r = RANK[from] + 1; r < RANK[to]; r++) log.push({ ts: ts, st: STATUSES[r], na: true, note: note });
     log.push({ ts: ts, st: to, note: note, outcome: to === 'closed' ? o.outcome : undefined });
     return {
       status: to,
@@ -54,12 +60,12 @@
     };
   }
 
-  /* Minutes from the report to the first time it was handled (or closed, if "handled" was skipped).
+  /* Minutes from the report to the first time it was handled (or closed early as a duplicate / nothing found).
      null while it is still open or on its way. */
   function handleMinutes(reportTs, state) {
     var log = (state && Array.isArray(state.log)) ? state.log : [];
     for (var i = 0; i < log.length; i++) {
-      if (log[i] && (log[i].st === 'handled' || log[i].st === 'closed') && typeof log[i].ts === 'number') {
+      if (log[i] && !log[i].na && (log[i].st === 'handled' || log[i].st === 'closed') && typeof log[i].ts === 'number') {
         return Math.max(0, Math.round((log[i].ts - reportTs) / 60000));
       }
     }
@@ -169,7 +175,7 @@
   }
 
   return {
-    STATUSES: STATUSES.slice(), OUTCOMES: OUTCOMES.slice(), TYPES: TYPES.slice(),
+    STATUSES: STATUSES.slice(), OUTCOMES: OUTCOMES.slice(), EARLY: EARLY.slice(), TYPES: TYPES.slice(),
     statusOf: statusOf, canMove: canMove, step: step, handleMinutes: handleMinutes,
     metrics: metrics, coarse: coarse, areaOf: areaOf, reporterStatus: reporterStatus,
     filter: filter, toCSV: toCSV, csvCell: csvCell, median: median, fromFeed: fromFeed, km: km

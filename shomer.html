@@ -16488,7 +16488,7 @@ function openNatureReport(){
     +    '<input id="nat-photo-in" type="file" accept="image/*" capture="environment" hidden>'
     +    '<img id="nat-photo-prev" alt="'+natTx('התמונה שבחרת','The photo you chose','الصورة التي اخترتها')+'" hidden></div>'
     +  '<div class="nat-cap" id="nat-photo-cap" hidden>'+(natPreview()
-          ?natTx('בתצוגה המקדימה התמונה מגיעה ללוח הטבע במכשיר הזה בלבד.','In the preview the photo reaches the Nature board on this device only.','في المعاينة تصل الصورة إلى لوحة الطبيعة على هذا الجهاز فقط.')
+          ?natTx('בתצוגה המקדימה התמונה מגיעה ל-SH✡MER Nature Command במכשיר הזה בלבד.','In the preview the photo reaches SH✡MER Nature Command on this device only.','في المعاينة تصل الصورة إلى SH✡MER Nature Command على هذا الجهاز فقط.')
           :natTx('התמונה נשארת בטלפון שלך. היא עוד לא נשלחת לאף אחד.','The photo stays on your phone. It is not sent to anyone yet.','تبقى الصورة على هاتفك. لا تُرسل إلى أحد بعد.'))+'</div>'
     +  '<div class="nat-loc" id="nat-loc" role="status" aria-live="polite">'+natTx('מיקום: מאתר…','Location: finding…','الموقع: جارٍ التحديد…')+'</div>'
     +  '<label class="nat-ql" for="rep-note">'+natTx('מה רואים? (לא חובה)','What do you see? (optional)','ماذا ترى؟ (اختياري)')+'</label>'
@@ -16524,7 +16524,7 @@ function openNatureReport(){
   $('#nat-photo-in').onchange=function(){ var f=this.files&&this.files[0]; paReadPhoto(f,function(u){ S.photo=u||null; var p=$('#nat-photo-prev');
     if(u){ p.src=u; p.hidden=false; $('#nat-photo-cap').hidden=false; $('#nat-photo-btn').textContent=natTx('החלפת תמונה','Change photo','تغيير الصورة'); } else { p.hidden=true; $('#nat-photo-cap').hidden=true; } }); };
   natLocate(function(p){ var el=$('#nat-loc'); if(!el) return;
-    el.textContent=p?natTx('מיקום מקורב (כ-1 ק״מ) יופיע בלוח. המיקום המדויק נשמר רק ברשומה שלך.','An approximate location (about 1 km) shows on the board. The exact spot stays in your own record.','يظهر موقع تقريبي (نحو 1 كم) على اللوحة. يبقى الموقع الدقيق في سجلك فقط.')
+    el.textContent=p?natTx('מיקום מקורב (כ-1 ק״מ) יופיע ב-SH✡MER Nature Command. המיקום המדויק נשמר רק ברשומה שלך.','An approximate location (about 1 km) shows in SH✡MER Nature Command. The exact spot stays in your own record.','يظهر موقع تقريبي (نحو 1 كم) في SH✡MER Nature Command. يبقى الموقع الدقيق في سجلك فقط.')
                    :natTx('צריך הרשאת מיקום כדי לדווח','Location permission is needed to report','يلزم إذن الموقع للإبلاغ'); });
   $('#nat-send').onclick=function(){ var b=this;
     var m=missing(); if(m){ toast(natTx('חסרה תשובה: ','Answer first: ','أجب أولًا: ')+(($(m)||{}).textContent||''),'amb'); try{ var g=$(m); g.setAttribute('tabindex','-1'); g.focus(); }catch(_){} return; }
@@ -16565,7 +16565,7 @@ function openMyNatureReports(){
   function when(ts){ try{ return new Date(ts).toLocaleString(currentLang==='he'?'he-IL':currentLang==='ar'?'ar':'en-GB',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}); }catch(e){ return ''; } }
   d.innerHTML='<div class="rep-card">'
     +'<div class="rep-h" id="nat-mine-ttl" tabindex="-1">'+natTx('הדיווחים שלי','My reports','بلاغاتي')+' <span class="nat-lbl">'+natTx('טבע','Nature','طبيعة')+'</span></div>'
-    +'<div class="rep-sub">'+natTx('רק הדיווחים שלך, מהטלפון הזה. רואים כאן אם הדיווח הגיע ללוח ואם טופל.','Only your own reports, from this phone. See whether each one reached the board and whether it was handled.','بلاغاتك فقط، من هذا الهاتف. ترى هنا إن وصل البلاغ إلى اللوحة وإن تمت معالجته.')+'</div>'
+    +'<div class="rep-sub">'+natTx('רק הדיווחים שלך, מהטלפון הזה. רואים כאן אם הדיווח הגיע ל-SH✡MER Nature Command ואם טופל.','Only your own reports, from this phone. See whether each one reached SH✡MER Nature Command and whether it was handled.','بلاغاتك فقط، من هذا الهاتف. ترى هنا إن وصل البلاغ إلى SH✡MER Nature Command وإن تمت معالجته.')+'</div>'
     +(list.length?'<ul class="nat-mine" aria-busy="true">'+list.map(function(r){ var ph=natPhotoOf(r.id);
       return '<li class="nat-mi">'+natPin(r.type)+'<div class="nat-mt"><b>'+ESC(natLabel(r.type))+'</b><span>'+ESC(when(r.ts))+(r.layer==='both'?' · '+natTx('גם בשכבת SH✡MER','also SH✡MER layer','أيضًا في طبقة SH✡MER'):'')+'</span></div>'
         +(ph?'<img class="nat-th" '+'src="'+ESC(ph)+'" alt="'+natTx('התמונה שצילמת','Your photo','صورتك')+'">':'')
@@ -16576,7 +16576,7 @@ function openMyNatureReports(){
   var sts=d.querySelectorAll('.nat-st'), left=sts.length;
   sts.forEach(function(el){ natStatusOf(el.getAttribute('data-id')).then(function(s){
     el.className='nat-st '+(s||'');
-    el.textContent=s==='handled'?natTx('✓ טופל','✓ Handled','✓ تمت المعالجة'):s==='received'?natTx('הגיע ללוח','On the board','وصل إلى اللوحة'):s==='saved'?natTx('נשמר אצלך','Saved by you','محفوظ لديك'):natTx('אין חיבור','Offline','لا اتصال');
+    el.textContent=s==='handled'?natTx('✓ טופל','✓ Handled','✓ تمت المعالجة'):s==='received'?natTx('התקבל','Received','تم الاستلام'):s==='saved'?natTx('נשמר אצלך','Saved by you','محفوظ لديك'):natTx('אין חיבור','Offline','لا اتصال');
     if(--left<=0){ var u=d.querySelector('.nat-mine'); if(u) u.removeAttribute('aria-busy'); } }); });
   d.querySelector('.rep-close').onclick=function(){ d.remove(); try{ shHistDrop(); }catch(_){} };
 }
