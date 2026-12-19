@@ -21,7 +21,7 @@
 
   var W = {
     he: {
-      h: 'חבילות SH✡MER', sub: 'אפשר להפעיל שכבה אחת או את שתיהן באותו חשבון. אין חיוב כפול. המחירים לפני מע״מ.',
+      h: 'חבילות SH✡MER', sub: 'אפשר להפעיל שכבה אחת או את שתיהן באותו חשבון. המחירים לפני מע״מ.',
       col_plan: 'חבילה', col_get: 'מה מקבלים', col_price: 'מחיר', choose: 'בחירת חבילה', on: 'פעיל בחשבון שלך',
       pilot: 'פיילוט ל-90 יום', pilot_who: 'קהילה או אזור אחד, לפני החלטה',
       person: 'SH✡MER Command', person_who: 'עירייה, מועצה, קב״ט, רכז קהילה',
@@ -46,7 +46,7 @@
       f_draft: 'אין תשלום במסך הזה.', draft_lbl: 'טיוטה: המחירים עוד לא אושרו'
     },
     en: {
-      h: 'SH✡MER packages', sub: 'Turn on one layer or both in the same account. No double charge. Prices before VAT.',
+      h: 'SH✡MER packages', sub: 'Turn on one layer or both in the same account. Prices before VAT.',
       col_plan: 'Package', col_get: 'What you get', col_price: 'Price', choose: 'Choose this package', on: 'Active on your account',
       pilot: '90-day pilot', pilot_who: 'One community or area, before you decide',
       person: 'SH✡MER Command', person_who: 'City and local councils, security officers, community coordinators',
@@ -71,7 +71,7 @@
       f_draft: 'No payment on this screen.', draft_lbl: 'Draft: prices not approved yet'
     },
     ar: {
-      h: 'باقات SH✡MER', sub: 'يمكن تشغيل طبقة واحدة أو الطبقتين في الحساب نفسه. بلا دفع مزدوج. الأسعار قبل ضريبة القيمة المضافة.',
+      h: 'باقات SH✡MER', sub: 'يمكن تشغيل طبقة واحدة أو الطبقتين في الحساب نفسه. الأسعار قبل ضريبة القيمة المضافة.',
       col_plan: 'الباقة', col_get: 'ماذا تحصلون', col_price: 'السعر', choose: 'اختيار هذه الباقة', on: 'مفعّلة في حسابكم',
       pilot: 'تجربة لمدة 90 يوماً', pilot_who: 'مجتمع أو منطقة واحدة، قبل اتخاذ القرار',
       person: 'SH✡MER Command', person_who: 'بلديات ومجالس محلية، مسؤولو أمن، منسّقو مجتمع',
