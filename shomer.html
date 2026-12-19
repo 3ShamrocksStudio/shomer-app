@@ -4014,14 +4014,14 @@ function natSosConfirm(t){
   d.innerHTML='<div class="rep-card">'
     +'<div class="rep-h" id="nat-sos-ok-h" tabindex="-1">'+natTx('לסמן את ה-SOS כדיווח טבע?','Mark this SOS as a nature report?','هل تريد تعليم الاستغاثة كبلاغ طبيعة؟')+' · '+ESC(sosTypeLabel(t))+'</div>'
     +'<div class="rep-sub" id="nat-sos-ok-s">'+natTx('ההתרעה ממשיכה עד שתאשר/י. אחרי האישור ה-SOS עובר ל-SH✡MER Nature, והאזעקה עשויה להיפסק אצל מי שכבר קיבל התרעה.','The alert keeps going until you confirm. After you confirm, the SOS moves to SH✡MER Nature, and the alarm may stop for people already alerted.','يستمر التنبيه حتى تؤكد. بعد التأكيد تنتقل الاستغاثة إلى SH✡MER Nature، وقد يتوقف الإنذار لدى من تلقّوا التنبيه.')+'</div>'
-    +'<button type="button" class="cta-gold" id="nat-sos-yes">'+natTx('כן, זה דיווח טבע','Yes, it is a nature report','نعم، إنه بلاغ طبيعة')+'</button>'
-    +'<button type="button" class="btn-ghost rep-close" id="nat-sos-no">'+natTx('לא, להשאיר SOS','No, keep the SOS','لا، أبقِ الاستغاثة')+'</button></div>';
+    +'<button type="button" class="cta-gold" id="nat-sos-no">'+natTx('לא, להשאיר SOS','No, keep the SOS','لا، أبقِ الاستغاثة')+'</button>'
+    +'<button type="button" class="btn-ghost rep-close" id="nat-sos-yes">'+natTx('כן, זה דיווח טבע','Yes, it is a nature report','نعم، إنه بلاغ طبيعة')+'</button></div>';
   document.body.appendChild(d);
   function close(){ d.remove(); try{ document.querySelectorAll('.ss-type.nat').forEach(function(x){ x.setAttribute('aria-pressed','false'); }); }catch(_){} try{ if(opener&&opener.focus) opener.focus(); }catch(_){} }
   d.querySelector('#nat-sos-no').onclick=close;
   d.addEventListener('click',function(e){ if(e.target===d) close(); });
   d.addEventListener('keydown',function(e){ if(e.key==='Escape'){ close(); return; } if(e.key!=='Tab') return;
-    var a=d.querySelector('#nat-sos-yes'), z=d.querySelector('#nat-sos-no');
+    var a=d.querySelector('#nat-sos-no'), z=d.querySelector('#nat-sos-yes');
     if(e.shiftKey&&document.activeElement===a){ e.preventDefault(); z.focus(); } else if(!e.shiftKey&&document.activeElement===z){ e.preventDefault(); a.focus(); } });
   d.querySelector('#nat-sos-yes').onclick=function(){ d.remove(); if(sosPhase!=='active') return; window._natOk={t:t,at:Date.now()}; classifySOS(t,'owner'); };   /* no live SOS: nothing to mark */
   try{ d.querySelector('#nat-sos-ok-h').focus(); }catch(_){}
