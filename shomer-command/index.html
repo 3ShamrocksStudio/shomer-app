@@ -9,7 +9,7 @@
 <link rel="icon" href="logo-192.png">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@700;900&family=Heebo:wght@200..900&display=swap" rel="stylesheet">
 <style>
@@ -1350,20 +1350,7 @@ function demoLive(c){
    100% real, read-only, PII-free (coarse coords, no names). Boots straight into the live
    network view; loadLive() (non-demo branch) streams real events for the chosen territory.
    When no events exist yet it shows an honest "awaiting data" state — never fabricated. */
-async function liveBoot(){
-  await loadData();
-  CLIENT={org:'רשת SH✡MER, תצוגה חיה', territory:DATA._sorted[0].city, email:'live', demo:false, live:true};try{var _pb=document.getElementById('plan-badge');if(_pb)_pb.textContent='גרסת בטא';}catch(_e){};
-  document.getElementById('gate').classList.add('hidden');
-  document.getElementById('app').classList.remove('hidden');
-  document.getElementById('terr-name').textContent=CLIENT.territory;
-  document.getElementById('org-name').textContent=CLIENT.org;
-  document.getElementById('terr-static').classList.add('hidden'); document.getElementById('terr-sel').classList.remove('hidden');
-  if(!MAP) initMap(); renderLegend();
-  var sel=document.getElementById('terr-sel'); if(sel){ sel.onchange=onTerrChange; }
-  var idx=DATA._sorted.findIndex(function(c){return c.city===CLIENT.territory;});
-  render(idx>=0?idx:0);
-  _applyTerrParam();
-}
+/* v468: liveBoot() removed - one console call on this public demo page opened the real network view. */
 
 /* ---- boot: load data + client, route ---- */
 async function loadData(){ if(DATA)return DATA; var r=await fetch('crime-stats.json?v=3'); DATA=await r.json(); DATA._sorted=DATA.cities.slice().sort(function(a,b){return b.total-a.total;}); return DATA; }
@@ -1372,7 +1359,8 @@ async function boot(){
   await loadData();
   if(!document.getElementById('su-terr').options.length) fillTerr(document.getElementById('su-terr'));
   var u=(await sb.auth.getUser()).data.user;
-  if(!u){ liveBoot(); return; }
+  if(!u){ demoBoot(); return; }
+  location.replace('../dashboard.html'); return;   /* v468: signed-in accounts use the real board, which checks approval first */
   var md=u.user_metadata||{};
   CLIENT={org:md.org||'',territory:md.territory||'',email:u.email};
   if(!CLIENT.territory){ // shouldn't happen, but guard
