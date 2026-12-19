@@ -53,7 +53,7 @@ exports.sosFanout = onValueWritten('/sos/{id}', async (event) => {
   await admin.messaging().sendEachForMulticast({
     tokens: tokens.slice(0, 500),
     notification: nat
-      ? {title: '🌿 SH✡MER: דיווח טבע', body: 'זה דיווח טבע, לא מצוקת אדם · Nature report, not a person in distress · بلاغ طبيعة، ليس استغاثة شخص'}
+      ? {title: '🌿 SH✡MER: דיווח טבע', body: 'השומר/ת שלך סימן/ה את ה-SOS כדיווח טבע. פתחו את SH✡MER · Your SHOMER marked the SOS as a nature report. Open SH✡MER · علّم SHOMER الخاص بك الاستغاثة كبلاغ طبيعة. افتحوا SH✡MER'}
       : {title: '🆘 SH✡MER SOS', body: 'SOS מהשומר/ת שלך - פתחו את SH✡MER עכשיו · Your SHOMER sent an SOS - open the app'},
     data: {tag: tag, url: LINK},
     webpush: {fcmOptions: {link: LINK}, headers: {Urgency: nat ? 'normal' : 'high', TTL: '600'}},
