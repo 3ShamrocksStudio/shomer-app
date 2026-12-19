@@ -25,7 +25,7 @@
   var W = {
     he: {
       title: 'SH✡MER Nature Command', tag: 'דיווחי טבע מהשטח, מהאפליקציה SH✡MER',
-      src: 'מקור: דיווחי טבע ממשתמשי האפליקציה, מעודכן', src_none: 'אין כרגע חיבור לנתונים החיים', pv: 'תצוגה מקדימה',
+      src: 'מקור: דיווחי טבע ממשתמשי האפליקציה, מעודכן', src_none: 'אין כרגע חיבור לנתונים החיים', src_pv: 'מקור: דיווחי בדיקה מהמכשיר הזה בלבד', pv: 'תצוגה מקדימה',
       k_open: 'ממתינים לשיבוץ', k_enroute: 'בדרך', k_handled: 'טופלו, ממתינים לסגירה', k_closed: 'נסגרו ב-30 הימים האחרונים', k_tth: 'זמן טיפול חציוני',
       cases: 'דיווחים', f_type: 'סוג', f_area: 'אזור', f_status: 'מצב', all: 'הכל', active: 'פתוחים', out_area: 'בשטח השיפוט',
       map: 'מפת שטח', map_note: 'כל נקודה היא מיקום מקורב, כ-1 ק״מ', by_type: 'לפי סוג', med: 'חציון',
@@ -49,7 +49,7 @@
     },
     en: {
       title: 'SH✡MER Nature Command', tag: 'Nature reports from the field, from the SH✡MER app',
-      src: 'Source: nature reports from app users, updated', src_none: 'No connection to live data right now', pv: 'Preview',
+      src: 'Source: nature reports from app users, updated', src_none: 'No connection to live data right now', src_pv: 'Source: test reports from this device only', pv: 'Preview',
       k_open: 'Waiting to assign', k_enroute: 'En route', k_handled: 'Handled, waiting to close', k_closed: 'Closed in the last 30 days', k_tth: 'Median time to handle',
       cases: 'Reports', f_type: 'Type', f_area: 'Area', f_status: 'Status', all: 'All', active: 'Open', out_area: 'In the territory',
       map: 'Field map', map_note: 'Every point is an approximate location, about 1 km', by_type: 'By type', med: 'median',
@@ -73,7 +73,7 @@
     },
     ar: {
       title: 'SH✡MER Nature Command', tag: 'بلاغات الطبيعة من الميدان، من تطبيق SH✡MER',
-      src: 'المصدر: بلاغات طبيعة من مستخدمي التطبيق، محدّثة', src_none: 'لا يوجد اتصال بالبيانات المباشرة حالياً', pv: 'معاينة',
+      src: 'المصدر: بلاغات طبيعة من مستخدمي التطبيق، محدّثة', src_none: 'لا يوجد اتصال بالبيانات المباشرة حالياً', src_pv: 'المصدر: بلاغات اختبار من هذا الجهاز فقط', pv: 'معاينة',
       k_open: 'بانتظار التكليف', k_enroute: 'في الطريق', k_handled: 'تمت المعالجة، بانتظار الإغلاق', k_closed: 'أُغلقت في آخر 30 يوماً', k_tth: 'الوقت الوسيط للمعالجة',
       cases: 'البلاغات', f_type: 'النوع', f_area: 'المنطقة', f_status: 'الحالة', all: 'الكل', active: 'مفتوحة', out_area: 'في منطقة النفوذ',
       map: 'خريطة الميدان', map_note: 'كل نقطة موقع تقريبي، نحو 1 كم', by_type: 'حسب النوع', med: 'الوسيط',
@@ -293,7 +293,7 @@
     var host = shell(); if (!host) return;
     var m = C.metrics(all, { days: 30 });
     var src = host.querySelector('#nd-src');
-    src.innerHTML = feedOK() ? esc(t('src')) + ' <time>' + esc(hm(window._FEED.lastAt)) + '</time>' : '<span class="nd-warn">' + esc(t('src_none')) + '</span>';
+    src.innerHTML = window.SHOMER_PREVIEW === true ? esc(t('src_pv')) : feedOK() ? esc(t('src')) + ' <time>' + esc(hm(window._FEED.lastAt)) + '</time>' : '<span class="nd-warn">' + esc(t('src_none')) + '</span>';
     if (window.SHOMER_PREVIEW === true) src.innerHTML += ' <span class="nd-pv">' + esc(t('pv')) + '</span>';
     var sum = [['k_open', m.open], ['k_enroute', m.enroute], ['k_handled', m.handled], ['k_closed', m.closedInPeriod], ['k_tth', dur(m.medianHandleMin)]];
     host.querySelector('#nd-sum').innerHTML = sum.map(function (s) { return '<div' + (s[0] === 'k_open' && s[1] ? ' class="warn"' : '') + '><dt>' + esc(t(s[0])) + '</dt><dd>' + esc(s[1]) + '</dd></div>'; }).join('');

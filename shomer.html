@@ -4005,18 +4005,33 @@ function sosPinIcon(t){
   return window.L.divIcon({className:'shomer-marker evpin evpin-sos',html:html,iconSize:[40,50],iconAnchor:[20,48],popupAnchor:[0,-46]});
 }
 /* Classify (or reclassify) the active SOS. by: 'owner' (authoritative) | 'community' | 'responder'. */
+function natSosConfirm(t){
+  var old=document.getElementById('nat-sos-ok'); if(old) old.remove();
+  var opener=document.activeElement;
+  var d=document.createElement('div'); d.id='nat-sos-ok'; d.className='rep-sheet';
+  d.setAttribute('role','dialog'); d.setAttribute('aria-modal','true'); d.setAttribute('aria-labelledby','nat-sos-ok-h'); d.setAttribute('aria-describedby','nat-sos-ok-s');
+  d.innerHTML='<div class="rep-card">'
+    +'<div class="rep-h" id="nat-sos-ok-h" tabindex="-1">'+natTx('לסמן את ה-SOS כדיווח טבע?','Mark this SOS as a nature report?','هل تريد تعليم الاستغاثة كبلاغ طبيعة؟')+' · '+ESC(sosTypeLabel(t))+'</div>'
+    +'<div class="rep-sub" id="nat-sos-ok-s">'+natTx('ההתרעה ממשיכה עד שתאשר/י. אחרי האישור ה-SOS עובר ל-SH✡MER Nature.','The alert keeps going until you confirm. After you confirm, the SOS moves to SH✡MER Nature.','يستمر التنبيه حتى تؤكد. بعد التأكيد تنتقل الاستغاثة إلى SH✡MER Nature.')+'</div>'
+    +'<button type="button" class="cta-gold" id="nat-sos-yes">'+natTx('כן, זה דיווח טבע','Yes, it is a nature report','نعم، إنه بلاغ طبيعة')+'</button>'
+    +'<button type="button" class="btn-ghost rep-close" id="nat-sos-no">'+natTx('לא, להשאיר SOS','No, keep the SOS','لا، أبقِ الاستغاثة')+'</button></div>';
+  document.body.appendChild(d);
+  function close(){ d.remove(); try{ document.querySelectorAll('.ss-type.nat').forEach(function(x){ x.setAttribute('aria-pressed','false'); }); }catch(_){} try{ if(opener&&opener.focus) opener.focus(); }catch(_){} }
+  d.querySelector('#nat-sos-no').onclick=close;
+  d.addEventListener('click',function(e){ if(e.target===d) close(); });
+  d.addEventListener('keydown',function(e){ if(e.key==='Escape'){ close(); return; } if(e.key!=='Tab') return;
+    var a=d.querySelector('#nat-sos-yes'), z=d.querySelector('#nat-sos-no');
+    if(e.shiftKey&&document.activeElement===a){ e.preventDefault(); z.focus(); } else if(!e.shiftKey&&document.activeElement===z){ e.preventDefault(); a.focus(); } });
+  d.querySelector('#nat-sos-yes').onclick=function(){ d.remove(); window._natOk={t:t,at:Date.now()}; classifySOS(t,'owner'); };
+  try{ d.querySelector('#nat-sos-ok-h').focus(); }catch(_){}
+}
 function classifySOS(t,by){
   if(sosPhase!=='active')return; by=by||'owner';
-  /* Nature: marking a live SOS as nature-only needs its own confirm on the notice (a separate tap target),
-     so stray taps on the type buttons never quiet an SOS. Until confirmed, the alert keeps going. */
+  /* Nature: marking a live SOS as nature-only needs a confirm in its own sheet, at the bottom of the screen,
+     far from the type buttons, so stray taps never quiet an SOS. Until confirmed, the alert keeps going. */
   if(by==='owner'&&natureOn()&&SOS_NAT_TYPES.indexOf(t)>=0&&sosRoute(t).layer==='nature'){
     var _ok=window._natOk;
-    if(!(_ok&&_ok.t===t&&Date.now()-_ok.at<3000)){
-      try{ document.querySelectorAll('.ss-type.nat').forEach(function(x){ x.setAttribute('aria-pressed', x.getAttribute('data-t')===t?'mixed':'false'); }); }catch(_){}
-      toast(natTx('לסמן את ה-SOS כדיווח טבע? הקש/י כאן לאישור. עד אז ההתרעה ממשיכה.','Mark this SOS as a nature report? Tap here to confirm. Until then the alert keeps going.','هل تريد تعليم الاستغاثة كبلاغ طبيعة؟ اضغط هنا للتأكيد. حتى ذلك الحين يستمر التنبيه.'),'amb',
-        function(){ window._natOk={t:t,at:Date.now()}; classifySOS(t,'owner'); });
-      return;
-    }
+    if(!(_ok&&_ok.t===t&&Date.now()-_ok.at<3000)){ natSosConfirm(t); return; }
     window._natOk=null;
   }
   curSosType=t;
@@ -16608,7 +16623,7 @@ function natSaved(id, ev, rt, opts, fed){
   natPhotoKeep(id,opts&&opts.photo);
   if(fed===false){ toast(natTx('הדיווח נשמר אצלך, אבל עוד לא הגיע ל-SH✡MER Nature Command. שמך לא נשלח.','Your report is saved, but it has not reached SH✡MER Nature Command yet. Your name was not sent.','تم حفظ بلاغك، لكنه لم يصل بعد إلى SH✡MER Nature Command. لم يُرسل اسمك.'),'amb'); return; }
   toast(rt.layer==='both'
-    ?natTx('דיווח הטבע נשמר. הוא מגיע ל-SH✡MER Nature וגם ל-SH✡MER. שמך לא נשלח.','Nature report saved. It goes to SH✡MER Nature and to SH✡MER too. Your name was not sent.','تم حفظ بلاغ الطبيعة. يتبع طبقة الطبيعة وطبقة SH✡MER أيضًا. لم يُرسل اسمك.')
+    ?natTx('דיווח הטבע נשמר. הוא מגיע ל-SH✡MER Nature וגם ל-SH✡MER. שמך לא נשלח.','Nature report saved. It goes to SH✡MER Nature and to SH✡MER too. Your name was not sent.','تم حفظ بلاغ الطبيعة. يصل إلى SH✡MER Nature وإلى SH✡MER أيضًا. لم يُرسل اسمك.')
     :natTx('דיווח הטבע נשמר ב-SH✡MER Nature. שמך לא נשלח.','Nature report saved in SH✡MER Nature. Your name was not sent.','تم حفظ بلاغ الطبيعة في SH✡MER Nature. لم يُرسل اسمك.'),'grn');
 }
 /* Preview build only (window.SHOMER_PREVIEW===true, set by the staging builder): no backend, so the
