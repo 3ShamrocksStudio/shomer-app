@@ -15,7 +15,7 @@
     animal:         { color: '#B0489E', icon: 'paw', he: 'בעל חיים', en: 'Animal' },
     rabies_animal:  { color: '#B0489E', icon: 'paw', he: 'כלבת, חיה מסוכנת', en: 'Rabies, dangerous animal' },
     wildfire:       { color: '#D9480F', icon: 'fire', he: 'שריפת חורש', en: 'Forest fire' },
-    dumping:        { color: '#8A7A1E', icon: 'clipboard', he: 'השלכת אשפה', en: 'Illegal dumping' },
+    dumping:        { color: '#8A7A1E', icon: 'clipboard', he: 'השלכת פסולת', en: 'Illegal dumping' },
     pollution:      { color: '#2A8C99', icon: 'clipboard', he: 'זיהום', en: 'Pollution' },
     reserve_hazard: { color: '#2E8B57', icon: 'clipboard', he: 'מפגע בשמורה', en: 'Hazard in a reserve' },
     envhaz:         { color: '#2E8B57', icon: 'clipboard', he: 'מפגע סביבתי', en: 'Environmental hazard' }

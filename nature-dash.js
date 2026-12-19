@@ -5,7 +5,7 @@
    the public /dashfeed path) and the territory (_curCityObj). Case logic: nature-cases.js.
    Layer rule: layer-routing.js. Pins: shomer-pins.js + nature-pins.js (the app's own pins).
 
-   Who sees it: only an account whose Supabase user_metadata.layers includes 'nature', or a staging
+   Who sees it: only an account whose Supabase app_metadata.layers (admin-set only, never by the user) includes 'nature', or a staging
    preview (window.SHOMER_PREVIEW === true). Every other account sees no change at all.
    Data: real rows only. Nature reports (rows whose layer is 'nature' or 'both') from the public feed,
    inside the account's named areas or its territory. No sample rows: an empty area says so.
@@ -40,7 +40,7 @@
       priv: 'מוצג רק מה שצריך לטיפול: סוג, זמן, מיקום מקורב ותוצאה. בלי שמות ובלי מזהים.',
       both_note: 'הדיווח הזה מופיע גם בשכבת SH✡MER, כי ייתכן שאנשים בסכנה.', tth: 'זמן טיפול', min: 'דק׳', h: 'שע׳',
       t_moved: 'עודכן', t_closed: 'הדיווח נסגר', t_new: 'דיווח טבע חדש', t_new_n: '{n} דיווחי טבע חדשים', saved_local: 'המעקב נשמר בדפדפן הזה.',
-      outcome_need: 'בחרו תוצאה לפני סגירה', early: 'סגירה מוקדמת, רק לדיווח כפול או כשלא נמצא דבר. כתבו את הסיבה, והיא נשמרת ביומן.', reason: 'הסיבה (חובה)', reason_need: 'כתבו סיבה לפני סגירה מוקדמת', na: 'לא רלוונטי', reporter_sees: 'המדווח/ת רואים', r_received: 'התקבל', r_handled: 'טופל',
+      outcome_need: 'בחרו תוצאה לפני סגירה', early: 'סגירה מוקדמת, רק לדיווח כפול או כשלא נמצא דבר. כתבו את הסיבה, והיא נשמרת ביומן.', reason: 'הסיבה (חובה)', reason_need: 'כתבו סיבה של 10 תווים לפחות לפני סגירה מוקדמת', na: 'לא רלוונטי', reporter_sees: 'המדווח/ת רואים', r_received: 'התקבל', r_handled: 'טופל',
       rep_title: 'דוח SH✡MER Nature', rep_period: 'תקופה: 30 הימים האחרונים', rep_none: 'אין דיווחים בתקופה.', print: 'הדפסה',
       col_type: 'סוג', col_area: 'אזור', col_when: 'דווח', col_status: 'מצב', col_outcome: 'תוצאה', col_tth: 'זמן טיפול (דק׳)', col_layer: 'שכבה',
       ago_now: 'עכשיו', ago_m: 'לפני {n} דק׳', ago_h: 'לפני {n} שע׳',
@@ -64,7 +64,7 @@
       priv: 'Only what the work needs: type, time, approximate location and outcome. No names, no identifiers.',
       both_note: 'This report also shows in the SH✡MER layer, because people may be at risk.', tth: 'Time to handle', min: 'min', h: 'h',
       t_moved: 'Updated', t_closed: 'Report closed', t_new: 'New nature report', t_new_n: '{n} new nature reports', saved_local: 'The trail is saved in this browser.',
-      outcome_need: 'Choose an outcome before closing', early: 'Early close, only for a duplicate or when nothing was found. Write the reason; it is kept in the log.', reason: 'Reason (required)', reason_need: 'Write a reason before an early close', na: 'not relevant', reporter_sees: 'The reporter sees', r_received: 'Received', r_handled: 'Handled',
+      outcome_need: 'Choose an outcome before closing', early: 'Early close, only for a duplicate or when nothing was found. Write the reason; it is kept in the log.', reason: 'Reason (required)', reason_need: 'Write a reason of at least 10 characters before an early close', na: 'not relevant', reporter_sees: 'The reporter sees', r_received: 'Received', r_handled: 'Handled',
       rep_title: 'SH✡MER Nature report', rep_period: 'Period: last 30 days', rep_none: 'No reports in this period.', print: 'Print',
       col_type: 'Type', col_area: 'Area', col_when: 'Reported', col_status: 'Status', col_outcome: 'Outcome', col_tth: 'Time to handle (min)', col_layer: 'Layer',
       ago_now: 'now', ago_m: '{n} min ago', ago_h: '{n} h ago',
@@ -88,7 +88,7 @@
       priv: 'فقط ما يلزم للعمل: النوع، الوقت، موقع تقريبي والنتيجة. بلا أسماء وبلا معرّفات.',
       both_note: 'هذا البلاغ يظهر أيضاً في طبقة SH✡MER، لأن أشخاصاً قد يكونون في خطر.', tth: 'وقت المعالجة', min: 'د', h: 'س',
       t_moved: 'تم التحديث', t_closed: 'أُغلق البلاغ', t_new: 'بلاغ طبيعة جديد', t_new_n: '{n} بلاغات طبيعة جديدة', saved_local: 'السجل محفوظ في هذا المتصفح.',
-      outcome_need: 'اختر نتيجة قبل الإغلاق', early: 'إغلاق مبكر، فقط لبلاغ مكرر أو عندما لم يُعثر على شيء. اكتب السبب، ويُحفظ في السجل.', reason: 'السبب (إلزامي)', reason_need: 'اكتب سبباً قبل الإغلاق المبكر', na: 'غير ذي صلة', reporter_sees: 'المُبلّغ يرى', r_received: 'تم الاستلام', r_handled: 'تمت المعالجة',
+      outcome_need: 'اختر نتيجة قبل الإغلاق', early: 'إغلاق مبكر، فقط لبلاغ مكرر أو عندما لم يُعثر على شيء. اكتب السبب، ويُحفظ في السجل.', reason: 'السبب (إلزامي)', reason_need: 'اكتب سبباً من 10 أحرف على الأقل قبل الإغلاق المبكر', na: 'غير ذي صلة', reporter_sees: 'المُبلّغ يرى', r_received: 'تم الاستلام', r_handled: 'تمت المعالجة',
       rep_title: 'تقرير SH✡MER Nature', rep_period: 'الفترة: آخر 30 يوماً', rep_none: 'لا توجد بلاغات في هذه الفترة.', print: 'طباعة',
       col_type: 'النوع', col_area: 'المنطقة', col_when: 'وقت البلاغ', col_status: 'الحالة', col_outcome: 'النتيجة', col_tth: 'وقت المعالجة (د)', col_layer: 'الطبقة',
       ago_now: 'الآن', ago_m: 'قبل {n} د', ago_h: 'قبل {n} س',
@@ -98,7 +98,7 @@
   };
   /* type words; the pin itself (glyph, colour) comes from shomer-pins.js + nature-pins.js */
   var TY = {
-    dumping:        { he: 'השלכת אשפה', en: 'Illegal dumping', ar: 'رمي نفايات' },
+    dumping:        { he: 'השלכת פסולת', en: 'Illegal dumping', ar: 'رمي نفايات' },
     reserve_hazard: { he: 'מפגע בשמורה', en: 'Hazard in a reserve', ar: 'خطر في محمية' },
     pollution:      { he: 'זיהום', en: 'Pollution', ar: 'تلوّث' },
     animal_injured: { he: 'חיה פצועה', en: 'Injured animal', ar: 'حيوان مصاب' },
@@ -133,7 +133,7 @@
   function ent() { return (window.CLIENT && Array.isArray(CLIENT.layers)) ? CLIENT.layers : ['shomer']; }
   function natAllowed() { return ent().indexOf('nature') >= 0 || window.SHOMER_PREVIEW === true; }
   function personAllowed() { return ent().indexOf('shomer') >= 0; }
-  /* Supabase user_metadata.layers -> the layers this account turned on. Missing = the Person layer (every account today). */
+  /* Supabase app_metadata.layers (admin-set only) -> the layers this account turned on. Missing = the Person layer (every account today). */
   window.lyrEntitled = function (v) { var a = Array.isArray(v) ? v.filter(function (x) { return x === 'shomer' || x === 'nature'; }) : []; return a.length ? a : ['shomer']; };
   NatDash.allowed = natAllowed;
 
@@ -269,6 +269,7 @@
       + '<section class="nd-card" aria-labelledby="nd-map-h"><div class="nd-ch"><h3 id="nd-map-h">' + esc(t('map')) + '</h3><span class="nd-mapnote">' + esc(t('map_note')) + '</span></div><div id="nat-map" role="region" aria-label="' + esc(t('map')) + '"></div><div class="nd-legend" id="nd-legend"></div></section></div>'
       + '<section class="nd-card" aria-labelledby="nd-bt-h" id="nd-bt"><div class="nd-ch"><h3 id="nd-bt-h">' + esc(t('by_type')) + '</h3></div><div class="nd-bars" id="nd-bars"></div></section>'
       + '<p class="nd-priv">' + esc(t('priv')) + ' ' + esc(t('saved_local')) + '</p>'
+      + '<p class="nd-priv" dir="ltr">© 2026 3Shamrocks Studio (Dave Markovich). All rights reserved.</p>'
       + '<div class="nd-sr" id="nd-live" role="status" aria-live="polite"></div>'
       + '</div>';
     host.querySelectorAll('.nd-langs button').forEach(function (b) { b.onclick = function () { LANG = b.getAttribute('data-l'); ls('shomer_nat_lang', LANG); SIG = ''; render(true); chrome(true); window.lyrInit(); var nb = document.querySelector('.nd-langs button[data-l="' + LANG + '"]'); if (nb) nb.focus(); if (SEL) openCase(SEL, true); }; });
@@ -427,7 +428,7 @@
     if (cg) cg.onclick = function () {
       var o = ov.querySelector('#nd-oc').value, n = ov.querySelector('#nd-note').value;
       if (!o) { ov.querySelector('#nd-oc-err').textContent = t('outcome_need'); ov.querySelector('#nd-oc').setAttribute('aria-invalid', 'true'); ov.querySelector('#nd-oc').focus(); return; }
-      if (early && n.trim().length < 2) { ov.querySelector('#nd-oc-err').textContent = t('reason_need'); ov.querySelector('#nd-note').setAttribute('aria-invalid', 'true'); ov.querySelector('#nd-note').focus(); return; }
+      if (early && n.trim().length < C.MIN_REASON) { ov.querySelector('#nd-oc-err').textContent = t('reason_need'); ov.querySelector('#nd-note').setAttribute('aria-invalid', 'true'); ov.querySelector('#nd-note').focus(); return; }
       move(id, 'closed', { outcome: o, note: n });
     };
     try { ov.querySelector('#nd-dr-h').focus(); } catch (_) {}

@@ -33,6 +33,7 @@ test('N3 no moving backwards; no skipped steps; early close only for duplicate /
   assert.equal(C.step({status: 'open'}, 'handled'), null, 'en route cannot be skipped');
   assert.equal(C.step({status: 'enroute'}, 'closed', {outcome: 'animal_vet'}), null, 'handled cannot be skipped');
   assert.equal(C.step({status: 'open'}, 'closed', {outcome: 'duplicate'}), null, 'early close needs a reason');
+  assert.equal(C.step({status: 'open'}, 'closed', {outcome: 'duplicate', note: 'dup'}), null, 'reason under 10 characters is refused');
   const early = C.step({status: 'open'}, 'closed', {outcome: 'duplicate', note: 'Same dump as the report at 09:10'});
   assert.ok(early, 'duplicate closes early with a reason');
   assert.deepEqual(early.log.map((x) => [x.st, !!x.na]), [['enroute', true], ['handled', true], ['closed', false]], 'passed stages logged as not relevant');
@@ -49,8 +50,8 @@ test('N4 time to handle = report -> first handled (or an early close)', () => {
   s = C.step(s, 'handled', {ts: T0 + 45 * MIN});
   s = C.step(s, 'closed', {ts: T0 + 90 * MIN, outcome: 'fire_out'});
   assert.equal(C.handleMinutes(T0, s), 45);
-  const d = C.step(null, 'closed', {ts: T0 + 7 * MIN, outcome: 'duplicate', note: 'Already reported'});
-  assert.equal(C.handleMinutes(T0, d), 7);
+  const d = C.step(null, 'closed', {ts: T0 + 7 * MIN, outcome: 'duplicate', note: 'Already reported at 09:10'});
+  assert.equal(C.handleMinutes(T0, d), null, 'an early close was never handled, so it stays out of the median');
 });
 
 test('N5 metrics: open / en route / closed, median time to handle, documentation', () => {

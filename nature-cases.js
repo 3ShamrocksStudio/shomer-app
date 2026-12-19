@@ -28,7 +28,7 @@
      duplicate or a report with nothing found, and only with a written reason: the stages it passes
      are written to the trail as "not relevant" with that reason, so nothing is skipped silently.
      Reopening a closed case goes back to 'open'. */
-  var EARLY = ['duplicate', 'no_finding'];
+  var EARLY = ['duplicate', 'no_finding'], MIN_REASON = 10;
   function canMove(from, to, outcome, note) {
     from = RANK.hasOwnProperty(from) ? from : 'open';
     if (!RANK.hasOwnProperty(to)) return false;
@@ -36,7 +36,7 @@
     if (RANK[to] <= RANK[from]) return false;
     if (to === 'closed' && OUTCOMES.indexOf(outcome) < 0) return false;
     if (RANK[to] === RANK[from] + 1) return true;
-    return to === 'closed' && EARLY.indexOf(outcome) >= 0 && String(note == null ? '' : note).trim().length >= 2;
+    return to === 'closed' && EARLY.indexOf(outcome) >= 0 && String(note == null ? '' : note).trim().length >= MIN_REASON;
   }
 
   /* Returns the new state, or null when the move is not allowed. The trail keeps every step. */
@@ -60,10 +60,12 @@
     };
   }
 
-  /* Minutes from the report to the first time it was handled (or closed early as a duplicate / nothing found).
+  /* Minutes from the report to the first time it was handled. An early close (duplicate / nothing found) was never
+     handled, so it gives null and stays out of the median.
      null while it is still open or on its way. */
   function handleMinutes(reportTs, state) {
     var log = (state && Array.isArray(state.log)) ? state.log : [];
+    if (log.some(function (x) { return x && x.na; })) return null;
     for (var i = 0; i < log.length; i++) {
       if (log[i] && !log[i].na && (log[i].st === 'handled' || log[i].st === 'closed') && typeof log[i].ts === 'number') {
         return Math.max(0, Math.round((log[i].ts - reportTs) / 60000));
@@ -175,7 +177,7 @@
   }
 
   return {
-    STATUSES: STATUSES.slice(), OUTCOMES: OUTCOMES.slice(), EARLY: EARLY.slice(), TYPES: TYPES.slice(),
+    STATUSES: STATUSES.slice(), OUTCOMES: OUTCOMES.slice(), EARLY: EARLY.slice(), MIN_REASON: MIN_REASON, TYPES: TYPES.slice(),
     statusOf: statusOf, canMove: canMove, step: step, handleMinutes: handleMinutes,
     metrics: metrics, coarse: coarse, areaOf: areaOf, reporterStatus: reporterStatus,
     filter: filter, toCSV: toCSV, csvCell: csvCell, median: median, fromFeed: fromFeed, km: km

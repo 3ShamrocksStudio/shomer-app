@@ -3991,7 +3991,7 @@ function natReflectSos(known,loc){
   document.querySelectorAll('#ss-type-opts .ss-type.nat').forEach(function(b){ b.setAttribute('aria-pressed',b.getAttribute('data-t')===curSosType?'true':'false'); });
   const tt=document.getElementById('ss-t');
   if(tt&&curSosLayer==='nature') tt.textContent=(he?'דיווח טבע - ':ar?'بلاغ طبيعة - ':'Nature report - ')+sosTypeLabel(curSosType)+(sosPhase==='active'?loc:'');
-  else if(tt&&curSosLayer==='both') tt.textContent+=(he?' · גם בשכבת הטבע':ar?' · أيضًا في طبقة الطبيعة':' · also in the Nature layer');
+  else if(tt&&curSosLayer==='both') tt.textContent+=(he?' · גם ב-SH✡MER Nature':ar?' · أيضًا في SH✡MER Nature':' · also in SH✡MER Nature');
   const lb=document.getElementById('ss-typebar-lbl');
   if(lb&&!known) lb.textContent=he?'ההתרעה כבר נשלחה. סוג האירוע (לא חובה)':ar?'تم إرسال التنبيه. نوع الحدث (اختياري)':'Alert already sent. Event type (optional)';
 }
@@ -4007,6 +4007,17 @@ function sosPinIcon(t){
 /* Classify (or reclassify) the active SOS. by: 'owner' (authoritative) | 'community' | 'responder'. */
 function classifySOS(t,by){
   if(sosPhase!=='active')return; by=by||'owner';
+  /* Nature: marking a live SOS as nature-only needs a second tap, so one stray tap never quiets an SOS */
+  if(by==='owner'&&natureOn()&&SOS_NAT_TYPES.indexOf(t)>=0&&sosRoute(t).layer==='nature'){
+    var _na=window._natArm, _nw=Date.now();
+    if(!(_na&&_na.t===t&&_nw-_na.at<6000)){
+      window._natArm={t:t,at:_nw};
+      try{ document.querySelectorAll('.ss-type.nat').forEach(function(x){ x.setAttribute('aria-pressed', x.getAttribute('data-t')===t?'mixed':'false'); }); }catch(_){}
+      toast(natTx('הקש/י שוב כדי לסמן כדיווח טבע. עד אז ההתרעה ממשיכה.','Tap again to mark this as a nature report. Until then the alert keeps going.','اضغط مرة أخرى لتعليمه كبلاغ طبيعة. حتى ذلك الحين يستمر التنبيه.'),'amb');
+      return;
+    }
+    window._natArm=null;
+  }
   curSosType=t;
   const _prevLayer=curSosLayer; if(natureOn()) curSosLayer=sosRoute(t).layer;   /* Nature layer: founder / preview only; everyone else stays 'shomer' */
   const ev=SS.sosHistory.find(function(e){return e.id===curSosId;});
@@ -4017,8 +4028,8 @@ function classifySOS(t,by){
   try{updateSosCardType();}catch(e){} try{renderSosHistory();}catch(e){} try{fbUpdateSOSType();}catch(e){}
   if(sosFallbackTimer){clearTimeout(sosFallbackTimer);sosFallbackTimer=null;}
   const he=currentLang==='he';
-  if(by==='owner'&&curSosLayer==='nature'){ toast(he?'סומן כדיווח טבע. מי שכבר קיבל התרעה רואה שזה דיווח טבע, לא מצוקת אדם.':currentLang==='ar'?'تم التعليم كبلاغ طبيعة. من تلقّى التنبيه يرى أنه بلاغ طبيعة وليس استغاثة شخص.':'Marked as a nature report. Anyone already alerted now sees it is a nature report, not a person in distress.','grn'); return; }
-  if(by==='owner'&&curSosLayer==='both'){ toast((he?'סוג עודכן: ':currentLang==='ar'?'تم تحديث النوع: ':'Type set: ')+sosTypeLabel(t)+(he?' - מופיע גם בשכבת הטבע. עדיין התרעה אחת.':currentLang==='ar'?' - يظهر أيضًا في طبقة الطبيعة. ما زال تنبيهًا واحدًا.':' - also shown in the Nature layer. Still one alert.'),'red'); return; }
+  if(by==='owner'&&curSosLayer==='nature'){ toast(he?'סומן כדיווח טבע. הוא עובר ל-SH✡MER Nature.':currentLang==='ar'?'تم التعليم كبلاغ طبيعة. ينتقل إلى SH✡MER Nature.':'Marked as a nature report. It moves to SH✡MER Nature.','grn'); return; }
+  if(by==='owner'&&curSosLayer==='both'){ toast((he?'סוג עודכן: ':currentLang==='ar'?'تم تحديث النوع: ':'Type set: ')+sosTypeLabel(t)+(he?' - מופיע גם ב-SH✡MER Nature. עדיין התרעה אחת.':currentLang==='ar'?' - يظهر أيضًا في SH✡MER Nature. ما زال تنبيهًا واحدًا.':' - also shown in SH✡MER Nature. Still one alert.'),'red'); return; }
   if(by==='owner')toast((he?'סוג עודכן: ':'Type set: ')+sosTypeLabel(t)+(he?' - שודר לשומרים בקרבתך':' - shared with nearby SHOMERs'),'red');
   else toast((he?'שומר/ת בקרבת מקום סיווג/ה: ':'A nearby SHOMER classified this: ')+sosTypeLabel(t),'amb');
 }
@@ -16515,7 +16526,7 @@ function openNatureReport(){
   $('#nat-chosen').onclick=function(){ $('#nat-s2').hidden=true; $('#nat-s1').hidden=false; try{ var f=d.querySelector('#nat-s1 .rep-type[data-t="'+S.type+'"]'); if(f) f.focus({preventScroll:true}); }catch(_){} };
   d.querySelectorAll('#nat-danger .nat-opt').forEach(function(b){ b.onclick=function(){
     S.danger=b.getAttribute('data-v')==='1'; pick('nat-danger',b);
-    $('#nat-dwarn').textContent=S.danger?natTx('הדיווח יגיע גם לשכבת SH✡MER. אם חיים בסכנה עכשיו: לחצו SOS או חייגו 100 / 101 / 102.','The report also goes to the SH✡MER layer. If a life is in danger right now: press SOS or call 100 / 101 / 102.','سيصل البلاغ أيضًا إلى طبقة SH✡MER. إذا كانت حياة في خطر الآن: اضغط SOS أو اتصل 100 / 101 / 102.'):'';
+    $('#nat-dwarn').textContent=S.danger?natTx('הדיווח יגיע גם ל-SH✡MER. אם חיים בסכנה עכשיו: לחצו SOS או חייגו 100 / 101 / 102.','The report also goes to SH✡MER. If a life is in danger right now: press SOS or call 100 / 101 / 102.','سيصل البلاغ أيضًا إلى SH✡MER. إذا كانت حياة في خطر الآن: اضغط SOS أو اتصل 100 / 101 / 102.'):'';
     ready(); }; });
   d.querySelectorAll('#nat-near .nat-opt').forEach(function(b){ b.onclick=function(){
     var n=b.getAttribute('data-v'); S.near=n==='1'?true:n==='0'?false:null;   /* "not sure" = uncertain = SH✡MER too */
@@ -16568,7 +16579,7 @@ function openMyNatureReports(){
     +'<div class="rep-h" id="nat-mine-ttl" tabindex="-1">'+natTx('הדיווחים שלי','My reports','بلاغاتي')+' <span class="nat-lbl">'+natTx('טבע','Nature','طبيعة')+'</span></div>'
     +'<div class="rep-sub">'+natTx('רק הדיווחים שלך, מהטלפון הזה. רואים כאן אם הדיווח הגיע ל-SH✡MER Nature Command ואם טופל.','Only your own reports, from this phone. See whether each one reached SH✡MER Nature Command and whether it was handled.','بلاغاتك فقط، من هذا الهاتف. ترى هنا إن وصل البلاغ إلى SH✡MER Nature Command وإن تمت معالجته.')+'</div>'
     +(list.length?'<ul class="nat-mine" aria-busy="true">'+list.map(function(r){ var ph=natPhotoOf(r.id);
-      return '<li class="nat-mi">'+natPin(r.type)+'<div class="nat-mt"><b>'+ESC(natLabel(r.type))+'</b><span>'+ESC(when(r.ts))+(r.layer==='both'?' · '+natTx('גם בשכבת SH✡MER','also SH✡MER layer','أيضًا في طبقة SH✡MER'):'')+'</span></div>'
+      return '<li class="nat-mi">'+natPin(r.type)+'<div class="nat-mt"><b>'+ESC(natLabel(r.type))+'</b><span>'+ESC(when(r.ts))+(r.layer==='both'?' · '+natTx('גם ב-SH✡MER','also in SH✡MER','أيضًا في SH✡MER'):'')+'</span></div>'
         +(ph?'<img class="nat-th" '+'src="'+ESC(ph)+'" alt="'+natTx('התמונה שצילמת','Your photo','صورتك')+'">':'')
         +'<span class="nat-st" data-id="'+ESC(r.id)+'">…</span></li>'; }).join('')+'</ul>'
       :'<div class="rep-sub">'+natTx('עוד לא שלחת דיווח טבע.','You have not sent a nature report yet.','لم ترسل بلاغ طبيعة بعد.')+'</div>')
@@ -16584,17 +16595,20 @@ function openMyNatureReports(){
 /* a Nature report's dashboard row: the same anonymous row as any report (no account id, ~1 km), plus
    its layer. Needs the dashfeed 'layer' rule (database.rules.json, NOT deployed): until then the live
    database refuses the row and nothing reaches the board (never retried without the layer). */
+/* resolves true only when the Command row was written, so the reporter is never told it arrived when it did not */
 function natFeedPush(id, ev, layer){
-  if(layer!=='nature'&&layer!=='both'){ dashFeedPush(id,ev.type,ev.lat,ev.lng); return; }
-  try{ if(typeof FB==='undefined'||!FB.ready||!FB.uid||ev.lat==null||ev.lng==null) return;
-    fbRestWrite('PUT','dashfeed/'+id,{type:String(ev.type),lat:+(+ev.lat).toFixed(2),lng:+(+ev.lng).toFixed(2),ts:Date.now(),status:'active',layer:layer}).catch(function(){}); }catch(e){}
+  if(layer!=='nature'&&layer!=='both'){ dashFeedPush(id,ev.type,ev.lat,ev.lng); return Promise.resolve(true); }
+  try{ if(typeof FB==='undefined'||!FB.ready||!FB.uid||ev.lat==null||ev.lng==null) return Promise.resolve(false);
+    return fbRestWrite('PUT','dashfeed/'+id,{type:String(ev.type),lat:+(+ev.lat).toFixed(2),lng:+(+ev.lng).toFixed(2),ts:Date.now(),status:'active',layer:layer})
+      .then(function(w){ return w!==false; }).catch(function(){ return false; }); }catch(e){ return Promise.resolve(false); }
 }
-function natSaved(id, ev, rt, opts){
+function natSaved(id, ev, rt, opts, fed){
   natRemember({id:id,type:ev.type,ts:ev.ts,layer:rt.layer});
   natPhotoKeep(id,opts&&opts.photo);
+  if(fed===false){ toast(natTx('הדיווח נשמר אצלך, אבל עוד לא הגיע ל-SH✡MER Nature Command. שמך לא נשלח.','Your report is saved, but it has not reached SH✡MER Nature Command yet. Your name was not sent.','تم حفظ بلاغك، لكنه لم يصل بعد إلى SH✡MER Nature Command. لم يُرسل اسمك.'),'amb'); return; }
   toast(rt.layer==='both'
-    ?natTx('דיווח הטבע נשמר. הוא שייך לשכבת הטבע וגם לשכבת SH✡MER. שמך לא נשלח.','Nature report saved. It belongs to the Nature layer and to the SH✡MER layer. Your name was not sent.','تم حفظ بلاغ الطبيعة. يتبع طبقة الطبيعة وطبقة SH✡MER أيضًا. لم يُرسل اسمك.')
-    :natTx('דיווח הטבע נשמר בשכבת הטבע. שמך לא נשלח.','Nature report saved to the Nature layer. Your name was not sent.','تم حفظ بلاغ الطبيعة في طبقة الطبيعة. لم يُرسل اسمك.'),'grn');
+    ?natTx('דיווח הטבע נשמר. הוא מגיע ל-SH✡MER Nature וגם ל-SH✡MER. שמך לא נשלח.','Nature report saved. It goes to SH✡MER Nature and to SH✡MER too. Your name was not sent.','تم حفظ بلاغ الطبيعة. يتبع طبقة الطبيعة وطبقة SH✡MER أيضًا. لم يُرسل اسمك.')
+    :natTx('דיווח הטבע נשמר ב-SH✡MER Nature. שמך לא נשלח.','Nature report saved in SH✡MER Nature. Your name was not sent.','تم حفظ بلاغ الطبيعة في SH✡MER Nature. لم يُرسل اسمك.'),'grn');
 }
 /* Preview build only (window.SHOMER_PREVIEW===true, set by the staging builder): no backend, so the
    report reaches the Nature dashboard on this same device through localStorage. Never on live. */
@@ -16953,9 +16967,9 @@ async function evtCreate(type, note, opts){
     else w=await fbRestWrite('PUT','events/'+id, ev);
     ok=(w!==false); }catch(e){}
   if(ok){
-    try{ if(_rt) natFeedPush(id,ev,_rt.layer); else dashFeedPush(id,ev.type,ev.lat,ev.lng); }catch(e){}
+    var _fed=null; try{ if(_rt) _fed=natFeedPush(id,ev,_rt.layer); else dashFeedPush(id,ev.type,ev.lat,ev.lng); }catch(e){}
     var r=repState(); r.made=(r.made||0)+1; r._posts=(r._posts||[]); r._posts.push(Date.now()); saveStore();
-    if(_rt) natSaved(id,ev,_rt,opts); else
+    if(_rt) (_fed||Promise.resolve(false)).then(function(f){ natSaved(id,ev,_rt,opts,f); }); else
     toast((he?'הדיווח נשמר. אף אחד לא מקבל עליו התראה.':'Report saved. Nobody is alerted about it.')+(ev.byName?(he?' שמך מצורף לדיווח.':' Your name is attached.'):(he?' שמך לא נשלח.':' Your name was not sent.')),'grn');   /* honest: no app reads reports back yet, so nobody is notified */
     try{ evtRenderMine(); }catch(e){}
   } else {
