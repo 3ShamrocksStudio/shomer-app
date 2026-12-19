@@ -1159,7 +1159,7 @@ body.sc-emerg #analysis-pill,body.sc-emerg #recsback{display:none!important}
       <label for="su-email">אימייל</label><input id="su-email" type="email" dir="ltr" placeholder="you@municipality.gov.il">
       <label for="su-pass">סיסמה (8+ תווים)</label><input id="su-pass" type="password" dir="ltr">
       <label for="su-terr">טריטוריה</label><select id="su-terr"></select>
-      <button class="btn" id="signup-btn">צור גישת לקוח</button>
+      <button class="btn" id="signup-btn">שליחת בקשת גישה</button>
       <button class="lnk" id="to-login">כבר יש לך גישה? <b>כניסה</b></button>
     </div>
     <div class="err" id="gate-err"></div>
@@ -1278,7 +1278,7 @@ document.getElementById('signup-btn').onclick=async function(){
   var r=await sb.auth.signUp({email:e,password:p,options:{data:{org:org,territory:terr,role:'client'}}});
   if(r.error){gerr('יצירה נכשלה: '+r.error.message);return;}
   if(r.data && r.data.session){ boot(); }
-  else { gerr('✓ נוצרה גישה. בדוק/י את האימייל לאישור, ואז היכנס/י.'); document.getElementById('to-login').click(); }
+  else { document.getElementById('to-login').click(); gerr('✓ הבקשה נשלחה. אשר/י את האימייל, ונחזור אליך לאישור הגישה.'); }
 };
 document.getElementById('signout').onclick=async function(){ try{ if(!(CLIENT&&CLIENT.demo)) await sb.auth.signOut(); }catch(e){} location.reload(); };
 document.getElementById('demo-btn').onclick=function(){ demoBoot(); };
