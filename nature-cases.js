@@ -65,6 +65,7 @@
      null while it is still open or on its way. */
   function handleMinutes(reportTs, state) {
     var log = (state && Array.isArray(state.log)) ? state.log : [];
+    for (var k = log.length - 1; k >= 0; k--) { if (log[k] && log[k].st === 'open') { log = log.slice(k + 1); break; } }   /* after a reopen, only the new round counts */
     if (log.some(function (x) { return x && x.na; })) return null;
     for (var i = 0; i < log.length; i++) {
       if (log[i] && !log[i].na && (log[i].st === 'handled' || log[i].st === 'closed') && typeof log[i].ts === 'number') {

@@ -187,6 +187,7 @@
 
   /* one live region for this view (screen readers) + a visible caption for everyone */
   function say(msg, urgency) {
+    var dl = document.getElementById('nd-dr-live'); if (dl) { dl.textContent = ''; setTimeout(function () { dl.textContent = msg; }, 60); }   /* inside the open drawer (aria-modal) */
     var lv = document.getElementById('nd-live'); if (lv) { lv.setAttribute('aria-live', urgency === 'assertive' ? 'assertive' : 'polite'); lv.textContent = ''; setTimeout(function () { lv.textContent = msg; }, 60); }
     var o = document.getElementById('nd-toast'); if (o) o.remove();
     var d = document.createElement('div'); d.id = 'nd-toast'; d.className = 'nd-toast'; d.setAttribute('aria-hidden', 'true'); d.textContent = msg;
@@ -395,7 +396,7 @@
         + '<label for="nd-note">' + esc(t(early ? 'reason' : 'note')) + '</label><textarea id="nd-note" maxlength="300"' + (early ? ' aria-required="true"' : ' placeholder="' + esc(t('note_ph')) + '"') + '></textarea>'
         + '<div class="nd-err" id="nd-oc-err" role="alert"></div><div class="nd-acts"><button type="button" class="nd-btn go" id="nd-close-go">' + esc(t('a_close')) + '</button></div></div>';
     ov.innerHTML = '<div class="nd-dr" role="dialog" aria-modal="true" aria-labelledby="nd-dr-h">'
-      + '<div class="nd-dh"><span class="nd-dic" aria-hidden="true">' + (pins() ? pins().icon((pins().TYPES[c.type] || {}).icon || 'clipboard', 22) : '') + '</span><h3 id="nd-dr-h" tabindex="-1">' + esc(ty(c.type)) + '</h3><span class="nd-st ' + st + '">' + esc(t('s_' + st)) + '</span><button type="button" class="nd-x" aria-label="' + esc(t('close')) + '">✕</button></div>'
+      + '<div class="nd-dh"><span class="nd-dic" aria-hidden="true">' + (pins() ? pins().icon((pins().TYPES[c.type] || {}).icon || 'clipboard', 22) : '') + '</span><h3 id="nd-dr-h" tabindex="-1" aria-describedby="nd-dr-st">' + esc(ty(c.type)) + '</h3><span class="nd-st ' + st + '" id="nd-dr-st">' + esc(t('s_' + st)) + '</span><button type="button" class="nd-x" aria-label="' + esc(t('close')) + '">✕</button></div>'
       + '<div class="nd-db">'
       + (c.layer === 'both' ? '<p class="nd-sec nd-bothnote">' + esc(t('both_note')) + '</p>' : '')
       + '<section class="nd-sec" aria-labelledby="nd-life-h"><h4 id="nd-life-h">' + esc(t('life')) + '</h4><ol class="nd-steps">' + stepsHTML + '</ol><div class="nd-acts">' + acts + '</div></section>'
@@ -413,7 +414,7 @@
       + '<section class="nd-sec" aria-labelledby="nd-out-h"><h4 id="nd-out-h">' + esc(t('outcome')) + '</h4>' + closeHTML + '</section>'
       + (log.length ? '<section class="nd-sec" aria-labelledby="nd-tr-h"><h4 id="nd-tr-h">' + esc(t('trail')) + '</h4><ul class="nd-trail">' + log.map(function (x) { return '<li><time dir="ltr">' + esc(full(x.ts)) + '</time> ' + esc(t('s_' + x.st)) + (x.na ? ' (' + esc(t('na')) + ')' : '') + (x.outcome ? ', ' + esc(oc(x.outcome)) : '') + (x.note ? ': ' + esc(x.note) : '') + '</li>'; }).join('') + '</ul><p class="nd-note">' + esc(t('saved_local')) + '</p></section>' : '')
       + '<p class="nd-priv">' + esc(t('priv')) + '</p>'
-      + '</div></div>';
+      + '</div><div class="nd-sr" id="nd-dr-live" role="status" aria-live="polite"></div></div>';
     document.body.appendChild(ov);
     function close() { ov.remove(); SEL = null; SIG = ''; render(true); var o = OPENER; OPENER = null; var back = o && o.isConnected ? o : (o && o.getAttribute && document.querySelector('.nd-item[data-id="' + o.getAttribute('data-id') + '"]')); try { (back || document.getElementById('nd-h')).focus(); } catch (_) {} }
     function typed() { var a = ov.querySelector('#nd-note'), r = ov.querySelector('#nd-re-why'); return !!((a && a.value.trim()) || (r && r.value.trim())); }
