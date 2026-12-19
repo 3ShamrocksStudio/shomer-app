@@ -8399,6 +8399,7 @@ function resolveSOS(skipPin,opt){
  var proceed=function(){
   try{ if(!window._sosPractice) sosClearBroadcast(); }catch(e){}   // only after the cancel code passed - a thief tapping SOS must not stand the guardians down
   try{ delete SS.sosLive; saveStore(); var _rs=document.getElementById('sos-restore-bar'); if(_rs) _rs.remove(); }catch(e){}
+  try{ if(!window._sosPractice) fbStopPairedSosAlarm(); }catch(e){}   // v468: stand down the locked-phone alarm sent with this SOS
   try{ if(!window._sosPractice) fbResolveSOS(curSosId, !!opt.safe); }catch(e){}   // v262: close sos/<me> now too - guardians' alerts follow it (not only after the "how did it end" choice)
   if(opt.safe && !window._sosPractice){ try{ fbAlertPairedSafe(); }catch(e){} }   // v337: "false alarm - I'm OK" to my SHOMERs
   clearInterval(sosTimer); sosGraceClear(); stopSosAlarm(); stopMaxAttention(); releaseWake();
@@ -18069,6 +18070,19 @@ function fbAlertPairedSos(_n){
   Object.keys(FB._pairedUids).forEach(function(uid){
     fbQueueAlarm(uid, (he?'🆘 SOS מ'+nm:'🆘 SOS from '+nm), (he?'הפעיל/ה SOS - פתח/י את האפליקציה':'sent an SOS - open the app'), 'sos');
   });
+  /* v468: fbQueueAlarm only reaches a closed app once the alarmFanout function is deployed, and
+     the Android app has no push at all. Its background beat already polls ping/<me> every minute
+     and rings the full alarm over the lock screen for an 'alarm' from a linked SHOMER - so the SOS
+     also goes out on that channel, to the same paired people, through the same consent rule.
+     The sender's SOS stop (after the cancel code) stands it down: fbStopPairedSosAlarm. */
+  try{ var gid=fbDashKey('gs'); window._sosGa={id:gid,to:[]};
+    Object.keys(FB._pairedUids).forEach(function(uid){
+      gaWrite(uid,{name:gaMyName(),ts:Date.now(),level:'alarm',id:gid}).then(function(){ try{ if(window._sosGa&&window._sosGa.id===gid) window._sosGa.to.push(uid); }catch(e){} }).catch(function(){});
+    }); }catch(e){}
+}
+function fbStopPairedSosAlarm(){
+  try{ var g=window._sosGa; window._sosGa=null; if(!g||!g.id) return;
+    (g.to||[]).forEach(function(uid){ try{ gaWrite(uid,{name:gaMyName(),ts:Date.now(),level:'stop',id:g.id}).catch(function(){}); }catch(e){} }); }catch(e){}
 }
 
 /* ═══════════════════════════════════
