@@ -33,6 +33,7 @@ test('N3 no moving backwards; no skipped steps; early close only for duplicate /
   assert.equal(C.step({status: 'open'}, 'handled'), null, 'en route cannot be skipped');
   assert.equal(C.step({status: 'enroute'}, 'closed', {outcome: 'animal_vet'}), null, 'handled cannot be skipped');
   assert.equal(C.step({status: 'open'}, 'closed', {outcome: 'duplicate'}), null, 'early close needs a reason');
+  assert.equal(C.step({status: 'handled'}, 'closed', {outcome: 'no_finding'}), null, 'nothing found always needs a reason');
   assert.equal(C.step({status: 'open'}, 'closed', {outcome: 'duplicate', note: 'dup'}), null, 'reason under 10 characters is refused');
   const early = C.step({status: 'open'}, 'closed', {outcome: 'duplicate', note: 'Same dump as the report at 09:10'});
   assert.ok(early, 'duplicate closes early with a reason');

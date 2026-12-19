@@ -35,6 +35,7 @@
     if (to === 'open') return from === 'closed' && String(note == null ? '' : note).trim().length >= MIN_REASON;   /* reopening needs a reason too */
     if (RANK[to] <= RANK[from]) return false;
     if (to === 'closed' && OUTCOMES.indexOf(outcome) < 0) return false;
+    if (to === 'closed' && EARLY.indexOf(outcome) >= 0 && String(note == null ? '' : note).trim().length < MIN_REASON) return false;   /* a duplicate or nothing found always says why */
     if (RANK[to] === RANK[from] + 1) return true;
     return to === 'closed' && EARLY.indexOf(outcome) >= 0 && String(note == null ? '' : note).trim().length >= MIN_REASON;
   }
@@ -65,7 +66,7 @@
      null while it is still open or on its way. */
   function handleMinutes(reportTs, state) {
     var log = (state && Array.isArray(state.log)) ? state.log : [];
-    for (var k = log.length - 1; k >= 0; k--) { if (log[k] && log[k].st === 'open') { log = log.slice(k + 1); break; } }   /* after a reopen, only the new round counts */
+    for (var k = log.length - 1; k >= 0; k--) { if (log[k] && log[k].st === 'open') { if (typeof log[k].ts === 'number') reportTs = log[k].ts; log = log.slice(k + 1); break; } }   /* after a reopen, only the new round counts, from the reopen time */
     if (log.some(function (x) { return x && x.na; })) return null;
     for (var i = 0; i < log.length; i++) {
       if (log[i] && !log[i].na && (log[i].st === 'handled' || log[i].st === 'closed') && typeof log[i].ts === 'number') {
