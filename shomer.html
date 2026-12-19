@@ -16525,6 +16525,7 @@ function openNatureReport(){
     if(u){ p.src=u; p.hidden=false; $('#nat-photo-cap').hidden=false; $('#nat-photo-btn').textContent=natTx('החלפת תמונה','Change photo','تغيير الصورة'); } else { p.hidden=true; $('#nat-photo-cap').hidden=true; } }); };
   natLocate(function(p){ var el=$('#nat-loc'); if(!el) return;
     el.textContent=p?natTx('מיקום מקורב (כ-1 ק״מ) יופיע ב-SH✡MER Nature Command. המיקום המדויק נשמר רק ברשומה שלך.','An approximate location (about 1 km) shows in SH✡MER Nature Command. The exact spot stays in your own record.','يظهر موقع تقريبي (نحو 1 كم) في SH✡MER Nature Command. يبقى الموقع الدقيق في سجلك فقط.')
+                   :natPreview()?natTx('בעמוד הבדיקה אין גישה למיקום, לכן נעשה שימוש במיקום בדיקה במודיעין.','This test page has no location access, so a test location in Modi\'in is used.','لا يوجد وصول إلى الموقع في صفحة الاختبار، لذا يُستخدم موقع اختبار في موديعين.')
                    :natTx('צריך הרשאת מיקום כדי לדווח','Location permission is needed to report','يلزم إذن الموقع للإبلاغ'); });
   $('#nat-send').onclick=function(){ var b=this;
     var m=missing(); if(m){ toast(natTx('חסרה תשובה: ','Answer first: ','أجب أولًا: ')+(($(m)||{}).textContent||''),'amb'); try{ var g=$(m); g.setAttribute('tabindex','-1'); g.focus(); }catch(_){} return; }
@@ -16600,7 +16601,8 @@ function natSaved(id, ev, rt, opts){
 function natPreviewSend(type, note, opts){
   var rt=natRoute(type,opts);
   return new Promise(function(res){ natLocate(function(p){
-    if(!p){ toast(natTx('צריך מיקום כדי לדווח','Location needed to report','يلزم الموقع للإبلاغ'),'amb'); res(false); return; }
+    /* a test page may have no location access: use a fixed test point (Modi'in) and say so */
+    if(!p){ p={lat:31.90,lng:35.01}; toast(natTx('בעמוד הבדיקה אין גישה למיקום, לכן נעשה שימוש במיקום בדיקה במודיעין.','This test page has no location access, so a test location in Modi\'in is used.','لا يوجد وصول إلى الموقع في صفحة الاختبار، لذا يُستخدم موقع اختبار في موديعين.'),'amb'); }
     var id='e_pv'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
     var row={id:id,type:type,ts:Date.now(),lat:+(+p.lat).toFixed(2),lng:+(+p.lng).toFixed(2),layer:rt.layer,note:String(note||'').slice(0,140),
       danger:opts.peopleInDanger===true,near:(opts.nearSettlement===true||opts.nearSettlement===false)?opts.nearSettlement:null,photo:opts.photo||null};
