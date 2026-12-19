@@ -45,7 +45,7 @@
     var from = statusOf(state);
     if (!canMove(from, to, o.outcome, o.note)) return null;
     var prev = state || {};
-    var log = (Array.isArray(prev.log) ? prev.log : []).slice(-45);
+    var log = (Array.isArray(prev.log) ? prev.log : []).slice(-195);   /* the full trail of any real case fits */
     var ts = typeof o.ts === 'number' ? o.ts : Date.now();
     var note = String(o.note == null ? '' : o.note).slice(0, 300);
     for (var r = RANK[from] + 1; r < RANK[to]; r++) log.push({ ts: ts, st: STATUSES[r], na: true, note: note });

@@ -40,7 +40,7 @@
       priv: 'מוצג רק מה שצריך לטיפול: סוג, זמן, מיקום מקורב ותוצאה. בלי שמות ובלי מזהים.',
       both_note: 'הדיווח הזה מופיע גם בשכבת SH✡MER, כי ייתכן שאנשים בסכנה.', tth: 'זמן טיפול', min: 'דק׳', h: 'שע׳',
       t_moved: 'עודכן', t_closed: 'הדיווח נסגר', t_new: 'דיווח טבע חדש', t_new_n: '{n} דיווחי טבע חדשים', saved_local: 'המעקב נשמר בדפדפן הזה.',
-      outcome_need: 'בחרו תוצאה לפני סגירה', early: 'סגירה מוקדמת, רק לדיווח כפול או כשלא נמצא דבר. כתבו את הסיבה, והיא נשמרת ביומן.', reason: 'הסיבה (חובה)', reason_need: 'כתבו סיבה של 10 תווים לפחות לפני סגירה מוקדמת', reason_need_re: 'כתבו סיבה של 10 תווים לפחות לפני פתיחה מחדש', na: 'לא רלוונטי', reporter_sees: 'המדווח/ת רואים', r_received: 'התקבל', r_handled: 'טופל',
+      outcome_need: 'בחרו תוצאה לפני סגירה', early: 'סגירה מוקדמת, רק לדיווח כפול או כשלא נמצא דבר. כתבו את הסיבה, והיא נשמרת ביומן.', reason: 'הסיבה (חובה)', reason_need: 'כתבו סיבה של 10 תווים לפחות לפני סגירה מוקדמת', reason_need_re: 'כתבו סיבה של 10 תווים לפחות לפני פתיחה מחדש', unsaved: 'מה שכתבת עוד לא נשמר. לסגירה בלי לשמור, הקישו ✕.', na: 'לא רלוונטי', reporter_sees: 'המדווח/ת רואים', r_received: 'התקבל', r_handled: 'טופל',
       rep_title: 'דוח SH✡MER Nature', rep_period: 'תקופה: 30 הימים האחרונים', rep_none: 'אין דיווחים בתקופה.', print: 'הדפסה',
       col_type: 'סוג', col_area: 'אזור', col_when: 'דווח', col_status: 'מצב', col_outcome: 'תוצאה', col_tth: 'זמן טיפול (דק׳)', col_layer: 'שכבה',
       ago_now: 'עכשיו', ago_m: 'לפני {n} דק׳', ago_h: 'לפני {n} שע׳',
@@ -64,7 +64,7 @@
       priv: 'Only what the work needs: type, time, approximate location and outcome. No names, no identifiers.',
       both_note: 'This report also shows in the SH✡MER layer, because people may be at risk.', tth: 'Time to handle', min: 'min', h: 'h',
       t_moved: 'Updated', t_closed: 'Report closed', t_new: 'New nature report', t_new_n: '{n} new nature reports', saved_local: 'The trail is saved in this browser.',
-      outcome_need: 'Choose an outcome before closing', early: 'Early close, only for a duplicate or when nothing was found. Write the reason; it is kept in the log.', reason: 'Reason (required)', reason_need: 'Write a reason of at least 10 characters before an early close', reason_need_re: 'Write a reason of at least 10 characters before reopening', na: 'not relevant', reporter_sees: 'The reporter sees', r_received: 'Received', r_handled: 'Handled',
+      outcome_need: 'Choose an outcome before closing', early: 'Early close, only for a duplicate or when nothing was found. Write the reason; it is kept in the log.', reason: 'Reason (required)', reason_need: 'Write a reason of at least 10 characters before an early close', reason_need_re: 'Write a reason of at least 10 characters before reopening', unsaved: 'What you typed is not saved yet. To close without saving, tap ✕.', na: 'not relevant', reporter_sees: 'The reporter sees', r_received: 'Received', r_handled: 'Handled',
       rep_title: 'SH✡MER Nature report', rep_period: 'Period: last 30 days', rep_none: 'No reports in this period.', print: 'Print',
       col_type: 'Type', col_area: 'Area', col_when: 'Reported', col_status: 'Status', col_outcome: 'Outcome', col_tth: 'Time to handle (min)', col_layer: 'Layer',
       ago_now: 'now', ago_m: '{n} min ago', ago_h: '{n} h ago',
@@ -88,7 +88,7 @@
       priv: 'فقط ما يلزم للعمل: النوع، الوقت، موقع تقريبي والنتيجة. بلا أسماء وبلا معرّفات.',
       both_note: 'هذا البلاغ يظهر أيضاً في طبقة SH✡MER، لأن أشخاصاً قد يكونون في خطر.', tth: 'وقت المعالجة', min: 'د', h: 'س',
       t_moved: 'تم التحديث', t_closed: 'أُغلق البلاغ', t_new: 'بلاغ طبيعة جديد', t_new_n: '{n} بلاغات طبيعة جديدة', saved_local: 'السجل محفوظ في هذا المتصفح.',
-      outcome_need: 'اختر نتيجة قبل الإغلاق', early: 'إغلاق مبكر، فقط لبلاغ مكرر أو عندما لم يُعثر على شيء. اكتب السبب، ويُحفظ في السجل.', reason: 'السبب (إلزامي)', reason_need: 'اكتب سبباً من 10 أحرف على الأقل قبل الإغلاق المبكر', reason_need_re: 'اكتب سبباً من 10 أحرف على الأقل قبل إعادة الفتح', na: 'غير ذي صلة', reporter_sees: 'المُبلّغ يرى', r_received: 'تم الاستلام', r_handled: 'تمت المعالجة',
+      outcome_need: 'اختر نتيجة قبل الإغلاق', early: 'إغلاق مبكر، فقط لبلاغ مكرر أو عندما لم يُعثر على شيء. اكتب السبب، ويُحفظ في السجل.', reason: 'السبب (إلزامي)', reason_need: 'اكتب سبباً من 10 أحرف على الأقل قبل الإغلاق المبكر', reason_need_re: 'اكتب سبباً من 10 أحرف على الأقل قبل إعادة الفتح', unsaved: 'ما كتبته لم يُحفظ بعد. للإغلاق دون حفظ، اضغط ✕.', na: 'غير ذي صلة', reporter_sees: 'المُبلّغ يرى', r_received: 'تم الاستلام', r_handled: 'تمت المعالجة',
       rep_title: 'تقرير SH✡MER Nature', rep_period: 'الفترة: آخر 30 يوماً', rep_none: 'لا توجد بلاغات في هذه الفترة.', print: 'طباعة',
       col_type: 'النوع', col_area: 'المنطقة', col_when: 'وقت البلاغ', col_status: 'الحالة', col_outcome: 'النتيجة', col_tth: 'وقت المعالجة (د)', col_layer: 'الطبقة',
       ago_now: 'الآن', ago_m: 'قبل {n} د', ago_h: 'قبل {n} س',
@@ -416,10 +416,12 @@
       + '</div></div>';
     document.body.appendChild(ov);
     function close() { ov.remove(); SEL = null; SIG = ''; render(true); var o = OPENER; OPENER = null; var back = o && o.isConnected ? o : (o && o.getAttribute && document.querySelector('.nd-item[data-id="' + o.getAttribute('data-id') + '"]')); try { (back || document.getElementById('nd-h')).focus(); } catch (_) {} }
-    ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
+    function typed() { var a = ov.querySelector('#nd-note'), r = ov.querySelector('#nd-re-why'); return !!((a && a.value.trim()) || (r && r.value.trim())); }
+    function softClose() { if (typed()) { say(t('unsaved'), 'polite'); return; } close(); }   /* Esc / backdrop never throw away a typed reason */
+    ov.addEventListener('click', function (e) { if (e.target === ov) softClose(); });
     ov.querySelector('.nd-x').onclick = close;
     ov.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') { close(); return; }
+      if (e.key === 'Escape') { softClose(); return; }
       if (e.key !== 'Tab') return;
       var f = Array.prototype.filter.call(ov.querySelectorAll('button,select,textarea,[href]'), function (x) { return !x.disabled; });
       if (!f.length) return; var a = f[0], z = f[f.length - 1];
