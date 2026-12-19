@@ -475,7 +475,7 @@
       + '<dl><div><dt>' + esc(t('k_open')) + '</dt><dd>' + m.open + '</dd></div><div><dt>' + esc(t('k_enroute')) + '</dt><dd>' + m.enroute + '</dd></div><div><dt>' + esc(t('k_handled')) + '</dt><dd>' + m.handled + '</dd></div><div><dt>' + esc(t('k_closed')) + '</dt><dd>' + m.closedInPeriod + '</dd></div><div><dt>' + esc(t('k_tth')) + '</dt><dd>' + esc(dur(m.medianHandleMin)) + '</dd></div></dl>'
       + (rows.length ? '<table><thead><tr>' + head().map(function (h) { return '<th scope="col">' + esc(h) + '</th>'; }).join('') + '</tr></thead><tbody>'
         + rows.map(function (r) { return '<tr>' + r.map(function (v) { return '<td>' + esc(v) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>' : '<p>' + esc(t('rep_none')) + '</p>')
-      + '<p class="f">' + esc(t('priv')) + ' ' + esc(t('src')) + ' ' + esc(window._FEED && _FEED.lastAt ? full(_FEED.lastAt) : '') + '.<br>© 2026 3Shamrocks Studio (Dave Markovich). All rights reserved.</p></body></html>';
+      + '<p class="f">' + esc(t('priv')) + ' ' + (window.SHOMER_PREVIEW === true ? esc(t('src_pv')) + ' (' + esc(t('pv')) + ')' : esc(t('src')) + ' ' + esc(window._FEED && _FEED.lastAt ? full(_FEED.lastAt) : '')) + '.<br>© 2026 3Shamrocks Studio (Dave Markovich). All rights reserved.</p></body></html>';
   };
   NatDash.exportReport = function () {
     var w = window.open('', 'shomer_nature_report', 'popup,width=960,height=760');
