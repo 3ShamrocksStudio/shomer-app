@@ -4010,6 +4010,7 @@ function classifySOS(t,by){
   /* Nature: marking a live SOS as nature-only needs a second tap, so one stray tap never quiets an SOS */
   if(by==='owner'&&natureOn()&&SOS_NAT_TYPES.indexOf(t)>=0&&sosRoute(t).layer==='nature'){
     var _na=window._natArm, _nw=Date.now();
+    if(_na&&_na.t===t&&_nw-_na.at<800) return;   /* a fast double tap is a slip, not a choice */
     if(!(_na&&_na.t===t&&_nw-_na.at<6000)){
       window._natArm={t:t,at:_nw};
       try{ document.querySelectorAll('.ss-type.nat').forEach(function(x){ x.setAttribute('aria-pressed', x.getAttribute('data-t')===t?'mixed':'false'); }); }catch(_){}
@@ -17446,7 +17447,9 @@ function sosApplyLayerNotice(puid, layer, type){
     if(h) h.textContent=(he?'דיווח טבע':ar?'بلاغ طبيعة':'NATURE REPORT')+(type&&TYPES[type]?' · '+sosTypeLabel(type):'');
     if(s) s.textContent=he?'זה דיווח טבע, לא מצוקת אדם':ar?'هذا بلاغ طبيعة، وليس استغاثة شخص':'This is a nature report, not a person in distress';
     try{ if(tko&&tko.clear) tko.clear('p:'+puid); }catch(e){}   /* the takeover never silences my own SOS siren */
-    try{ if(!(typeof sosActive!=='undefined'&&sosActive)&&typeof stopAlarm==='function') stopAlarm(); }catch(e){}
+    /* quiet the siren only when no other person SOS is still ringing on this phone */
+    try{ var _other=[].some.call(document.querySelectorAll('[id^="in-sos-"]'),function(x){ return x!==d&&!x.classList.contains('old')&&!x.classList.contains('nat'); });
+      if(!_other&&!(typeof sosActive!=='undefined'&&sosActive)&&typeof stopAlarm==='function') stopAlarm(); }catch(e){}
     flash(); toast((s&&s.textContent)||'','grn');
   } else if(d.classList.contains('nat')){
     d.classList.remove('nat');

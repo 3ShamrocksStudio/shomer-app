@@ -34,16 +34,16 @@
       i_seats: 'עד {n} כניסות לצוות', i_alert_p: 'התראת SOS בצליל, בהבהוב ובכיתוב על המסך', i_alert_n: 'הודעה על כל דיווח טבע חדש, על המסך ולקורא מסך',
       i_cases: 'מעקב תיק: דווח, בדרך, טופל, נסגר עם תוצאה', i_report: 'דוח להדפסה וקובץ CSV', i_tth: 'זמן טיפול חציוני ולפי סוג', i_resp: 'יומן תגובה וזמני תגובה לכל אירוע', i_90: '90 יום, ואחר כך מחליטים',
       note: 'בלי שמות, בלי טלפונים ובלי מיקום מדויק של אף משתמש: כל נקודה על המפה מעוגלת לכ-1 ק״מ.',
-      f_h: 'בקשה להפעלת חבילה', f_intro: 'שלושה צעדים קצרים. אישור יגיע אליכם תוך יום עסקים אחד.', f_step: 'צעד {n} מתוך 3',
+      f_h: 'בקשה להפעלת חבילה', f_intro: 'שלושה צעדים קצרים.', f_step: 'צעד {n} מתוך 3',
       f_plan: 'איזו חבילה?', f_bill: 'איך משלמים?', f_bill_mo: 'חודשי', f_bill_yr: 'שנתי', f_bill_once: 'חד פעמי (פיילוט)', f_bill_q: 'הצעת מחיר', f_layer: 'איזו שכבה בפיילוט?', f_l_shomer: 'אדם', f_l_nature: 'טבע',
       f_org: 'שם הארגון', f_type: 'סוג הארגון', f_area: 'איזה אזור או אתר?', f_area_ph: 'למשל: יער בן שמן',
       t_city: 'עירייה או מועצה מקומית', t_region: 'מועצה אזורית', t_nature: 'גוף טבע או שמורה', t_site: 'חווה או מפעיל בשטח', t_other: 'אחר',
       f_name: 'שם איש הקשר', f_mail: 'אימייל', f_phone: 'טלפון (לא חובה)',
       f_next: 'הבא', f_back: 'חזרה', f_send: 'שליחת הבקשה', f_close: 'סגירה', f_copy: 'העתקת הפרטים', f_copied: 'הפרטים הועתקו',
       f_need: 'חסר: {n}', f_mail_bad: 'האימייל לא נראה תקין', f_review: 'בדקו את הפרטים',
-      f_ok: 'הבקשה התקבלה. אישור יגיע אליכם תוך יום עסקים אחד.',
-      f_off: 'הבקשה עוד לא נשלחה: שליחה מהמסך הזה עוד לא מחוברת. שלחו את הפרטים ל-{m} ואישור יגיע אליכם תוך יום עסקים אחד. שום דבר לא נשמר ולא נשלח מהמסך.',
-      f_draft: 'אין תשלום במסך הזה.'
+      f_ok: 'הבקשה התקבלה.',
+      f_off: 'הבקשה עוד לא נשלחה: שליחה מהמסך הזה עוד לא מחוברת. שלחו את הפרטים ל-{m}. שום דבר לא נשמר ולא נשלח מהמסך.',
+      f_draft: 'אין תשלום במסך הזה.', draft_lbl: 'טיוטה: המחירים עוד לא אושרו'
     },
     en: {
       h: 'SH✡MER packages', sub: 'Turn on one layer or both in the same account. No double charge. Prices before VAT.',
@@ -59,16 +59,16 @@
       i_seats: 'Up to {n} team logins', i_alert_p: 'SOS alert with sound, flash and on-screen caption', i_alert_n: 'Notice of every new nature report, on screen and to screen readers',
       i_cases: 'Case tracking: reported, en route, handled, closed with an outcome', i_report: 'Printable report and CSV file', i_tth: 'Median time to handle, overall and by type', i_resp: 'Response log and response times for each event', i_90: '90 days, then you decide',
       note: 'No names, no phone numbers and no precise location of any user: every point on the map is rounded to about 1 km.',
-      f_h: 'Request a package', f_intro: 'Three short steps. You get a confirmation within one business day.', f_step: 'Step {n} of 3',
+      f_h: 'Request a package', f_intro: 'Three short steps.', f_step: 'Step {n} of 3',
       f_plan: 'Which package?', f_bill: 'How do you pay?', f_bill_mo: 'Monthly', f_bill_yr: 'Yearly', f_bill_once: 'One time (pilot)', f_bill_q: 'Quote', f_layer: 'Which layer for the pilot?', f_l_shomer: 'Person', f_l_nature: 'Nature',
       f_org: 'Organisation name', f_type: 'Type of organisation', f_area: 'Which area or site?', f_area_ph: 'For example: Ben Shemen Forest',
       t_city: 'City or local council', t_region: 'Regional council', t_nature: 'Nature body or reserve', t_site: 'Farm or outdoor operator', t_other: 'Other',
       f_name: 'Contact name', f_mail: 'Email', f_phone: 'Phone (optional)',
       f_next: 'Next', f_back: 'Back', f_send: 'Send request', f_close: 'Close', f_copy: 'Copy the details', f_copied: 'Details copied',
       f_need: 'Missing: {n}', f_mail_bad: 'That email does not look right', f_review: 'Check your details',
-      f_ok: 'Request received. You get a confirmation within one business day.',
-      f_off: 'Not sent yet: sending from this screen is not connected. Email these details to {m} and you get a confirmation within one business day. Nothing was saved or sent from this screen.',
-      f_draft: 'No payment on this screen.'
+      f_ok: 'Request received.',
+      f_off: 'Not sent yet: sending from this screen is not connected. Email these details to {m}. Nothing was saved or sent from this screen.',
+      f_draft: 'No payment on this screen.', draft_lbl: 'Draft: prices not approved yet'
     },
     ar: {
       h: 'باقات SH✡MER', sub: 'يمكن تشغيل طبقة واحدة أو الطبقتين في الحساب نفسه. بلا دفع مزدوج. الأسعار قبل ضريبة القيمة المضافة.',
@@ -84,16 +84,16 @@
       i_seats: 'حتى {n} حسابات دخول للفريق', i_alert_p: 'تنبيه SOS بصوت ووميض ونص على الشاشة', i_alert_n: 'إشعار بكل بلاغ طبيعة جديد، على الشاشة ولقارئ الشاشة',
       i_cases: 'متابعة الملف: تم الإبلاغ، في الطريق، تمت المعالجة، أُغلق مع نتيجة', i_report: 'تقرير للطباعة وملف CSV', i_tth: 'الوقت الوسيط للمعالجة، إجمالاً وحسب النوع', i_resp: 'سجل استجابة وأوقات الاستجابة لكل حدث', i_90: '90 يوماً، ثم تقرّرون',
       note: 'بلا أسماء وبلا أرقام هواتف وبلا موقع دقيق لأي مستخدم: كل نقطة على الخريطة مقرّبة إلى نحو 1 كم.',
-      f_h: 'طلب تفعيل باقة', f_intro: 'ثلاث خطوات قصيرة. يصلكم التأكيد خلال يوم عمل واحد.', f_step: 'الخطوة {n} من 3',
+      f_h: 'طلب تفعيل باقة', f_intro: 'ثلاث خطوات قصيرة.', f_step: 'الخطوة {n} من 3',
       f_plan: 'أي باقة؟', f_bill: 'كيف تدفعون؟', f_bill_mo: 'شهري', f_bill_yr: 'سنوي', f_bill_once: 'مرة واحدة (تجربة)', f_bill_q: 'عرض سعر', f_layer: 'أي طبقة في التجربة؟', f_l_shomer: 'أشخاص', f_l_nature: 'طبيعة',
       f_org: 'اسم المؤسسة', f_type: 'نوع المؤسسة', f_area: 'أي منطقة أو موقع؟', f_area_ph: 'مثلاً: غابة بن شيمن',
       t_city: 'بلدية أو مجلس محلي', t_region: 'مجلس إقليمي', t_nature: 'هيئة طبيعة أو محمية', t_site: 'مزرعة أو منظّم نشاطات', t_other: 'أخرى',
       f_name: 'اسم جهة الاتصال', f_mail: 'البريد الإلكتروني', f_phone: 'الهاتف (اختياري)',
       f_next: 'التالي', f_back: 'رجوع', f_send: 'إرسال الطلب', f_close: 'إغلاق', f_copy: 'نسخ التفاصيل', f_copied: 'تم نسخ التفاصيل',
       f_need: 'ناقص: {n}', f_mail_bad: 'البريد الإلكتروني لا يبدو صحيحاً', f_review: 'راجعوا التفاصيل',
-      f_ok: 'تم استلام الطلب. يصلكم التأكيد خلال يوم عمل واحد.',
-      f_off: 'لم يُرسل الطلب بعد: الإرسال من هذه الشاشة غير موصول. أرسلوا التفاصيل إلى {m} ويصلكم التأكيد خلال يوم عمل واحد. لم يُحفظ أو يُرسل أي شيء من هذه الشاشة.',
-      f_draft: 'لا يوجد دفع في هذه الشاشة.'
+      f_ok: 'تم استلام الطلب.',
+      f_off: 'لم يُرسل الطلب بعد: الإرسال من هذه الشاشة غير موصول. أرسلوا التفاصيل إلى {m}. لم يُحفظ أو يُرسل أي شيء من هذه الشاشة.',
+      f_draft: 'لا يوجد دفع في هذه الشاشة.', draft_lbl: 'مسودة: الأسعار لم تُعتمد بعد'
     }
   };
   function L(l) { return W[l] ? l : 'he'; }
@@ -135,7 +135,7 @@
         + '<td class="np-price">' + priceHTML(p, l) + '</td>'
         + '<td><button type="button" class="np-choose" data-plan="' + p.id + '" aria-label="' + esc(t(l, 'choose') + ': ' + t(l, p.id)) + '">' + esc(t(l, 'choose')) + '</button></td></tr>';
     }).join('');
-    return '<table class="np-tbl"><caption class="np-cap">' + esc(t(l, 'sub')) + '</caption><thead><tr><th scope="col">' + esc(t(l, 'col_plan')) + '</th><th scope="col">' + esc(t(l, 'col_get')) + '</th><th scope="col">' + esc(t(l, 'col_price')) + '</th><th scope="col"><span class="np-sr">' + esc(t(l, 'choose')) + '</span></th></tr></thead><tbody>' + rows + '</tbody></table>'
+    return '<p class="np-draft" role="note">' + esc(t(l, 'draft_lbl')) + '</p><table class="np-tbl"><caption class="np-cap">' + esc(t(l, 'sub')) + '</caption><thead><tr><th scope="col">' + esc(t(l, 'col_plan')) + '</th><th scope="col">' + esc(t(l, 'col_get')) + '</th><th scope="col">' + esc(t(l, 'col_price')) + '</th><th scope="col"><span class="np-sr">' + esc(t(l, 'choose')) + '</span></th></tr></thead><tbody>' + rows + '</tbody></table>'
       + '<p class="np-note">' + esc(t(l, 'note')) + ' ' + esc(t(l, 'f_draft')) + '</p>';
   };
   NP.bind = function (host, lang, ctx) {

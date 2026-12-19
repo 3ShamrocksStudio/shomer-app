@@ -2916,7 +2916,7 @@ function loadLive(c){
         if((now-_ts)<=RECENT_PRES){ e.id=id; e._online=fresh; presAll.push(e); if(inTerr) presTerr.push(e); }
         return;
       }
-      if(window.NatDash&&NatDash.allowed()&&window.ShomerRouting&&ShomerRouting.feedLayer(e)==='nature') return;   /* Nature-only reports live in the Nature view */
+      if(window.ShomerRouting&&ShomerRouting.feedLayer(e)==='nature') return;   /* Nature-only reports live in the Nature view only, never in any account's Person view */
       netEv.push({ts:_ts,t:inTerr?1:0,day:_ilDay(_ts)});
       if(!inTerr) return;
       e.id=id;
