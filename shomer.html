@@ -12475,7 +12475,8 @@ function gaShow(from,v){
   if(v.level==='check'){ try{ playCue('join'); if(navigator.vibrate) navigator.vibrate([200,100,200]); }catch(e){} }
   else gaSound(v.level);
   var ok=d.querySelector('.ga-ok'); if(ok) ok.onclick=function(){ gaAnswer('ok'); gaEnd('answered'); };
-  var hp=d.querySelector('.ga-help'); if(hp) hp.onclick=function(){ gaAnswer('help'); gaEnd('help'); toast(gaT('✓ '+(v.name||'')+' קיבל/ה את בקשת העזרה שלך','✓ تلقّى '+(v.name||'')+' طلب المساعدة','✓ '+(v.name||'')+' got your request for help'),'grn'); };
+  var hp=d.querySelector('.ga-help'); if(hp && /^gs/.test(String(v.id||''))){ hp.remove(); hp=null; }   /* v468: the SOS sender's alarm has no reply path - never say a help request was received */
+  if(hp) hp.onclick=function(){ gaAnswer('help'); gaEnd('help'); toast(gaT('✓ '+(v.name||'')+' קיבל/ה את בקשת העזרה שלך','✓ تلقّى '+(v.name||'')+' طلب المساعدة','✓ '+(v.name||'')+' got your request for help'),'grn'); };
   var cd=d.querySelector('.ga-code'); if(cd) cd.onclick=function(){
     var cb=function(){ gaAnswer('coded'); gaEnd('coded'); toast(gaT('✓ נעצר. '+(v.name||'')+' יודע/ת שהכל בסדר.','✓ تم الإيقاف. يعرف '+(v.name||'')+' أن كل شيء بخير.','✓ Stopped. '+(v.name||'')+' knows you are OK.'),'grn'); };
     if(_pinHas()) openSosPin(cb,{ttl:gaT('עצירת ההתראה','إيقاف التنبيه','Stop the alert'),sub:gaT('הזן/י את קוד הביטול שלך.','أدخل رمز الإلغاء.','Enter your cancel code.'),
@@ -17040,6 +17041,7 @@ function sosZombieClose(id, ts){
     if(window._sosSilent || (SS.sosLive && SS.sosLive.silent)) return false;
     var he=currentLang==='he', ar=currentLang==='ar';
     try{ if(id) fbResolveSOS(id); }catch(e){}
+    try{ fbStopPairedSosAlarm(); }catch(e){}   /* v468 */
     try{ sosClearBroadcast(); }catch(e){}
     try{ delete SS.sosLive; saveStore(); }catch(e){}
     toast(he?'ה-SOS הישן שלך נסגר - הוא נשלח לפני שעות ולא עודכן. אם את/ה עדיין צריך/ה עזרה, שלח/י SOS חדש.'
@@ -18059,6 +18061,7 @@ function fbPrunePairsByTombstone(){
 /* Targeted closed-app push to every paired SHOMER (alarmFanout Cloud Function delivers it). */
 function fbAlertPairedSos(_n){
  try{ if(window._sosPractice||isReviewAccount()) return; }catch(e){}
+ if(typeof sosPhase!=='undefined' && sosPhase==='idle') return;   /* v468: a retry that lands after the SOS was stopped must alert nobody */
   /* v405: on a cold start the pairs listener has not answered yet, so this returned with NOT ONE
      guardian pushed - during an emergency, silently, with the strip already saying the alert was
      sent. Wait for the pairs to land instead of giving up on them. */
@@ -18075,13 +18078,14 @@ function fbAlertPairedSos(_n){
      and rings the full alarm over the lock screen for an 'alarm' from a linked SHOMER - so the SOS
      also goes out on that channel, to the same paired people, through the same consent rule.
      The sender's SOS stop (after the cancel code) stands it down: fbStopPairedSosAlarm. */
-  try{ var gid=fbDashKey('gs'); window._sosGa={id:gid,to:[]};
-    Object.keys(FB._pairedUids).forEach(function(uid){
-      gaWrite(uid,{name:gaMyName(),ts:Date.now(),level:'alarm',id:gid}).then(function(){ try{ if(window._sosGa&&window._sosGa.id===gid) window._sosGa.to.push(uid); }catch(e){} }).catch(function(){});
+  try{ var gid=fbDashKey('gs'), to=Object.keys(FB._pairedUids);
+    SS.sosGa={id:gid,to:to}; try{ saveStore(); }catch(e){}   /* kept on the phone, so the stop still goes out after an app restart */
+    to.forEach(function(uid){
+      gaWrite(uid,{name:gaMyName(),ts:Date.now(),level:'alarm',id:gid}).catch(function(){});
     }); }catch(e){}
 }
 function fbStopPairedSosAlarm(){
-  try{ var g=window._sosGa; window._sosGa=null; if(!g||!g.id) return;
+  try{ var g=SS.sosGa; delete SS.sosGa; try{ saveStore(); }catch(e){} if(!g||!g.id) return;
     (g.to||[]).forEach(function(uid){ try{ gaWrite(uid,{name:gaMyName(),ts:Date.now(),level:'stop',id:g.id}).catch(function(){}); }catch(e){} }); }catch(e){}
 }
 
