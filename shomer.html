@@ -10244,9 +10244,9 @@ function cprStart(quiet){
   if(!CPR.ctx){ try{ toast(currentLang==='he'?'אין צליל במכשיר':'No sound on this device','amb'); }catch(e){} return; }
   CPR.on=true; CPR.n=0; CPR.times=[]; CPR.next=CPR.ctx.currentTime+0.06;
   CPR.t0=Date.now(); CPR.lastSwap=0; if(CPR.ui) clearInterval(CPR.ui); CPR.ui=setInterval(cprClock,500);
-  if(!quiet && !gRead.playing){ CPR.next+=2.6; try{ gReadSay(CPR_SAY.go[gdLang()]); }catch(e){} }   /* v462: one calm spoken line, then the beat */
+  if(!quiet && !gRead.playing){ CPR.next+=2.6; try{ gReadSay(CPR_SAY.go[gdLang()]); }catch(e){} cprCaption(CPR_SAY.go[gdLang()],6000); }   /* v469: the spoken start line also shows as text (deaf users) */   /* v462: one calm spoken line, then the beat */
   cprTick(); CPR.timer=setInterval(cprTick,25);
-  setTimeout(function(){ if(CPR.on&&CPR.ctx&&CPR.ctx.state!=='running'){ cprStop(); var w=document.getElementById('cpr-swap'), L=gdLang();   /* the phone kept the sound locked: say so, never fake a silent beat */
+  setTimeout(function(){ if(CPR.on&&CPR.ctx&&CPR.ctx.state!=='running'){ cprStop(); clearTimeout(cprCaption._t); var w=document.getElementById('cpr-swap'), L=gdLang();   /* the phone kept the sound locked: say so, never fake a silent beat */
     if(w){ w.hidden=false; w.textContent=(L==='he'?'הקש/י על "הפעלת קצב" כדי לשמוע את הקצב.':L==='ar'?'اضغط على "تشغيل الإيقاع" لسماع الإيقاع.':'Tap "Start beat" to hear the beat.'); } } },700);
   try{ if(typeof _wakeLock==='undefined'||!_wakeLock) acquireWake(); }catch(e){}
   cprUi();
@@ -10720,6 +10720,8 @@ function cprClock(){
   s.innerHTML='<span>'+mm+':'+(ss<10?'0':'')+ss+'</span><span>'+CPR.n+' '+(he?'פעימות':ar?'نبضة':'beats')+'</span>';
   if(sec>=120 && sec-CPR.lastSwap>=120){ CPR.lastSwap=sec-(sec%120); cprSwapCue(); }
 }
+function cprCaption(t,ms){ var w=document.getElementById('cpr-swap'); if(!w) return; w.hidden=false; w.textContent=''; setTimeout(function(){ w.textContent=t; },60);
+  clearTimeout(cprCaption._t); cprCaption._t=setTimeout(function(){ if(w.textContent===t) w.hidden=true; },ms); }
 function cprSwapCue(){
   var L=gdLang(), w=document.getElementById('cpr-swap');
   if(w){ w.hidden=false; w.textContent=''; setTimeout(function(){ w.textContent=CPR_SAY.swap[L]; },60); clearTimeout(cprSwapCue._t); cprSwapCue._t=setTimeout(function(){ w.hidden=true; },12000); }
