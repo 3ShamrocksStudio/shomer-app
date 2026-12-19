@@ -163,9 +163,14 @@ async function evSwGate(d, n) {
 self.addEventListener('push', event => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch (e) { data = {}; }
-  const title = data.title || 'ð¨ SHâ¡MER Emergency Alert';
+  /* v468: an FCM push carries its text in data.notification (and its tag in data.data); this
+     handler read only top-level fields, so every SOS push showed the generic line - and that
+     fallback title was double-encoded and showed as garbage characters. */
+  const fn = (data && data.notification) || {}, fd = (data && data.data) || {};
+  const title = data.title || fn.title || '🚨 SH✡MER Emergency Alert';
+  if (!data.tag && fd.tag) data.tag = fd.tag;
   const options = {
-    body: data.body || 'Immediate help needed nearby. Tap to open map.',
+    body: data.body || fn.body || 'Immediate help needed nearby. Tap to open map.',
     icon: 'logo-192.png',
     badge: 'logo-192.png',
     vibrate: [200, 100, 200],
