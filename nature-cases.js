@@ -27,12 +27,12 @@
      "users cannot skip steps in event handling"). Closing needs an outcome. The one early close is a
      duplicate or a report with nothing found, and only with a written reason: the stages it passes
      are written to the trail as "not relevant" with that reason, so nothing is skipped silently.
-     Reopening a closed case goes back to 'open'. */
+     Reopening a closed case goes back to 'open', also only with a written reason. */
   var EARLY = ['duplicate', 'no_finding'], MIN_REASON = 10;
   function canMove(from, to, outcome, note) {
     from = RANK.hasOwnProperty(from) ? from : 'open';
     if (!RANK.hasOwnProperty(to)) return false;
-    if (to === 'open') return from === 'closed';
+    if (to === 'open') return from === 'closed' && String(note == null ? '' : note).trim().length >= MIN_REASON;   /* reopening needs a reason too */
     if (RANK[to] <= RANK[from]) return false;
     if (to === 'closed' && OUTCOMES.indexOf(outcome) < 0) return false;
     if (RANK[to] === RANK[from] + 1) return true;
@@ -119,7 +119,7 @@
     var best = null, bd = Infinity;
     (areas || []).forEach(function (a) {
       var d = km(lat, lng, a.lat, a.lng);
-      if (d <= (a.r || 4) && d < bd) { bd = d; best = a; }
+      if (d <= (a.r || 5) && d < bd) { bd = d; best = a; }
     });
     return best ? best.id : null;
   }

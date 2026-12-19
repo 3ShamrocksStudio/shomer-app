@@ -16479,8 +16479,8 @@ function openNatureReport(){
     return '<button type="button" class="rep-type" data-t="'+k+'" data-alk="'+ESC(EVT.NATURE[k].he)+'" aria-label="'+ESC(natLabel(k))+'">'+natPin(k)+'<span aria-hidden="true">'+ESC(natLabel(k))+'</span></button>';
   }).join('');
   var mine=natMine().length;
-  function yn(id,lblId,opts){ return '<div class="rep-nat-q" id="'+id+'" role="radiogroup" aria-labelledby="'+lblId+'">'+opts.map(function(o){
-    return '<button type="button" class="nat-opt" role="radio" aria-checked="false" data-v="'+o[0]+'">'+o[1]+'</button>'; }).join('')+'</div>'; }
+  function yn(id,lblId,opts){ return '<div class="rep-nat-q" id="'+id+'" role="group" aria-labelledby="'+lblId+'">'+opts.map(function(o){
+    return '<button type="button" class="nat-opt" aria-pressed="false" data-v="'+o[0]+'">'+o[1]+'</button>'; }).join('')+'</div>'; }
   var yes=natTx('כן','Yes','نعم'), no=natTx('לא','No','لا');
   d.innerHTML='<div class="rep-card">'
     +'<div class="rep-h" id="nat-ttl" tabindex="-1"><span class="nat-lbl">'+natTx('דיווח טבע','Nature report','بلاغ طبيعة')+'</span></div>'
@@ -16516,7 +16516,7 @@ function openNatureReport(){
   function close(){ d.remove(); try{ shHistDrop(); }catch(_){} }
   function missing(){ if(!S.type) return '#nat-s1-l'; if(S.danger===null) return '#nat-dq'; if(S.type==='wildfire'&&S.near===undefined) return '#nat-fq'; return null; }
   function ready(){ $('#nat-send').setAttribute('aria-disabled',missing()?'true':'false'); }
-  function pick(group,b){ d.querySelectorAll('#'+group+' .nat-opt').forEach(function(x){ var on=(x===b); x.classList.toggle('sel',on); x.setAttribute('aria-checked',on?'true':'false'); }); }
+  function pick(group,b){ d.querySelectorAll('#'+group+' .nat-opt').forEach(function(x){ var on=(x===b); x.classList.toggle('sel',on); x.setAttribute('aria-pressed',on?'true':'false'); }); }
   function pickType(k){ S.type=k; S.near=undefined;
     $('#nat-s1').hidden=true; $('#nat-s2').hidden=false;
     var c=$('#nat-chosen'); c.innerHTML=natPin(k)+'<b>'+ESC(natLabel(k))+'</b><span class="nat-chg">'+natTx('שינוי','Change','تغيير')+'</span>';

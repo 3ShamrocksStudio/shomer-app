@@ -38,7 +38,8 @@ test('N3 no moving backwards; no skipped steps; early close only for duplicate /
   assert.ok(early, 'duplicate closes early with a reason');
   assert.deepEqual(early.log.map((x) => [x.st, !!x.na]), [['enroute', true], ['handled', true], ['closed', false]], 'passed stages logged as not relevant');
   assert.equal(C.step({status: 'handled'}, 'open'), null);
-  const re = C.step({status: 'closed', outcome: 'no_finding'}, 'open');
+  assert.equal(C.step({status: 'closed', outcome: 'no_finding'}, 'open'), null, 'reopening needs a reason');
+  const re = C.step({status: 'closed', outcome: 'no_finding'}, 'open', {note: 'Caller sent a new photo'});
   assert.equal(re.status, 'open');
   assert.equal(re.outcome, undefined);
   assert.equal(C.step(null, 'bogus'), null);

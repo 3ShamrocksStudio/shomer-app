@@ -30,7 +30,7 @@
       cases: 'דיווחים', f_type: 'סוג', f_area: 'אזור', f_status: 'מצב', all: 'הכל', active: 'פתוחים', out_area: 'בשטח השיפוט',
       map: 'מפת שטח', map_note: 'כל נקודה היא מיקום מקורב, כ-1 ק״מ', by_type: 'לפי סוג', med: 'חציון',
       packages: '📦 חבילות', export: 'דוח להדפסה', csv: 'קובץ CSV',
-      empty: 'אין דיווחים שמתאימים לסינון.', empty_live: 'אין עדיין דיווחי טבע באזור שלכם. דיווח חדש יופיע כאן ועל המפה, ותקבלו הודעה.',
+      empty: 'אין דיווחים שמתאימים לסינון.', empty_live: 'אין עדיין דיווחי טבע באזור שלכם. דיווח חדש יופיע כאן ועל המפה, עם הודעה על המסך הזה.',
       s_open: 'דווח', s_enroute: 'בדרך', s_handled: 'טופל', s_closed: 'נסגר',
       a_enroute: 'שיבוץ: יוצאים לשטח', a_handled: 'סימון: טופל', a_close: 'סגירת הדיווח', a_reopen: 'פתיחה מחדש',
       outcome: 'מה היה הסוף?', pick: 'בחרו תוצאה', note: 'הערה קצרה (לא חובה)', note_ph: 'מה נעשה בשטח?',
@@ -40,7 +40,7 @@
       priv: 'מוצג רק מה שצריך לטיפול: סוג, זמן, מיקום מקורב ותוצאה. בלי שמות ובלי מזהים.',
       both_note: 'הדיווח הזה מופיע גם בשכבת SH✡MER, כי ייתכן שאנשים בסכנה.', tth: 'זמן טיפול', min: 'דק׳', h: 'שע׳',
       t_moved: 'עודכן', t_closed: 'הדיווח נסגר', t_new: 'דיווח טבע חדש', t_new_n: '{n} דיווחי טבע חדשים', saved_local: 'המעקב נשמר בדפדפן הזה.',
-      outcome_need: 'בחרו תוצאה לפני סגירה', early: 'סגירה מוקדמת, רק לדיווח כפול או כשלא נמצא דבר. כתבו את הסיבה, והיא נשמרת ביומן.', reason: 'הסיבה (חובה)', reason_need: 'כתבו סיבה של 10 תווים לפחות לפני סגירה מוקדמת', na: 'לא רלוונטי', reporter_sees: 'המדווח/ת רואים', r_received: 'התקבל', r_handled: 'טופל',
+      outcome_need: 'בחרו תוצאה לפני סגירה', early: 'סגירה מוקדמת, רק לדיווח כפול או כשלא נמצא דבר. כתבו את הסיבה, והיא נשמרת ביומן.', reason: 'הסיבה (חובה)', reason_need: 'כתבו סיבה של 10 תווים לפחות לפני סגירה מוקדמת', reason_need_re: 'כתבו סיבה של 10 תווים לפחות לפני פתיחה מחדש', na: 'לא רלוונטי', reporter_sees: 'המדווח/ת רואים', r_received: 'התקבל', r_handled: 'טופל',
       rep_title: 'דוח SH✡MER Nature', rep_period: 'תקופה: 30 הימים האחרונים', rep_none: 'אין דיווחים בתקופה.', print: 'הדפסה',
       col_type: 'סוג', col_area: 'אזור', col_when: 'דווח', col_status: 'מצב', col_outcome: 'תוצאה', col_tth: 'זמן טיפול (דק׳)', col_layer: 'שכבה',
       ago_now: 'עכשיו', ago_m: 'לפני {n} דק׳', ago_h: 'לפני {n} שע׳',
@@ -54,7 +54,7 @@
       cases: 'Reports', f_type: 'Type', f_area: 'Area', f_status: 'Status', all: 'All', active: 'Open', out_area: 'In the territory',
       map: 'Field map', map_note: 'Every point is an approximate location, about 1 km', by_type: 'By type', med: 'median',
       packages: '📦 Packages', export: 'Printable report', csv: 'CSV file',
-      empty: 'No reports match these filters.', empty_live: 'No nature reports in your area yet. A new report will appear here and on the map, and you will get a notice.',
+      empty: 'No reports match these filters.', empty_live: 'No nature reports in your area yet. A new report will appear here and on the map, with a notice on this screen.',
       s_open: 'Reported', s_enroute: 'En route', s_handled: 'Handled', s_closed: 'Closed',
       a_enroute: 'Assign: heading out', a_handled: 'Mark handled', a_close: 'Close the report', a_reopen: 'Reopen',
       outcome: 'How did it end?', pick: 'Choose an outcome', note: 'Short note (optional)', note_ph: 'What was done in the field?',
@@ -64,7 +64,7 @@
       priv: 'Only what the work needs: type, time, approximate location and outcome. No names, no identifiers.',
       both_note: 'This report also shows in the SH✡MER layer, because people may be at risk.', tth: 'Time to handle', min: 'min', h: 'h',
       t_moved: 'Updated', t_closed: 'Report closed', t_new: 'New nature report', t_new_n: '{n} new nature reports', saved_local: 'The trail is saved in this browser.',
-      outcome_need: 'Choose an outcome before closing', early: 'Early close, only for a duplicate or when nothing was found. Write the reason; it is kept in the log.', reason: 'Reason (required)', reason_need: 'Write a reason of at least 10 characters before an early close', na: 'not relevant', reporter_sees: 'The reporter sees', r_received: 'Received', r_handled: 'Handled',
+      outcome_need: 'Choose an outcome before closing', early: 'Early close, only for a duplicate or when nothing was found. Write the reason; it is kept in the log.', reason: 'Reason (required)', reason_need: 'Write a reason of at least 10 characters before an early close', reason_need_re: 'Write a reason of at least 10 characters before reopening', na: 'not relevant', reporter_sees: 'The reporter sees', r_received: 'Received', r_handled: 'Handled',
       rep_title: 'SH✡MER Nature report', rep_period: 'Period: last 30 days', rep_none: 'No reports in this period.', print: 'Print',
       col_type: 'Type', col_area: 'Area', col_when: 'Reported', col_status: 'Status', col_outcome: 'Outcome', col_tth: 'Time to handle (min)', col_layer: 'Layer',
       ago_now: 'now', ago_m: '{n} min ago', ago_h: '{n} h ago',
@@ -78,7 +78,7 @@
       cases: 'البلاغات', f_type: 'النوع', f_area: 'المنطقة', f_status: 'الحالة', all: 'الكل', active: 'مفتوحة', out_area: 'في منطقة النفوذ',
       map: 'خريطة الميدان', map_note: 'كل نقطة موقع تقريبي، نحو 1 كم', by_type: 'حسب النوع', med: 'الوسيط',
       packages: '📦 الباقات', export: 'تقرير للطباعة', csv: 'ملف CSV',
-      empty: 'لا توجد بلاغات مطابقة.', empty_live: 'لا توجد بعد بلاغات طبيعة في منطقتكم. سيظهر البلاغ الجديد هنا وعلى الخريطة، وستصلكم إشعار.',
+      empty: 'لا توجد بلاغات مطابقة.', empty_live: 'لا توجد بعد بلاغات طبيعة في منطقتكم. سيظهر البلاغ الجديد هنا وعلى الخريطة، مع إشعار على هذه الشاشة.',
       s_open: 'تم الإبلاغ', s_enroute: 'في الطريق', s_handled: 'تمت المعالجة', s_closed: 'مغلق',
       a_enroute: 'تكليف: الخروج للميدان', a_handled: 'تعليم: تمت المعالجة', a_close: 'إغلاق البلاغ', a_reopen: 'إعادة فتح',
       outcome: 'كيف انتهى؟', pick: 'اختر النتيجة', note: 'ملاحظة قصيرة (اختياري)', note_ph: 'ماذا حدث في الميدان؟',
@@ -88,7 +88,7 @@
       priv: 'فقط ما يلزم للعمل: النوع، الوقت، موقع تقريبي والنتيجة. بلا أسماء وبلا معرّفات.',
       both_note: 'هذا البلاغ يظهر أيضاً في طبقة SH✡MER، لأن أشخاصاً قد يكونون في خطر.', tth: 'وقت المعالجة', min: 'د', h: 'س',
       t_moved: 'تم التحديث', t_closed: 'أُغلق البلاغ', t_new: 'بلاغ طبيعة جديد', t_new_n: '{n} بلاغات طبيعة جديدة', saved_local: 'السجل محفوظ في هذا المتصفح.',
-      outcome_need: 'اختر نتيجة قبل الإغلاق', early: 'إغلاق مبكر، فقط لبلاغ مكرر أو عندما لم يُعثر على شيء. اكتب السبب، ويُحفظ في السجل.', reason: 'السبب (إلزامي)', reason_need: 'اكتب سبباً من 10 أحرف على الأقل قبل الإغلاق المبكر', na: 'غير ذي صلة', reporter_sees: 'المُبلّغ يرى', r_received: 'تم الاستلام', r_handled: 'تمت المعالجة',
+      outcome_need: 'اختر نتيجة قبل الإغلاق', early: 'إغلاق مبكر، فقط لبلاغ مكرر أو عندما لم يُعثر على شيء. اكتب السبب، ويُحفظ في السجل.', reason: 'السبب (إلزامي)', reason_need: 'اكتب سبباً من 10 أحرف على الأقل قبل الإغلاق المبكر', reason_need_re: 'اكتب سبباً من 10 أحرف على الأقل قبل إعادة الفتح', na: 'غير ذي صلة', reporter_sees: 'المُبلّغ يرى', r_received: 'تم الاستلام', r_handled: 'تمت المعالجة',
       rep_title: 'تقرير SH✡MER Nature', rep_period: 'الفترة: آخر 30 يوماً', rep_none: 'لا توجد بلاغات في هذه الفترة.', print: 'طباعة',
       col_type: 'النوع', col_area: 'المنطقة', col_when: 'وقت البلاغ', col_status: 'الحالة', col_outcome: 'النتيجة', col_tth: 'وقت المعالجة (د)', col_layer: 'الطبقة',
       ago_now: 'الآن', ago_m: 'قبل {n} د', ago_h: 'قبل {n} س',
@@ -388,7 +388,7 @@
     if (st === 'enroute') acts += '<button type="button" class="nd-btn pri" data-go="handled">' + esc(t('a_handled')) + '</button>';
     var early = st === 'open' || st === 'enroute', ocList = early ? C.EARLY : C.OUTCOMES;
     var closeHTML = st === 'closed'
-      ? '<p class="nd-oc">✓ ' + esc(oc(c.state.outcome)) + '</p>' + (c.state.note ? '<p>' + esc(c.state.note) + '</p>' : '') + '<div class="nd-acts"><button type="button" class="nd-btn" data-go="open">' + esc(t('a_reopen')) + '</button></div>'
+      ? '<p class="nd-oc">✓ ' + esc(oc(c.state.outcome)) + '</p>' + (c.state.note ? '<p>' + esc(c.state.note) + '</p>' : '') + '<label for="nd-re-why">' + esc(t('reason')) + '</label><textarea id="nd-re-why" maxlength="300" aria-required="true"></textarea><div class="nd-err" id="nd-re-err" role="alert"></div><div class="nd-acts"><button type="button" class="nd-btn" id="nd-reopen-go">' + esc(t('a_reopen')) + '</button></div>'
       : '<div class="nd-close">' + (early ? '<p class="nd-note" id="nd-early">' + esc(t('early')) + '</p>' : '') + '<label for="nd-oc">' + esc(t('outcome')) + '</label><select id="nd-oc"' + (early ? ' aria-describedby="nd-early"' : '') + '><option value="">' + esc(t('pick')) + '</option>' + ocList.map(function (k) { return '<option value="' + k + '">' + esc(oc(k)) + '</option>'; }).join('') + '</select>'
         + '<label for="nd-note">' + esc(t(early ? 'reason' : 'note')) + '</label><textarea id="nd-note" maxlength="300"' + (early ? ' aria-required="true"' : ' placeholder="' + esc(t('note_ph')) + '"') + '></textarea>'
         + '<div class="nd-err" id="nd-oc-err" role="alert"></div><div class="nd-acts"><button type="button" class="nd-btn go" id="nd-close-go">' + esc(t('a_close')) + '</button></div></div>';
@@ -424,6 +424,12 @@
       if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
     });
     ov.querySelectorAll('[data-go]').forEach(function (b) { b.onclick = function () { move(id, b.getAttribute('data-go')); }; });
+    var rg = ov.querySelector('#nd-reopen-go');
+    if (rg) rg.onclick = function () {
+      var w = ov.querySelector('#nd-re-why').value;
+      if (w.trim().length < C.MIN_REASON) { ov.querySelector('#nd-re-err').textContent = t('reason_need_re'); ov.querySelector('#nd-re-why').setAttribute('aria-invalid', 'true'); ov.querySelector('#nd-re-why').focus(); return; }
+      move(id, 'open', { note: w });
+    };
     var cg = ov.querySelector('#nd-close-go');
     if (cg) cg.onclick = function () {
       var o = ov.querySelector('#nd-oc').value, n = ov.querySelector('#nd-note').value;
