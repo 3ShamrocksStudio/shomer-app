@@ -377,9 +377,11 @@
     var old = document.getElementById('nd-ov'); if (old) old.remove();
     var ov = document.createElement('div'); ov.id = 'nd-ov'; ov.className = 'nd-ov'; ov.setAttribute('dir', dirOf()); ov.setAttribute('lang', LANG);
     var log = (c.state && c.state.log) || [];
-    function firstTs(s) { for (var i = 0; i < log.length; i++) if (log[i].st === s) return log[i].ts; return null; }
+    function lastOf(s) { for (var i = log.length - 1; i >= 0; i--) if (log[i].st === s) return log[i]; return null; }
     var steps = ['open', 'enroute', 'handled', 'closed'], rk = steps.indexOf(st);
-    var stepsHTML = steps.map(function (s, i) { var ts = i === 0 ? c.ts : firstTs(s); return '<li class="' + (i <= rk ? 'done' : '') + (i === rk ? ' cur' : '') + '"' + (i === rk ? ' aria-current="step"' : '') + '>' + esc(t('s_' + s)) + (ts && i <= rk ? '<time>' + esc(hm(ts)) + '</time>' : '') + '</li>'; }).join('');
+    var stepsHTML = steps.map(function (s, i) {
+      var e = i === 0 ? null : lastOf(s), na = !!(e && e.na && i <= rk), ts = i === 0 ? c.ts : (e && e.ts);
+      return '<li class="' + (na ? 'na' : (i <= rk ? 'done' : '')) + (i === rk ? ' cur' : '') + '"' + (i === rk ? ' aria-current="step"' : '') + '>' + esc(t('s_' + s)) + (na ? '<time>' + esc(t('na')) + '</time>' : (ts && i <= rk ? '<time>' + esc(hm(ts)) + '</time>' : '')) + '</li>'; }).join('');
     var yn = function (v) { return v === true ? t('yes') : v === false ? t('no') : t('unsure'); };
     var docHTML = (c.photo ? '<img class="nd-photo" alt="' + esc(t('doc') + ': ' + ty(c.type)) + '" src="' + esc(c.photo) + '">' : '') + (c.note ? '<p>' + esc(c.note) + '</p>' : '');
     if (!docHTML) docHTML = '<p class="nd-note">' + esc(t('no_doc')) + '</p>';

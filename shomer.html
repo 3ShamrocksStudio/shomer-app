@@ -4007,17 +4007,17 @@ function sosPinIcon(t){
 /* Classify (or reclassify) the active SOS. by: 'owner' (authoritative) | 'community' | 'responder'. */
 function classifySOS(t,by){
   if(sosPhase!=='active')return; by=by||'owner';
-  /* Nature: marking a live SOS as nature-only needs a second tap, so one stray tap never quiets an SOS */
+  /* Nature: marking a live SOS as nature-only needs its own confirm on the notice (a separate tap target),
+     so stray taps on the type buttons never quiet an SOS. Until confirmed, the alert keeps going. */
   if(by==='owner'&&natureOn()&&SOS_NAT_TYPES.indexOf(t)>=0&&sosRoute(t).layer==='nature'){
-    var _na=window._natArm, _nw=Date.now();
-    if(_na&&_na.t===t&&_nw-_na.at<800) return;   /* a fast double tap is a slip, not a choice */
-    if(!(_na&&_na.t===t&&_nw-_na.at<6000)){
-      window._natArm={t:t,at:_nw};
+    var _ok=window._natOk;
+    if(!(_ok&&_ok.t===t&&Date.now()-_ok.at<3000)){
       try{ document.querySelectorAll('.ss-type.nat').forEach(function(x){ x.setAttribute('aria-pressed', x.getAttribute('data-t')===t?'mixed':'false'); }); }catch(_){}
-      toast(natTx('הקש/י שוב כדי לסמן כדיווח טבע. עד אז ההתרעה ממשיכה.','Tap again to mark this as a nature report. Until then the alert keeps going.','اضغط مرة أخرى لتعليمه كبلاغ طبيعة. حتى ذلك الحين يستمر التنبيه.'),'amb');
+      toast(natTx('לסמן את ה-SOS כדיווח טבע? הקש/י כאן לאישור. עד אז ההתרעה ממשיכה.','Mark this SOS as a nature report? Tap here to confirm. Until then the alert keeps going.','هل تريد تعليم الاستغاثة كبلاغ طبيعة؟ اضغط هنا للتأكيد. حتى ذلك الحين يستمر التنبيه.'),'amb',
+        function(){ window._natOk={t:t,at:Date.now()}; classifySOS(t,'owner'); });
       return;
     }
-    window._natArm=null;
+    window._natOk=null;
   }
   curSosType=t;
   const _prevLayer=curSosLayer; if(natureOn()) curSosLayer=sosRoute(t).layer;   /* Nature layer: founder / preview only; everyone else stays 'shomer' */
@@ -16484,9 +16484,9 @@ function openNatureReport(){
   var yes=natTx('כן','Yes','نعم'), no=natTx('לא','No','لا');
   d.innerHTML='<div class="rep-card">'
     +'<div class="rep-h" id="nat-ttl" tabindex="-1"><span class="nat-lbl">'+natTx('דיווח טבע','Nature report','بلاغ طبيعة')+'</span></div>'
-    +'<div class="rep-sub">'+natTx('חיה פצועה, מפגע בשטח או פגיעה בסביבה. אף אחד לא מקבל התרעה על הדיווח. בסכנת חיים? לחצו SOS או חייגו 100 / 101 / 102.',
-        'An injured animal, a hazard in the field or harm to nature. Nobody gets an alert about this report. Life in danger? Press SOS or call 100 / 101 / 102.',
-        'حيوان مصاب أو خطر في الطبيعة أو ضرر بالبيئة. لا أحد يتلقى تنبيهًا بهذا البلاغ. حياة في خطر؟ اضغط SOS أو اتصل 100 / 101 / 102.')+'</div>'
+    +'<div class="rep-sub">'+natTx('חיה פצועה, מפגע בשטח או פגיעה בסביבה. הדיווח לא שולח התרעה לאנשים בסביבה. בסכנת חיים? לחצו SOS או חייגו 100 / 101 / 102.',
+        'An injured animal, a hazard in the field or harm to nature. This report sends no alert to people nearby. Life in danger? Press SOS or call 100 / 101 / 102.',
+        'حيوان مصاب أو خطر في الطبيعة أو ضرر بالبيئة. لا يرسل هذا البلاغ تنبيهًا للناس في المحيط. حياة في خطر؟ اضغط SOS أو اتصل 100 / 101 / 102.')+'</div>'
     +'<div id="nat-s1"><div class="nat-ql" id="nat-s1-l">'+natTx('מה ראית?','What did you see?','ماذا رأيت؟')+'</div>'
     +  '<div class="rep-grid" role="group" aria-labelledby="nat-s1-l">'+btns+'</div></div>'
     +'<div id="nat-s2" hidden>'
@@ -16625,6 +16625,7 @@ function natPreviewSend(type, note, opts){
     a.unshift(row); a=a.slice(0,12);
     var saved=false; for(var i=0;i<4&&!saved;i++){ try{ localStorage.setItem(NAT_BRIDGE,JSON.stringify(a)); saved=true; }catch(e){ if(a.length>1) a.pop(); else row.photo=null; } }
     if(saved) natSaved(id,{type:type,ts:row.ts},rt,opts);
+    else toast(natTx('הדפדפן הזה לא מאפשר לשמור את הדיווח בעמוד הבדיקה.','This browser does not let the test page keep the report.','هذا المتصفح لا يسمح لصفحة الاختبار بحفظ البلاغ.'),'amb');
     res(saved); }); });
 }
 /* entry points for a preview tester bar */
