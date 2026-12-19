@@ -1015,7 +1015,7 @@ body.sc-emerg #analysis-pill,body.sc-emerg #recsback{display:none!important}
       <label>אימייל</label><input id="su-email" type="email" dir="ltr" placeholder="you@municipality.gov.il">
       <label>סיסמה (8+ תווים)</label><input id="su-pass" type="password" dir="ltr">
       <label>טריטוריה</label><select id="su-terr"></select>
-      <button class="btn" id="signup-btn">צור גישת לקוח</button>
+      <button class="btn" id="signup-btn">שליחת בקשת גישה</button>
       <button class="lnk" id="to-login">כבר יש לך גישה? <b>כניסה</b></button>
     </div>
     <div class="err" id="gate-err"></div>
@@ -1181,7 +1181,7 @@ document.getElementById('signup-btn').onclick=async function(){
   var r=await sb.auth.signUp({email:e,password:p,options:{data:{org:org,territory:terr,role:'client'}}});
   if(r.error){gerr('יצירה נכשלה: '+r.error.message);return;}
   if(r.data && r.data.session){ boot(); }
-  else { gerr('✓ נוצרה גישה. בדוק/י את האימייל לאישור, ואז היכנס/י.'); document.getElementById('to-login').click(); }
+  else { document.getElementById('to-login').click(); gerr('✓ הבקשה נשלחה. אשר/י את האימייל, ונחזור אליך לאישור הגישה.'); }   /* v468: click first - to-login clears the message */
 };
 document.getElementById('signout').onclick=async function(){ try{ if(!(CLIENT&&CLIENT.demo)) await sb.auth.signOut(); }catch(e){} location.reload(); };
 document.getElementById('demo-btn').onclick=function(){ location.href='shomer-command/'; };   /* D2/D3: the demo lives on the sample-data-only page */
@@ -1236,6 +1236,16 @@ async function boot(){
   if(!document.getElementById('su-terr').options.length) fillTerr(document.getElementById('su-terr'));
   var u=(await sb.auth.getUser()).data.user;
   if(!u){ if(!/[?&]login=1\b/.test(location.search)) location.replace('shomer-command/'+location.search); return; }   /* D2: signed out = the demo, never the real network view; ?login=1 shows the sign-in gate */
+  /* v468: sign-up used to open the full board at once - Command was free to anyone with an email.
+     Access now waits for approval: app_metadata.approved is set server-side only (an account
+     cannot write its own app_metadata), so a new council sees "request received" until then. */
+  var am=u.app_metadata||{};
+  if(am.approved!==true){
+    document.getElementById('gate').classList.remove('hidden'); document.getElementById('app').classList.add('hidden');
+    try{ document.getElementById('to-login').click(); }catch(e){}
+    gerr('✓ הבקשה לגישה התקבלה ('+(u.email||'')+'). נחזור אליך לאישור ותיאום תוכנית.');
+    return;
+  }
   var md=u.user_metadata||{};
   CLIENT={org:md.org||'',territory:md.territory||'',email:u.email};
   try{ if(teamLS('on')) setTimeout(function(){ teamInit().catch(function(){}); },1500); }catch(e){}   /* v310: a manager with a team hears leaders' alerts as soon as they log in */
