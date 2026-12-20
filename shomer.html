@@ -21082,10 +21082,10 @@ function readySteps(){
   var toProf=function(fn){ return function(){ try{ cl('sh-prof'); }catch(e){} setTimeout(fn,320); }; };
   var openQ=toProf(drillOpenCard);
   return [
-   [ {he:'שומר/ת ראשון/ה במעגל', en:'Your first guardian', ar:'أول حارس لك', she:'מישהו שמקבל את ה-SOS שלך', sen:'Someone who receives your SOS', sar:'شخص يتلقى استغاثتك', v:Math.min(g,1), of:1, act:function(){ shareInvite(); }},
+   [ {he:'שומר/ת ראשון/ה במעגל', en:'Your first SHOMER', ar:'أول حارس لك', she:'מישהו שמקבל את ה-SOS שלך', sen:'Someone who receives your SOS', sar:'شخص يتلقى استغاثتك', v:Math.min(g,1), of:1, act:function(){ shareInvite(); }},
      {he:'קוד ביטול SOS', en:'SOS cancel code', ar:'رمز إلغاء الاستغاثة', she:'מבטל התראת שווא בשקט', sen:'Silently cancels a false alarm', sar:'يلغي الإنذار الخاطئ بصمت', v:pin?1:0, of:1, act:function(){ setReveal('[onclick="openSetPin()"]'); }},
      {he:'יודע/ת למי מתקשרים', en:'Know who to call', ar:'تعرف بمن تتصل', she:'100 · 101 · 102', sen:'100 · 101 · 102', sar:'100 · 101 · 102', v:(learnCardRead('call')||drillBookLevel('call')>=1)?1:0, of:1, act:function(){ learnOpenCard('call'); }} ],
-   [ {he:'3 שומרים במעגל', en:'3 guardians in your circle', ar:'3 حراس في دائرتك', she:g+'/3', sen:g+'/3', sar:g+'/3', v:Math.min(g,3), of:3, act:function(){ shareInvite(); }},
+   [ {he:'3 שומרים במעגל', en:'3 SHOMERs in your circle', ar:'3 حراس في دائرتك', she:g+'/3', sen:g+'/3', sar:g+'/3', v:Math.min(g,3), of:3, act:function(){ shareInvite(); }},
      {he:'יודע/ת לדווח על אירוע', en:'Know how to report', ar:'تعرف كيف تبلّغ', she:'פתיחת מסך הדיווח מספיקה', sen:'Opening the report screen is enough', sar:'يكفي فتح شاشة البلاغ', v:(l.flags.report||(SS.reports||[]).length)?1:0, of:1, act:function(){ try{ openReport(); }catch(e){} }},
      {he:'יודע/ת איפה הדפיברילטור הקרוב', en:'Know your nearest defibrillator', ar:'تعرف أقرب جهاز إزالة رجفان', she:'או הוסף/י אחד למפה', sen:'Or add one to the map', sar:'أو أضف واحدًا إلى الخريطة', v:(l.flags.aed||aeds)?1:0, of:1, act:toProf(function(){ try{ aedFindNearest(); }catch(e){} })} ],
    [ {he:'5 כרטיסים מצילי חיים', en:'5 life-saving cards', ar:'5 بطاقات منقذة للحياة', she:'החייאה · דימום · חנק · שבץ · לב', sen:'CPR · bleeding · choking · stroke · heart', sar:'إنعاش · نزيف · اختناق · سكتة · قلب', v:nRead(LEARN_CORE), of:5, act:function(){ learnOpenCard(learnNextCard(LEARN_CORE)||'cpr'); }},
