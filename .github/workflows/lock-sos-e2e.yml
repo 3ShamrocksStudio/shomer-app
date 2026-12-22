@@ -23,17 +23,19 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: late-256-a14, api: 34, script: cancel-late.sh, native: b252 }
-          - { name: late-256-a15, api: 35, script: cancel-late.sh, native: b252 }
-          - { name: slow-256-a14, api: 34, script: cancel-slow.sh, native: b252 }
-          - { name: slow-256-a15, api: 35, script: cancel-slow.sh, native: b252 }
+          - { name: cancel-257-a14, api: 34, script: cancel-stress.sh, native: play-final-1222 }
+          - { name: cancel-257-a15, api: 35, script: cancel-stress.sh, native: play-final-1222 }
+          - { name: slow-257-a14, api: 34, script: cancel-slow.sh, native: play-final-1222 }
+          - { name: power-257-a14, api: 34, script: locksos-203.sh, native: play-final-1222 }
+          - { name: gate-257-a14, api: 34, script: guard.sh, native: play-final-1222 }
+          - { name: siren-257-a15, api: 35, script: reboot-siren.sh, native: play-final-1222 }
     steps:
       - uses: actions/checkout@v4
       - name: Control run uses build 209's native code
         if: ${{ matrix.native != '' }}
         run: |
           git fetch -q --depth=1 origin ${{ matrix.native }}
-          git checkout FETCH_HEAD -- native
+          git checkout FETCH_HEAD -- native shomer.html sw.js version.json img tests
           grep -A3 'il.co.shomerapp.AlarmForegroundService' native/android-config/AndroidManifest-additions.xml
       - uses: actions/setup-node@v4
         with: { node-version: '20' }
