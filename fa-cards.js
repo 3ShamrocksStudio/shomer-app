@@ -66,6 +66,8 @@ var FA_IC={
   droop:'<circle r="6"/><circle cx="-2.2" cy="-1.6" r=".8" fill="#F5C840" stroke="none"/><path d="M1.4-1.2H3" stroke-width="1.3"/><path d="M-3 2.2C-1.4 2.6.4 3 3 4.4" stroke-width="1.3"/>',
   armdrop:'<circle cy="-4.6" r="1.7"/><path d="M0-2.8V3.4M0-1.6-5.6-3.4M0-1.6 5.4.8" stroke-width="1.4"/><path d="M5.6 2.8V5.8M4.4 4.8 5.6 6 6.8 4.8" stroke-width="1.1"/>',
   warn:'<path d="M0-6.2 6.6 5.2H-6.6z"/><path d="M0-2.2V1.4" stroke-width="1.5"/><circle cy="3.3" r=".85" fill="#F5C840" stroke="none"/>',
+  pin:'<path d="M0 6.6C-3.6 2.6-5.2 0-5.2-2.2a5.2 5.2 0 0 1 10.4 0C5.2 0 3.6 2.6 0 6.6z"/><circle cy="-2.2" r="1.8"/>',
+  quiet:'<path d="M-6 -2H-3.4L.4-5.2V5.2L-3.4 2H-6z"/><path d="M2.4-2.6 6.4 1.4M6.4-2.6 2.4 1.4" stroke-width="1.3"/>',
   ems:'<path d="M-6.8 3.6V-2.2C-6.8-3-6.2-3.6-5.4-3.6H1.6L4.6-.6H6.4C6.8-.6 7-.2 7 .2V3.6z"/><circle cx="-3.6" cy="4" r="1.5"/><circle cx="3.6" cy="4" r="1.5"/><path d="M-3.2-2.2V1M-4.8-.6H-1.6" stroke-width="1.2"/><path d="M-1-5.6H1" stroke-width="1.4"/>'
 };
 var FA_TXT={cpr:{he:'החייאה',ar:'إنعاش',en:'CPR'}};
@@ -132,6 +134,9 @@ function faScene(S,L,mv){
     o+='<g opacity="0"'+MX+'>'+img(A.b,A.tb)+'<animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;.42;.5;.92;1" dur="'+D+'" repeatCount="indefinite"/></g>'+ov;
     o+='<g>'+(A.ca||[]).map(callout).join('')+'<animate attributeName="opacity" values="1;1;0;0;1" keyTimes="0;.42;.5;.92;1" dur="'+D+'" repeatCount="indefinite"/></g>';
     o+='<g opacity="0">'+(A.cb||[]).map(callout).join('')+'<animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;.42;.5;.92;1" dur="'+D+'" repeatCount="indefinite"/></g>';
+  } else if(!S.img&&S.big){ var bx=rtl?62:138; /* no picture yet: one large gold icon, never mirrored so numbers read right */
+    o+=ov+'<circle cx="'+bx+'" cy="60" r="46" fill="#E0A828" fill-opacity=".06"/><circle cx="'+bx+'" cy="60" r="38" stroke="'+G+'" stroke-width=".6" stroke-opacity=".45"/>'
+      +'<g transform="translate('+bx+' 60) scale(2.7)">'+ring(0,0,S.big,false)+'</g>';
   } else { o+='<g'+MX+'>'+img(S.img,S.t)+'</g>'+ov; if(S.anim) o+=(S.anim.ca0||[]).map(callout).join(''); }
   if(S.pre) o+='<g'+MX+'>'+S.pre(mv,G,id)+'</g>';
   o+=(S.c||[]).map(callout).join('');
@@ -210,7 +215,7 @@ var FA_SCENES={
   {img:'u2',t:[16,.84,7],c:[{x:72,y:13,ic:'clock',a:{he:'מים זורמים',ar:'ماء جارٍ',en:'Running water'},b:{he:'לפחות 20 דקות',ar:'20 دقيقة على الأقل',en:'20+ min'},fa:8.8,fb:8.6}]},
   {img:'u3',c:[{x:30,y:13,ic:'ring',a:{he:'הסירו',ar:'انزع',en:'Remove'},b:{he:'תכשיטים',ar:'الحُلي',en:'jewelry'},fb:9.2}]},
   {img:'u4',c:[{x:28,y:13,ic:'film',a:{he:'ניילון נצמד',ar:'غلاف نايلون',en:'Cling film'},b:{he:'ברפיון',ar:'برفق',en:'loosely'}}]},
-  {img:'call_burn',t:FA_CALL,c:[{x:28,y:13,ic:'#101',p:1,a:W101,b:'101'},{x:28,y:57,ic:'bolt',a:{he:'קשה או',ar:'شديد أو',en:'Serious or'},b:{he:'חשמלית',ar:'كهربائي',en:'electrical'},fa:8.4,fb:8.4,bw:1}]}
+  {img:'call_burn',t:FA_CALL,c:[{x:28,y:13,ic:'#101',p:1,a:W101,b:'101'},{x:28,y:57,ic:'bolt',a:{he:'קשה, כימית',ar:'شديد، كيميائي',en:'Serious, chemical'},b:{he:'או חשמלית',ar:'أو كهربائي',en:'or electrical'},fa:8.4,fb:8.4,bw:1}]}
  ],
  heart:[
   {img:'h1',t:[40,.8],c:[{x:30,y:13,ic:'heart',p:1,a:{he:'לחץ בחזה',ar:'ضغط في الصدر',en:'Chest pressure'},b:{he:'לזרוע, ללסת',ar:'للذراع والفك',en:'to arm, jaw'}},
@@ -290,6 +295,35 @@ var FA_SCENES={
   {img:'c1',c:[{x:34,y:13,ic:'breath',a:{he:'בדקו',ar:'افحص',en:'Check'},b:{he:'נשימה',ar:'التنفس',en:'breathing'}},
                {x:34,y:57,ic:'#101',p:1,a:{he:'אם לא,',ar:'وإلا',en:'If not,'},b:FA_TXT.cpr}]},
   {img:'f5',c:[{x:30,y:13,ic:'standup',p:1,a:{he:'קמים',ar:'انهض',en:'Get up'},b:{he:'לאט',ar:'ببطء',en:'slowly'}}]}
+ ],
+ call:[
+  {img:'call',t:FA_CALL,c:[{x:24,y:12,ic:'#101',p:1,b:{he:'מד״א',ar:'الإسعاف',en:'Ambulance'}},
+                         {x:24,y:52,ic:'#100',b:{he:'משטרה',ar:'الشرطة',en:'Police'}},
+                         {x:24,y:92,ic:'#102',b:{he:'כבאות',ar:'الإطفاء',en:'Fire'}}]},
+  {img:'call_heart',t:FA_CALL,c:[{x:28,y:13,ic:'speech',p:1,a:{he:'ענו על',ar:'أجب عن',en:'Answer'},b:{he:'כל שאלה',ar:'كل سؤال',en:'every question'}}]},
+  {img:'call_stroke',t:FA_CALL,c:[{x:30,y:13,ic:'pin',p:1,a:{he:'כתובת מלאה',ar:'العنوان كاملًا',en:'Full address'},b:{he:'וטלפון',ar:'ورقم الهاتف',en:'and phone'}},
+                                {x:30,y:57,ic:'speech',a:{he:'מה קרה',ar:'ماذا حدث',en:'What happened,'},b:{he:'וכמה נפגעים',ar:'وكم مصابًا',en:'how many hurt'},bw:1}]},
+  {img:'call_shock',t:FA_CALL,c:[{x:28,y:13,ic:'clock',p:1,a:{he:'הישארו',ar:'ابقَ',en:'Stay on'},b:{he:'על הקו',ar:'على الخط',en:'the line'}},
+                               {x:28,y:57,ic:'ask',a:{he:'עשו מה',ar:'نفّذ ما',en:'Do what'},b:{he:'שאומרים לכם',ar:'يقولونه لك',en:'they say'},bw:1}]},
+  {img:'c9',t:[28,.86,8],c:[{x:30,y:13,ic:'ems',p:1,a:{he:'שלחו מישהו',ar:'أرسل شخصًا',en:'Send someone'},b:{he:'לכוון את הצוות',ar:'لإرشاد الفريق',en:'to guide them'}}]},
+  {img:'c2',c:[{x:40,y:13,ic:'speaker',p:1,a:{he:'רמקול',ar:'مكبّر الصوت',en:'Speaker on'},b:{he:'ידיים חופשיות',ar:'يداك حرّتان',en:'hands free'}}]}
+ ],
+ ptsd:[
+  {big:'eye',c:[{x:46,y:13,ic:'breath',a:{he:'נשימה מהירה,',ar:'تنفّس سريع،',en:'Fast breathing,'},b:{he:'רעד, קיפאון',ar:'ارتجاف، تجمّد',en:'shaking, freezing'},bw:1},
+                {x:46,y:60,a:{he:'זהו',ar:'تعرّف على',en:'Notice'},b:{he:'את הסימנים',ar:'العلامات',en:'the signs'}}]},
+  {big:'speech',c:[{x:46,y:13,ic:'hands',a:{he:'גשו בשקט',ar:'اقترب بهدوء',en:'Come calmly,'},b:{he:'ואמרו את שמכם',ar:'وقل اسمك',en:'say your name'},bw:1},
+                   {x:46,y:60,ic:'no',a:{he:'לא לגעת',ar:'لا تلمس',en:'No touching'},b:{he:'בלי רשות',ar:'دون إذن',en:'without asking'},bw:1}]},
+  {big:'shield',c:[{x:46,y:13,a:{he:'לאט, במשפטים',ar:'ببطء وبجُمل',en:'Slow, short'},b:{he:'קצרים',ar:'قصيرة',en:'sentences'}},
+                   {x:46,y:52,a:{he:'"אני כאן.',ar:'"أنا هنا.',en:'"I am here.'},b:{he:'את/ה בטוח/ה"',ar:'أنت بأمان"',en:'You are safe."'}}]},
+  {big:'#5',c:[{x:46,y:13,a:{he:'עגנו במציאות',ar:'ثبّته في الواقع',en:'Ground them'},b:'5-4-3-2-1'},
+               {x:46,y:52,ic:'eye',a:{he:'רואים, נוגעים,',ar:'يرى، يلمس،',en:'See, touch,'},b:{he:'שומעים, מריחים',ar:'يسمع، يشمّ',en:'hear, smell'},bw:1}]},
+  {big:'breath',c:[{x:46,y:13,a:{he:'שאיפה 4',ar:'شهيق 4',en:'In for 4'},b:{he:'החזקה 4, נשיפה 6',ar:'حبس 4، زفير 6',en:'hold 4, out 6'}},
+                   {x:46,y:56,ic:'hands',a:{he:'נשמו',ar:'تنفّس',en:'Breathe'},b:{he:'יחד',ar:'معه',en:'together'}}]},
+  {big:'quiet',c:[{x:46,y:13,a:{he:'מקום שקט',ar:'مكان هادئ',en:'A quiet place'},b:{he:'פחות רעש ואור',ar:'ضجيج وضوء أقل',en:'less noise, light'}}]},
+  {big:'no',c:[{x:46,y:13,a:{he:'לא להתווכח',ar:'لا تجادل',en:'Don\'t argue'},b:{he:'לא "תירגע/י"',ar:'لا تقل "اهدأ"',en:'no "calm down"'}}]},
+  {big:'ask',c:[{x:46,y:13,a:{he:'שאלו ישירות',ar:'اسأل مباشرة',en:'Ask directly'},b:{he:'וברוגע',ar:'وبهدوء',en:'and calmly'}},
+                {x:46,y:56,ic:'#1201',p:1,a:{he:'ער״ן',ar:'عيران',en:'ERAN'},b:'1201'}]},
+  {big:'clock',c:[{x:46,y:13,a:{he:'הישארו איתו/ה',ar:'ابقَ معه',en:'Stay with them'},b:{he:'עד שמגיעה עזרה',ar:'حتى تصل المساعدة',en:'until help comes'}}]}
  ],
  bone:[
   {img:'o1',c:[{x:22,y:13,ic:'drop',p:1,a:{he:'עצרו',ar:'أوقف',en:'Stop'},b:{he:'דימום',ar:'النزيف',en:'bleeding'},fb:9},
