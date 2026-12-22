@@ -23,7 +23,7 @@ SEED="""(arg)=>{ const now=Date.now(); const g=gdState();
  try{ if(!SS.checkin) SS.checkin={}; SS.checkin.SHOMERs=['m0','m1']; }catch(e){}
  try{ saveStore(); }catch(e){}
  try{ gdRenderMarkers(); }catch(e){ return 'render err '+e.message; }
- try{ if(typeof MAP!=='undefined'&&MAP){ MAP.setView([arg.me[0]+0.0003,arg.me[1]],17,{animate:false}); window._shotView=[arg.me[0]+0.0003,arg.me[1]]; } }catch(e){}
+ try{ if(typeof MAP!=='undefined'&&MAP){ MAP.setView([arg.me[0]-0.0008,arg.me[1]],17,{animate:false}); window._shotView=[arg.me[0]-0.0008,arg.me[1]]; } }catch(e){}
  return 'ok '+g.pairs.length; }"""
 async def page(b, lang="he", video=None):
     kw=dict(viewport={"width":360,"height":640},device_scale_factor=3,locale="he-IL" if lang=="he" else "en-US",
@@ -50,7 +50,7 @@ async def page(b, lang="he", video=None):
     await pg.evaluate("()=>{document.querySelectorAll('#tp-bar,#nudge-bar,#dyk-bar,#loc-bar').forEach(function(e){e.remove()}); var f=document.getElementById('fb-status'); if(f) f.style.visibility='hidden';}")
     return ctx,pg
 async def shot(pg,name):
-    try: await pg.evaluate("()=>{try{ if(window._shotView&&typeof MAP!=='undefined'&&MAP){ MAP.setView(window._shotView,17,{animate:false}); } }catch(e){}}"); await pg.wait_for_timeout(900)
+    try: await pg.evaluate("()=>{try{ if(window._shotView&&typeof MAP!=='undefined'&&MAP){ MAP.setView(window._shotView,window._shotZoom||17,{animate:false}); } }catch(e){}}"); await pg.wait_for_timeout(900)
     except Exception: pass
     try: await pg.evaluate("()=>{try{document.activeElement&&document.activeElement.blur()}catch(e){}}")
     except Exception: pass
@@ -96,7 +96,7 @@ async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(args=["--no-sandbox","--disable-dev-shm-usage","--autoplay-policy=no-user-gesture-required"])
         await scene(b,"f1_map")
-        await scene(b,"f2_incoming","()=>{showIncomingSOS('u0','נועה',{lat:32.0789,lng:34.7729,ts:Date.now(),name:'נועה'},0); return 'ok'}",2500)
+        await scene(b,"f2_incoming","()=>{showIncomingSOS('u0','נועה',{lat:32.0789,lng:34.7729,ts:Date.now(),name:'נועה'},0); window._shotView=[32.0809,34.7740]; window._shotZoom=16; return 'ok'}",2500)
         await scene(b,"f3_lock","()=>{window._pwrOK=true; try{pwrStepOpen()}catch(e){return 'err '+e.message} return 'ok'}",2500)
         await scene(b,"f5_cpr","()=>{op('sh-guide'); openGuideTopic('cpr'); return 'ok'}",2200)
         log("blocked requests",BLOCKED[0],"of them writes",BLOCKED[1])
