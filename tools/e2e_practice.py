@@ -37,6 +37,11 @@ async def m():
         ck('no longer due; reminder in ~30 days',await E("!pwrStepNeeded()&&!trnDue()&&Math.round((SS.trn.next-Date.now())/86400000)===30"))
         ck('nothing was sent or counted as an SOS',await E("sosPhase==='idle'&&!(SS.sosHistory||[]).length&&!(SS.sos.activeToday)"))
         await E("volTestClose()")
+        # a try felt on the open phone and locked at once, late in the window: it must still count, with no "not yet"
+        await E("pwrStepOpen()"); await p.wait_for_timeout(1500); lost=0
+        for k in range(2):
+            await E("_trn.t0=Date.now()-20000; _trn.missAt=Date.now()+5000; __N.gesture(); __N.lock()"); await p.wait_for_timeout(250); await E("__N.unlock()"); await p.wait_for_timeout(250); lost+=int(await E(T)!=k+1)+int(await E("_trn.miss>0"))
+        ck('a try felt just before locking is never lost',lost==0,lost); await E("volTestClose(); SS.trn.pass=Date.now()")
         # power + shake switched off: no promise that it is real
         await E("SS.pwrShake={enabled:false}; pwrStepOpen()"); await p.wait_for_timeout(200); await E("__N.hits=3"); await p.wait_for_timeout(1300); ck('passed while switched off: says off and offers to turn it on',await E("!!document.getElementById('trn-on')")); await E("document.getElementById('trn-on').click()"); ck('Turn it on works',await E("pwrWanted()&&!document.getElementById('vol-test')"))
         # the window is renewed long before it can run out, and hits survive the renewal
@@ -63,6 +68,7 @@ async def m():
         await E("SS.trn={pass:Date.now(),next:Date.now()+9e9}; sosNativeCdOK=function(){return false}; triggerSOS('manual'); cancelCountdown()"); ck('one cancelled alarm: no help card',await E("SS.trn.mis.length===1&&!trnHelpDue()"))
         await E("SS.trn.mis=[Date.now()-3*86400000,Date.now()-60000]"); ck('two, but the last one a minute ago: wait',await E("!trnHelpDue()"))
         await E("SS.trn.mis=[Date.now()-3*86400000,Date.now()-700000]"); ck('two in a week, 10 minutes later: due',await E("trnHelpDue()"))
+        await E("volTestClose(); POPQ.q=[]; POPQ.shown=false; __N.lock(); __N.unlock()"); ck('help is queued on the next return to the app',await E("POPQ.q.some(function(x){return x.key==='trn-help'})||!!document.getElementById('mis-ok')")); await E("POPQ.q=[]; clearInterval(POPQ.t); POPQ.t=null")
         await E("trnHelpOpen()"); await p.wait_for_timeout(400); await p.screenshot(path=f'{OUT}/{LANG}-5.png'); ck('not again for 14 days',await E("!trnHelpDue()"))
         await E("document.getElementById('mis-ways').click()"); await p.wait_for_timeout(400); await p.screenshot(path=f'{OUT}/{LANG}-6.png')
         await E("volTestClose(); SS.trn.mis=[8*86400000+1].map(function(x){return Date.now()-x}); trnMistake()"); ck('old mistakes are forgotten after a week',await E("SS.trn.mis.length===1"))

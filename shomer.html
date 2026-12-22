@@ -4925,19 +4925,20 @@ function trnRound(show){
 function pwrPaint(n){ var e=document.getElementById('pwr-cks'); if(!e) return; var h='';
   for(var i=0;i<PWR_PASSES;i++) h+='<span class="vp-ck'+(i<n?' on':'')+'" aria-hidden="true">✓</span>';
   e.innerHTML=h; e.setAttribute('aria-label',n+' / '+PWR_PASSES); }
-function trnPoll(){ try{
-  if(!_trn || _trn.busy || document.hidden) return; var p=shomerNativePlugin(), me=_trn; if(!(p && p.pwrTestStatus) || !document.getElementById('pwr-cks')) return;
+function trnPoll(hid){ try{   /* hid: one last look as the phone is locked, so a try felt just before that still counts */
+  hid=hid===true; if(!_trn || _trn.busy || (document.hidden && !hid)) return; var p=shomerNativePlugin(), me=_trn; if(!(p && p.pwrTestStatus) || !document.getElementById('pwr-cks')) return;
   p.pwrTestStatus().then(function(v){
     if(me!==_trn || _trn.busy) return;
     _trn.seen=Math.max(_trn.seen,(v&&v.hits)||0); var n=Math.min(PWR_PASSES,_trn.base+_trn.seen), up=n>_trn.n; _trn.n=n;
     if(up){ _trn.miss=0; _trn.missAt=0; document.getElementById('trn-two').hidden=true; pwrPaint(n);
       if(n>=PWR_PASSES){ trnPassed(); return; }
       trnRound(); trnTell(lsT('זה עבד. עוד פעם.','نجح ذلك. مرة أخرى.','That worked. Once more.'),true); }
-    else if(_trn.missAt && Date.now()>_trn.missAt) trnMissed();   /* the 6 s shake window has passed with nothing felt */
-    if(!(v&&v.on) || Date.now()-_trn.t0>30000) trnStart();        /* keep the window fresh while the card is on screen, so it never runs out in the middle of a try */
+    else if(_trn.missAt && (hid || Date.now()>_trn.missAt)) trnMissed();   /* the 6 s shake window has passed with nothing felt */
+    if(!(v&&v.on) || Date.now()-_trn.t0>(hid?15000:30000)) trnStart();        /* keep the window fresh while the card is on screen, so it never runs out in the middle of a try */
   }).catch(function(){}); }catch(e){} }
-document.addEventListener('visibilitychange',function(){ if(!_trn) return;
-  if(document.hidden){ if(_trn.missAt) trnMissed(); _trn.hidAt=Date.now(); if(Date.now()-_trn.t0>15000) trnStart(); }   /* a full 3 minutes from the moment the phone is locked */
+document.addEventListener('visibilitychange',function(){
+  if(!_trn){ if(!document.hidden) trnHelpMaybe(); return; }
+  if(document.hidden){ _trn.hidAt=Date.now(); trnPoll(true); }   /* count first, then renew: a fresh 3 minutes from the moment the phone is locked */
   else { if(_trn.hidAt && Date.now()-_trn.hidAt>2500) _trn.missAt=Date.now()+7000; _trn.hidAt=0; trnPoll(); } });
 function trnMissed(){ _trn.miss++; _trn.missAt=0;
   trnTell(lsT('עוד לא. לחצו פעם אחת, חכו לרטט, ונערו חזק יותר.','ليس بعد. اضغطوا مرة واحدة، انتظروا الاهتزاز، ثم هزّوا بقوة أكبر.','Not yet. Press once, wait for the buzz, then shake harder.'));
@@ -5008,9 +5009,11 @@ function trnRemindOpen(){
   document.getElementById('rem-off').onclick=trnOff;
   return true;
 }
+/* also asked on every return to the app: the help is due 10 minutes after the last mistake, not at that moment */
+function trnHelpMaybe(){ try{ if(SS && SS.onboarded && trnHelpDue()) popupSchedule('trn-help',1,trnHelpOpen); }catch(e){} }
 function trnMaybe(){ try{
   if(!(SS && SS.onboarded) || drillShabbatNow()) return;
-  if(trnHelpDue()) popupSchedule('trn-help',1,trnHelpOpen);
+  trnHelpMaybe();
   if(trnDue() && !drillSuppressed()) popupSchedule('trn-again',4,trnRemindOpen);
 }catch(e){} }
 function trnRows(){ var r=document.getElementById('trn-row'); if(r) r.hidden=!(window._pwrOK && pwrWanted());
