@@ -11,10 +11,10 @@ NEW='https://shomer-verify-v2-9638.twil.io'; OLD='https://shomer-verify-8701-pro
 CORS={'Access-Control-Allow-Origin':'*'}; ME='972541112233'; REV='972500000000'
 HOUR={'he':'בעוד שעה','en':'an hour','ar':'بعد ساعة'}[LANG]; WRONG={'he':'קוד שגוי','en':'Wrong code','ar':'Wrong code'}[LANG]
 def ck(n,ok,x=None): R.append(bool(ok)); print(('PASS ' if ok else 'FAIL ')+LANG+' '+n+('' if x is None else '  '+json.dumps(x,ensure_ascii=False)[:260]),flush=True)
-async def fresh(pw,U,phone,limit=None):
+async def fresh(pw,U,phone,limit=None,tz='Asia/Jerusalem'):
     """limit: None = codes go out; a dict = the answer that comes with HTTP 429"""
     b=await launch(pw); calls=[]
-    p=await page(b,U,LANG,{"onboarded":False,"lang":LANG,"user":{"name":"Tester","phone":phone}}); E=p.evaluate
+    p=await page(b,U,LANG,{"onboarded":False,"lang":LANG,"user":{"name":"Tester","phone":phone}},tz=tz); E=p.evaluate
     async def tw(r):
         q=r.request; u=q.url; f={k:v[0] for k,v in parse_qs(q.post_data or '').items()}; calls.append((q.method,u,f))
         if u==NEW+'/sendOTP': a,s=(limit,429) if limit else ({'success':True,'status':'pending'},200)
@@ -45,7 +45,8 @@ async def m():
         for lim in ({'success':False,'error':'rate_limited'},{'success':False,'error':'Max send attempts reached','code':60203}):
             p,E,c=await fresh(pw,U,ME,lim); await E("showSMSCodeScreen()"); await p.wait_for_timeout(2200); s=await E(st)
             ck('send limit: says to try again in an hour',HOUR in s,s); ck('send limit: no automatic voice call',len(c)==1,[x[2].get('channel') for x in c]); ck('the button works again after it',await E("!document.getElementById('ob-resend-btn').disabled"))
-            await p.screenshot(path=f'{OUT}/{LANG}-limit.png'); await p.b.close()
+            ck('send limit in Israel: 100','100' in s); await p.screenshot(path=f'{OUT}/{LANG}-limit.png'); await p.b.close()
+        p,E,c=await fresh(pw,U,'12125550123',{'success':False,'error':'rate_limited'},'America/New_York'); await E("showSMSCodeScreen()"); await p.wait_for_timeout(1500); s=await E(st); ck('send limit in the US: 911, not 100','911' in s and '100' not in s,s); await p.screenshot(path=f'{OUT}/{LANG}-limit-us.png'); await p.b.close()
         # 4. invites
         p,E,c=await fresh(pw,U,ME); await E("SS.user.phone='%s'; SS.user.inviteName='Tester'; FB.uid='testuid'"%ME); ok=await E("sendInviteSMS('972541119999','Dana','tok1','123')"); await p.wait_for_timeout(500)
         ck('an invite goes to the first service, once',ok is True and len(c)==1 and c[0][:2]==('POST',OLD+'/sendInvite'),[x[1] for x in c])

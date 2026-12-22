@@ -2823,7 +2823,7 @@ body.otp-active .ob-steps{display:none!important;}
  <div class="sh-head"><span class="sh-ttl" id="help-ttl" data-he="עזרה לא-דחופה" data-en="Non-urgent help" data-ar="مساعدة غير عاجلة">עזרה לא-דחופה</span><button class="sh-x" onclick="cl('sh-help')" aria-label="סגור"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></div>
  <div class="sh-body">
  <p style="font-size:12px;color:var(--tx2);margin-bottom:10px;line-height:1.7" data-he="לא מצב חירום, אבל צריך/ה עזרה? בחר/י מה מתאים." data-en="Not an emergency, but you need help? Pick what fits." data-ar="ليست حالة طوارئ لكنك تحتاج مساعدة؟ اختر ما يناسبك.">לא מצב חירום, אבל צריך/ה עזרה? בחר/י מה מתאים.</p>
- <div style="font-size:11.5px;line-height:1.65;padding:9px 11px;border-radius:10px;border:1px solid rgba(209,0,41,.45);background:rgba(209,0,41,.10);color:#FF8089;margin-bottom:18px" data-he="בסכנה מיידית? אל תשתמש/י בדף הזה - חייג/י 100 או לחץ/י SOS." data-en="In immediate danger? Don't use this page - call 100 or press SOS." data-ar="في خطر مباشر؟ لا تستخدم هذه الصفحة - اتصل بـ100 أو اضغط SOS.">בסכנה מיידית? אל תשתמש/י בדף הזה - חייג/י 100 או לחץ/י SOS.</div>
+ <div id="em-now" style="font-size:11.5px;line-height:1.65;padding:9px 11px;border-radius:10px;border:1px solid rgba(209,0,41,.45);background:rgba(209,0,41,.10);color:#FF8089;margin-bottom:18px" data-he="בסכנה מיידית? אל תשתמש/י בדף הזה - חייג/י 100 או לחץ/י SOS." data-en="In immediate danger? Don't use this page - call 100 or press SOS." data-ar="في خطر مباشر؟ لا تستخدم هذه الصفحة - اتصل بـ100 أو اضغط SOS.">בסכנה מיידית? אל תשתמש/י בדף הזה - חייג/י 100 או לחץ/י SOS.</div>
 
  <div style="font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--g3);margin:0 0 8px" data-he="מישהו שאני סומך/ת עליו" data-en="Someone I trust" data-ar="شخص أثق به">מישהו שאני סומך/ת עליו</div>
  <div style="font-size:11.5px;color:var(--tx2);margin:0 0 7px" data-he="מה קרה?" data-en="What's going on?" data-ar="ما الأمر؟">מה קרה?</div>
@@ -9296,7 +9296,7 @@ function responderSafetyOK(){
   var msg = he ? 'הבטיחות שלך קודמת.\n\nאין לעמת אף אחד ואין להתערב פיזית. התקשרו למשטרה (100) ותנו לה לטפל. שמרו מרחק והיו עדים בלבד.\n\nהמענה הוא התנדבותי ובאחריותך האישית.'
     : ar ? 'سلامتك أولاً.\n\nلا تواجه أحداً ولا تتدخّل جسدياً. اتصل بالشرطة (100) ودعها تتولّى الأمر. حافظ على مسافة وكن شاهداً فقط.\n\nالاستجابة طوعية وعلى مسؤوليتك.'
     : 'Your safety comes first.\n\nDo not confront anyone or physically intervene. Call the police (100) and let them handle it. Keep your distance and act as a witness only.\n\nResponding is voluntary and at your own risk.';
-  var ok = confirm(msg);
+  var ok = confirm(emLocalize(msg));
   if(ok){ try{ localStorage.setItem('shomerResponderAck','1'); }catch(e){} }
   return ok;
 }
@@ -10013,7 +10013,7 @@ function importantCheck(notes){
 function openGuide(){ dykUsed('guide'); guideBackToList(); guideRenderList(''); var s=document.getElementById('guide-search'); if(s)s.value=''; guideApplyLang(); op('sh-guide'); }
 function guideApplyLang(){ var L=currentLang==='ar'?'ar':currentLang==='en'?'en':'he', he=L==='he';
  setText('guide-ttl', he?'מדריך חירום':L==='ar'?'دليل الطوارئ':'Emergency Guide');
- setText('gd-disc', GUIDE_DISC[L]); try{ setText('gd-sym-lbl', GSY.btn[L]); }catch(e){} setText('gd-back-lbl', he?'חזרה לרשימה':L==='ar'?'العودة للقائمة':'Back to list');
+ setText('gd-disc', emLocalize(GUIDE_DISC[L])); try{ setText('gd-sym-lbl', GSY.btn[L]); }catch(e){} setText('gd-back-lbl', he?'חזרה לרשימה':L==='ar'?'العودة للقائمة':'Back to list');
  try{ emApplyCountry(); }catch(e){ setText('gd-c101', he?'מד״א':L==='ar'?'إسعاف':'MDA'); setText('gd-c100', he?'משטרה':L==='ar'?'شرطة':'Police'); setText('gd-c102', he?'כבאות':L==='ar'?'إطفاء':'Fire'); }   /* v274: local numbers + labels */
  var s=document.getElementById('guide-search'); if(s)s.placeholder=(he?'חיפוש נושא…':L==='ar'?'ابحث عن موضوع…':'Search a topic…');
  setText('gd-verified', he?'כל ההנחיות אומתו מול הנחיות רשמיות: מד״א · AHA · ERC/Resus Council UK · הצלב האדום הבריטי · NHS · ILCOR. אינן תחליף לעזרה רפואית מקצועית.':L==='ar'?'جميع التعليمات مُوثّقة وفق إرشادات رسمية: نجمة داوود الحمراء · AHA · ERC/Resus Council UK · الصليب الأحمر البريطاني · NHS · ILCOR. ليست بديلاً عن المساعدة الطبية.':'Every instruction is verified against official guidelines: MDA · AHA · ERC/Resus Council UK · British Red Cross · NHS · ILCOR. Not a substitute for professional medical care.'); }
@@ -10136,7 +10136,7 @@ function openGuideTopic(id){ var L=currentLang==='ar'?'ar':currentLang==='en'?'e
  var _n=emergencyNums(), _l=emLabels();   /* v274: dial the local numbers, not Israel's */
  html+='<div class="gd-calls" style="margin-top:4px"><button class="gd-call em" onclick="callNum(ambulanceNum())"><b>'+ESC(_n.a)+'</b><span>'+ESC(_l.a)+'</span></button><button class="gd-call" onclick="callNum(policeNum())"><b>'+ESC(_n.p)+'</b><span>'+ESC(_l.p)+'</span></button><button class="gd-call" onclick="callNum(fireNum())"><b>'+ESC(_n.f)+'</b><span>'+ESC(_l.f)+'</span></button></div>';
  html+=guideRelatedHtml(g.id,L);   /* v276: wrong card? jump sideways, no stress-scrolling */
- html+='<div class="gd-disc" style="margin-top:12px">'+GUIDE_DISC[L]+'</div>';
+ html+='<div class="gd-disc" style="margin-top:12px">'+emLocalize(GUIDE_DISC[L])+'</div>';
  html+='<div class="gd-src">'+(he?'מקור: ':L==='ar'?'المصدر: ':'Source: ')+ESC(g.src)+'</div>';
  try{ gReadStop(); }catch(e){} try{ cprStop(); }catch(e){} gRead.id=g.id;
  d.innerHTML=html; if(_art){ gdStepGo(0,1); gdSwipeInit(); gdAutoStart(); } else GD_SP.id=null;
@@ -10923,7 +10923,7 @@ function guideSymptoms(){
       +'<span style="flex:1;min-width:0"><span class="gd-row-t">'+T(s[1])+'</span><span class="gd-row-s">'+T(GSY.card)+ESC(g.t[L])+'</span></span>'
       +'<span class="gd-chev" aria-hidden="true">'+(he||ar?'‹':'›')+'</span></button></div>'; });
   h+='</div><button type="button" class="gd-sym-call" style="margin-top:6px" onclick="callNum(ambulanceNum())">📞 '+T(GSY.none)+'</button>';
-  h+='<div class="gd-disc" style="margin-top:12px">'+GUIDE_DISC[L]+'</div>';
+  h+='<div class="gd-disc" style="margin-top:12px">'+emLocalize(GUIDE_DISC[L])+'</div>';
   d.innerHTML=h;
   document.getElementById('guide-list-view').style.display='none';
   document.getElementById('guide-detail-view').style.display='block';
@@ -11020,7 +11020,7 @@ function tourShow(){
  var last=_tour.i===_tour.steps.length-1;
  var nextLbl=last?(he?'סיום':currentLang==='ar'?'إنهاء':'Done'):(he?'הבא':currentLang==='ar'?'التالي':'Next');
  var skipLbl=he?'דלג':currentLang==='ar'?'تخطٍ':'Skip';
- bub.innerHTML='<h4><span class="tb-ic"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">'+st.ic+'</svg></span>'+ESC(st.t)+'</h4><p>'+ESC(st.b)+'</p><div class="tour-row"><div class="tour-dots">'+dots+'</div><div class="tour-btns"><button class="tour-skip" onclick="tourEnd()">'+skipLbl+'</button><button class="tour-next" onclick="tourNext()">'+nextLbl+'</button></div></div>';
+ bub.innerHTML='<h4><span class="tb-ic"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">'+st.ic+'</svg></span>'+ESC(st.t)+'</h4><p>'+ESC(emMsg(st.b))+'</p><div class="tour-row"><div class="tour-dots">'+dots+'</div><div class="tour-btns"><button class="tour-skip" onclick="tourEnd()">'+skipLbl+'</button><button class="tour-next" onclick="tourNext()">'+nextLbl+'</button></div></div>';
  bub.style.visibility='hidden'; bub.style.left='0px'; bub.style.top='0px';
  requestAnimationFrame(function(){
   var bw=bub.offsetWidth, bh=bub.offsetHeight, gap=12;
@@ -11033,6 +11033,7 @@ function tourShow(){
 }
 function toast(txt,cls,act){
  if(typeof arTr==='function')txt=arTr(txt);
+ if(typeof emMsg==='function')txt=emMsg(txt);
  const c=document.getElementById('toasts');
  const cm={red:'#CC1426',grn:'#2ECC71',amb:'#C07808',pur:'#8E4DFF','':`#C9A84C`};
  const col=cm[cls||''];
@@ -13016,7 +13017,7 @@ function respondToSOS(lat,lng,label,opt){
   respStaleUid=_rStale?_rUid:null;
   const pill=document.getElementById('resp-pill'); if(pill){ pill.classList.add('on'); pill.classList.toggle('sos',!!opt.key); pill.classList.toggle('stale',_rStale); }
   const he=currentLang==='he', ar=currentLang==='ar';
-  setText('resp-pill-dis', he?'לא תחליף לחיוג 100 / 101 / 102':ar?'ليس بديلاً عن الاتصال 100 / 101 / 102':'Not a substitute for calling 100 / 101 / 102');
+  emSetText('resp-pill-dis', he?'לא תחליף לחיוג 100 / 101 / 102':ar?'ليس بديلاً عن الاتصال 100 / 101 / 102':'Not a substitute for calling 100 / 101 / 102');
   updateResponderDistance();
   if(!opt.quiet) toast(he?'ניווט מגיב/ה פעיל - מסלול חי':'Responder nav active - live route','amb');
 }
@@ -13482,9 +13483,14 @@ function emCountryName(cc){ cc=cc||emergCountry(); try{ if(window.Intl&&Intl.Dis
 function call100Lbl(){ return String(T('call100')).replace('100', policeNum()); }
 /* Swap Israel's 100/101/102 inside Israeli-authored text for the local numbers (outside IL only).
    "100" is only replaced when it is not a rate/range (100-120 compressions, 100/min). */
-function emLocalize(s){ if(s==null||emIsIL()) return s; var n=emergencyNums();
-  return String(s).replace(/1201 \((ERAN|ער"ן|ער״ן)\) (or|או) /g,'').replace(/(^|[^\d])101(?!\d)/g,'$1'+n.a).replace(/(^|[^\d])102(?!\d)/g,'$1'+n.f)
-    .replace(/(^|[^\d])100(?![\d–\-\/])/g,'$1'+n.p).replace(/\((MDA|מד״א|מד"א)\)/g,'('+emLabels().a+')').replace(/(\d{3}) (?:and |or |ו-|או |و|أو )\1(?!\d)/g,'$1'); }
+function emLocalize(s){ if(s==null||emIsIL()) return s; var n=emergencyNums(), to={'100':n.p,'101':n.a,'102':n.f};
+  /* one pass, so a swapped-in number is never swapped again (India: ambulance is 102) */
+  return String(s).replace(/1201 \((ERAN|ער"ן|ער״ן)\) (or|או) /g,'').replace(/(^|[^\d])(100|101|102)(?!\d)/g,function(m,b,x,at,all){ return (x==='100'&&/[–\-\/]/.test(all.charAt(at+m.length)))?m:b+to[x]; })
+    .replace(/\((MDA|מד״א|מד"א|نجمة داوود الحمراء)\)/g,'('+emLabels().a+')').replace(/(\d{2,5})(?:(?: and | or | ו-| או | و| أو | \/ )\1)+(?!\d)/g,'$1'); }
+/* v471: a message that tells people whom to call shows the number of the country they are in, and follows them when it changes. */
+var _emRaw={};
+function emSetText(id,raw){ _emRaw[id]=raw; setText(id,emLocalize(raw)); }
+function emMsg(t){ try{ return /call|dial|police|חייג|התקשר|اتصل|بالشرطة/i.test(t)?emLocalize(t):t; }catch(e){ return t; } }
 /* Re-label every static emergency control for the country the user is in. Israel = original UI. */
 function emApplyCountry(){
   var il=emIsIL(), n=emergencyNums(), lb=emLabels(), cn=il?'':(' · '+emCountryName());
@@ -13511,6 +13517,7 @@ function emApplyCountry(){
   }
   /* Emergency-guide quick-dial row */
   [['gd-c101',n.a,lb.a],['gd-c100',n.p,lb.p],['gd-c102',n.f,lb.f]].forEach(function(x){ var s=document.getElementById(x[0]); if(!s) return; s.textContent=x[2]; var bb=s.previousElementSibling; if(bb&&bb.tagName==='B') bb.textContent=x[1]; });
+  try{ for(var k in _emRaw) setText(k,emLocalize(_emRaw[k])); var dn=document.getElementById('em-now'); if(dn) dn.textContent=emLocalize(dn.getAttribute('data-'+(currentLang==='he'||currentLang==='ar'?currentLang:'en'))); }catch(e){}
   try{ var sec=document.getElementById('leg-stats-sec'); if(sec) sec.style.display=il?'':'none'; }catch(e){}   /* Israel Police statistics: hide the legend abroad */
 }
 /* Convert any human input into E.164 digits. Handles +, 00, national 0-prefix, or bare. */
@@ -14462,7 +14469,7 @@ function legalApplyI18n(){
  :ar?'بالدخول فإنك توافق على <button type="button" class="lnk-inline" onclick="openLegal(\'tos\')">شروط الاستخدام</button> و<button type="button" class="lnk-inline" onclick="openLegal(\'privacy\')">سياسة الخصوصية</button>. مشاركة الموقع تتم بالموافقة فقط.'
  :'By entering you agree to the <button type="button" class="lnk-inline" onclick="openLegal(\'tos\')">Terms of Service</button> and <button type="button" class="lnk-inline" onclick="openLegal(\'privacy\')">Privacy Policy</button>. Location sharing is consent-only.';
  /* SAFETY-CRITICAL - emergency dialing instruction; native-Arabic review required */
- setText('sos-cd-legal-txt',he?'שומר אינו מתקשר לרשויות. במצב חירום חייגו 100 / 101 / 102 בעצמכם.':ar?'شومير لا يتصل بالسلطات. في حالة الطوارئ اتصل بـ 100 / 101 / 102 بنفسك.':'Shomer does not call authorities. In an emergency, dial 100 / 101 / 102 yourself.');
+ emSetText('sos-cd-legal-txt',he?'שומר אינו מתקשר לרשויות. במצב חירום חייגו 100 / 101 / 102 בעצמכם.':ar?'شومير لا يتصل بالسلطات. في حالة الطوارئ اتصل بـ 100 / 101 / 102 بنفسك.':'Shomer does not call authorities. In an emergency, dial 100 / 101 / 102 yourself.');
  setText('disc-ttl',he?' כתב ויתור חירום':' Emergency disclaimer');
  setText('tos-ttl',he?'תנאי שימוש':'Terms of Service');
  setText('priv-ttl',he?'מדיניות פרטיות':'Privacy Policy');
@@ -16517,7 +16524,7 @@ function openReport(){
   }).join('');
   d.innerHTML='<div class="rep-card">'
     +'<div class="rep-h">'+(he?'דיווח על אירוע':'Report an event')+'</div>'
-    +'<div class="rep-sub">'+(he?'הדיווח נשמר במערכת בלבד ואף אחד לא מקבל עליו התראה. במצב חירום חייגו 100 / 101 / 102.':'The report is only saved in the system and nobody is alerted. In an emergency call 100 / 101 / 102.')+'</div>'
+    +'<div class="rep-sub">'+emLocalize(he?'הדיווח נשמר במערכת בלבד ואף אחד לא מקבל עליו התראה. במצב חירום חייגו 100 / 101 / 102.':'The report is only saved in the system and nobody is alerted. In an emergency call 100 / 101 / 102.')+'</div>'
     +'<div class="rep-grid">'+btns+'</div>'
     +'<textarea class="rep-note" id="rep-note" maxlength="140" placeholder="'+(he?'פרטים (לא חובה)':'Details (optional)')+'"></textarea>'
     +'<button class="btn-ghost rep-close">'+(he?'ביטול':'Cancel')+'</button>'
@@ -17518,7 +17525,7 @@ function showIncomingSOS(puid, nm, v, oldTs){
    +'</div>'
    +'<button class="in-b sdn" style="margin-top:8px;width:100%;background:transparent;border:1px solid rgba(255,255,255,.35)">'+(he?'🔕 בדקתי שהם בטוחים - השתק אזעקה':ar?'🔕 تأكّدت أنه بأمان - أسكِت الإنذار':'🔕 I checked they are safe - stand down alarm')+'</button>'
    +'<div class="in-sos-dist"></div>'
-   +'<div class="in-sos-dis">'+(he?'⚠ SH✡MER אינו תחליף לחיוג 100 / 101 / 102':ar?'⚠ SH✡MER ليس بديلاً عن الاتصال بـ 100 / 101 / 102':'⚠ SH✡MER is not a substitute for calling 100 / 101 / 102')+'</div>';
+   +'<div class="in-sos-dis">'+emLocalize(he?'⚠ SH✡MER אינו תחליף לחיוג 100 / 101 / 102':ar?'⚠ SH✡MER ليس بديلاً عن الاتصال بـ 100 / 101 / 102':'⚠ SH✡MER is not a substitute for calling 100 / 101 / 102')+'</div>';
   if(oldTs){ d.classList.add('old'); d.style.animation='none'; }
   document.body.appendChild(d);
   /* v280: the route to them is ALWAYS drawn as soon as the alert opens (no opt-in) */
@@ -19201,7 +19208,7 @@ async function sendTwilioOTP(channel){
       It used to trigger the automatic voice call, which costs more and defeats the limit. */
    if(/60203|rate.?limit|too many/i.test(errStr) || (data&&data._status===429)){
      var _ar=currentLang==='ar';
-     if(statusEl)statusEl.textContent=he?"⏳ נשלחו יותר מדי קודים למספר הזה. נסו שוב בעוד שעה. במצב חירום חייגו 100.":_ar?"⏳ أُرسلت رموز كثيرة جدًا لهذا الرقم. حاولوا مجددًا بعد ساعة. في حالة الطوارئ اتصلوا بـ 100.":"⏳ Too many codes were sent to this number. Please try again in an hour. In an emergency, call 100.";
+     if(statusEl)statusEl.textContent=emLocalize(he?"⏳ נשלחו יותר מדי קודים למספר הזה. נסו שוב בעוד שעה. במצב חירום חייגו 100.":_ar?"⏳ أُرسلت رموز كثيرة جدًا لهذا الرقم. حاولوا مجددًا بعد ساعة. في حالة الطوارئ اتصلوا بـ 100.":"⏳ Too many codes were sent to this number. Please try again in an hour. In an emergency, call 100.");
      if(btn){btn.disabled=false;btn.textContent=he?"לא קיבלת/ה קוד? שלח/י שוב":"No code? Send again";}
      return;
    }
@@ -21635,7 +21642,7 @@ function drillRenderProfile(){
     q('.tk-s').textContent=o.body||(o.paired?L('זקוק/ה לעזרה - עכשיו','needs help - right now','بحاجة إلى مساعدة - الآن'):L('מישהו באזור שלך צריך עזרה','Someone in your area needs help','شخص في منطقتك بحاجة إلى مساعدة'));
     q('.tk-b').textContent=o.paired?L('ראיתי - פתח/י את האירוע','I see it - open the event','رأيت - افتح الحدث'):L('ראיתי - הצג/י את האזור','I see it - show the area','رأيت - اعرض المنطقة');
     q('.tk-b2').textContent=L('השתק/י','Silence','إسكات');
-    q('.tk-d').textContent=L('⚠ SH✡MER אינו תחליף לחיוג 100 / 101 / 102','⚠ SH✡MER is not a substitute for calling 100 / 101 / 102','⚠ SH✡MER ليس بديلاً عن الاتصال بـ 100 / 101 / 102');
+    q('.tk-d').textContent=emLocalize(L('⚠ SH✡MER אינו תחליף לחיוג 100 / 101 / 102','⚠ SH✡MER is not a substitute for calling 100 / 101 / 102','⚠ SH✡MER ليس بديلاً عن الاتصال بـ 100 / 101 / 102'));
     try{ var _fl=q('.tk-fl'), _ft=(o.paired&&typeof sosFloorText==='function')?sosFloorText(o.floor||''):''; _fl.textContent=_ft?('🏢 '+_ft):''; _fl.hidden=!_ft; }catch(e){}   /* v355: floor - paired SOS only */
     el.setAttribute('data-key',o.key);
     el.classList.add('on'); el.setAttribute('aria-hidden','false');
