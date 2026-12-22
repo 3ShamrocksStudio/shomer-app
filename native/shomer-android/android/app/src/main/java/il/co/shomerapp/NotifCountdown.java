@@ -126,6 +126,7 @@ final class NotifCountdown {
     clear();
     if (alarm != null) alarm.stop(true);
     LockSos.log("notification countdown cancelled at " + (SystemClock.elapsedRealtime() - t0) + " ms, nothing sent");
+    LockSos.noteCancel(app);
     try { VolumeSos.unlock(); } catch (Throwable e) {}
     cd = null;
   }

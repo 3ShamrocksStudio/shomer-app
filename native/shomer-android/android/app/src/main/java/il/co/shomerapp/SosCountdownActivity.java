@@ -199,7 +199,7 @@ public class SosCountdownActivity extends Activity {
     h.removeCallbacks(tick);
     if (alarm != null) alarm.stop(true);   // 204: silence first, the moment Cancel is tapped
     try { if (tts != null) tts.stop(); } catch (Throwable e) {}
-    if (cd != null && cd.cancel()) { LockSos.log("countdown cancelled at " + (SystemClock.elapsedRealtime() - t0) + " ms, nothing sent"); try { VolumeSos.unlock(); } catch (Throwable e) {} }
+    if (cd != null && cd.cancel()) { LockSos.log("countdown cancelled at " + (SystemClock.elapsedRealtime() - t0) + " ms, nothing sent"); LockSos.noteCancel(this); try { VolumeSos.unlock(); } catch (Throwable e) {} }
     clearNotification();
     finish();
   }
