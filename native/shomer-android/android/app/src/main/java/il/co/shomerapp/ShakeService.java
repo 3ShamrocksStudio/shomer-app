@@ -707,7 +707,7 @@ public class ShakeService extends Service implements SensorEventListener {
     try { return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(PREF_PWR, true); } catch (Throwable e) { return false; }
   }
   private boolean pwrTesting() {
-    try { return getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(PREF_PWR_TEST, 0) > android.os.SystemClock.elapsedRealtime(); } catch (Throwable e) { return false; }
+    try { long left = getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(PREF_PWR_TEST, 0) - android.os.SystemClock.elapsedRealtime(); return left > 0 && left <= 180000L; } catch (Throwable e) { return false; }   // 253: elapsedRealtime restarts at boot, so a value from before a restart must never keep practice on and swallow a real SOS
   }
 
   /* The display's own state changes are the presses: they arrive at once and one per change, where
@@ -806,7 +806,7 @@ public class ShakeService extends Service implements SensorEventListener {
   private void pwrFire() {
     long dt = android.os.SystemClock.elapsedRealtime() - pwrArmedAt;
     if (pwrTesting()) {   // practice: nothing is sent
-      try { android.content.SharedPreferences sp = getSharedPreferences(PREFS, Context.MODE_PRIVATE); sp.edit().putInt(PREF_PWR_HITS, sp.getInt(PREF_PWR_HITS, 0) + 1).commit(); } catch (Throwable e) {}
+      try { android.content.SharedPreferences sp = getSharedPreferences(PREFS, Context.MODE_PRIVATE); int hits = sp.getInt(PREF_PWR_HITS, 0) + 1; android.content.SharedPreferences.Editor ed = sp.edit().putInt(PREF_PWR_HITS, hits); if (hits >= 3) ed.putLong(PREF_PWR_TEST, 0L); ed.commit(); } catch (Throwable e) {}   // 253: three tries done = practice over at once, also while the phone stays locked
       LockSos.log("power + shake (practice) detected " + dt + " ms after the press, nothing sent");
       LockSos.buzz(this, 120); pwrH.postDelayed(() -> LockSos.buzz(this, 120), 220);
       pwrPracticeNote();
@@ -848,6 +848,13 @@ public class ShakeService extends Service implements SensorEventListener {
   private void volSessionSync() {}
 
   static boolean volSessionLive() { return false; }
+
+  /** 253: the app was swiped away in the middle of a practice: power + shake is real again at once. */
+  @Override
+  public void onTaskRemoved(Intent rootIntent) {
+    try { getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putLong(PREF_PWR_TEST, 0L).apply(); } catch (Throwable e) {}
+    super.onTaskRemoved(rootIntent);
+  }
 
   @Override
   public void onDestroy() {

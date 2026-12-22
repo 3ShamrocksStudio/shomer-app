@@ -39,6 +39,24 @@ final class LockSos {
 
   static boolean lockOn(Context c) { return pref(c, PREF_LOCK); }
 
+  /** 253: when countdowns were cancelled (times only, the last 10, on this phone only). The app reads them to
+   *  offer help after repeated alarms by mistake; the native countdown never told it before. */
+  static final String PREF_CANCELS = "sos_cancels";
+  static synchronized void noteCancel(Context c) {
+    try {
+      android.content.SharedPreferences sp = c.getSharedPreferences(ShakeService.PREFS, Context.MODE_PRIVATE);
+      String[] old = sp.getString(PREF_CANCELS, "").split(",");
+      StringBuilder b = new StringBuilder();
+      for (int i = Math.max(0, old.length - 9); i < old.length; i++) if (!old[i].isEmpty()) b.append(old[i]).append(',');
+      sp.edit().putString(PREF_CANCELS, b.append(System.currentTimeMillis()).toString()).commit();
+    } catch (Throwable e) {}
+  }
+  static org.json.JSONArray cancels(Context c) {
+    org.json.JSONArray a = new org.json.JSONArray();
+    try { for (String t : c.getSharedPreferences(ShakeService.PREFS, Context.MODE_PRIVATE).getString(PREF_CANCELS, "").split(",")) if (!t.isEmpty()) a.put(Long.parseLong(t)); } catch (Throwable e) {}
+    return a;
+  }
+
   /** Countdown length = the user's cancel window (5..15 s, default 10). Decision 9 Dec: no second window after it. */
   static int seconds(Context c) {
     try { return new SosCountdown(c.getSharedPreferences(ShakeService.PREFS, Context.MODE_PRIVATE).getInt(PREF_CD, SosCountdown.DEFAULT_SECONDS)).SECONDS; }

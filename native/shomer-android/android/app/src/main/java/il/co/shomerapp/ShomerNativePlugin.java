@@ -141,7 +141,7 @@ public class ShomerNativePlugin extends Plugin {
     c.getSharedPreferences(ShakeService.PREFS, Context.MODE_PRIVATE).edit()
         .putBoolean("shake_enabled", on != null && on).putString("shake_sens", sens)
         .putBoolean("shake_btn_gate", gate != null && gate).commit();
-    JSObject r = new JSObject(); r.put("ok", true); r.put("version", 468); r.put("btnGate", gate != null && gate);   // v448: plus SOS by pressing volume 5 times
+    JSObject r = new JSObject(); r.put("ok", true); r.put("version", 469); r.put("btnGate", gate != null && gate);   // v448: plus SOS by pressing volume 5 times
     /* v366: is the detector really running? v446: the sensor now sleeps until a volume press arms
        it, so this reports sReady - an accelerometer that registerListener accepted, armed on demand. */
     r.put("listening", ShakeService.sReady);
@@ -187,7 +187,7 @@ public class ShomerNativePlugin extends Plugin {
       }
     } catch (Throwable e) {}
     JSObject r = new JSObject();
-    r.put("ok", true); r.put("version", 468);   // 252: 209 plus the 17 Dec siren service type (Android 15). 209: power + shake also takes firm natural shakes (StrokeShake: gravity removed, hand turns counted), follows the shake sensitivity and the sensor range, clear double buzz when the press is heard. 208: power + shake listens to display AND screen broadcasts, lock press never blocks, easier shake, tick on arm. 207: lock then one press + shake fires; countdown UI failure falls back to the notification. 206: Cancel = the app gold CTA. 205: on-brand countdown. 204: full-screen countdown, no volume SOS
+    r.put("ok", true); r.put("version", 469);   // 253: practice ends by itself and never survives a restart; cancelled countdowns are reported. 252: 209 plus the 17 Dec siren service type (Android 15). 209: power + shake also takes firm natural shakes (StrokeShake: gravity removed, hand turns counted), follows the shake sensitivity and the sensor range, clear double buzz when the press is heard. 208: power + shake listens to display AND screen broadcasts, lock press never blocks, easier shake, tick on arm. 207: lock then one press + shake fires; countdown UI failure falls back to the notification. 206: Cancel = the app gold CTA. 205: on-brand countdown. 204: full-screen countdown, no volume SOS
     r.put("fsi", true); r.put("fsiAllowed", fsiAllowed(c));
     boolean notif = false;
     try { notif = androidx.core.app.NotificationManagerCompat.from(c).areNotificationsEnabled(); } catch (Throwable e) {}
@@ -196,6 +196,7 @@ public class ShomerNativePlugin extends Plugin {
     r.put("lock", LockSos.lockOn(c)); r.put("reveal", LockSos.revealOn(c));   // v454
     r.put("tile", true); r.put("tileAsk", Build.VERSION.SDK_INT >= 33);                  // v460: Quick Settings tile
     r.put("samsung", "samsung".equalsIgnoreCase(Build.MANUFACTURER));                     // v460: lock-screen shortcut help
+    r.put("cancels", LockSos.cancels(c));   // 253
     r.put("pwr", true); r.put("pwrOn", ShakeService.pwrOn(c));                              // v461: power + shake
     call.resolve(r);
   }
@@ -233,7 +234,8 @@ public class ShomerNativePlugin extends Plugin {
     android.content.SharedPreferences sp = getContext().getSharedPreferences(ShakeService.PREFS, Context.MODE_PRIVATE);
     JSObject r = new JSObject();
     r.put("hits", sp.getInt(ShakeService.PREF_PWR_HITS, 0));
-    r.put("on", sp.getLong(ShakeService.PREF_PWR_TEST, 0) > android.os.SystemClock.elapsedRealtime());
+    long left = sp.getLong(ShakeService.PREF_PWR_TEST, 0) - android.os.SystemClock.elapsedRealtime();
+    r.put("on", left > 0 && left <= 180000L);
     call.resolve(r);
   }
 
