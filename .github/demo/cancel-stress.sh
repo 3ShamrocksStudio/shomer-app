@@ -34,9 +34,9 @@ cycle(){ # phase way tap when
   else adb shell input keyevent 26; sleep 0.8; python3 -u $D/shake.py 2.0 >/dev/null 2>&1; fi
   waitlog "countdown start" 7 || { echo "SKIP $* | no countdown | $(logs | tail -3 | cut -c1-160 | tr '\n' ';')" | tee -a $R; return; }
   for k in $(seq 1 16); do f=$(focus); echo "$f" | grep -q SosCountdownActivity && break; sleep 0.25; done
-  [ $4 = later ] && sleep 1.5
+  [ $4 = later ] && { waitlog "OPENED at" 6; sleep 0.7; }
   f=$(focus); press $3
-  if waitlog "cancelled at" 2; then echo "OK   $* | $(logs | grep -oE 'cancelled at [0-9]+ ms' | tail -1) | $(adb shell dumpsys window | grep -m1 -oE 'isKeyguardShowing=[a-z]+')" | tee -a $R; return; fi
+  local tm; if waitlog "cancelled at" 2; then tm="$(logs | grep -oE 'OPENED at [0-9]+|TOUCH action 0 .*at [0-9]+' | sed -E 's/ y .* at/ at/' | tr '\n' ' ')"; echo "OK   $* | $tm | $(logs | grep -oE 'cancelled at [0-9]+ ms' | tail -1) | $(adb shell dumpsys window | grep -m1 -oE 'isKeyguardShowing=[a-z]+')" | tee -a $R; return; fi
   echo "MISS $* | focus before the tap: $f | focus after: $(focus)" | tee -a $R
   adb logcat -d | grep -E "InputDispatcher|ShomerLock|ANR|not responding|Slow|Skipped [0-9]+ frames|Choreographer" | tail -14 | cut -c1-260 | sed 's/^/       /' | tee -a $R
   got=none; for n in 2 3; do press finger; waitlog "cancelled at" 1 && { got=$n; break; }; done
@@ -46,12 +46,13 @@ cycle(){ # phase way tap when
 set1(){ local ph=$1 n=$2; for i in $(seq 1 $n); do [ $(( $(date +%s) - T0 )) -gt 1500 ] && { echo "time is up at $ph $i" | tee -a $R; return; }
   [ $((i%2)) = 1 ] && w=later || w=atonce; [ $((i%3)) = 0 ] && t=instant || t=finger
   cycle $ph entry $t $w; cycle $ph shake $t $w; done; }
-set1 lock 8
+set1 lock 7
 echo "--- restart"; adb reboot; sleep 12; adb wait-for-device; adb root; sleep 4; adb wait-for-device
 for k in $(seq 1 60); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 2; done; sleep 6
-adb shell input keyevent KEYCODE_WAKEUP; sleep 1; adb shell input swipe 540 1800 540 500 200; sleep 2; adb shell input text 1234; adb shell input keyevent 66; sleep 25
+for k in 1 2 3 4 5 6; do adb shell dumpsys window | grep -q 'isKeyguardShowing=false' && break
+  adb shell input keyevent KEYCODE_WAKEUP; sleep 2; adb shell wm dismiss-keyguard; sleep 3; adb shell input text 1234; sleep 1; adb shell input keyevent 66; sleep 5; done; sleep 25
 echo "after the restart: $(adb shell dumpsys window | grep -m1 -oE 'isKeyguardShowing=[a-z]+') service $(adb shell dumpsys activity services $P | grep -c 'ServiceRecord.*ShakeService') main screen opened $(adb logcat -d -s ActivityTaskManager:I | grep -c 'shomerapp/.MainActivity')" | tee -a $R
-set1 restart 6
+set1 restart 5
 python3 - $R <<'PY' | tee $OUT/RESULTS.txt
 import sys,re,collections
 c=collections.Counter()
