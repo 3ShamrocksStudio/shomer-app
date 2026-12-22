@@ -48,11 +48,7 @@ async def m():
         # 5. the owner's phone test: no connection, Cancel missed. Stopping the SOS in the app empties the waiting alert
     async with async_playwright() as pw:
         p,E=await fresh(pw,U); await E("SS.onboarded=true; enterApp(true); busWrite=function(c){__w.push('bus '+c);return Promise.resolve(false);}; userLat=32;userLng=34.8"); await p.wait_for_timeout(800)
-<<<<<<< HEAD
-        await E("window._sosLastFire=0; sosBroadcast('t1','unknown')"); await p.wait_for_timeout(1500); ck('no connection: the alert waits on the phone',await E("sosQueueRead().length===1"),await E("sosQueueRead().length"))
-=======
         await E("window._sosLastFire=0; sosBroadcast('t1','unknown')"); await p.wait_for_timeout(14500); ck('no connection: the alert waits on the phone',await E("sosQueueRead().length===1"),await E("sosQueueRead().length"))
->>>>>>> play-final2-1222
         await E("sosPhase='active'; sosActive=true; curSosId='t1'; resolveSOS(true,{})"); await p.wait_for_timeout(1500); ck('stopped in the app: nothing is left waiting to be sent',await E("sosQueueRead().length===0"),await E("[sosQueueRead().length,sosPhase]")); await p.b.close()
     print(f"{LANG}: {sum(R)}/{len(R)}"); sys.exit(0 if all(R) else 1)
 asyncio.run(m())
