@@ -1876,7 +1876,7 @@ body.otp-active .ob-steps{display:none!important;}
  <div class="ob-panel" id="step1">
  <div class="ob-card">
  <h3 id="ob-h1">אישור מיקום</h3>
- <p class="desc" id="ob-d1">נדרש לשליחת SOS מיידי לשומרים בקרבתך ולמיפוי אירועים.</p>
+ <p class="desc" id="ob-d1">נדרש לשליחת SOS מיידי לשומרים שלך ולמיפוי אירועים.</p>
  <div class="geo-box" id="geo-box">
  <div class="geo-ic" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.4 7-12a7 7 0 1 0-14 0c0 5.6 7 12 7 12Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.6" fill="currentColor"/></svg></div>
  <div class="geo-t" id="geo-t"></div>
@@ -1892,15 +1892,17 @@ body.otp-active .ob-steps{display:none!important;}
  </div>
  </div>
 
- <!-- STEP 2: terms only. The alarm and the SOS cancel code are taught ON THE MAP,
-       in context, where the user can actually see the button they refer to. -->
-  <div class="ob-panel" id="step2">
-   <div class="ob-card">
-    <h3 id="ob-h2">כמעט שם</h3>
-    <p class="desc" id="ob-d2">SH✡MER חינמי, לתמיד. המיקום שלך משותף רק עם השומרים שאת/ה מאשר/ת - ולעולם לא נמכר.</p>
-    <button class="cta-gold" id="ob-finish-btn" onclick="obFinish()" style="width:100%;margin-top:14px"><span id="ob-finish-t">כניסה למפה</span></button>
-   </div>
-  </div>
+ <!-- STEP 2 (v471): invite your SHOMERs. An SOS reaches only SHOMERs who joined, so a new user hears it before the map.
+      "Later" always continues. Not shown to someone who arrived from an invite: they get the same card after they accept. -->
+ <div class="ob-panel" id="step2">
+ <div class="ob-card">
+ <h3 id="ob-h2">הזמינו את השומרים שלכם</h3>
+ <div class="geo-box"><div class="geo-ic" style="color:var(--g3)" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.1"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="9" r="2.3"/><path d="M15.6 14.4A4.6 4.6 0 0 1 20.5 19"/></svg></div></div>
+ <p class="desc" id="ob-d2">ה-SOS שלך מגיע רק לשומרים שלך שהצטרפו ל-SH✡MER. אפשר להזמין אדם אחד או כמה, עכשיו או אחר כך.</p>
+ <button class="ob-cta" id="ob-inv-go" onclick="obInvClose(true)"><span id="ob-inv-go-t">שלחו הזמנה</span></button>
+ <button class="ob-cta" style="background:var(--n4);color:var(--tx1);box-shadow:none;margin-top:8px;border:1px solid var(--b2);" id="ob-inv-later" onclick="obInvClose(false)"><span id="ob-inv-later-t">אחר כך</span></button>
+ </div>
+ </div>
 
  <!-- Studio credit / copyright footer -->
  <div class="legal-links" id="ob-legal-links" style="display:flex;flex-wrap:nowrap;justify-content:center;align-items:center;gap:5px;white-space:nowrap;font-size:10px">
@@ -3414,7 +3416,7 @@ const LANGS={
  dir:'rtl',font:"'Heebo','Inter',sans-serif",
  ob_h0:'יצירת חשבון שומר',ob_d0:'מפת בטיחות חיה · SOS + אזעקה מיידית · עזרה הדדית',
  ob_phone:'050-000-0000 *',ob_why:'* מספר הטלפון משמש לאימות ולשליחת עזרה. לא ישמש לשיווק.',
- ob_h1:'אישור מיקום',ob_d1:'נדרש לשליחת SOS מיידי לשומרים בקרבתך.',
+ ob_h1:'אישור מיקום',ob_d1:'נדרש לשליחת SOS מיידי לשומרים שלך.',
  ob_h2:'הגדרות חירום',ob_d2:'הקש אזעקה כדי לשמוע אותה. היא תופעל עם לחיצת SOS.',
  geo_need:'נדרש אישור מיקום',geo_wait:'מחפש מיקום...',geo_ok:'מיקום אושר!',geo_err:'לא ניתן לאתר מיקום',
  geo_allow:'שתף מיקום',geo_next:'← כניסה למפה',geo_retry:' נסה שוב',geo_skip:'דלג - המשך בלי שיתוף מיקום',
@@ -3447,7 +3449,7 @@ const LANGS={
  dir:'ltr',font:"'Inter',sans-serif",
  ob_h0:'Create your Shomer account',ob_d0:'Live safety map · SOS + instant alarm · mutual aid',
  ob_phone:'Phone number *',ob_why:'* Your phone is used for verification and sending help. Never for marketing.',
- ob_h1:'Location access',ob_d1:'Required to send SOS instantly to SHOMERs nearby.',
+ ob_h1:'Location access',ob_d1:'Required to send SOS instantly to your SHOMERs.',
  ob_h2:'Emergency settings',ob_d2:'Tap an alarm to hear it. It fires when you trigger SOS.',
  geo_need:'Location access needed',geo_wait:'Locating...',geo_ok:'Location confirmed!',geo_err:'Could not locate you',
  geo_allow:'Share location',geo_next:'Enter the map →',geo_retry:' Retry',geo_skip:'Skip - continue without sharing',
@@ -3480,7 +3482,7 @@ const LANGS={
  dir:'rtl',font:"'Heebo','Inter',sans-serif",
  ob_h0:'إنشاء حساب شومير',ob_d0:'خريطة أمان مباشرة · نداء استغاثة فوري · مساعدة متبادلة',
  ob_phone:'رقم الهاتف *',ob_why:'* يُستخدم رقم هاتفك للتحقق وإرسال المساعدة فقط.',
- ob_h1:'تحديد الموقع',ob_d1:'مطلوب لإرسال نداء الاستغاثة فوراً للحراس القريبين منك.',
+ ob_h1:'تحديد الموقع',ob_d1:'مطلوب لإرسال نداء الاستغاثة فوراً إلى حُرّاسك.',
  ob_h2:'إعدادات الطوارئ',ob_d2:'اختر الإنذار - يُفعَّل فوراً عند الضغط على SOS.',
  geo_need:'مطلوب إذن الموقع',geo_wait:'جارٍ التحديد...',geo_ok:'تم تأكيد الموقع!',geo_err:'لا يمكن تحديد موقعك',
  geo_allow:'شارك الموقع',geo_next:'ادخل إلى الخريطة ←',geo_retry:' أعد المحاولة',geo_skip:'تخطّي - المتابعة بدون مشاركة الموقع',
@@ -5752,10 +5754,9 @@ function applyTranslations(){
  setText('name-hint-txt',currentLang==='he'?'נוצר אוטומטית - אפשר לערוך':'Auto-generated - tap to edit');
  setText('ob-why',T('ob_why'));
  setText('ob-h1',T('ob_h1')); setText('ob-d1',T('ob_d1'));
- setText('ob-h2',T('ob_h2')); setText('ob-d2',T('ob_d2'));
+ obInvPaint();
  setText('ob-cta0-t',currentLang==='he'?'המשך':currentLang==='ar'?'متابعة':'Continue');
  if(typeof obPaintSignIn==='function') obPaintSignIn();
- setText('ob-finish-t',currentLang==='he'?'כניסה':currentLang==='ar'?'دخول':'Enter');
  setText('ob-settings-t',currentLang==='he'?'הגדרות':currentLang==='ar'?'الإعدادات':'Settings');
  setText('ob-back1-t',currentLang==='he'?'חזרה':currentLang==='ar'?'رجوع':'Back');
  setText('ob-back2-t',currentLang==='he'?'חזרה':currentLang==='ar'?'رجوع':'Back');
@@ -6268,6 +6269,7 @@ function obFinish(goSettings){
  const pin=(document.getElementById('ob-pin')||{}).value||'';
  if(/^\d{4,6}$/.test(pin)){ if(!SS.security)SS.security={}; SS.security.pin=pin; }
  saveStore();
+ if(goSettings!==true && obInvDue()){ obInvOpen(); return; }   /* v471: one step more, "Later" always continues */
  enterApp(false);
  // "הגדרות" → straight into Settings. "כניסה" → fast entry + a prominent (non-blocking)
  // setup nudge for the two things that make SHOMER actually work: a trusted circle + a
@@ -6276,6 +6278,37 @@ function obFinish(goSettings){
  /* Land cleanly on the map. No stacked modals. Trusted-circle + security-code
     setup stay one tap away in Settings (and the in-map tour chip). */
 }
+/* v471 "INVITE YOUR SHOMERS" (Dave, 22 Dec 2026): the last step of signing up. The reason is the person's own safety: an SOS
+   reaches only their SHOMERs who joined. It uses the existing invite flow. The app already runs behind this step, so an SOS
+   works from here too: it closes the step at once. Never shown to someone who came from an invite, or who has a SHOMER. */
+function obInvDue(){
+ try{
+  var q=location.search+location.hash;
+  if(/[?&#]g=/.test(q) || localStorage.getItem('shomer_pending_invite')) return false;
+  return !gdState().pairs.some(function(p){ return p && !p.demo; });
+ }catch(e){ return false; }
+}
+function obInvPaint(){
+ setText('ob-h2',obTx('הזמינו את השומרים שלכם','Invite your SHOMERs','ادعوا حرّاسكم'));
+ setText('ob-d2',obTx('ה-SOS שלך מגיע רק לשומרים שלך שהצטרפו ל-SH✡MER. אפשר להזמין אדם אחד או כמה, עכשיו או אחר כך.','Your SOS reaches only your SHOMERs who joined SH✡MER. Invite one person or a few, now or later.','يصل نداء SOS الخاص بك فقط إلى حُرّاسك الذين انضموا إلى SH✡MER. يمكنك دعوة شخص واحد أو أكثر، الآن أو لاحقًا.'));
+ setText('ob-inv-go-t',obTx('שלחו הזמנה','Send invite','أرسلوا دعوة'));
+ setText('ob-inv-later-t',obTx('אחר כך','Later','لاحقًا'));
+}
+var _obInvT=null;
+function obInvOpen(){
+ window._obInv=true; obInvPaint();
+ try{ enterApp(false); }catch(e){}
+ goStep(2); try{ document.getElementById('ob').scrollTop=0; }catch(e){}
+ clearInterval(_obInvT); _obInvT=setInterval(function(){ if(!window._obInv){ clearInterval(_obInvT); return; } if(_emergencyBusy()) obInvClose(false); },200);
+}
+function obInvClose(send){
+ if(!window._obInv) return; window._obInv=false; clearInterval(_obInvT);
+ var ob=document.getElementById('ob'); if(ob){ ob.classList.add('out'); setTimeout(function(){ ob.style.display='none'; },420); }
+ [60,450].forEach(function(ms){ setTimeout(function(){ try{ if(MAP) MAP.invalidateSize(false); }catch(e){} },ms); });
+ if(send) setTimeout(function(){ try{ if(!_emergencyBusy()) shareInvite(); }catch(e){} },450);
+}
+/* The invite's own cards are open: nothing else may open over them. */
+function inviteFlowOpen(){ try{ if(window._obInv||document.getElementById('invname-bar')||document.getElementById('invwho-bar')) return true; var c=document.getElementById('gd-consent'); return !!(c && c.getAttribute('aria-hidden')==='false'); }catch(e){ return false; } }
 function obFinishToSettings(){ obFinish(true); }
 /* ── Post-entry setup nudge - prominent but NEVER blocking; Enter is always fast ── */
 function showSetupPrompt(){
@@ -6548,6 +6581,7 @@ function popupBusy(){
   try{
     if(_emergencyBusy()) return true;
     if(document.querySelector('.in-sos')) return true;
+    if(inviteFlowOpen()) return true;   /* v471 */
     var ob=document.getElementById('ob'); if(ob && getComputedStyle(ob).display!=='none' && !(SS&&SS.onboarded)) return true;
     var acc=document.getElementById('gd-accept'); if(acc && acc.getAttribute('aria-hidden')==='false') return true;
     var con=document.getElementById('gd-consent'); if(con && con.getAttribute('aria-hidden')==='false') return true;
@@ -6697,7 +6731,7 @@ function enterApp(returning){
  // Hide onboarding
  const ob=document.getElementById('ob');
  if(returning){ ob.style.display='none'; }
- else { ob.classList.add('out'); setTimeout(()=>{ob.style.display='none';},420); }
+ else if(!window._obInv){ ob.classList.add('out'); setTimeout(()=>{ob.style.display='none';},420); }
  document.getElementById('app').classList.add('on');
  // Map container is now visible - force Leaflet to remeasure (it was display:none before).
  [60,300,700,1200].forEach(ms=>setTimeout(()=>{if(MAP)MAP.invalidateSize(false);},ms));
@@ -20519,6 +20553,7 @@ var _ageFromSettings=false;
 function ageAskMaybe(){
   try{
     if(!SS.onboarded||SS.ageAsked) return;
+    if(inviteFlowOpen()){ setTimeout(ageAskMaybe,3000); return; }   /* v471: never over the invite step */
     if(_emergencyBusy()||document.body.classList.contains('sheet-open')||document.getElementById('vol-test')){ setTimeout(ageAskMaybe,20000); return; }   /* never on top of an emergency or an open sheet */
     var ob=smpEl('ob-verify'); if(ob&&ob.classList.contains('on')){ setTimeout(ageAskMaybe,8000); return; }
     ageAskOpen(false);
