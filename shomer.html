@@ -4773,7 +4773,7 @@ function lockSosFired(){ try{
   var refuse=function(){ try{ var p=shomerNativePlugin(); if(p && p.cancelPreAlarm) p.cancelPreAlarm(); }catch(_){} return 'ok'; };
   if(typeof SS==='undefined' || !SS) return 'wait';
   if(!SS.onboarded) return refuse();
-  if(!(lockSosWanted() || shakeRevealWanted() || volSosWanted())) return refuse();   /* v459: the volume buttons open the same native countdown */
+  if(!(lockSosWanted() || shakeRevealWanted() || volSosWanted() || pwrWanted())) return refuse();   /* v459: the volume buttons open the same native countdown */
   if(typeof sosPhase!=='undefined' && sosPhase!=='idle') return 'ok';
   var now=Date.now(); if(now-(window._shakeFiredAt||0)<(SOS_PRE_S*1000+2000)) return 'ok';
   if(typeof triggerSOS!=='function') return 'wait';
