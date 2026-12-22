@@ -1,25 +1,45 @@
-name: Look at the sound sample page
+name: Recorded lines for the calm SOS countdown
+# Test only: makes the spoken countdown lines with an open, MIT-licensed voice model (its own built-in voice, nobody's
+# real voice), and checks with speech to text that a listener can understand them. (c) 2026 3Shamrocks Studio (Dave Markovich).
 on:
   push:
     branches: ['locksos-e2e-calm']
 permissions: { contents: write }
 jobs:
-  look:
+  voice:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
       - run: |
-          pip install -q playwright; mkdir s; cat > l.py <<'PY'
-          from playwright.sync_api import sync_playwright as S
-          import os
-          with S() as p:
-              b=p.chromium.launch(channel='chrome',args=['--autoplay-policy=no-user-gesture-required'])
-              for n,w,h in(('d',1366,900),('m',390,844)):
-                  g=b.new_page(viewport={'width':w,'height':h}); g.goto('file://'+os.getcwd()+'/.github/demo/page/index.html'); g.wait_for_timeout(1500)
-                  G=g.locator('.go'); G.nth(0).click(); g.wait_for_timeout(1500); a=g.evaluate("document.querySelectorAll('.on').length"); G.nth(1).click(); g.wait_for_timeout(1500)
-                  r=g.evaluate("JSON.stringify([document.documentElement.scrollWidth,innerWidth,document.querySelectorAll('.on').length,[...document.querySelectorAll('audio')].map(a=>[a.id,+a.duration.toFixed(1),a.paused,a.error&&a.error.code])])")
-                  open('s/PAGE.txt','a').write(f'{n} {a} {r}\n'); g.screenshot(path=f's/{n}.png',full_page=True)
+          pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          pip install -q chatterbox-tts faster-whisper soundfile 2>&1 | tail -3
+      - run: |
+          mkdir -p s; cat > v.py <<'PY'
+          import torch,soundfile as sf,time,librosa
+          _l=torch.load
+          torch.load=lambda *a,**k:_l(*a,**{**k,'map_location':'cpu'})
+          from chatterbox.mtl_tts import ChatterboxMultilingualTTS as M
+          m=M.from_pretrained(device='cpu')
+          L={'en':('en','Shomer alarm activated.','Shomer alarm activated'),
+             'he_x':('he','אַזְאָקַת שׁוֹמֵר הוּפְעֲלָה.','אזעקת שומר הופעלה'),'he_y':('he','אַזְעָקַת שׁוֹמֵר הֻפְעֲלָה.','אזעקת שומר הופעלה'),
+             'ar':('ar','تَمَّ تَفْعِيلُ إِنْذَارِ شُومِر.','تم تفعيل إنذار شومر')}
+          import difflib
+          from faster_whisper import WhisperModel
+          w=WhisperModel('large-v3-turbo',compute_type='int8')
+          for k,(lang,t,want) in L.items():
+              for take in (1,2,3,4,5,6):
+                  t0=time.time(); torch.manual_seed(take*7)
+                  a=m.generate(t,language_id=lang,exaggeration=0.35,cfg_weight=0.5,temperature=0.6).squeeze().numpy()
+                  f=f's/{k}_{take}.wav'; sf.write(f,a,m.sr)
+                  g,_=w.transcribe(librosa.resample(a.astype('float32'),orig_sr=m.sr,target_sr=16000),language=lang); h=' '.join(x.text.strip() for x in g)
+                  sc=difflib.SequenceMatcher(None,want,h.replace('.','').replace(',','')).ratio(); r=f'HEARD {sc:.2f} {k}_{take} {len(a)/m.sr:.2f}s made in {time.time()-t0:.0f}s: {h}'; print(r,flush=True); open('s/RESULTS.txt','a').write(r+'\n')
           PY
-          python3 l.py; cat s/PAGE.txt; cd s; git init -q; git checkout -q -b x; git config user.name Claude; git config user.email noreply@anthropic.com; git add -A; git commit -q -m "Page check (test only)"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:refs/heads/calm-audio-1222
+          python3 v.py
+      - if: always()
+        env: { T: '${{ github.token }}' }
+        run: |
+          cd s; git init -q; git checkout -q -b x; git config user.name Claude; git config user.email noreply@anthropic.com
+          git add -A; git commit -q -m "Voice samples for the calm SOS countdown (test only)"
+          git push -f "https://x-access-token:$T@github.com/${{ github.repository }}.git" HEAD:refs/heads/calm-audio-1222
