@@ -72,6 +72,12 @@ elif step == 'state':
     print(ev(ws, """'sosPhase='+sosPhase+' trigger='+curSosTrigger+' online='+navigator.onLine+' queued='+(typeof sosQueueRead==='function'?sosQueueRead().length:'n/a')+' pre='+!!window._sosPre"""))
 elif step == 'stop':
     print(ev(ws, """(async()=>{ try{ sosStopRequest('native'); }catch(e){} try{ cancelCountdown && cancelCountdown('test'); }catch(e){} const p=Capacitor.Plugins.ShomerNative; try{ await p.stopAlarm(); }catch(e){} return 'stopped sosPhase='+sosPhase; })()"""))
+elif step == 'switches':   # the two Settings rows, through the app's own sync
+    on = 'true' if sys.argv[2] == 'on' else 'false'
+    print(ev(ws, """(async()=>{ SS.lockSos.enabled=%s; SS.shakeReveal.enabled=%s; saveStore(); volSosSync(); await new Promise(r=>setTimeout(r,2500));
+      return 'switches %s: lock='+lockSosWanted()+' shows-button='+shakeRevealWanted()+' power+shake='+pwrWanted(); })()""" % (on, on, sys.argv[2])))
+elif step == 'result':
+    print(ev(ws, "'web alert started: '+(window.__sosHits===undefined?'(page was reloaded)':window.__sosHits)+' sosPhase='+sosPhase+' queued='+(typeof sosQueueRead==='function'?sosQueueRead().length:'n/a')+' history='+((SS.sosHistory||[]).length)"))
 elif step == 'hits':
     print(ev(ws, "'web triggerSOS hits='+window.__sosHits"))
 elif step == 'sosbtn':
