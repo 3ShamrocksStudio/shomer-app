@@ -2,6 +2,8 @@ name: Launch screen captures (v471, demo data, nothing sent)
 on:
   push:
     branches: [launch-shots-1222]
+permissions:
+  contents: write
 jobs:
   shots:
     runs-on: ubuntu-24.04
@@ -10,11 +12,18 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - run: pip install playwright==1.49.1 && python -m playwright install --with-deps chromium
+      - run: pip install playwright==1.49.1 && python -m playwright install --with-deps chromium && sudo apt-get install -y -qq ffmpeg >/dev/null
       - run: |
           (python -m http.server 8899 --bind 127.0.0.1 >/dev/null 2>&1 &) ; sleep 2
           python tools/launch_shots.py out
           find out -name '*.webm' | head
+      - name: Save captures to a branch (demo data only)
+        if: always()
+        run: |
+          for f in $(find out -name '*.webm'); do ffmpeg -loglevel error -y -i "$f" -c:v libx264 -pix_fmt yuv420p -crf 20 "${f%.webm}.mp4" && rm "$f"; done
+          cd out && git init -q && git checkout -q -b launch-shots-out-1222 && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m "launch captures (demo data, practice mode)"
+          git push -f -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" launch-shots-out-1222
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: launch-shots, path: out, retention-days: 7 }
