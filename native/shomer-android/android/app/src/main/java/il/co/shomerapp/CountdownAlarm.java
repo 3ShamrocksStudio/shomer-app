@@ -45,6 +45,7 @@ final class CountdownAlarm {
   static final long LINE_AT_MS = 100;        // the voice comes first
   private android.media.MediaPlayer line;
   private volatile boolean speaking;
+  private static android.media.MediaPlayer handed;   // the voice, still speaking while the screen takes over from the notification
 
   CountdownAlarm(Context c) { this.c = c.getApplicationContext(); }
 
@@ -89,6 +90,16 @@ final class CountdownAlarm {
    *  notification the line goes on from the same place, and is not said again if it was already over. */
   private boolean line() {
     try {
+      final android.media.MediaPlayer given;
+      synchronized (CountdownAlarm.class) { given = handed; handed = null; }
+      if (given != null) {
+        if (given.isPlaying()) {   // go on without a break in the middle of a word
+          synchronized (this) { line = given; }
+          speaking = true; listen(given); LockSos.log("line: goes on without a break");
+          return true;
+        }
+        given.release();
+      }
       final int late = Math.max(0, (int) lateMs);
       int id = c.getResources().getIdentifier("cd_" + LockSos.lang(c), "raw", c.getPackageName());
       if (id == 0) { LockSos.log("line: none for " + LockSos.lang(c) + ", beeps only"); return false; }
@@ -100,13 +111,23 @@ final class CountdownAlarm {
       if (skip >= m.getDuration() - 300) { m.release(); return false; }
       if (skip > 0) m.seekTo(skip);
       synchronized (this) { if (stopped) { m.release(); return false; } line = m; }
-      m.setOnCompletionListener(x -> { speaking = false; LockSos.log("line: done"); });
-      m.setOnErrorListener((x, a, b) -> { speaking = false; LockSos.log("line: error " + a); return true; });
+      listen(m);
       h.postDelayed(() -> { synchronized (CountdownAlarm.this) { if (stopped || line != m) return;
         try { speaking = true; m.start(); LockSos.log("line: started" + (skip > 0 ? " at " + skip + " ms" : "")); } catch (Throwable e) { speaking = false; } } },
           Math.max(0, LINE_AT_MS - late));
       return true;
     } catch (Throwable e) { speaking = false; LockSos.log("line: " + e.getClass().getSimpleName()); return false; }
+  }
+
+  private void listen(android.media.MediaPlayer m) {
+    m.setOnCompletionListener(x -> { speaking = false; LockSos.log("line: done"); });
+    m.setOnErrorListener((x, a, b) -> { speaking = false; LockSos.log("line: error " + a); return true; });
+  }
+
+  /** The countdown screen takes over from the notification: stop here, but let the voice finish its words there. */
+  void handOver() {
+    synchronized (this) { if (speaking && line != null) { synchronized (CountdownAlarm.class) { handed = line; } line = null; } }
+    stop(true);
   }
 
   /** Two warm sine notes (a touch of 2nd harmonic, no square or saw), 8 ms attack and a soft exponential
