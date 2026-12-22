@@ -13,7 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: '258', run: '51113911460', ref: play-final2-1222 }
+          - { name: '259', run: '51122145475', ref: play-final2-1222 }
           - { name: '256-control', run: '50994154979', ref: b252 }
     steps:
       - uses: actions/checkout@v4
@@ -24,3 +24,5 @@ jobs:
           mkdir aab; gh run download ${{ matrix.run }} -n shomer-release-aab -D aab; ls -la aab
           F=$(find aab -name '*.aab' | head -1); sha256sum "$F"
           python3 .github/demo/scan_app.py "$F" 5f7afea34a41c52b9861c441684379d847b51636 cand
+          mkdir x; unzip -q -o "$F" -d x; W=$(find x -name index.html -path '*public*'); echo "FILE $W"
+          grep -ohE "const (TWILIO|INVITE)_BASE=\"[^\"]*\"" "$W" | sed 's/^/ADDR /'; grep -ohE 'fetchTimeout\(INVITE_BASE[^,]*' "$W" | sed 's/^/ADDR /'; grep -oh "APP_VER='[^']*'" "$W" | head -1
