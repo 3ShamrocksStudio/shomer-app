@@ -29,8 +29,8 @@ def serve(root,port):
 def state(lang,**k):
     s={"onboarded":True,"lang":lang,"user":{"name":"Tester","phone":"","ageBand":"18_39"},"consent":{"share":False,"tos":True,"ts":1,"ver":"2026-07-10-draft"},"_lastVerSeen":"v468","volPractice":{"passes":3,"v":453,"lock":1,"ls":1,"fsi":1}}
     s.update(k); return s
-async def page(b,url,lang,st,scale=1,rm=False):
-    c=await b.new_context(viewport={"width":390,"height":844},device_scale_factor=2,locale={"he":"he-IL","en":"en-US","ar":"ar"}[lang],reduced_motion='reduce' if rm else 'no-preference',service_workers='block')
+async def page(b,url,lang,st,scale=1,rm=False,tz=None):
+    c=await b.new_context(viewport={"width":390,"height":844},device_scale_factor=2,locale={"he":"he-IL","en":"en-US","ar":"ar"}[lang],reduced_motion='reduce' if rm else 'no-preference',service_workers='block',**({'timezone_id':tz} if tz else {}))
     p=await c.new_page(); p.errs=[]; p.on('pageerror',lambda e:p.errs.append(str(e)[:200]))
     async def g(r):
         u=r.request.url
