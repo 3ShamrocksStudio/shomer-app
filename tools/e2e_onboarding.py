@@ -13,8 +13,8 @@ STUB="""window.__w=[];window.__open=[]; fbRestWrite=function(m,p,v){__w.push(m+'
  FB.ready=true; FB.uid='testuid'; FB._authReady=true; fbWatchApproval=function(){};"""
 async def fresh(pw,U,url=''):   # its own browser each time: --single-process Chromium ends with its first context
     b=await launch(pw)
-    p=await page(b,U+url,LANG,{"onboarded":False,"lang":LANG,"security":{"phoneVerified":True},"user":{"name":"Tester","phone":"972541112233"}}); E=p.evaluate
-    await p.wait_for_timeout(2500); await E(STUB); await E("setLang('%s'); user={name:'Tester',phone:'972541112233'}; goStep(1)"%LANG); await p.wait_for_timeout(400); p.b=b; return p,E
+    p=await page(b,U+url,LANG,{"onboarded":False,"lang":LANG,"security":{"phoneVerified":True},"user":{"name":"Tester","phone":"12025550143"}}); E=p.evaluate
+    await p.wait_for_timeout(2500); await E(STUB); await E("setLang('%s'); user={name:'Tester',phone:'12025550143'}; goStep(1)"%LANG); await p.wait_for_timeout(400); p.b=b; return p,E
 VIS="(function(i){var e=document.getElementById(i); if(!e) return false; var r=e.getBoundingClientRect(); return r.width>0&&r.height>0&&getComputedStyle(e).visibility!=='hidden';})"
 async def m():
     serve(ROOT,PORT); U='http://127.0.0.1:%d/shomer.html'%PORT

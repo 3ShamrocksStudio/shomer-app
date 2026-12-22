@@ -8,7 +8,7 @@ from urllib.parse import parse_qs
 LANG=sys.argv[1]; PORT=int(sys.argv[2]); OUT=sys.argv[3] if len(sys.argv)>3 else '/tmp'; R=[]
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NEW='https://shomer-verify-v2-9638.twil.io'; OLD='https://shomer-verify-8701-prod.twil.io'
-CORS={'Access-Control-Allow-Origin':'*'}; ME='972541112233'; REV='972500000000'
+CORS={'Access-Control-Allow-Origin':'*'}; ME='12025550143'; REV='972500000000'
 HOUR={'he':'בעוד שעה','en':'an hour','ar':'بعد ساعة'}[LANG]; WRONG={'he':'קוד שגוי','en':'Wrong code','ar':'Wrong code'}[LANG]
 def ck(n,ok,x=None): R.append(bool(ok)); print(('PASS ' if ok else 'FAIL ')+LANG+' '+n+('' if x is None else '  '+json.dumps(x,ensure_ascii=False)[:260]),flush=True)
 async def fresh(pw,U,phone,limit=None,tz='Asia/Jerusalem'):
@@ -40,7 +40,7 @@ async def m():
         p,E,c=await fresh(pw,U,REV); await E("showSMSCodeScreen()"); await p.wait_for_timeout(1000); ck('review number: no code is requested',c==[],c)
         await p.fill('#ob-code-inp','246810'); await p.click('#ob-verify-twilio-btn'); await p.wait_for_timeout(700)
         ck('review sign-in is checked by the v2 service',len(c)==1 and c[0][1]==NEW+'/verifyOTP' and c[0][2]['phone']=='+'+REV and await E("__reg===1"),[x[1] for x in c])
-        await E("sendInviteSMS('972541119999','Dana','tok','code')"); await p.wait_for_timeout(400); ck('the review account never texts an invite',len(c)==1); await p.b.close()
+        await E("sendInviteSMS('12025550144','Dana','tok','code')"); await p.wait_for_timeout(400); ck('the review account never texts an invite',len(c)==1); await p.b.close()
         # 3. send limit
         for lim in ({'success':False,'error':'rate_limited'},{'success':False,'error':'Max send attempts reached','code':60203}):
             p,E,c=await fresh(pw,U,ME,lim); await E("showSMSCodeScreen()"); await p.wait_for_timeout(2200); s=await E(st)
@@ -48,9 +48,9 @@ async def m():
             ck('send limit in Israel: 100','100' in s); await p.screenshot(path=f'{OUT}/{LANG}-limit.png'); await p.b.close()
         p,E,c=await fresh(pw,U,'12125550123',{'success':False,'error':'rate_limited'},'America/New_York'); await E("showSMSCodeScreen()"); await p.wait_for_timeout(1500); s=await E(st); ck('send limit in the US: 911, not 100','911' in s and '100' not in s,s); await p.screenshot(path=f'{OUT}/{LANG}-limit-us.png'); await p.b.close()
         # 4. invites
-        p,E,c=await fresh(pw,U,ME); await E("SS.user.phone='%s'; SS.user.inviteName='Tester'; FB.uid='testuid'"%ME); ok=await E("sendInviteSMS('972541119999','Dana','tok1','123')"); await p.wait_for_timeout(500)
+        p,E,c=await fresh(pw,U,ME); await E("SS.user.phone='%s'; SS.user.inviteName='Tester'; FB.uid='testuid'"%ME); ok=await E("sendInviteSMS('12025550144','Dana','tok1','123')"); await p.wait_for_timeout(500)
         ck('an invite goes to the first service, once',ok is True and len(c)==1 and c[0][:2]==('POST',OLD+'/sendInvite'),[x[1] for x in c])
-        ck('with the right person and link',c and c[0][2]['phone']=='+972541119999' and c[0][2]['link']=='https://www.shomer-app.co.il/i/?g=tok1&c=123' and c[0][2]['fromName']=='Tester' and c[0][2]['fromPhone']=='+'+ME,c[0][2] if c else None)
+        ck('with the right person and link',c and c[0][2]['phone']=='+12025550144' and c[0][2]['link']=='https://www.shomer-app.co.il/i/?g=tok1&c=123' and c[0][2]['fromName']=='Tester' and c[0][2]['fromPhone']=='+'+ME,c[0][2] if c else None)
         t=await E("__t"); ck('it says the invite was texted',any('✓' in (x or '') for x in t),t); ck('no page errors',not p.errs,p.errs); await p.b.close()
     print(f"{LANG}: {sum(R)}/{len(R)}"); sys.exit(0 if all(R) else 1)
 asyncio.run(m())

@@ -3,7 +3,7 @@ Online, a write 'succeeds', so anything that WOULD leave the phone shows up. (c)
 import re
 f='native/www/index.html'; s=open(f,encoding='utf-8').read()
 head="""<script>(function(){
- try{ if(!localStorage.getItem('shomer_state_v1')) localStorage.setItem('shomer_state_v1',JSON.stringify({onboarded:true,lang:'en',user:{name:'Tester',phone:'972541112233',inviteName:'Tester',ageBand:'18_39'},security:{phoneVerified:true,pin:'1234'},consent:{share:true,tos:true,ts:1,ver:'2026-07-10-draft'},volPractice:{passes:3,v:453,lock:1,ls:1,fsi:1},circleMembers:[{id:'m1',name:'Dana'}]})); localStorage.setItem('shomerTourDone','1'); }catch(e){}
+ try{ if(!localStorage.getItem('shomer_state_v1')) localStorage.setItem('shomer_state_v1',JSON.stringify({onboarded:true,lang:'en',user:{name:'Tester',phone:'12025550143',inviteName:'Tester',ageBand:'18_39'},security:{phoneVerified:true,pin:'1234'},consent:{share:true,tos:true,ts:1,ver:'2026-07-10-draft'},volPractice:{passes:3,v:453,lock:1,ls:1,fsi:1},circleMembers:[{id:'m1',name:'Dana'}]})); localStorage.setItem('shomerTourDone','1'); }catch(e){}
  var of=window.fetch; function log(k,v){ try{ var a=JSON.parse(localStorage.getItem('__net')||'[]'); a.push([new Date().toISOString().slice(11,19),navigator.onLine?'ONLINE':'offline',k,v]); localStorage.setItem('__net',JSON.stringify(a.slice(-200))); console.log('NET '+k+' '+v);}catch(e){} }
  window.fetch=function(u,o){ var url=String((u&&u.url)||u); if(!/^https?:/.test(url)||/^https?:\\/\\/localhost/.test(url)) return of.apply(this,arguments); var m=((o&&o.method)||'GET').toUpperCase();
   if(m!=='GET') log('WRITE',m+' '+url.replace(/^https?:\\/\\/[^/]+/,'').replace(/\\?.*$/,'').slice(0,90)+' '+String((o&&o.body)||'').slice(0,150));
