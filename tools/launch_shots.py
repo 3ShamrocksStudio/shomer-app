@@ -40,7 +40,7 @@ async def page(b, lang="he", video=None):
     except Exception as e: log("setLang",e)
     r=await pg.evaluate(SEED,{"people":PEOPLE,"me":list(ME)}); log("seed",r)
     await pg.wait_for_timeout(2500)
-    await pg.evaluate("()=>{document.querySelectorAll('#tp-bar,#nudge-bar,#dyk-bar,#loc-bar').forEach(function(e){e.remove()})}")
+    await pg.evaluate("()=>{document.querySelectorAll('#tp-bar,#nudge-bar,#dyk-bar,#loc-bar').forEach(function(e){e.remove()}); var f=document.getElementById('fb-status'); if(f) f.style.visibility='hidden';}")
     return ctx,pg
 async def shot(pg,name): await pg.screenshot(path=os.path.join(OUT,name+".png")); log("shot",name)
 async def scene(b,name,js=None,wait=1800,video=False,after=None):
@@ -69,7 +69,12 @@ async def main():
         await scene(b,"s6_cpr","()=>{op('sh-guide'); openGuideTopic('cpr'); return 'ok'}",2200,video=True)
         async def set_scroll(pg):
             try:
-                el=pg.locator("#sos-practice-row"); await el.scroll_into_view_if_needed(timeout=4000); await pg.wait_for_timeout(600); await shot(pg,"s7_settings_practice")
+                r=await pg.evaluate("""()=>{ var row=document.getElementById('sos-practice-row'); if(!row) return 'no row';
+                  var hd=[...document.querySelectorAll('#sh-set *')].find(function(e){return e.children.length<4 && /בטיחות/.test(e.textContent||'') && (e.onclick||e.getAttribute('onclick')||e.getAttribute('role')==='button')});
+                  if(hd) hd.click(); return hd?'clicked '+(hd.className||hd.tagName):'no header'; }""")
+                log("s7 open",r); await pg.wait_for_timeout(900)
+                await pg.evaluate("()=>{var r=document.getElementById('sos-practice-row'); r&&r.scrollIntoView({block:'center'});}")
+                await pg.wait_for_timeout(700); await shot(pg,"s7_settings_practice")
             except Exception as e: log("s7 scroll",str(e)[:200])
         await scene(b,"s7_settings","()=>{op('sh-set'); return 'ok'}",1500,after=set_scroll)
         await scene(b,"s8_fakecall","()=>{window._fcPractice=true; fakeCallStart({ok:function(){},fail:function(){}}); return 'ok'}",2200,video=True)
