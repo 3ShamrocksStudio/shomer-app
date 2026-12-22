@@ -69,7 +69,7 @@ stamp(){ adb logcat -d -v epoch -s ShomerLock:I | grep -E "power|countdown|FIRE|
 
 waitlog(){ for k in $(seq 1 20); do adb logcat -d -s ShomerLock:I | grep -q "$1" && return 0; sleep 0.5; done; return 1; }
 dumpTry(){ for k in 1 2 3 4; do dump $1; grep -q 'text="' $OUT/ui-$1.xml && return 0; sleep 1; done; }
-sleep ${SETTLE:-0}   # time for the test sign-up to reach the disk
+[ -n "$LOSE" ] && py lose; sleep ${SETTLE:-0}   # time for the test sign-up to reach the disk
 # 206: after an app update, without opening SHOMER, power + shake must still work
 SEG=U1_update_no_open; echo "=== $SEG ===" | tee -a $OUT/steps.log
 adb shell am start -a android.intent.action.MAIN -c android.intent.category.HOME >/dev/null 2>&1; sleep 2

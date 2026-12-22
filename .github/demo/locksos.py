@@ -48,6 +48,8 @@ if step == 'setup':
       await new Promise(r=>setTimeout(r,2500));
       const r2=await p.setVolSosConfig(cfg);
       return 'setup '+JSON.stringify(r2)+' web='+APP_VER; })()"""))
+elif step == 'lose':
+    print(ev(ws,"SS.onboarded=false; saveStore(); 'the page forgets the sign-up, the phone side is untouched'"))
 elif step == 'ensure':
     print(ev(ws,"'WHY signed up='+(!!SS.onboarded)+' power+shake wanted='+pwrWanted()+' sosPhase='+sosPhase+' stored='+/\"onboarded\":true/.test(localStorage.getItem('shomer_state_v1')||'')"))
     print(ev(ws, """(()=>{ if(window.__sosHits===undefined){ window.__realTrigger=window.__realTrigger||triggerSOS; window.__sosHits=0;
