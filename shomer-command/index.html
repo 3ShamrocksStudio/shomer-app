@@ -1594,7 +1594,7 @@ async function drawTerritory(c){
   } else {
     L.circle([c.lat,c.lng],{radius:4500,color:'#ffffff',weight:1.3,dashArray:'3 6',fillColor:'#ffffff',fillOpacity:.02}).addTo(cityLayer);
     window._terrFocus=function(){ MAP.setView([c.lat,c.lng],12,{animate:true}); };
-    _lgClear('bound'); _lgAdd('bound','#ffffff',(CLIENT&&CLIENT.demo)?'אזור משוער (4.5 ק״מ), הדגמה':'אזור משוער (4.5 ק״מ) - גבול לא נמצא'); try{renderLegend();}catch(_l){}
+    _lgClear('bound'); _lgAdd('bound','#ffffff',(CLIENT&&CLIENT.demo)?'אזור משוער (4.5 ק״מ), הדגמה':'אזור משוער (4.5 ק״מ) · גבול לא נמצא'); try{renderLegend();}catch(_l){}
     try{ MAP.invalidateSize(false); }catch(_s){}
     if(!_sosFocusLock){ MAP.setView([c.lat,c.lng],12,{animate:true}); }
   }
@@ -3356,7 +3356,7 @@ function openAccount(){
   +'<div class="acct-head"><h3>חשבון ותוכנית</h3><button class="acct-x" onclick="closeAccount()">✕</button></div>'
   +'<div class="acct-sub">'+((CLIENT&&CLIENT.org)||'עיריית הדגמה')+'</div>'
   +'<table class="tier-tbl"><thead><tr><th>יכולת</th><th><span class="tier-pill f">Pilot</span></th><th><span class="tier-pill p">Pro</span></th></tr></thead><tbody>'+body+'</tbody></table>'
-  +'<div class="acct-note">Pilot = פיילוט "קהילה שומרת": ₪2,500 לכל 90 הימים, קהילה אחת, מקוזז מהרישיון. רישיון מועצה = ₪2 לתושב לשנה (מינימום ₪40,000), מול הזמנת רכש וחשבונית מס. המחירים לפני מע"מ.<br>כל הנתונים הציבוריים ממשטרת ישראל 2025; נתוני הרשת מוצגים מצטבר וללא זיהוי אישי.</div>'
+  +'<div class="acct-note">Pilot = פיילוט "קהילה שומרת": ₪2,500 לכל 90 הימים, קהילה אחת, מקוזז מהרישיון. רישיון מועצה = ₪2 לתושב לשנה (מינימום ₪40,000), מול הזמנת רכש וחשבונית מס. המחירים לפני מע"מ. לתיאום פיילוט: <a href="mailto:dave@3shamrocks.com?subject=SH%E2%9C%A1MER%20Command" style="color:#F5C840">dave@3shamrocks.com</a>.<br>כל הנתונים הציבוריים ממשטרת ישראל 2025; נתוני הרשת מוצגים מצטבר וללא זיהוי אישי.</div>'
   +'</div>';
  document.body.appendChild(ov);
  ov.addEventListener('click',function(ev){ if(ev.target===ov)closeAccount(); });
@@ -4246,7 +4246,7 @@ function _perfCsv(mode){
   if(d.end){ var l=document.createElement('a'); l.className='go'; l.href='https://3shamrocks.com/shomer-pilot.html'; l.target='_blank'; l.rel='noopener'; l.textContent='לפרטי הפיילוט'; f.appendChild(l); btn('להמשיך לבד','',close); }
   else if(d.act){ btn(d.act,'go',function(){ try{scDemo.fire();}catch(e){} i++; setTimeout(show,1400); }); btn('סגירה','',close); }
   else if(d.wait){ btn('פתחו בשבילי','go',function(){ var g=document.getElementById('sos-pop-go'); if(g){ g.click(); return; }
-    try{ var sid=null; Object.keys(_liveEvents||{}).forEach(function(k){ var x=_liveEvents[k]; if(!sid&&x&&x.e&&/sos/i.test(x.e.type||x.e.t||'')) sid=k; }); if(!sid&&typeof _alarmId!=='undefined') sid=_alarmId; if(sid){ openResponse(sid); i=steps.length-1; setTimeout(show,700); } }catch(e){} }); }
+    try{ var sid=null; Object.keys(_liveEvents||{}).forEach(function(k){ var x=_liveEvents[k]; if(!sid&&x&&x.e&&/sos/i.test(x.e.type||x.e.t||'')) sid=k; }); if(!sid&&typeof _alarmId!=='undefined') sid=_alarmId; if(sid){ openResponse(sid); i=steps.length-1; setTimeout(show,700); } }catch(e){} }); btn('סגירה','',close); }   /* v468: touch screens had no way out of this step */
   else { if(i>0) btn('הקודם','',function(){i--;show();}); btn('הבא','go',function(){i++;show();}); }
   if(d.wait){ var tries=0; (function hook(){ var g=document.getElementById('sos-pop-go'); if(g){ place(); g.addEventListener('click',function(){ i=steps.length-1; setTimeout(show,700); },{once:true}); } else if(tries++<20 && ov) setTimeout(hook,300); })(); }
   var el=document.querySelector(d.sel); if(el&&el.scrollIntoView) try{ el.scrollIntoView({block:'nearest'}); }catch(e){}

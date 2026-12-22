@@ -6500,7 +6500,7 @@ var TP_MISSIONS=[
  {he:'הוסיפו אנשי קשר לחירום.', en:'Add emergency contacts.', cta_he:'לאנשי חירום', cta_en:'Open contacts', ar:'أضيفوا جهات اتصال للطوارئ.', cta_ar:'إلى جهات الطوارئ', act:function(){ op('sh-em'); }},
  {he:'הכירו את השומר האוטומטי - SOS אם לא הגבתם בזמן.', en:'Meet the automatic guard - SOS if you do not respond in time.', cta_he:'לשומר האוטומטי', cta_en:'Open it', ar:'تعرّفوا على الحارس التلقائي - نداء استغاثة إذا لم تستجيبوا في الوقت المحدد.', cta_ar:'إلى الحارس التلقائي', act:function(){ op('sh-dms'); }},
  {he:'הגדירו התראת הגעה - תדעו כשמישהו מהשומרים שלכם מגיע הביתה.', en:'Set an arrival alert - know when your SHOMER gets home.', cta_he:'להגעות', cta_en:'Open arrivals', ar:'فعّلوا تنبيه الوصول - لتعرفوا متى يصل أحد حرّاسكم إلى البيت.', cta_ar:'إلى تنبيهات الوصول', act:function(){ openArrivals(); }},
- {he:'ספרו לנו מה עבד ומה לא - משפט אחד מספיק.', en:'Tell us what worked and what did not - one sentence is enough.', cta_he:'שלחו משוב', cta_en:'Send feedback', ar:'أخبرونا بما نجح وما لم ينجح - جملة واحدة تكفي.', cta_ar:'أرسلوا ملاحظاتكم', act:function(){ try{ window.open('mailto:support@shomer-app.co.il?subject='+encodeURIComponent('SH✡MER tester feedback'),'_blank'); }catch(e){} }},
+ {he:'ספרו לנו מה עבד ומה לא - משפט אחד מספיק.', en:'Tell us what worked and what did not - one sentence is enough.', cta_he:'שלחו משוב', cta_en:'Send feedback', ar:'أخبرونا بما نجح وما لم ينجح - جملة واحدة تكفي.', cta_ar:'أرسلوا ملاحظاتكم', act:function(){ try{ window.open('mailto:dave@3shamrocks.com?subject='+encodeURIComponent('SH✡MER tester feedback'),'_blank'); }catch(e){} }},
  {he:'יום 14 - סיימתם! תודה ענקית. השאירו את האפליקציה מותקנת - אתם חלק מהרשת.', en:'Day 14 - you made it! Huge thanks. Keep the app installed - you are part of the network.', cta_he:'סגור', cta_en:'Close', ar:'اليوم 14 - أنهيتم! شكراً جزيلاً. أبقوا التطبيق مثبّتاً - أنتم جزء من الشبكة.', cta_ar:'إغلاق', act:function(){}}
 ];
 function tpState(){ SS.tp=SS.tp||{}; if(!SS.tp.start){ SS.tp.start=tpToday(); SS.tp.seen={}; SS.tp.done={}; try{saveStore();}catch(e){} } SS.tp.seen=SS.tp.seen||{}; SS.tp.done=SS.tp.done||{}; return SS.tp; }
@@ -12183,7 +12183,7 @@ function gaSend(m,level){
 }
 function gaStopRemote(m){
   var o=gaOut()[m.partnerUid]; if(!o) return;
-  gaWrite(m.partnerUid,{name:gaMyName(),ts:Date.now(),level:'stop',id:o.id}).then(function(){ o.st='stopped'; try{saveStore();}catch(e){} toast(gaT('ההתראה נעצרה מרחוק','تم إيقاف التنبيه عن بُعد','Stopped remotely'),'grn'); try{ renderCircles(); }catch(e){} gaCloseSheet(); }).catch(function(){});
+  gaWrite(m.partnerUid,{name:gaMyName(),ts:Date.now(),level:'stop',id:o.id}).catch(function(e){ toast(gaT('ההתראה לא נעצרה. בדוק/י חיבור ונסה/י שוב.','لم يتوقف التنبيه. تحقق من الاتصال وحاول مجددًا.','The alert did not stop. Check your connection and try again.'),'amb'); throw e; }).then(function(){ o.st='stopped'; try{saveStore();}catch(e){} toast(gaT('ההתראה נעצרה מרחוק','تم إيقاف التنبيه عن بُعد','Stopped remotely'),'grn'); try{ renderCircles(); }catch(e){} gaCloseSheet(); }).catch(function(){});
 }
 function gaStatusText(uid){
   var o=gaOut()[uid]; if(!o||Date.now()-o.ts>12*3600000) return '';
@@ -12476,7 +12476,9 @@ function gaShow(from,v){
   else gaSound(v.level);
   var ok=d.querySelector('.ga-ok'); if(ok) ok.onclick=function(){ gaAnswer('ok'); gaEnd('answered'); };
   var hp=d.querySelector('.ga-help'); if(hp && /^gs/.test(String(v.id||''))){ hp.remove(); hp=null; }   /* v468: the SOS sender's alarm has no reply path - never say a help request was received */
-  if(hp) hp.onclick=function(){ gaAnswer('help'); gaEnd('help'); toast(gaT('✓ '+(v.name||'')+' קיבל/ה את בקשת העזרה שלך','✓ تلقّى '+(v.name||'')+' طلب المساعدة','✓ '+(v.name||'')+' got your request for help'),'grn'); };
+  if(hp) hp.onclick=function(){ var pr; try{ pr=gaCur?gaWrite(gaCur.from,{name:gaMyName(),ts:Date.now(),level:'help',re:gaCur.id,id:fbDashKey('gr')}):Promise.reject(); }catch(e){ pr=Promise.reject(e); } gaEnd('help');
+    pr.then(function(){ toast(gaT('✓ '+(v.name||'')+' קיבל/ה את בקשת העזרה שלך','✓ تلقّى '+(v.name||'')+' طلب المساعدة','✓ '+(v.name||'')+' got your request for help'),'grn'); },
+      function(){ toast(gaT('בקשת העזרה לא נשלחה. התקשר/י ל-'+(v.name||'השומר/ת')+' או למשטרה 100.','لم يُرسَل طلب المساعدة. اتصل بـ'+(v.name||'حارسك')+' أو بالشرطة 100.','Your help request did not send. Call '+(v.name||'your SHOMER')+' or the police on 100.'),'red'); }); };   /* v468: never say it arrived when the send failed */
   var cd=d.querySelector('.ga-code'); if(cd) cd.onclick=function(){
     var cb=function(){ gaAnswer('coded'); gaEnd('coded'); toast(gaT('✓ נעצר. '+(v.name||'')+' יודע/ת שהכל בסדר.','✓ تم الإيقاف. يعرف '+(v.name||'')+' أن كل شيء بخير.','✓ Stopped. '+(v.name||'')+' knows you are OK.'),'grn'); };
     if(_pinHas()) openSosPin(cb,{ttl:gaT('עצירת ההתראה','إيقاف التنبيه','Stop the alert'),sub:gaT('הזן/י את קוד הביטול שלך.','أدخل رمز الإلغاء.','Enter your cancel code.'),
@@ -13678,6 +13680,9 @@ function gdDeclineInvite(){
   gdAcceptInvite._tok=null;
 }
 /* Create/confirm a pairing for a token, then start exchanging live position. */
+/* v468: the invite could not be read (no connection, or the link expired) - leave no "waiting" entry that can never link */
+function _gdAcceptFail(p){ try{ var _g=gdState(); _g.pairs=(_g.pairs||[]).filter(function(x){ return x!==p; }); SS.circleMembers=(SS.circleMembers||[]).filter(function(m){ return m.pairId!==p.id; }); saveStore(); try{ gdRenderList(); renderCircles(); }catch(e){} }catch(e){}
+  try{ toast(currentLang==='he'?'החיבור לא הושלם. בדוק/י חיבור לאינטרנט ופתח/י שוב את קישור ההזמנה.':currentLang==='ar'?'لم يكتمل الربط. تحقق من الإنترنت وافتح رابط الدعوة مجددًا.':'The link did not complete. Check your internet and open the invite link again.','amb'); }catch(e){} }
 function gdConnect(tok,nm,fromLink){
  if(!gdRequireConsent(()=>gdConnect(tok,nm,fromLink))) return; // explicit opt-in before sharing
  const g=gdState();
@@ -13688,8 +13693,8 @@ function gdConnect(tok,nm,fromLink){
  simLat:TLV[0]+(Math.random()-.5)*.02,simLng:TLV[1]+(Math.random()-.5)*.02}; g.pairs.push(p); }
  else { p.pending=false; if(nm&&!p.name)p.name=nm; }
  // real backend link: record the mutual pairing in RTDB (binds the two accounts)
- fbAcceptInvite._tok=null; fbAcceptInvite._lost=false; try{ fbAcceptInvite(tok,(invName()||gdState().myName||(SS.user&&SS.user.name)||'')).then(function(fromUid){ if(!fromUid&&fbAcceptInvite._lost){ var _g=gdState(); _g.pairs=_g.pairs.filter(function(x){ return x!==p; }); SS.circleMembers=(SS.circleMembers||[]).filter(function(m){ return m.pairId!==p.id; }); saveStore(); try{ gdRenderList(); renderCircles(); }catch(e){} return; }   /* v280: every place on the group link was taken - leave nothing behind */
- if(fbAcceptInvite._tok&&fbAcceptInvite._tok!==p.token){ p.token=fbAcceptInvite._tok; saveStore(); } if(fromUid){ p.partnerUid=fromUid; p.linked=true; p.acceptedTs=Date.now(); p.awaitConfirm=true; try{ gdWatchMyAcceptance(p); }catch(e){} if(!p.name&&fbAcceptInvite._name)p.name=fbAcceptInvite._name; var mm=ensureMemberForPair(p); if(mm){ mm.partnerUid=fromUid; if(!mm.name)mm.name=p.name; mm.awaitConfirm=true; } saveStore(); gdRenderList(); try{ renderCircles(); syncPairsToCircles(); }catch(e){} try{ gdWatchConfirm(p); }catch(e){} try{ invYoursQueue(); }catch(e){} } }); }catch(e){}
+ fbAcceptInvite._tok=null; fbAcceptInvite._lost=false; try{ fbAcceptInvite(tok,(invName()||gdState().myName||(SS.user&&SS.user.name)||'')).then(function(fromUid){ if(!fromUid&&!fbAcceptInvite._lost){ _gdAcceptFail(p); return; } if(!fromUid&&fbAcceptInvite._lost){ var _g=gdState(); _g.pairs=_g.pairs.filter(function(x){ return x!==p; }); SS.circleMembers=(SS.circleMembers||[]).filter(function(m){ return m.pairId!==p.id; }); saveStore(); try{ gdRenderList(); renderCircles(); }catch(e){} return; }   /* v280: every place on the group link was taken - leave nothing behind */
+ if(fbAcceptInvite._tok&&fbAcceptInvite._tok!==p.token){ p.token=fbAcceptInvite._tok; saveStore(); } if(fromUid){ p.partnerUid=fromUid; p.linked=true; p.acceptedTs=Date.now(); p.awaitConfirm=true; try{ gdWatchMyAcceptance(p); }catch(e){} if(!p.name&&fbAcceptInvite._name)p.name=fbAcceptInvite._name; var mm=ensureMemberForPair(p); if(mm){ mm.partnerUid=fromUid; if(!mm.name)mm.name=p.name; mm.awaitConfirm=true; } saveStore(); gdRenderList(); try{ renderCircles(); syncPairsToCircles(); }catch(e){} try{ gdWatchConfirm(p); }catch(e){} try{ invYoursQueue(); }catch(e){} } }).catch(function(){ _gdAcceptFail(p); }); }catch(e){}
  saveStore();
  gdSend({type:'hello'}); gdBroadcast(); gdRenderMarkers(); gdRenderList();
  if(document.getElementById('sh-circles')&&document.getElementById('sh-circles').classList.contains('open')){} else openCircles();
@@ -18240,7 +18245,7 @@ function showGetAppBanner(){
     document.body.appendChild(b);
     b.querySelector('.getapp-x').onclick=function(){ try{ localStorage.setItem('shomerGetAppDismissed', String(Date.now())); }catch(e){} b.remove(); };
     b.querySelector('.getapp-x').onkeydown=function(ev){ if(ev.key==='Enter'||ev.key===' '){ ev.preventDefault(); this.onclick(); } };
-    b.querySelector('a[download]').addEventListener('click',function(){ try{ localStorage.setItem('shomerGetAppDismissed', String(Date.now())); }catch(e){} setTimeout(function(){ b.remove(); },80); });   /* v444: Download closes the banner too */
+    b.querySelector('a').addEventListener('click',function(){ try{ localStorage.setItem('shomerGetAppDismissed', String(Date.now())); }catch(e){} setTimeout(function(){ b.remove(); },80); });   /* v444: Download closes the banner too */
   }catch(e){}
 }
 async function showA2HS(){
