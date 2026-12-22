@@ -4248,7 +4248,7 @@ function _perfCsv(mode){
   else if(d.wait){ btn('פתחו בשבילי','go',function(){ var g=document.getElementById('sos-pop-go'); if(g){ g.click(); return; }
     try{ var sid=null; Object.keys(_liveEvents||{}).forEach(function(k){ var x=_liveEvents[k]; if(!sid&&x&&x.e&&/sos/i.test(x.e.type||x.e.t||'')) sid=k; }); if(!sid&&typeof _alarmId!=='undefined') sid=_alarmId; if(sid){ openResponse(sid); i=steps.length-1; setTimeout(show,700); } }catch(e){} }); btn('סגירה','',close); }   /* v468: touch screens had no way out of this step */
   else { if(i>0) btn('הקודם','',function(){i--;show();}); btn('הבא','go',function(){i++;show();}); }
-  if(d.wait){ var tries=0; (function hook(){ var g=document.getElementById('sos-pop-go'); if(g){ place(); g.addEventListener('click',function(){ i=steps.length-1; setTimeout(show,700); },{once:true}); } else if(tries++<20 && ov) setTimeout(hook,300); })(); }
+  if(d.wait){ var tries=0; (function hook(){ var g=document.getElementById('sos-pop-go'); if(g){ place(); g.addEventListener('click',function(){ if(!ov) return; i=steps.length-1; setTimeout(show,700); },{once:true}); } else if(tries++<20 && ov) setTimeout(hook,300); })(); }
   var el=document.querySelector(d.sel); if(el&&el.scrollIntoView) try{ el.scrollIntoView({block:'nearest'}); }catch(e){}
   requestAnimationFrame(place); var gb=bub.querySelector('.go'); if(gb) gb.focus();
  }
