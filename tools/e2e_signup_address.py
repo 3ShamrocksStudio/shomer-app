@@ -24,7 +24,7 @@ async def fresh(pw,U,phone,limit=None):
         await r.fulfill(status=s,headers=CORS,content_type='application/json',body=json.dumps(a))
     await p.route('**/*.twil.io/**',tw); await p.wait_for_timeout(2500)
     await E("""window.__reg=0; completeRegistration=async function(){__reg++;}; window.__w=[]; fbRestWrite=function(m,p){__w.push(p);return Promise.resolve();}; window.open=function(){return {};};
-      window.__t=[]; var _t=toast; toast=function(a,b){__t.push(a);return _t.apply(this,arguments);};""")
+      window.__t=[]; var _t=toast; toast=function(a,b){__t.push(a==null?'(empty) '+(new Error()).stack.split('\\n').slice(2,5).join(' < '):a);return _t.apply(this,arguments);};""")
     await E("setLang('%s'); user={name:'Tester',phone:'%s'}; SS.user=SS.user||{}; SS.user.phone=''"%(LANG,phone)); p.b=b; return p,E,calls
 st="document.getElementById('ob-sms-status').textContent"; er="document.getElementById('ob-verify-err').textContent"
 async def m():
@@ -50,6 +50,6 @@ async def m():
         p,E,c=await fresh(pw,U,ME); await E("SS.user.phone='%s'; SS.user.inviteName='Tester'; FB.uid='testuid'"%ME); ok=await E("sendInviteSMS('972541119999','Dana','tok1','123')"); await p.wait_for_timeout(500)
         ck('an invite goes to the first service, once',ok is True and len(c)==1 and c[0][:2]==('POST',OLD+'/sendInvite'),[x[1] for x in c])
         ck('with the right person and link',c and c[0][2]['phone']=='+972541119999' and c[0][2]['link']=='https://www.shomer-app.co.il/i/?g=tok1&c=123' and c[0][2]['fromName']=='Tester' and c[0][2]['fromPhone']=='+'+ME,c[0][2] if c else None)
-        t=await E("__t"); ck('it says the invite was texted',any(('✓' in x) for x in t),t); ck('no page errors',not p.errs,p.errs); await p.b.close()
+        t=await E("__t"); ck('it says the invite was texted',any('✓' in (x or '') for x in t),t); ck('no page errors',not p.errs,p.errs); await p.b.close()
     print(f"{LANG}: {sum(R)}/{len(R)}"); sys.exit(0 if all(R) else 1)
 asyncio.run(m())
