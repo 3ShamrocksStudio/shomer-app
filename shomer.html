@@ -12059,7 +12059,7 @@ async function sendInviteSMS(phone, name, token, code){
   if(!phone || !token) return false;
   try{ if(phoneIsFounder(phone)||isReviewAccount()) return false; }catch(e){}   /* v292: no automated texts to the founder, and none from the store-review account */
   try{
-    var r=await otpFetch("/sendInvite",{
+    var r=await fetchTimeout(INVITE_BASE+"/sendInvite",{
       method:"POST",
       headers:{"Content-Type":"application/x-www-form-urlencoded"},
       body:"phone="+encodeURIComponent("+"+phone)
@@ -12067,7 +12067,7 @@ async function sendInviteSMS(phone, name, token, code){
           +"&fromName="+encodeURIComponent(invName())
           +"&fromPhone="+encodeURIComponent("+"+((SS.user&&SS.user.phone)||''))
           +"&lang="+(he?'he':'en')
-    });
+    },12000);
     var d=await r.json(); if(typeof d==='string'){ try{ d=JSON.parse(d); }catch(_){} }
     if(d && d.success){
       toast(he?('\u2713 נשלחה בקשה ל'+(name||'')+' ב-SMS'):('\u2713 Invite texted to '+(name||'')),'grn');
@@ -19048,7 +19048,8 @@ function enterAppAnonymously(){
  showSMSCodeScreen();
 }
 
-const TWILIO_BASE="https://shomer-verify-8701-prod.twil.io";
+const TWILIO_BASE="https://shomer-verify-v2-9638.twil.io";   /* sign-up codes: /sendOTP and /verifyOTP */
+const INVITE_BASE="https://shomer-verify-8701-prod.twil.io"; /* invite texts: /sendInvite exists only on this service */
 /* Worldwide OTP proxy on Cloudflare (workers.dev) - first-party infra that networks can't
    block the way they block *.twil.io. We try the proxy FIRST (works everywhere), and fall
    back to the direct Twilio function if the proxy is ever unreachable. No behaviour change,
