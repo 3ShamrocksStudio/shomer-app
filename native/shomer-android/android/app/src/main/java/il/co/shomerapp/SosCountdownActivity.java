@@ -450,6 +450,14 @@ public class SosCountdownActivity extends Activity {
     face.setClickable(true); face.setFocusable(true);
     face.setContentDescription(label.getText());
     face.setOnClickListener(v -> userCancel());
+    /* 255: Cancel counts from the moment the finger lands. A click only comes after the finger lifts, so a
+       press in the last second (or a slow one) could lose to the end of the countdown and still send.
+       The click stays for screen readers and switches. */
+    face.setOnTouchListener((v, e) -> {
+      if (e.getActionMasked() != android.view.MotionEvent.ACTION_DOWN) return false;
+      userCancel();
+      return true;
+    });
     plate = face;
 
     paint(0f);
