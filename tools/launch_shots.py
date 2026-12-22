@@ -4,10 +4,11 @@ Network beyond 127.0.0.1 is blocked except map tiles, fonts and the map library.
 import asyncio, json, os, sys, time
 from playwright.async_api import async_playwright
 BASE="http://127.0.0.1:8899/shomer.html"; OUT=sys.argv[1] if len(sys.argv)>1 else "out"; os.makedirs(OUT,exist_ok=True)
+BLOCKED=[0,0]
 LOG=open(os.path.join(OUT,"log.txt"),"w")
 def log(*a): print(*a); LOG.write(" ".join(str(x) for x in a)+"\n"); LOG.flush()
 ME=(32.0779,34.7740)  # Dizengoff Square, Tel Aviv: a public spot, demo only
-PEOPLE=[("נועה",32.0794,34.7726),("יוסי",32.0767,34.7752),("אבי",32.0786,34.7761)]
+PEOPLE=[("נועה",32.0789,34.7729),("יוסי",32.0767,34.7746),("אבי",32.0782,34.7753)]
 def state(lang):
     return {"onboarded":True,"lang":lang,"user":{"name":"דנה","phone":"","ageBand":"18_39"},"ageAsked":True,
             "consent":{"share":True,"tos":True,"ts":1,"ver":"2026-07-10-draft"},"_lastVerSeen":"v471","tourDone":True}
@@ -22,7 +23,7 @@ SEED="""(arg)=>{ const now=Date.now(); const g=gdState();
  try{ if(!SS.checkin) SS.checkin={}; SS.checkin.SHOMERs=['m0','m1']; }catch(e){}
  try{ saveStore(); }catch(e){}
  try{ gdRenderMarkers(); }catch(e){ return 'render err '+e.message; }
- try{ if(window.MAP){ MAP.setView([arg.me[0]+0.0004,arg.me[1]],17,{animate:false}); } }catch(e){}
+ try{ if(window.MAP){ MAP.setView([arg.me[0]+0.0003,arg.me[1]],17,{animate:false}); window._shotView=[arg.me[0]+0.0003,arg.me[1]]; } }catch(e){}
  return 'ok '+g.pairs.length; }"""
 async def page(b, lang="he", video=None):
     kw=dict(viewport={"width":360,"height":640},device_scale_factor=3,locale="he-IL" if lang=="he" else "en-US",
@@ -33,6 +34,8 @@ async def page(b, lang="he", video=None):
         u=route.request.url
         if u.startswith("http://127.0.0.1"): return await route.continue_()
         if route.request.method=="GET" and any(k in u for k in ("basemaps.cartocdn","tile","cdnjs.cloudflare.com","unpkg.com","fonts.g")): return await route.continue_()
+        BLOCKED[0]+=1
+        if route.request.method!="GET": BLOCKED[1]+=1
         return await route.abort()
     await pg.route("**/*",guard)
     await pg.add_init_script(INIT+"localStorage.setItem('shomer_state_v1', %s);"%json.dumps(json.dumps(state(lang))))
@@ -47,6 +50,8 @@ async def page(b, lang="he", video=None):
     await pg.evaluate("()=>{document.querySelectorAll('#tp-bar,#nudge-bar,#dyk-bar,#loc-bar').forEach(function(e){e.remove()}); var f=document.getElementById('fb-status'); if(f) f.style.visibility='hidden';}")
     return ctx,pg
 async def shot(pg,name):
+    try: await pg.evaluate("()=>{try{ if(window._shotView&&window.MAP){ MAP.setView(window._shotView,17,{animate:false}); } }catch(e){}}"); await pg.wait_for_timeout(900)
+    except Exception: pass
     try: await pg.evaluate("()=>{try{document.activeElement&&document.activeElement.blur()}catch(e){}}")
     except Exception: pass
     await pg.screenshot(path=os.path.join(OUT,name+".png")); log("shot",name)
@@ -90,27 +95,11 @@ async def scene(b,name,js=None,wait=1800,video=False,after=None):
 async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(args=["--no-sandbox","--disable-dev-shm-usage","--autoplay-policy=no-user-gesture-required"])
-        await scene(b,"s1_map")
-        async def cd_more(pg):
-            for i,t in enumerate((2500,3000)): await pg.wait_for_timeout(t); await shot(pg,"s2_countdown_%d"%i)
-        await scene(b,"s2_countdown","()=>{practiceSOS(); return sosPhase}",1500,video=True,after=cd_more)
-        await scene(b,"s3_incoming","()=>{showIncomingSOS('u0','נועה',{lat:32.0794,lng:34.7726,ts:Date.now(),name:'נועה'},0); return 'ok'}",2500,video=True)
-        await scene(b,"s4_shomers","()=>{op('sh-circles'); try{renderCircles()}catch(e){} return 'ok'}",1800)
-        await scene(b,"s5_checkin","()=>{op('sh-checkin'); try{renderCiGuardians()}catch(e){} return 'ok'}",1800)
-        await scene(b,"s6_cpr","()=>{op('sh-guide'); openGuideTopic('cpr'); return 'ok'}",2200,video=True)
-        async def set_scroll(pg):
-            try:
-                r=await pg.evaluate("""()=>{ var row=document.getElementById('sos-practice-row'); if(!row) return 'no row';
-                  var hd=[...document.querySelectorAll('#sh-set *')].find(function(e){return e.children.length<4 && /בטיחות/.test(e.textContent||'') && (e.onclick||e.getAttribute('onclick')||e.getAttribute('role')==='button')});
-                  if(hd) hd.click(); return hd?'clicked '+(hd.className||hd.tagName):'no header'; }""")
-                log("s7 open",r); await pg.wait_for_timeout(900)
-                await pg.evaluate("()=>{var r=document.getElementById('sos-practice-row'); r&&r.scrollIntoView({block:'center'});}")
-                await pg.wait_for_timeout(700); await shot(pg,"s7_settings_practice")
-            except Exception as e: log("s7 scroll",str(e)[:200])
-        await scene(b,"s7_settings","()=>{op('sh-set'); return 'ok'}",1500,after=set_scroll)
-        await scene(b,"s8_fakecall","()=>{window._fcPractice=true; fakeCallStart({ok:function(){},fail:function(){}}); return 'ok'}",2200,video=True)
-        async def practice_flow(pg):
-            for i in range(4): await pg.wait_for_timeout(3000); await shot(pg,"s9_practice_%d"%i)
-        await scene(b,"s9_practice_run","()=>{practiceSOS(); return sosPhase}",1000,video=True,after=practice_flow)
+        await scene(b,"f1_map")
+        await scene(b,"f2_incoming","()=>{showIncomingSOS('u0','נועה',{lat:32.0789,lng:34.7729,ts:Date.now(),name:'נועה'},0); return 'ok'}",2500)
+        await scene(b,"f3_lock","()=>{window._pwrOK=true; try{pwrStepOpen()}catch(e){return 'err '+e.message} return 'ok'}",2500)
+        await scene(b,"f4_ways","()=>{window._pwrOK=true; try{waysOpen()}catch(e){return 'err '+e.message} return 'ok'}",2000)
+        await scene(b,"f5_cpr","()=>{op('sh-guide'); openGuideTopic('cpr'); return 'ok'}",2200)
+        log("blocked requests",BLOCKED[0],"of them writes",BLOCKED[1])
         await b.close()
 asyncio.run(main())
