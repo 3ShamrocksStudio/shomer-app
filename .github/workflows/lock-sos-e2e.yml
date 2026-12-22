@@ -18,14 +18,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: voice-a14, api: 34, script: calm.sh, native: play-final2-1222 }
-          - { name: slow-a14, api: 34, script: cancel-slow.sh, native: play-final2-1222 }
-          - { name: cancel-a14, api: 34, script: cancel-stress.sh, native: play-final2-1222 }
-          - { name: cancel-a15, api: 35, script: cancel-stress.sh, native: play-final2-1222 }
-          - { name: power-a14, api: 34, script: locksos-203.sh, native: play-final2-1222 }
-          - { name: switches-a14, api: 34, script: guard.sh, native: play-final2-1222 }
-          - { name: siren-a15, api: 35, script: reboot-siren.sh, native: play-final2-1222 }
-          - { name: practice-restart-a14, api: 34, script: practice-restart.sh, native: play-final2-1222 }
+          - { name: power-fast1, api: 34, script: locksos-203.sh, native: play-final2-1222, settle: '0' }
+          - { name: power-fast2, api: 34, script: locksos-203.sh, native: play-final2-1222, settle: '0' }
+          - { name: power-fast3, api: 34, script: locksos-203.sh, native: play-final2-1222, settle: '0' }
+          - { name: power-settled1, api: 34, script: locksos-203.sh, native: play-final2-1222, settle: '60' }
+          - { name: power-settled2, api: 34, script: locksos-203.sh, native: play-final2-1222, settle: '60' }
+          - { name: power-settled3, api: 34, script: locksos-203.sh, native: play-final2-1222, settle: '60' }
     steps:
       - uses: actions/checkout@v4
       - name: Control run uses build 209's native code
@@ -75,6 +73,7 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - run: pip install websocket-client pillow
       - name: Lock-screen SOS on the emulator
+        env: { SETTLE: '${{ matrix.settle }}' }
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}

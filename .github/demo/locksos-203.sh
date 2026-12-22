@@ -47,7 +47,7 @@ evidence(){ adb shell dumpsys audio > $OUT/audio-$SEG.txt; adb shell dumpsys vib
 notifs(){ adb shell dumpsys notification --noredact > $OUT/notif-$SEG-$1.txt
   echo "[$SEG] $1: permanent entry (id=2) $(grep -cF 'pkg=il.co.shomerapp user=UserHandle{0} id=2 ' $OUT/notif-$SEG-$1.txt), countdown (id=12) $(grep -cF 'pkg=il.co.shomerapp user=UserHandle{0} id=12 ' $OUT/notif-$SEG-$1.txt)" | tee -a $OUT/seg/$SEG.txt; }
 begin(){ reup; SEG=$1; echo "=== $1 ===" | tee -a $OUT/steps.log; timeout 60 python3 -u $D/locksos.py cancel >/dev/null 2>&1; adb shell am start -a android.intent.action.MAIN -c android.intent.category.HOME >/dev/null 2>&1; sleep 3; py ensure; adb logcat -c; adb shell log -t ShomerLock "=== $1 ==="; }
-end(){ sleep 1; adb logcat -d -s ShomerLock:I ShomerVol:I AndroidRuntime:E 2>/dev/null | grep -E "ShomerLock|ShomerVol|FATAL|AndroidRuntime" >> $OUT/seg/$SEG.txt; }
+end(){ sleep 1; adb logcat -d -s ShomerLock:I | grep ShomerLock | cut -c1-200 | sed "s/^/LOG $SEG /"; adb logcat -d -s ShomerLock:I ShomerVol:I AndroidRuntime:E 2>/dev/null | grep -E "ShomerLock|ShomerVol|FATAL|AndroidRuntime" >> $OUT/seg/$SEG.txt; }
 tapEntry(){ dump $SEG-lock; XY=$(center $SEG-lock "$(entry $1)"); echo "[$SEG] entry at: $XY" | tee -a $OUT/seg/$SEG.txt; [ -n "$XY" ] && adb shell input tap $XY; }
 # uiautomator never sees the countdown (its animations never let the screen go idle), so Cancel is
 # tapped where the gold pill always is: centred, 347 px above the bottom (1080 wide, 420 dpi)
@@ -69,6 +69,7 @@ stamp(){ adb logcat -d -v epoch -s ShomerLock:I | grep -E "power|countdown|FIRE|
 
 waitlog(){ for k in $(seq 1 20); do adb logcat -d -s ShomerLock:I | grep -q "$1" && return 0; sleep 0.5; done; return 1; }
 dumpTry(){ for k in 1 2 3 4; do dump $1; grep -q 'text="' $OUT/ui-$1.xml && return 0; sleep 1; done; }
+sleep ${SETTLE:-0}   # time for the test sign-up to reach the disk
 # 206: after an app update, without opening SHOMER, power + shake must still work
 SEG=U1_update_no_open; echo "=== $SEG ===" | tee -a $OUT/steps.log
 adb shell am start -a android.intent.action.MAIN -c android.intent.category.HOME >/dev/null 2>&1; sleep 2

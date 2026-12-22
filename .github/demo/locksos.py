@@ -49,6 +49,7 @@ if step == 'setup':
       const r2=await p.setVolSosConfig(cfg);
       return 'setup '+JSON.stringify(r2)+' web='+APP_VER; })()"""))
 elif step == 'ensure':
+    print(ev(ws,"'WHY signed up='+(!!SS.onboarded)+' power+shake wanted='+pwrWanted()+' sosPhase='+sosPhase+' stored='+/\"onboarded\":true/.test(localStorage.getItem('shomer_state_v1')||'')"))
     print(ev(ws, """(()=>{ if(window.__sosHits===undefined){ window.__realTrigger=window.__realTrigger||triggerSOS; window.__sosHits=0;
       window.triggerSOS=function(t){ window.__sosHits++; console.log('TEST triggerSOS '+t); }; window.volPracticeMaybe=function(){};
       ['vol-test','vol-tip','upd-modal'].forEach(i=>{var e=document.getElementById(i);if(e)e.remove()}); return 'stub re-armed'; } return 'stub ok web='+APP_VER; })()"""))
