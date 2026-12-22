@@ -54,7 +54,7 @@ tapEntry(){ dump $SEG-lock; XY=$(center $SEG-lock "$(entry $1)"); echo "[$SEG] e
 # tapped where the gold pill always is: centred, 347 px above the bottom (1080 wide, 420 dpi)
 waitlog(){ for k in $(seq 1 20); do adb logcat -d -s ShomerLock:I | grep -q "$1" && return 0; sleep 0.5; done; return 1; }
 scrH(){ adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | cut -dx -f2; }
-tapCancel(){ local y=$(( $(scrH) - 347 )); echo "[$SEG] cancel tapped at: 540 $y" | tee -a $OUT/seg/$SEG.txt; adb shell input tap 540 $y; }
+tapCancel(){ local y=$(( $(scrH) - 347 )); echo "[$SEG] focus before cancel: $(adb shell dumpsys window | grep -m1 mCurrentFocus | tr -s ' ')" | tee -a $OUT/seg/$SEG.txt; echo "[$SEG] cancel tapped at: 540 $y" | tee -a $OUT/seg/$SEG.txt; adb shell input tap 540 $y; }
 
 SEG=setup
 adb shell dumpsys deviceidle whitelist +$P | tee -a $OUT/seg/setup.txt
