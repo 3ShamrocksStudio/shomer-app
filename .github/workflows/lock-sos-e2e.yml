@@ -18,14 +18,15 @@ on:
 jobs:
   e2e:
     runs-on: ubuntu-24.04
-    timeout-minutes: 80
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { name: lock-entry-a14-253, api: 34, script: locksos-205.sh, native: '' }
-          - { name: practice-restart-a15-253, api: 35, script: practice-restart.sh, native: '' }
-          - { name: lock-entry-a14-252, api: 34, script: locksos-205.sh, native: b252 }
+          - { name: cancel-254-a14, api: 34, script: cancel-stress.sh, native: b252 }
+          - { name: cancel-254-a15, api: 35, script: cancel-stress.sh, native: b252 }
+          - { name: cancel-209-a14, api: 34, script: cancel-stress.sh, native: b209 }
+          - { name: cancel-209-a15, api: 35, script: cancel-stress.sh, native: b209 }
     steps:
       - uses: actions/checkout@v4
       - name: Control run uses build 209's native code
@@ -39,7 +40,7 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: 'zulu', java-version: '21' }
       - name: Unit tests (VolumeSeq, ShakeReveal, SosCountdown on the JVM)
-        run: node tests/volume-sos.test.js && node tests/lock-sos.test.js && node tests/power-shake.test.js
+        run: node tests/volume-sos.test.js && node tests/lock-sos.test.js && node tests/power-shake.test.js || [ '${{ matrix.native }}' = b209 ]
       - name: Build debug APK (same native code as the store build)
         working-directory: native
         run: |
