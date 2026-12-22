@@ -6,7 +6,8 @@ set +x
 bash .github/demo/netwall.sh check || exit 1
 D=.github/demo; P=il.co.shomerapp; APK=native/android/app/build/outputs/apk/debug/app-debug.apk; mkdir -p locksos-out
 ev(){ timeout 100 python3 -u $D/ev.py "$1" 2>&1 | tail -1; }
-rep(){ echo "-- after $1"; bash $D/netwall.sh report | tail -1; }
+alive(){ adb shell pidof $P >/dev/null && return; echo "!! app process gone:"; adb logcat -d -b crash,main,system | grep -E "FATAL|AndroidRuntime|Fatal signal|has died|am_crash|Render process|lowmemory|Killing.*shomer|SIG" | tail -25 | cut -c1-260; adb shell am start -n $P/.MainActivity >/dev/null; sleep 40; }
+rep(){ alive; echo "-- after $1"; bash $D/netwall.sh report | tail -1; }
 adb wait-for-device; adb root; sleep 5; adb wait-for-device; adb shell settings put system screen_off_timeout 1800000
 echo "airplane mode: $(adb shell settings get global airplane_mode_on)"
 adb install -r -g "$APK" | tail -1; adb shell dumpsys deviceidle whitelist +$P >/dev/null; adb shell am start -n $P/.MainActivity >/dev/null; sleep 45
