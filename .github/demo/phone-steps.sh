@@ -30,6 +30,12 @@ cancel(){ # name, wait
   for k in 1 2 3 4; do tap; n=$k; waitlog "countdown cancelled" 1 && break; done
   logs | grep -q "countdown cancelled" && ! logs | grep -q "FIRE (" && say "PASS $1: cancelled on tap $n, $(logs | grep -oE 'line: (started|done|goes on[a-z ]*)' | sort -u | tr '\n' ',')" || say "FAIL $1"; }
 say "== step 1: airplane mode"; adb shell cmd connectivity airplane-mode enable; sleep 4; say "airplane=$(air) wifi=$(wifi)"; adb shell input keyevent KEYCODE_HOME
+say "== the filmed part: the switch off, then on, offline"
+say "labels: $(ev "document.getElementById('pwr-lbl').textContent+' | '+document.getElementById('pwr-sub').textContent")"
+say "switch: $(ev "(async()=>{var t=document.getElementById('pwr-tog');if(pwrWanted())t.click();await new Promise(r=>setTimeout(r,1500));var a=pwrWanted();await new Promise(r=>setTimeout(r,500));return 'off, wanted='+a;})()")"
+adb shell input keyevent KEYCODE_HOME; adb shell input keyevent 26; sleep 6.5; adb logcat -c; adb shell input keyevent 26; sleep 0.8; python3 -u $D/shake.py 2.0 >/dev/null 2>&1; sleep 4; logs | grep -q "countdown start" && say "FAIL switch off still fires" || say "PASS switch off: nothing opens"
+unlock; adb shell am start -n $P/.MainActivity >/dev/null; sleep 8; say "switch: $(ev "(async()=>{var t=document.getElementById('pwr-tog');t.click();await new Promise(r=>setTimeout(r,2000));return 'on, wanted='+pwrWanted();})()")"
+say "notification: $(adb shell dumpsys notification --noredact | grep -A60 'pkg=il.co.shomerapp' | grep -E 'android.title=|android.text=|flags=' | head -4 | tr -s ' ' | tr '\n' ';')"; adb shell input keyevent KEYCODE_HOME
 say "== step 2 and 3: locked, one press, shake, Cancel"; cancel "first Cancel" 4 s3a; cancel "Cancel near the end" 6.5 s3b
 unlock; say "after: $(ev "$ST")"
 say "== step 4: restart, unlock, wait a minute, lock, again"; adb reboot; sleep 12; adb wait-for-device; adb root; sleep 4; adb wait-for-device

@@ -10,6 +10,7 @@ OUT=locksos-out; mkdir -p $OUT/seg $OUT/shots; R=$OUT/taps.txt; : > $R
 APK=native/android/app/build/outputs/apk/debug/app-debug.apk; P=il.co.shomerapp; D=.github/demo
 T0=$(date +%s)
 adb wait-for-device; adb root; sleep 5; adb wait-for-device
+adb shell "iptables -I OUTPUT ! -o lo -j REJECT; ip6tables -I OUTPUT ! -o lo -j REJECT"   # nothing leaves the emulator
 echo "Android $(adb shell getprop ro.build.version.release)"
 adb shell settings put system screen_off_timeout 1800000
 adb install -r -g "$APK" | tail -1; adb shell pm grant $P android.permission.POST_NOTIFICATIONS; adb shell dumpsys deviceidle whitelist +$P
@@ -48,6 +49,7 @@ set1(){ local ph=$1 n=$2; for i in $(seq 1 $n); do [ $(( $(date +%s) - T0 )) -gt
   cycle $ph entry $t $w; cycle $ph shake $t $w; done; }
 set1 lock 7
 echo "--- restart"; adb reboot; sleep 12; adb wait-for-device; adb root; sleep 4; adb wait-for-device
+adb shell "iptables -I OUTPUT ! -o lo -j REJECT; ip6tables -I OUTPUT ! -o lo -j REJECT"   # nothing leaves the emulator
 for k in $(seq 1 60); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 2; done; sleep 6
 for k in 1 2 3 4 5 6; do adb shell dumpsys window | grep -q 'isKeyguardShowing=false' && break
   adb shell input keyevent KEYCODE_WAKEUP; sleep 2; adb shell wm dismiss-keyguard; sleep 3; adb shell input text 1234; sleep 1; adb shell input keyevent 66; sleep 5; done; sleep 25

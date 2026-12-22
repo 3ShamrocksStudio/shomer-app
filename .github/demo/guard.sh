@@ -8,6 +8,7 @@ set +x
 OUT=locksos-out; mkdir -p $OUT; R=$OUT/guard.txt; : > $R
 APK=native/android/app/build/outputs/apk/debug/app-debug.apk; P=il.co.shomerapp; D=.github/demo
 adb wait-for-device; adb root; sleep 5; adb wait-for-device
+adb shell "iptables -I OUTPUT ! -o lo -j REJECT; ip6tables -I OUTPUT ! -o lo -j REJECT"   # nothing leaves the emulator
 adb shell settings put system screen_off_timeout 1800000
 adb install -r -g "$APK" | tail -1; adb shell pm grant $P android.permission.POST_NOTIFICATIONS; adb shell dumpsys deviceidle whitelist +$P
 adb shell am start -n $P/.MainActivity >/dev/null; sleep 32
@@ -24,6 +25,7 @@ py switches off; adb shell input keyevent KEYCODE_HOME; sleep 1
 run "switches OFF, Cancel" cancel; py result
 run "switches OFF, countdown runs out"; py result; py cancel
 adb shell input keyevent KEYCODE_HOME; adb reboot; sleep 12; adb wait-for-device; adb root; sleep 4; adb wait-for-device
+adb shell "iptables -I OUTPUT ! -o lo -j REJECT; ip6tables -I OUTPUT ! -o lo -j REJECT"   # nothing leaves the emulator
 for k in $(seq 1 60); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 2; done; sleep 6
 for k in 1 2 3 4 5 6; do adb shell dumpsys window | grep -q 'isKeyguardShowing=false' && break
   adb shell input keyevent KEYCODE_WAKEUP; sleep 2; adb shell wm dismiss-keyguard; sleep 3; adb shell input text 1234; sleep 1; adb shell input keyevent 66; sleep 5; done; sleep 25

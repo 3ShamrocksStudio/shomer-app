@@ -9,6 +9,7 @@ APK=native/android/app/build/outputs/apk/debug/app-debug.apk
 P=il.co.shomerapp; D=.github/demo
 reup(){ adb get-state 2>/dev/null | grep -q device && return; for k in 1 2 3; do adb kill-server; sleep 2; adb start-server; timeout 90 adb wait-for-device && adb get-state | grep -q device && return; done; }
 adb wait-for-device; adb root; sleep 5; adb wait-for-device; reup
+adb shell "iptables -I OUTPUT ! -o lo -j REJECT; ip6tables -I OUTPUT ! -o lo -j REJECT"   # nothing leaves the emulator
 adb shell getevent -pl 2>/dev/null > $OUT/getevent.txt
 VOLDEV=$(python3 - $OUT/getevent.txt <<'PY'
 import sys,re

@@ -10,6 +10,7 @@ OUT=locksos-out; mkdir -p $OUT/seg $OUT/shots; R=$OUT/taps.txt; : > $R
 APK=native/android/app/build/outputs/apk/debug/app-debug.apk; P=il.co.shomerapp; D=.github/demo
 T0=$(date +%s)
 adb wait-for-device; adb root; sleep 5; adb wait-for-device
+adb shell "iptables -I OUTPUT ! -o lo -j REJECT; ip6tables -I OUTPUT ! -o lo -j REJECT"   # nothing leaves the emulator
 echo "Android $(adb shell getprop ro.build.version.release)"
 adb shell settings put system screen_off_timeout 1800000
 adb install -r -g "$APK" | tail -1; adb shell pm grant $P android.permission.POST_NOTIFICATIONS; adb shell dumpsys deviceidle whitelist +$P

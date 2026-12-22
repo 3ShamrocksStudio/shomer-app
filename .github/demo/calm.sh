@@ -6,6 +6,7 @@ set +x
 OUT=locksos-out; mkdir -p $OUT/voice; R=$OUT/RESULTS.txt; : > $R; D=.github/demo; P=il.co.shomerapp
 SDK=$ANDROID_HOME; BT=$(ls -d $SDK/build-tools/*/ | sort -V | tail -1); JAR=$(ls -d $SDK/platforms/android-*/android.jar | sort -V | tail -1)
 adb wait-for-device; adb root; sleep 5; adb wait-for-device; adb shell settings put system screen_off_timeout 1800000
+adb shell "iptables -I OUTPUT ! -o lo -j REJECT; ip6tables -I OUTPUT ! -o lo -j REJECT"   # nothing leaves the emulator
 adb install -r -g native/android/app/build/outputs/apk/debug/app-debug.apk | tail -1; adb shell dumpsys deviceidle whitelist +$P
 adb shell am start -n $P/.MainActivity >/dev/null; sleep 32
 py(){ timeout 100 python3 -u $D/locksos.py "$@" 2>&1 | grep -v "^sockets\|^pages\|devtools not ready"; }

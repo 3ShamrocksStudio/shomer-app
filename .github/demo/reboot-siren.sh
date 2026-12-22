@@ -9,6 +9,7 @@ OUT=locksos-out; mkdir -p $OUT/seg $OUT/shots
 APK=native/android/app/build/outputs/apk/debug/app-debug.apk
 P=il.co.shomerapp; D=.github/demo
 adb wait-for-device; adb root; sleep 5; adb wait-for-device
+adb shell "iptables -I OUTPUT ! -o lo -j REJECT; ip6tables -I OUTPUT ! -o lo -j REJECT"   # nothing leaves the emulator
 echo "Android $(adb shell getprop ro.build.version.release) API $(adb shell getprop ro.build.version.sdk)" | tee $OUT/seg/setup.txt
 adb shell settings put system screen_off_timeout 1800000
 adb install -r -g "$APK"; adb shell pm grant $P android.permission.POST_NOTIFICATIONS
@@ -18,6 +19,7 @@ timeout 150 python3 -u $D/locksos.py setup 2>&1 | grep -v "^sockets\|^pages\|dev
 adb shell cmd connectivity airplane-mode enable; sleep 2
 adb shell am start -a android.intent.action.MAIN -c android.intent.category.HOME; sleep 2
 adb reboot; sleep 12; adb wait-for-device; adb root; sleep 4; adb wait-for-device
+adb shell "iptables -I OUTPUT ! -o lo -j REJECT; ip6tables -I OUTPUT ! -o lo -j REJECT"   # nothing leaves the emulator
 for k in $(seq 1 60); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ] && break; sleep 2; done
 sleep 30
 echo "airplane mode after the restart: $(adb shell cmd connectivity airplane-mode)" | tee -a $OUT/seg/setup.txt
