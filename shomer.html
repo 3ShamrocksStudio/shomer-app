@@ -533,6 +533,7 @@ body.sheet-open .fb-status{opacity:0;pointer-events:none;}
 .diag-refresh-btn{margin-top:7px;width:100%;padding:9px;border:1px solid var(--b3);border-radius:10px;background:var(--n3);color:var(--amb);font-size:12.5px;font-weight:700;cursor:pointer;}
 .diag-close{margin-top:7px;width:100%;padding:8px;border:1px solid var(--b2);border-radius:10px;background:var(--n3);color:var(--tx2);font-size:12.5px;font-weight:600;cursor:pointer;}
 body.sheet-open .diag-panel{display:none;}
+body.sheet-open #loc-bar{display:none;}   /* v471: "location is off" never covers an open first-aid card; it is back when the sheet closes */
 .sos-strip{position:absolute;top:calc(var(--hdr-top,0px) + var(--hdr));left:0;right:0;z-index:590;background:var(--r3);padding:8px 14px 10px;display:none;flex-direction:column;gap:8px;animation:ssf 1.1s ease-in-out infinite;}
 .sos-strip.on{display:flex;}
 /* Anonymized SHOMER presence marker (other active SHOMERs nearby) */
@@ -13483,7 +13484,7 @@ function call100Lbl(){ return String(T('call100')).replace('100', policeNum()); 
    "100" is only replaced when it is not a rate/range (100-120 compressions, 100/min). */
 function emLocalize(s){ if(s==null||emIsIL()) return s; var n=emergencyNums();
   return String(s).replace(/1201 \((ERAN|ער"ן|ער״ן)\) (or|או) /g,'').replace(/(^|[^\d])101(?!\d)/g,'$1'+n.a).replace(/(^|[^\d])102(?!\d)/g,'$1'+n.f)
-    .replace(/(^|[^\d])100(?![\d–\-\/])/g,'$1'+n.p).replace(/\((MDA|מד״א|מד"א)\)/g,'('+emLabels().a+')'); }
+    .replace(/(^|[^\d])100(?![\d–\-\/])/g,'$1'+n.p).replace(/\((MDA|מד״א|מד"א)\)/g,'('+emLabels().a+')').replace(/(\d{3}) (?:and |or |ו-|או |و|أو )\1(?!\d)/g,'$1'); }
 /* Re-label every static emergency control for the country the user is in. Israel = original UI. */
 function emApplyCountry(){
   var il=emIsIL(), n=emergencyNums(), lb=emLabels(), cn=il?'':(' · '+emCountryName());
@@ -20910,7 +20911,7 @@ function placeRender(keepInputs){
 <script src="ev-dedupe.js?v=461"></script>
 <script src="cpr4f.js?v=469"></script>
 <script>window.SHOMER_FA_EXT='.webp?p=1222';</script>
-<script src="fa-cards.js?v=471a"></script>
+<script src="fa-cards.js?v=471b"></script>
 <script>/* First-aid cards: every step picture in the approved CPR step 4 style (art in fa-cards.js). (c) 2026 3Shamrocks Studio / Dave Markovich */
 (function(){ if(typeof faArt!=='function'||typeof GUIDE_ART==='undefined') return;
  Object.keys(FA_SCENES).forEach(function(c){ var A=(c==='cpr')?CPA_CPR:(GUIDE_ART[c]||(GUIDE_ART[c]=[])), g=EMERGENCY_GUIDE.find(function(x){return x.id===c;});
