@@ -23,5 +23,5 @@ one(){ # lang, seconds to wait before Cancel
   adb logcat -d | grep -E "FATAL EXCEPTION|il.co.shomerapp.*Exception" | head -5 | tee -a $R
 }
 adb shell media volume --stream 4 --get 2>/dev/null | tail -1
-one en 8; one he 8; one ar 8; one he 8; one en 2.2; one he 2.2; one ar 2.2
+one he 4.5; one en 4.5; one ar 4.5; one he 5.5; one en 5.5; one ar 5.5
 true
