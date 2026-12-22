@@ -28,19 +28,19 @@ const urlsToCache = [
   'danger-zones.js?v=452','zones/danger-zones.json',   // v452: danger-zone warning works offline
   // Emergency-guide topic illustrations â precached so the (offline-capable) guide shows
   // its pictograms with no network.
-  'img/guide/cpr.jpg','img/guide/choke.jpg','img/guide/bleed.jpg','img/guide/burn.jpg',
-  'img/guide/stroke.jpg','img/guide/heart.jpg','img/guide/allergy.jpg','img/guide/seizure.jpg',
-  'img/guide/drown.jpg','img/guide/shock.jpg','img/guide/faint.jpg','img/guide/bone.jpg','img/guide/call.jpg',
-  'img/guide/ptsd.jpg','img/guide/selfdef.jpg',
+  'img/guide/cpr.jpg?p=1222','img/guide/choke.jpg?p=1222','img/guide/bleed.jpg?p=1222','img/guide/burn.jpg?p=1222',
+  'img/guide/stroke.jpg?p=1222','img/guide/heart.jpg?p=1222','img/guide/allergy.jpg?p=1222','img/guide/seizure.jpg?p=1222',
+  'img/guide/drown.jpg?p=1222','img/guide/shock.jpg?p=1222','img/guide/faint.jpg?p=1222','img/guide/bone.jpg?p=1222','img/guide/call.jpg?p=1222',
+  'img/guide/ptsd.jpg?p=1222','img/guide/selfdef.jpg?p=1222',
   // v467: first-aid step pictures (approved style) work offline
-  'cpr4f.js?v=469','fa-cards.js?v=469',
+  'cpr4f.js?v=469','fa-cards.js?v=471a',
   'sound/cd_he.mp3','sound/cd_en.mp3','sound/cd_ar.mp3',   // v471: the countdown's voice works offline
-  'img/cpr/fa-a2.webp','img/cpr/fa-a1.webp','img/cpr/fa-a5.webp','img/cpr/fa-s1.webp','img/cpr/fa-s4.webp','img/cpr/fa-s5.webp','img/cpr/fa-sh3.webp','img/cpr/fa-sh5.webp','img/cpr/fa-sh6.webp','img/cpr/fa-z4.webp','img/cpr/fa-z6.webp','img/cpr/fa-b7.webp','img/cpr/fa-f3.webp','img/cpr/fa-o1.webp','img/cpr/fa-o2.webp','img/cpr/fa-o5.webp','img/cpr/fa-z2.webp','img/cpr/fa-z3.webp','img/cpr/fa-b2.webp','img/cpr/fa-b3.webp','img/cpr/fa-b4.webp','img/cpr/fa-b6.webp','img/cpr/fa-c1.webp','img/cpr/fa-c2.webp','img/cpr/fa-c3.webp','img/cpr/fa-c6.webp','img/cpr/fa-c8.webp','img/cpr/fa-c9.webp','img/cpr/fa-call.webp','img/cpr/fa-d1.webp','img/cpr/fa-d2.webp','img/cpr/fa-f1.webp','img/cpr/fa-f5.webp','img/cpr/fa-h1.webp','img/cpr/fa-h2.webp','img/cpr/fa-h4.webp','img/cpr/fa-h5.webp','img/cpr/fa-k1.webp','img/cpr/fa-k2.webp','img/cpr/fa-k3.webp','img/cpr/fa-k5.webp','img/cpr/fa-legs.webp','img/cpr/fa-o3.webp','img/cpr/fa-o4.webp','img/cpr/fa-rec.webp','img/cpr/fa-s2.webp','img/cpr/fa-s3.webp','img/cpr/fa-u1.webp','img/cpr/fa-u2.webp','img/cpr/fa-u3.webp','img/cpr/fa-u4.webp','img/cpr/fa-z1.webp','img/cpr/step4f-sprite.webp','img/cpr/step4f.webp'
+  'img/cpr/fa-a2.webp?p=1222','img/cpr/fa-a1.webp?p=1222','img/cpr/fa-a5.webp?p=1222','img/cpr/fa-s1.webp?p=1222','img/cpr/fa-s4.webp?p=1222','img/cpr/fa-s5.webp?p=1222','img/cpr/fa-sh3.webp?p=1222','img/cpr/fa-sh5.webp?p=1222','img/cpr/fa-sh6.webp?p=1222','img/cpr/fa-z4.webp?p=1222','img/cpr/fa-z6.webp?p=1222','img/cpr/fa-b7.webp?p=1222','img/cpr/fa-f3.webp?p=1222','img/cpr/fa-o1.webp?p=1222','img/cpr/fa-o2.webp?p=1222','img/cpr/fa-o5.webp?p=1222','img/cpr/fa-z2.webp?p=1222','img/cpr/fa-z3.webp?p=1222','img/cpr/fa-b2.webp?p=1222','img/cpr/fa-b3.webp?p=1222','img/cpr/fa-b4.webp?p=1222','img/cpr/fa-b6.webp?p=1222','img/cpr/fa-c1.webp?p=1222','img/cpr/fa-c2.webp?p=1222','img/cpr/fa-c3.webp?p=1222','img/cpr/fa-c6.webp?p=1222','img/cpr/fa-c8.webp?p=1222','img/cpr/fa-c9.webp?p=1222','img/cpr/fa-call.webp?p=1222','img/cpr/fa-d1.webp?p=1222','img/cpr/fa-d2.webp?p=1222','img/cpr/fa-f1.webp?p=1222','img/cpr/fa-f5.webp?p=1222','img/cpr/fa-h1.webp?p=1222','img/cpr/fa-h2.webp?p=1222','img/cpr/fa-h4.webp?p=1222','img/cpr/fa-h5.webp?p=1222','img/cpr/fa-k1.webp?p=1222','img/cpr/fa-k2.webp?p=1222','img/cpr/fa-k3.webp?p=1222','img/cpr/fa-k5.webp?p=1222','img/cpr/fa-legs.webp?p=1222','img/cpr/fa-o3.webp?p=1222','img/cpr/fa-o4.webp?p=1222','img/cpr/fa-rec.webp?p=1222','img/cpr/fa-s2.webp?p=1222','img/cpr/fa-s3.webp?p=1222','img/cpr/fa-u1.webp?p=1222','img/cpr/fa-u2.webp?p=1222','img/cpr/fa-u3.webp?p=1222','img/cpr/fa-u4.webp?p=1222','img/cpr/fa-z1.webp?p=1222','img/cpr/step4f-sprite.webp','img/cpr/step4f.webp'
 ];
 
 self.addEventListener('install', event => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => cache.addAll(urlsToCache)).catch(() => {})
+    caches.open(CACHE_NAME).then(cache => cache.addAll(urlsToCache.map(u => new Request(u, { cache: 'reload' })))).catch(() => {})
   );
   // Adopt a new build promptly so a device can't get stuck on a stale shell. This is
   // SAFE now: the page no longer reloads on controllerchange (that earlier reload loop
