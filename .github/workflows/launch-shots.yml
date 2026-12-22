@@ -20,7 +20,8 @@ jobs:
       - name: Save captures to a branch (demo data only)
         if: always()
         run: |
-          for f in $(find out -name '*.webm'); do ffmpeg -loglevel error -y -i "$f" -c:v libx264 -pix_fmt yuv420p -crf 20 "${f%.webm}.mp4" && rm "$f"; done
+          for d in out/frames_*; do [ -f "$d/list.txt" ] || continue; n=$(basename "$d"); n=${n#frames_}
+            ffmpeg -loglevel error -y -f concat -safe 0 -i "$d/list.txt" -vf "fps=30,scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2,format=yuv420p" -c:v libx264 -crf 18 "out/clip_$n.mp4"; rm -rf "$d"; done
           cd out && git init -q && git checkout -q -b launch-shots-out-1222 && git add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m "launch captures (demo data, practice mode)"
           git push -f -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" launch-shots-out-1222

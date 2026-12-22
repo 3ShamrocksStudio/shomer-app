@@ -43,17 +43,41 @@ async def page(b, lang="he", video=None):
     await pg.evaluate("()=>{document.querySelectorAll('#tp-bar,#nudge-bar,#dyk-bar,#loc-bar').forEach(function(e){e.remove()}); var f=document.getElementById('fb-status'); if(f) f.style.visibility='hidden';}")
     return ctx,pg
 async def shot(pg,name): await pg.screenshot(path=os.path.join(OUT,name+".png")); log("shot",name)
+async def cast_start(pg,name):
+    d=os.path.join(OUT,"frames_"+name); os.makedirs(d,exist_ok=True)
+    cdp=await pg.context.new_cdp_session(pg); st={"n":0,"t":[],"d":d,"cdp":cdp}
+    import base64
+    def on_frame(ev):
+        i=st["n"]; st["n"]+=1
+        open(os.path.join(d,"f%05d.jpg"%i),"wb").write(base64.b64decode(ev["data"]))
+        st["t"].append(ev["metadata"]["timestamp"])
+        asyncio.ensure_future(cdp.send("Page.screencastFrameAck",{"sessionId":ev["sessionId"]}))
+    cdp.on("Page.screencastFrame",on_frame)
+    await cdp.send("Page.startScreencast",{"format":"jpeg","quality":92,"maxWidth":1080,"maxHeight":1920,"everyNthFrame":1})
+    return st
+async def cast_stop(st,name):
+    try: await st["cdp"].send("Page.stopScreencast")
+    except Exception: pass
+    t=st["t"]; d=st["d"]
+    if len(t)<2: log(name,"cast frames",len(t)); return
+    with open(os.path.join(d,"list.txt"),"w") as f:
+        for i in range(len(t)):
+            dur=(t[i+1]-t[i]) if i+1<len(t) else 0.5
+            f.write("file 'f%05d.jpg'\nduration %.4f\n"%(i,max(dur,0.001)))
+        f.write("file 'f%05d.jpg'\n"%(len(t)-1))
+    log(name,"cast frames",len(t),"span %.1fs"%(t[-1]-t[0]))
 async def scene(b,name,js=None,wait=1800,video=False,after=None):
-    vd=os.path.join(OUT,"vid_"+name) if video else None
     try:
-        ctx,pg=await page(b,video=vd)
-        await shot(pg,name+"_0") if video else None
+        ctx,pg=await page(b)
+        st=await cast_start(pg,name) if video else None
+        if video: await pg.wait_for_timeout(1200)
         if js:
             try: r=await pg.evaluate(js); log(name,"js",r)
             except Exception as e: log(name,"js error",str(e)[:200])
         await pg.wait_for_timeout(wait)
         await shot(pg,name)
         if after: await after(pg)
+        if video: await pg.wait_for_timeout(800); await cast_stop(st,name)
         await ctx.close()
     except Exception as e: log(name,"FAILED",str(e)[:300])
 async def main():
