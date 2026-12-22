@@ -8,7 +8,7 @@
 // (a) uses network-first for navigations so a stale shell can never trap the
 // user, and (b) deletes every cache it does not own on activate.
 
-const CACHE_NAME = 'shomer-ctapad-cache-v467';
+const CACHE_NAME = 'shomer-ctapad-cache-v470';
 // Derived from CACHE_NAME so the two can never drift apart (a hard-coded 'v247' made every
 // page load think its worker was stale and fire a self-heal reload mid-connect).
 const SW_VERSION = CACHE_NAME.replace(/^.*-(v\d+)$/, '$1');
@@ -33,8 +33,8 @@ const urlsToCache = [
   'img/guide/drown.jpg','img/guide/shock.jpg','img/guide/faint.jpg','img/guide/bone.jpg','img/guide/call.jpg',
   'img/guide/ptsd.jpg','img/guide/selfdef.jpg',
   // v467: first-aid step pictures (approved style) work offline
-  'cpr4f.js?v=467','fa-cards.js?v=467',
-  'img/cpr/fa-a2.webp','img/cpr/fa-b2.webp','img/cpr/fa-b3.webp','img/cpr/fa-b4.webp','img/cpr/fa-b6.webp','img/cpr/fa-c1.webp','img/cpr/fa-c2.webp','img/cpr/fa-c3.webp','img/cpr/fa-c6.webp','img/cpr/fa-c8.webp','img/cpr/fa-c9.webp','img/cpr/fa-call.webp','img/cpr/fa-d1.webp','img/cpr/fa-d2.webp','img/cpr/fa-f1.webp','img/cpr/fa-f5.webp','img/cpr/fa-h1.webp','img/cpr/fa-h2.webp','img/cpr/fa-h4.webp','img/cpr/fa-h5.webp','img/cpr/fa-k1.webp','img/cpr/fa-k2.webp','img/cpr/fa-k3.webp','img/cpr/fa-k5.webp','img/cpr/fa-legs.webp','img/cpr/fa-o3.webp','img/cpr/fa-o4.webp','img/cpr/fa-rec.webp','img/cpr/fa-s2.webp','img/cpr/fa-s3.webp','img/cpr/fa-u1.webp','img/cpr/fa-u2.webp','img/cpr/fa-u3.webp','img/cpr/fa-u4.webp','img/cpr/fa-z1.webp','img/cpr/step4f-sprite.webp','img/cpr/step4f.webp'
+  'cpr4f.js?v=469','fa-cards.js?v=469',
+  'img/cpr/fa-a2.webp','img/cpr/fa-a1.webp','img/cpr/fa-a5.webp','img/cpr/fa-s1.webp','img/cpr/fa-s4.webp','img/cpr/fa-s5.webp','img/cpr/fa-sh3.webp','img/cpr/fa-sh5.webp','img/cpr/fa-sh6.webp','img/cpr/fa-z4.webp','img/cpr/fa-z6.webp','img/cpr/fa-b7.webp','img/cpr/fa-f3.webp','img/cpr/fa-o1.webp','img/cpr/fa-o2.webp','img/cpr/fa-o5.webp','img/cpr/fa-z2.webp','img/cpr/fa-z3.webp','img/cpr/fa-b2.webp','img/cpr/fa-b3.webp','img/cpr/fa-b4.webp','img/cpr/fa-b6.webp','img/cpr/fa-c1.webp','img/cpr/fa-c2.webp','img/cpr/fa-c3.webp','img/cpr/fa-c6.webp','img/cpr/fa-c8.webp','img/cpr/fa-c9.webp','img/cpr/fa-call.webp','img/cpr/fa-d1.webp','img/cpr/fa-d2.webp','img/cpr/fa-f1.webp','img/cpr/fa-f5.webp','img/cpr/fa-h1.webp','img/cpr/fa-h2.webp','img/cpr/fa-h4.webp','img/cpr/fa-h5.webp','img/cpr/fa-k1.webp','img/cpr/fa-k2.webp','img/cpr/fa-k3.webp','img/cpr/fa-k5.webp','img/cpr/fa-legs.webp','img/cpr/fa-o3.webp','img/cpr/fa-o4.webp','img/cpr/fa-rec.webp','img/cpr/fa-s2.webp','img/cpr/fa-s3.webp','img/cpr/fa-u1.webp','img/cpr/fa-u2.webp','img/cpr/fa-u3.webp','img/cpr/fa-u4.webp','img/cpr/fa-z1.webp','img/cpr/step4f-sprite.webp','img/cpr/step4f.webp'
 ];
 
 self.addEventListener('install', event => {
@@ -163,9 +163,14 @@ async function evSwGate(d, n) {
 self.addEventListener('push', event => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch (e) { data = {}; }
-  const title = data.title || 'ð¨ SHâ¡MER Emergency Alert';
+  /* v468: an FCM push carries its text in data.notification (and its tag in data.data); this
+     handler read only top-level fields, so every SOS push showed the generic line - and that
+     fallback title was double-encoded and showed as garbage characters. */
+  const fn = (data && data.notification) || {}, fd = (data && data.data) || {};
+  const title = data.title || fn.title || '🚨 SH✡MER Emergency Alert';
+  if (!data.tag && fd.tag) data.tag = fd.tag;
   const options = {
-    body: data.body || 'Immediate help needed nearby. Tap to open map.',
+    body: data.body || fn.body || 'Immediate help needed nearby. Tap to open map.',
     icon: 'logo-192.png',
     badge: 'logo-192.png',
     vibrate: [200, 100, 200],
