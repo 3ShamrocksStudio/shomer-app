@@ -16,8 +16,8 @@ py setup; adb shell cmd connectivity airplane-mode enable; adb shell locksetting
 logs(){ adb logcat -d -s ShomerLock:I; }
 H=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | cut -dx -f2); Y=$((H-347))
 gesture(){ adb shell input keyevent KEYCODE_SLEEP; sleep 7; adb logcat -c; adb shell input keyevent 26; sleep 0.8; python3 -u $D/shake.py 2.0 >/dev/null 2>&1; sleep 2; }
-run(){ echo "--- $1" | tee -a $R; gesture; [ "$2" = cancel ] && adb shell input swipe 540 $Y 540 $Y 110; sleep 13
-  logs | grep -E "countdown start|cancelled at|FIRE" | cut -c1-170 | tee -a $R
+run(){ echo "--- $1" | tee -a $R; gesture; [ "$2" = cancel ] && { sleep 1.5; adb shell input swipe 540 $Y 540 $Y 110; sleep 1; adb shell input swipe 540 $Y 540 $Y 110; }; sleep 13
+  adb logcat -d | grep "ShomerLock" | grep -E "countdown start|cancelled at|FIRE" | cut -c1-170 | tee -a $R
   echo "siren service: $(adb shell dumpsys activity services $P | grep -c 'ServiceRecord.*AlarmForegroundService')" | tee -a $R; }
 run "switches ON, countdown runs out (control)" ; py result; py stop; py cancel; adb shell am force-stop $P; sleep 2; adb shell am start -n $P/.MainActivity >/dev/null; sleep 14; py ensure
 py switches off; adb shell input keyevent KEYCODE_HOME; sleep 1
@@ -25,7 +25,9 @@ run "switches OFF, Cancel" cancel; py result
 run "switches OFF, countdown runs out"; py result; py cancel
 adb shell input keyevent KEYCODE_HOME; adb reboot; sleep 12; adb wait-for-device; adb root; sleep 4; adb wait-for-device
 for k in $(seq 1 60); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 2; done; sleep 6
-adb shell input keyevent KEYCODE_WAKEUP; sleep 1; adb shell input swipe 540 1800 540 500 200; sleep 2; adb shell input text 1234; adb shell input keyevent 66; sleep 25
+for k in 1 2 3 4 5 6; do adb shell dumpsys window | grep -q 'isKeyguardShowing=false' && break
+  adb shell input keyevent KEYCODE_WAKEUP; sleep 2; adb shell wm dismiss-keyguard; sleep 3; adb shell input text 1234; sleep 1; adb shell input keyevent 66; sleep 5; done; sleep 25
+echo "after the restart: $(adb shell dumpsys window | grep -m1 -oE 'isKeyguardShowing=[a-z]+') service $(adb shell dumpsys activity services $P | grep -c 'ServiceRecord.*ShakeService')" | tee -a $R
 run "switches OFF, after a restart, app not opened, Cancel" cancel
 run "switches OFF, after a restart, app not opened, countdown runs out"; sleep 12; py result
 cp $R $OUT/RESULTS.txt; echo ==== ; cat $R
