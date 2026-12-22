@@ -1,0 +1,75 @@
+"""v469 E2E: power + shake practice, help after repeated mistakes, other ways, reminders. HE/EN/AR.
+The Android app is faked (setVolSosConfig / pwrTestStatus behave as build 209 and 252 do); every request beyond
+127.0.0.1 is blocked, so nothing can be sent. Usage: python3 tools/e2e_practice.py en 8821 [outdir]
+(c) 2026 3Shamrocks Studio (Dave Markovich). All rights reserved."""
+import os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from e2e_practice_harness import *
+OUT = sys.argv[3] if len(sys.argv) > 3 else '/tmp'
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+LANG=sys.argv[1]; PORT=int(sys.argv[2]); R=[]
+def ck(n,ok,x=None): R.append(ok); print(('PASS ' if ok else 'FAIL ')+LANG+' '+n+('' if x is None else '  '+json.dumps(x,ensure_ascii=False)[:260]))
+async def m():
+    serve(ROOT,PORT); U='http://127.0.0.1:%d/shomer.html'%PORT
+    async with async_playwright() as pw:
+        b=await launch(pw); p=await page(b,U,LANG,state(LANG)); E=p.evaluate
+        await p.wait_for_timeout(4000)
+        async def attempt(hit,away=300):
+            await E("__N.lock()"); await p.wait_for_timeout(away); r=await E("__N.gesture()") if hit else None; await E("__N.unlock()"); await p.wait_for_timeout(350); return r
+        T="document.querySelectorAll('#pwr-cks .vp-ck.on').length"
+        ck('app up, plugin seen',await E("window._pwrOK===true&&sosPhase==='idle'"))
+        ck('practice is due for a user who never passed',await E("pwrStepNeeded()"))
+        await E("pwrStepOpen()"); await p.wait_for_timeout(700); await p.screenshot(path=f'{OUT}/{LANG}-1.png')
+        ck('focus on the title',await E("document.activeElement&&document.activeElement.id==='trn-t'"))
+        ck('steps spoken once',await E("(__N.said||[]).length===1"),await E("__N.said"))
+        r=await attempt(True); ck('try 1 counts after unlocking',await E(T)==1 and r=='practice',[r,await E(T)]); await p.wait_for_timeout(1300); ck('and stays counted',await E(T)==1)
+        await E("volSosSync()"); await p.wait_for_timeout(100)
+        await attempt(False,2700); ck('a missed try says what to change',await E("document.getElementById('trn-two').hidden") and await E(T)==1,await E("document.getElementById('trn-st').textContent"))
+        await attempt(False,2700); ck('second miss offers a softer shake and other ways',await E("!!document.getElementById('trn-soft')&&!!document.getElementById('trn-ways')")); await p.screenshot(path=f'{OUT}/{LANG}-2.png')
+        await E("document.getElementById('trn-soft').click()"); ck('softer shake reaches the app',await E("SS.shake.sens==='high'&&(__N.shake||{}).sens==='high'"))
+        await attempt(True); ck('try 2 counts',await E(T)==2); ck('the two offers are gone once a try worked',await E("document.getElementById('trn-two').offsetHeight===0")); await p.wait_for_timeout(300); await p.screenshot(path=f'{OUT}/{LANG}-3.png')
+        ck('try 3 is from memory, Show me is there',await E("!!document.getElementById('trn-show')&&!document.querySelector('.trn-s')"))
+        await E("document.getElementById('trn-show').click()"); ck('Show me shows the steps',await E("!!document.querySelector('.trn-s')"))
+        await attempt(True); await p.wait_for_timeout(300); await p.screenshot(path=f'{OUT}/{LANG}-4.png')
+        ck('passed 3, window closed, saved',await E("__N.until===0&&!!SS.trn.pass&&!window._pwrTest"))
+        ck('after passing, the gesture is REAL again',(await E("__N.gesture()"))=='REAL')
+        ck('no longer due; reminder in ~30 days',await E("!pwrStepNeeded()&&!trnDue()&&Math.round((SS.trn.next-Date.now())/86400000)===30"))
+        ck('nothing was sent or counted as an SOS',await E("sosPhase==='idle'&&!(SS.sosHistory||[]).length&&!(SS.sos.activeToday)"))
+        await E("volTestClose()")
+        # Later = later
+        await E("SS.trn={}; pwrStepOpen(); document.getElementById('pwr-done').click()"); await p.wait_for_timeout(100)
+        ck('Later: window closed, asked again after 2 days',await E("(function(){var a=!pwrStepNeeded(); SS.trn.snooze=Date.now()-1; return a&&pwrStepNeeded()&&__N.until===0&&!document.getElementById('vol-test');})()"))
+        # close right after open must never leave the practice window on
+        await E("pwrStepOpen(); volTestClose()"); await p.wait_for_timeout(200); ck('open then close at once: window off',await E("__N.until===0&&!window._pwrTest"))
+        # real SOS wins
+        await E("pwrStepOpen()"); await p.wait_for_timeout(200); await E("__N.cd=0; document.getElementById('trn-real').click()"); await p.wait_for_timeout(200)
+        ck('Real emergency button opens the real countdown at once, practice off',await E("__N.cd===1&&!document.getElementById('vol-test')&&__N.until===0"))
+        for k,o in (('practice','pwrStepOpen()'),('ways','waysOpen()'),('help',"SS.trn.mis=[Date.now()-7e6,Date.now()-8e6]; SS.trn.helpAt=0; trnHelpOpen()")):
+            await E(o); await p.wait_for_timeout(120); had=await E("!!document.getElementById('vol-test')")
+            await E("window.__o=sosNativeCdOK; sosNativeCdOK=function(){return false}; triggerSOS('manual')"); await p.wait_for_timeout(150)
+            ck('real SOS closes the '+k+' card and starts the countdown',had and await E("sosPhase==='countdown'&&!document.getElementById('vol-test')&&__N.until===0"))
+            await E("cancelCountdown(); sosNativeCdOK=window.__o")
+        await E("__N.gesture()")
+        # mistakes
+        await E("SS.trn={pass:Date.now(),next:Date.now()+9e9}; sosNativeCdOK=function(){return false}; triggerSOS('manual'); cancelCountdown()"); ck('one cancelled alarm: no help card',await E("SS.trn.mis.length===1&&!trnHelpDue()"))
+        await E("SS.trn.mis=[Date.now()-3*86400000,Date.now()-60000]"); ck('two, but the last one a minute ago: wait',await E("!trnHelpDue()"))
+        await E("SS.trn.mis=[Date.now()-3*86400000,Date.now()-700000]"); ck('two in a week, 10 minutes later: due',await E("trnHelpDue()"))
+        await E("trnHelpOpen()"); await p.wait_for_timeout(400); await p.screenshot(path=f'{OUT}/{LANG}-5.png'); ck('not again for 14 days',await E("!trnHelpDue()"))
+        await E("document.getElementById('mis-ways').click()"); await p.wait_for_timeout(400); await p.screenshot(path=f'{OUT}/{LANG}-6.png')
+        await E("volTestClose(); SS.trn.mis=[8*86400000+1].map(function(x){return Date.now()-x}); trnMistake()"); ck('old mistakes are forgotten after a week',await E("SS.trn.mis.length===1"))
+        await E("SS.trn={}; trnCancels([Date.now()-5000000,Date.now()-900000]); trnCancels([Date.now()-5000000,Date.now()-900000])"); ck('app-reported cancels counted once',await E("SS.trn.mis.length===2"),await E("SS.trn.mis.length"))
+        await E("SS.trn={}; practiceSOS(); cancelCountdown()"); ck('a cancelled practice is not a mistake',await E("!(SS.trn.mis||[]).length"))
+        # repeated SOS keeps one tap
+        await E("SS.sos.holdToArm=false; SS.sos._fires=[1,2,3].map(function(){return Date.now()-1000}); window._sosPractice=true; sosPhase='countdown'; curSosTrigger='manual'; activateSOS()"); ck('4 SOS in 30 minutes: still one tap, no forced hold',await E("SS.sos.holdToArm===false"))
+        await E("resolveSOS(true)"); await p.wait_for_timeout(200); await E("closeAll&&closeAll()")
+        # reminder
+        await E("SS.trn={pass:1,next:Date.now()-1}; trnRemindOpen()"); await p.wait_for_timeout(300); await p.screenshot(path=f'{OUT}/{LANG}-7.png'); await E("document.getElementById('rem-off').click()"); ck('No reminders is kept',await E("SS.trn.off===true&&!trnDue()"))
+        # settings rows
+        await E("op('sh-set')"); await p.wait_for_timeout(500); await E("pwrReflect();document.getElementById('trn-row').scrollIntoView({block:'center'})"); await p.wait_for_timeout(300); await p.screenshot(path=f'{OUT}/{LANG}-8.png'); ck('Settings rows show',await E("!document.getElementById('trn-row').hidden&&document.getElementById('ways-row-nm').textContent.length>5"),await E("[document.getElementById('trn-row-nm').textContent,document.getElementById('ways-row-nm').textContent]"))
+        await E("trnFromSettings()"); await p.wait_for_timeout(800); ck('Settings opens the practice',await E("!!document.getElementById('pwr-cks')"))
+        # 200% text, small phone
+        await p.set_viewport_size({'width':320,'height':568}); await E("document.documentElement.style.fontSize='200%'; document.querySelectorAll('.trn *').forEach(function(e){var z=parseFloat(getComputedStyle(e).fontSize); e.style.fontSize=(z*1.6)+'px'})"); await p.wait_for_timeout(200)
+        ck('320 px and big text: no sideways cut, all reachable by scroll',await E("(function(){var d=document.getElementById('vol-test'),r=d.getBoundingClientRect();return d.scrollWidth<=d.clientWidth+1&&r.top>=0&&r.bottom<=innerHeight})()")); await p.screenshot(path=f'{OUT}/{LANG}-9.png')
+        ck('no script errors',not p.errs,p.errs[:3]); await b.close()
+    print(LANG,sum(R),'/',len(R))
+asyncio.run(m())

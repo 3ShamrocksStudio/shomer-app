@@ -693,12 +693,28 @@ body.sheet-open .diag-panel{display:none;}
 #tile-row,#lsc-row{cursor:pointer}
 .pwr-how{margin:4px 0 10px;padding:12px 14px;border:1px solid var(--b2);border-radius:14px;background:var(--n2);font-size:13.5px;line-height:1.5;color:var(--tx1)}
 .pwr-how b{color:var(--g3)}
-.pwr-anim{display:block;margin:6px auto 10px;width:132px;height:132px}
-.pwr-anim .ph{animation:pwrShake 3s infinite;transform-origin:66px 70px}
-.pwr-anim .pb{animation:pwrPress 3s infinite}
 @keyframes pwrPress{0%,8%{fill:var(--g3)}12%{fill:var(--g4);transform:translateX(-3px)}18%,100%{fill:var(--g3);transform:none}}
 @keyframes pwrShake{0%,30%{transform:none}35%{transform:rotate(-14deg)}42%{transform:rotate(14deg)}49%{transform:rotate(-14deg)}56%{transform:rotate(14deg)}63%,100%{transform:none}}
-@media (prefers-reduced-motion:reduce){.pwr-anim .ph,.pwr-anim .pb{animation:none}}
+/* v469 practice card: one action per picture, big words, steady layout (easier with dyslexia and at 200% text) */
+.trn{max-height:calc(100dvh - 32px);overflow-y:auto;text-align:start}
+.trn .shk-hd{justify-content:flex-start}
+.trn .trn-r{font-size:15px;font-weight:800;color:var(--g4);margin:0 0 10px}
+.trn-s{list-style:none;margin:0 0 12px;padding:0}
+.trn-s li{display:flex;align-items:center;gap:14px;padding:8px 0;border-top:1px solid var(--b2);font-size:18px;font-weight:800;line-height:1.4;color:var(--tx0)}
+.trn-s li:first-child{border-top:0}
+.trn-s svg{width:60px;height:60px;flex:0 0 auto}
+.trn .shk-st{justify-content:flex-start;text-align:start;font-size:16px;font-weight:700;color:var(--tx0)}
+.trn .shk-st .ic{animation:none}
+.trn .vp-checks{justify-content:flex-start}
+.trn .trn-two{display:flex;flex-direction:column;gap:8px;margin:0 0 12px}
+.trn .trn-two[hidden]{display:none}
+.trn #trn-t:focus{outline:none}
+.trn .trn-b{width:100%;min-height:52px;padding:10px 16px;border-radius:16px;border:1px solid var(--g3);background:transparent;color:var(--tx0);font-size:16px;font-weight:800;text-align:start;line-height:1.4}
+.trn .trn-b small{display:block;font-size:14px;font-weight:500;color:var(--tx1)}
+.trn .trn-real{width:100%;min-height:52px;margin-top:14px;border-radius:999px;border:2px solid var(--r3);background:transparent;color:var(--tx0);font-size:16px;font-weight:900}
+.trn-s .pb{animation:pwrPress 3s infinite}
+.trn-s .ph{animation:pwrShake 3s infinite;transform-origin:30px 32px}
+@media (prefers-reduced-motion:reduce){.trn-s .ph,.trn-s .pb{animation:none}}
 .ls-how{font-size:14px;color:var(--tx1)}
 .ls-steps{display:flex;flex-direction:column;gap:8px;margin:6px 0 10px}
 .ls-steps div{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--tx0)}
@@ -2466,6 +2482,8 @@ body.otp-active .ob-steps{display:none!important;}
  <div class="set-row" id="lsc-row" hidden onclick="lscOpen()" role="button" tabindex="0"><div class="sr-l"><div class="sr-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="18" r="1.4" fill="currentColor"/><circle cx="15" cy="18" r="1.4" fill="currentColor"/></svg></div><div><div class="sr-nm" id="lsc-lbl"></div><div class="sr-sb" id="lsc-sub"></div></div></div></div>
  <div class="set-row" id="pwr-row" hidden><div class="sr-l"><div class="sr-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M19.5 6v4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M2.5 9.5l2 2.5-2 2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div><div><div class="sr-nm" id="pwr-lbl"></div><div class="sr-sb" id="pwr-sub"></div></div></div><div class="tog" id="pwr-tog" onclick="togglePwr()" role="switch" aria-checked="true"></div></div>
  <div class="pwr-how" id="pwr-how" hidden></div>
+ <div class="set-row" onclick="trnFromSettings()" role="button" tabindex="0" id="trn-row" hidden><div class="sr-l"><div class="sr-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 9.5c-.8 1.6-.8 3.4 0 5M20.5 9.5c.8 1.6.8 3.4 0 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div><div><div class="sr-nm" id="trn-row-nm"></div><div class="sr-sb" id="trn-row-sb"></div></div></div></div>
+ <div class="set-row" onclick="waysFromSettings()" role="button" tabindex="0" id="ways-row"><div class="sr-l"><div class="sr-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4.5 9.5l5 1.5v4l-2.5 6M19.5 9.5l-5 1.5v4l2.5 6M9.5 11h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div><div class="sr-nm" id="ways-row-nm"></div><div class="sr-sb" id="ways-row-sb"></div></div></div></div>
  <!-- 204: the full-screen countdown (app 462+, Android 14+ until allowed) -->
  <div class="set-row" id="fsi-row" hidden onclick="fsiGo()" role="button" tabindex="0"><div class="sr-l"><div class="sr-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><rect x="8.5" y="12" width="7" height="6" rx="1.5" fill="currentColor"/></svg></div><div><div class="sr-nm" id="fsi-lbl"></div><div class="sr-sb" id="fsi-sub"></div></div></div></div>
  </div>
@@ -4819,12 +4837,12 @@ function lsStepOpen(fromRow){
    Phone in a pocket, screen off or locked: press the power button once, then shake hard within 5 s.
    App 461+ only (the app says pwr:true). On by default; a Settings switch; a practice step that sends
    nothing (3 passes, spoken, animated); one card that says what to do in each situation. */
-var PWR_PASSES=3, _pwrPollT=null;
+var PWR_PASSES=3;
 function pwrWanted(){ try{ return !!(SS && SS.onboarded && !(SS.pwrShake && SS.pwrShake.enabled===false)); }catch(e){ return false; } }
-function pwrStepNeeded(){ try{ return !!window._pwrOK && pwrWanted() && !volPracticeState().pwr; }catch(e){ return false; } }
+function pwrStepNeeded(){ try{ var t=trnState(); return !!window._pwrOK && pwrWanted() && !t.pass && Date.now()>=(t.snooze||0); }catch(e){ return false; } }
 function pwrReflect(){
   var row=document.getElementById('pwr-row'), how=document.getElementById('pwr-how'), tg=document.getElementById('pwr-tog'), on=pwrWanted();
-  if(row) row.hidden=!window._pwrOK; if(how) how.hidden=!window._pwrOK;
+  if(row) row.hidden=!window._pwrOK; if(how) how.hidden=!window._pwrOK; try{ trnRows(); }catch(e){}
   if(tg){ tg.classList.toggle('on',on); tg.setAttribute('aria-checked',on?'true':'false'); }
   setText('pwr-lbl',lsT('הטלפון בכיס? כפתור הפעלה ואז ניעור','الهاتف في الجيب؟ زر التشغيل ثم الهزّ','Phone in your pocket? Power, then shake'));
   setText('pwr-sub',lsT('לחיצה אחת קצרה על כפתור ההפעלה (לא לחיצה ארוכה), ואז ניעור חזק 3 פעמים. פותח את ספירת ה-SOS.','ضغطة واحدة قصيرة على زر التشغيل (ليست ضغطة مطوّلة)، ثم هزّ قوي 3 مرات. يفتح عدّ SOS.','One short press on the power button (not a long press), then shake hard 3 times. Opens the SOS countdown.'));
@@ -4834,40 +4852,161 @@ function pwrReflect(){
 }
 function togglePwr(){ SS.pwrShake=SS.pwrShake||{}; SS.pwrShake.enabled=!pwrWanted(); saveStore(); pwrReflect(); try{ volSosSync(); }catch(e){}
   toast(pwrWanted()?lsT('כפתור הפעלה + ניעור פעיל','زر التشغيل + الهزّ مفعّل','Power + shake is on'):lsT('כפתור הפעלה + ניעור כבוי','زر التشغيل + الهزّ متوقف','Power + shake is off'), pwrWanted()?'grn':''); }
-function pwrSay(){ return {he:'הטלפון בכיס? לחיצה אחת קצרה על כפתור ההפעלה (לא לחיצה ארוכה), ואז ניעור חזק 3 פעמים.',
-  en:'Phone in your pocket? One short press on the power button (not a long press), then shake hard 3 times.',
-  ar:'الهاتف في الجيب؟ ضغطة واحدة قصيرة على زر التشغيل (ليست ضغطة مطوّلة)، ثم هزّ قوي 3 مرات.'}; }
-var PWR_ANIM='<svg class="pwr-anim" viewBox="0 0 132 132" aria-hidden="true"><g class="ph"><rect x="40" y="16" width="52" height="100" rx="10" fill="var(--n3)" stroke="var(--p3)" stroke-width="3"/><rect class="pb" x="91" y="40" width="5" height="16" rx="2" fill="var(--g3)"/><rect x="48" y="28" width="36" height="72" rx="4" fill="var(--n1)"/></g>'
-  +'<path d="M18 58q-8 8 0 16M114 58q8 8 0 16" fill="none" stroke="var(--g3)" stroke-width="3" stroke-linecap="round"/></svg>';
-function pwrStepOpen(){
-  if(typeof sosPhase!=='undefined' && sosPhase!=='idle') return;
+/* ── v469: PRACTISE POWER + SHAKE UNTIL IT IS REMEMBERED (Dave, 22 Dec) ──────────────────────────────
+   Every user passes 3 tries once, then a short practice after a month and every 3 months. The help fades:
+   try 1 shows and says the steps, try 2 shows them, try 3 is from memory with "Show me" one tap away.
+   A try that was not felt says what to change, and after two it offers a softer shake or another way.
+   SAFETY: a practice try only counts inside the app's own practice window (3 minutes at most, closed as soon
+   as the card closes). A real SOS button is on the card, and any real SOS closes the card first. */
+var TRN_DAY=86400000, TRN_WIN=180000, _trn=null;
+function trnState(){ SS.trn=SS.trn||{}; return SS.trn; }
+function trnSave(){ try{ saveStore(); }catch(e){} }
+function trnNative(on){ try{ var p=shomerNativePlugin(); if(!(p && p.setVolSosConfig)) return Promise.resolve();
+  var r=p.setVolSosConfig({enabled:volWantNow(), lock:lockSosWanted(), reveal:shakeRevealWanted(), cd:lockCdS(), pwr:pwrWanted(), pwrTest:on===true});
+  return (r && r.then)?r.catch(function(){}):Promise.resolve(); }catch(e){ return Promise.resolve(); } }
+var TRN_PIC={
+  lock:'<svg viewBox="0 0 60 60" aria-hidden="true"><rect x="16" y="4" width="28" height="52" rx="6" fill="var(--n1)" stroke="var(--p3)" stroke-width="2.5"/><rect x="23" y="28" width="14" height="11" rx="2.5" fill="var(--g3)"/><path d="M26 28v-4a4 4 0 0 1 8 0v4" fill="none" stroke="var(--g3)" stroke-width="2.5"/></svg>',
+  press:'<svg viewBox="0 0 60 60" aria-hidden="true"><rect x="10" y="4" width="28" height="52" rx="6" fill="var(--n3)" stroke="var(--p3)" stroke-width="2.5"/><rect class="pb" x="38" y="16" width="5" height="13" rx="2" fill="var(--g3)"/><path d="M58 22.500H48M52 18l-4.500 4.500L52 27" fill="none" stroke="var(--g4)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  shake:'<svg viewBox="0 0 60 60" aria-hidden="true"><g class="ph"><rect x="18" y="8" width="24" height="44" rx="5" fill="var(--n3)" stroke="var(--p3)" stroke-width="2.5"/></g><path d="M10 22q-6 8 0 16M50 22q6 8 0 16" fill="none" stroke="var(--g3)" stroke-width="3" stroke-linecap="round"/></svg>'};
+function trnSteps(){ return [['lock',lsT('נעלו את הטלפון','اقفلوا الهاتف','Lock your phone')],
+  ['press',lsT('לחצו פעם אחת על כפתור ההפעלה','اضغطوا زر التشغيل مرة واحدة','Press the power button once')],
+  ['shake',lsT('נערו חזק, הלוך ושוב','هزّوا بقوة، ذهابًا وإيابًا','Shake hard, back and forth')]]; }
+function trnSay(){ var f=function(L){ var c=currentLang, o; try{ currentLang=L; o=trnSteps().map(function(x){ return x[1]; }).join('. ')+'.'; } finally { currentLang=c; } return o; };
+  return {he:f('he'),en:f('en'),ar:f('ar')}; }
+function trnList(){ return '<ol class="trn-s">'+trnSteps().map(function(x){ return '<li>'+TRN_PIC[x[0]]+'<span>'+x[1]+'</span></li>'; }).join('')+'</ol>'; }
+/* one shell for the three cards: title, body, never modal, focus on the title */
+function trnCard(title,body){
+  if(typeof sosPhase!=='undefined' && sosPhase!=='idle') return null;
   volTestClose();
-  var d=document.createElement('div'); d.className='shk-test'; d.id='vol-test'; d.setAttribute('role','dialog'); d.setAttribute('aria-live','polite');
-  d.innerHTML='<div class="shk-hd"><img src="SHOMER_logo_big.png" alt="" width="40" height="40"><h3>'+lsT('הטלפון בכיס?','الهاتف في الجيب؟','Phone in your pocket?')+'</h3></div>'
-    +'<p class="vol-tip-s">'+lsT('לחיצה אחת קצרה על כפתור ההפעלה (לא לחיצה ארוכה), ואז ניעור חזק 3 פעמים','ضغطة واحدة قصيرة على زر التشغيل (ليست ضغطة مطوّلة)، ثم هزّ قوي 3 مرات','One short press on the power button (not a long press), then shake hard 3 times')+'</p>'
-    +PWR_ANIM
-    +'<button type="button" class="vp-say" id="vp-say">'+VP_IC_SPK+'<span>'+lsT('השמעה חוזרת','إعادة الاستماع','Play again')+'</span></button>'
-    +'<p>'+lsT('תרגול: לא נשלח כלום. כבו את המסך, ואז לחיצה אחת קצרה על כפתור ההפעלה (לא לחיצה ארוכה) וניעור חזק 3 פעמים. חזרו על זה 3 פעמים.','تمرين: لن يُرسل شيء. أطفئوا الشاشة، ثم ضغطة واحدة قصيرة على زر التشغيل (ليست ضغطة مطوّلة) وهزّ قوي 3 مرات. كرّروا ذلك 3 مرات.','Practice: nothing is sent. Turn the screen off, then one short press on the power button (not a long press) and shake hard 3 times. Do this 3 times.')+'</p>'
-    +'<div class="vp-cks" id="pwr-cks"></div>'
-    +'<button type="button" class="shk-later" id="pwr-done">'+lsT('אחר כך','لاحقًا','Later')+'</button>';
+  var d=document.createElement('div'); d.className='shk-test trn'; d.id='vol-test'; d.setAttribute('role','dialog'); d.setAttribute('aria-labelledby','trn-t');
+  d.innerHTML='<div class="shk-hd"><img src="SHOMER_logo_big.png" alt="" width="40" height="40"><h3 id="trn-t" tabindex="-1">'+title+'</h3></div>'+body;
   document.body.appendChild(d);
-  window._pwrTest=true; try{ volSosSync(); }catch(e){}
-  pwrPaint(0);
-  d.querySelector('#vp-say').onclick=function(){ vpSay(pwrSay()); };
-  d.querySelector('#pwr-done').onclick=function(){ pwrStepEnd(false); };
-  clearInterval(_pwrPollT); _pwrPollT=setInterval(pwrPollHits,1500);
-  setTimeout(function(){ vpSay(pwrSay()); }, 400);
+  setTimeout(function(){ try{ document.getElementById('trn-t').focus({preventScroll:true}); }catch(e){} },60);
+  return d;
+}
+function trnBtn(id,cls,t,sub){ return '<button type="button" class="'+cls+'" id="'+id+'">'+t+(sub?'<small>'+sub+'</small>':'')+'</button>'; }
+function pwrStepOpen(){
+  var d=trnCard(lsT('תרגלו את ה-SOS שלכם','تدرّبوا على الاستغاثة','Practice your SOS'),
+     '<p class="trn-r" id="trn-r"></p><div id="trn-b"></div>'
+    +'<div class="shk-st" id="trn-st" role="status"></div>'
+    +'<div class="trn-two" id="trn-two" hidden></div>'
+    +'<div class="vp-checks" id="pwr-cks" role="img"></div>'
+    +trnBtn('pwr-done','shk-later',lsT('אחר כך','لاحقًا','Later'))
+    +trnBtn('trn-real','trn-real',lsT('חירום אמיתי? שלחו SOS','طوارئ حقيقية؟ أرسلوا SOS','Real emergency? Send SOS')));
+  if(!d) return;
+  _trn={base:0,seen:0,n:0,miss:0,t0:0,hidAt:0,hidN:0,poll:null,said:-1};
+  document.getElementById('pwr-done').onclick=function(){ trnLater(); };
+  document.getElementById('trn-real').onclick=function(){ volTestClose(); triggerSOS('manual'); };
+  trnStart(); trnRound(); trnTell(lsT('תרגול. לא נשלח כלום.','تمرين. لن يُرسل شيء.','Practice. Nothing is sent.'));
+  _trn.poll=setInterval(trnPoll,1000);
+}
+/* open (or reopen) the app's 3-minute practice window; it starts its own count from zero */
+function trnStart(){ window._pwrTest=true; _trn.base=_trn.n; _trn.seen=0; _trn.t0=Date.now(); _trn.busy=true;
+  var me=_trn; trnNative(true).then(function(){ if(me===_trn) me.busy=false; else if(!window._pwrTest) trnNative(false); }); }
+function trnStop(){ window._pwrTest=false; if(_trn){ clearInterval(_trn.poll); _trn=null; } trnNative(false); }
+/* a real SOS is starting: nothing of ours stays on screen */
+function trnClear(){ var d=document.getElementById('vol-test'); if(d || window._pwrTest) volTestClose(); }
+function trnTell(t,hit){ var e=document.getElementById('trn-st'); if(!e) return; e.classList.toggle('hit',!!hit); e.innerHTML=(hit?SHK_IC_OK:SHK_IC_PHONE)+'<span></span>'; e.lastChild.textContent=t; }
+function trnTry(){ return Math.min(_trn.n+1,PWR_PASSES); }
+function trnRound(show){
+  if(!_trn) return; var n=trnTry(), b=document.getElementById('trn-b'); if(!b) return;
+  document.getElementById('trn-r').textContent=lsT('ניסיון '+n+' מתוך '+PWR_PASSES,'محاولة '+n+' من '+PWR_PASSES,'Try '+n+' of '+PWR_PASSES);
+  var mem=n>=PWR_PASSES && !show;
+  b.innerHTML=mem?'<p class="vol-tip-s">'+lsT('עכשיו מהזיכרון.','الآن من الذاكرة.','Now from memory.')+'</p>'+trnBtn('trn-show','vp-say',lsT('הראו לי','أروني','Show me'))
+    :trnList()+trnBtn('vp-say','vp-say',VP_IC_SPK+'<span>'+lsT('השמעה חוזרת','إعادة الاستماع','Play again')+'</span>');
+  if(mem) document.getElementById('trn-show').onclick=function(){ trnRound(true); vpSay(trnSay()); };
+  else { document.getElementById('vp-say').onclick=function(){ vpSay(trnSay()); }; if(n===1 && _trn.said!==1){ _trn.said=1; setTimeout(function(){ if(_trn) vpSay(trnSay()); },400); } }
+  pwrPaint(_trn.n);
 }
 function pwrPaint(n){ var e=document.getElementById('pwr-cks'); if(!e) return; var h='';
   for(var i=0;i<PWR_PASSES;i++) h+='<span class="vp-ck'+(i<n?' on':'')+'" aria-hidden="true">✓</span>';
   e.innerHTML=h; e.setAttribute('aria-label',n+' / '+PWR_PASSES); }
-function pwrPollHits(){ try{ var p=shomerNativePlugin(); if(!(p && p.pwrTestStatus) || !document.getElementById('pwr-cks')){ clearInterval(_pwrPollT); return; }
-  p.pwrTestStatus().then(function(v){ var n=Math.min(PWR_PASSES,(v&&v.hits)||0); pwrPaint(n); if(n>=PWR_PASSES) pwrStepEnd(true); }).catch(function(){}); }catch(e){} }
-function pwrStepEnd(passed){ clearInterval(_pwrPollT); _pwrPollT=null; window._pwrTest=false; try{ volSosSync(); }catch(e){}
-  try{ volPracticeState().pwr=1; saveStore(); }catch(e){}   /* once, like the other steps; Settings keeps the switch */
-  if(passed){ var b=document.getElementById('pwr-done'); if(b){ b.textContent=lsT('סיום','إنهاء','Done'); b.onclick=function(){ volTestClose(); }; }
-    toast(lsT('מעולה. זה עובד גם כשהטלפון בכיס.','ممتاز. يعمل حتى والهاتف في الجيب.','Great. It works with the phone in your pocket too.'),'grn'); return; }
-  volTestClose(); if(fsiStepNeeded()) fsiStepOpen(); }
+function trnPoll(){ try{
+  if(!_trn || _trn.busy || document.hidden) return; var p=shomerNativePlugin(), me=_trn; if(!(p && p.pwrTestStatus) || !document.getElementById('pwr-cks')) return;
+  p.pwrTestStatus().then(function(v){
+    if(me!==_trn || _trn.busy) return;
+    _trn.seen=Math.max(_trn.seen,(v&&v.hits)||0); var n=Math.min(PWR_PASSES,_trn.base+_trn.seen), up=n>_trn.n; _trn.n=n;
+    if(up){ _trn.miss=0; _trn.hidN=0; document.getElementById('trn-two').hidden=true; pwrPaint(n);
+      if(n>=PWR_PASSES){ trnPassed(); return; }
+      trnRound(); trnTell(lsT('זה עבד. עוד פעם.','نجح ذلك. مرة أخرى.','That worked. Once more.'),true); return; }
+    if(_trn.hidN){ var away=_trn.hidN; _trn.hidN=0; if(away>2500) trnMissed(); }   /* back from a locked phone with no new try felt */
+    if(!(v&&v.on)){ trnStart(); trnTell(lsT('התרגול נמשך. לא נשלח כלום.','التمرين مستمر. لن يُرسل شيء.','Practice goes on. Nothing is sent.')); }
+  }).catch(function(){}); }catch(e){} }
+document.addEventListener('visibilitychange',function(){ if(!_trn) return;
+  if(document.hidden){ _trn.hidAt=Date.now(); } else { _trn.hidN=_trn.hidAt?Date.now()-_trn.hidAt:0; _trn.hidAt=0; trnPoll(); } });
+function trnMissed(){ _trn.miss++;
+  trnTell(lsT('עוד לא. לחצו פעם אחת, חכו לרטט, ונערו חזק יותר.','ليس بعد. اضغطوا مرة واحدة، انتظروا الاهتزاز، ثم هزّوا بقوة أكبر.','Not yet. Press once, wait for the buzz, then shake harder.'));
+  if(trnTry()>=PWR_PASSES) trnRound(true);
+  if(_trn.miss<2) return;
+  var t=document.getElementById('trn-two'), soft=shakeSens()!=='high'; t.hidden=false;
+  t.innerHTML=(soft?trnBtn('trn-soft','trn-b',lsT('ניעור עדין יותר יספיק','الاكتفاء بهزّ أخفّ','Let a softer shake count')):'')
+    +trnBtn('trn-ways','trn-b',lsT('קשה לי לנער','يصعب عليّ الهزّ','Shaking is hard for me'),lsT('יש עוד דרכים','توجد طرق أخرى','There are other ways'));
+  if(soft) document.getElementById('trn-soft').onclick=function(){ setShakeSens('high'); t.hidden=true; _trn.miss=0; trnTell(lsT('עכשיו ניעור עדין יותר מספיק. נסו שוב.','الآن يكفي هزّ أخفّ. حاولوا مرة أخرى.','A softer shake counts now. Try again.')); };
+  document.getElementById('trn-ways').onclick=function(){ trnSnooze(30); waysOpen(); };
+}
+function trnPassed(){ var t=trnState(), again=!!t.pass; t.pass=Date.now(); t.next=Date.now()+(again?90:30)*TRN_DAY; t.later=0; trnSave();
+  trnStop();   /* from here power + shake is real again */
+  try{ statsLogEvent('vol_practice_done'); }catch(e){}
+  document.getElementById('trn-r').textContent=''; document.getElementById('trn-b').innerHTML='';
+  trnTell(lsT('הצלחתם 3 פעמים. מעכשיו זה אמיתי: נפתחת ספירה של '+lockCdS()+' שניות, ואפשר לבטל.','نجحتم 3 مرات. من الآن هذا حقيقي: يبدأ عدّ من '+lockCdS()+' ثوانٍ، ويمكن الإلغاء.','You did it 3 times. From now on it is real: a '+lockCdS()+'-second countdown opens, and you can cancel.'),true);
+  var r=document.getElementById('trn-real'); if(r) r.remove();
+  var b=document.getElementById('pwr-done'); b.className='shk-done'; b.textContent=lsT('סיום','إنهاء','Done'); b.onclick=function(){ volTestClose(); if(fsiStepNeeded()) fsiStepOpen(); }; }
+/* "Later" means later: 2 days, a week after the third time. It used to mean never. */
+function trnSnooze(days){ var t=trnState(); t.snooze=Date.now()+days*TRN_DAY; if(t.pass) t.next=t.snooze; trnSave(); }
+function trnLater(){ var t=trnState(); t.later=(t.later||0)+1; trnSnooze(t.later>=3?7:2); volTestClose(); if(fsiStepNeeded()) fsiStepOpen(); }
+/* ── other ways to call for help: by what is easy to do, never by a condition, and nothing is stored about why ── */
+function waysOpen(){
+  var nat=!!shomerNativePlugin(), W=[];
+  if(nat && (window._volNativeVer||0)>=SHELL_LOCK_MIN) W.push(['lock',lsT('הקשה אחת על מסך הנעילה','نقرة واحدة على شاشة القفل','One tap on the lock screen'),lsT('בלי ניעור','بدون هزّ','No shaking'),function(){ lockStepOpen(); }]);
+  W.push(['dms',lsT('השומר האוטומטי','الحارس التلقائي','The automatic guard'),lsT('אם לא עניתם בזמן, SOS נשלח לבד','إن لم تجيبوا في الوقت، يُرسل SOS وحده','If you do not answer in time, SOS goes out by itself'),function(){ volTestClose(); op('sh-dms'); }]);
+  if(window._pwrOK && shakeSens()!=='high') W.push(['soft',lsT('ניעור עדין יותר','هزّ أخفّ','A softer shake'),lsT('כפתור ההפעלה, ואז ניעור קל יותר','زر التشغيل، ثم هزّ أخفّ','Power button, then a lighter shake'),function(){ setShakeSens('high'); pwrStepOpen(); }]);
+  var d=trnCard(lsT('עוד דרכים להזעיק עזרה','طرق أخرى لطلب المساعدة','More ways to call for help'),
+    '<p>'+lsT('בחרו מה שקל לכם.','اختاروا ما يسهل عليكم.','Pick what is easy for you.')+'</p><div class="trn-two">'+W.map(function(w){ return trnBtn('way-'+w[0],'trn-b',w[1],w[2]); }).join('')+'</div>'
+    +trnBtn('ways-x','shk-later',lsT('סגירה','إغلاق','Close')));
+  if(!d) return;
+  W.forEach(function(w){ document.getElementById('way-'+w[0]).onclick=w[3]; }); document.getElementById('ways-x').onclick=function(){ volTestClose(); };
+}
+/* ── repeated alarms by mistake: two within a week, help is offered at a calm moment, never during an alarm ── */
+function trnMistake(ts){ var t=trnState(), now=ts||Date.now(); t.mis=(t.mis||[]).filter(function(x){ return Date.now()-x<7*TRN_DAY && Math.abs(x-now)>3000; }); t.mis.push(now); t.mis=t.mis.slice(-10); trnSave(); }
+function trnCancels(a){ if(!a || !a.length) return; var t=trnState(), last=t.nat||0, m=last; a.forEach(function(x){ x=+x; if(x>last && x<=Date.now()+60000){ trnMistake(x); if(x>m) m=x; } }); if(m>last){ t.nat=m; trnSave(); trnMaybe(); } }
+function trnHelpDue(){ var t=trnState(), m=(t.mis||[]).filter(function(x){ return Date.now()-x<7*TRN_DAY; });
+  return m.length>=2 && Date.now()-Math.max.apply(null,m)>600000 && Date.now()-(t.helpAt||0)>14*TRN_DAY; }
+function trnHelpOpen(){
+  var t=trnState(); if(!trnHelpDue()) return false;
+  var d=trnCard(lsT('ה-SOS התחיל בטעות?','هل بدأ SOS بالخطأ؟','Did SOS start by mistake?'),
+    '<p>'+lsT('זה קרה כמה פעמים השבוע. אפשר לתקן.','حدث ذلك عدة مرات هذا الأسبوع. يمكن إصلاحه.','It happened a few times this week. We can fix it.')+'</p><div class="trn-two">'
+    +(window._pwrOK?trnBtn('mis-pr','trn-b',lsT('לתרגל','التدرّب','Practice it')):'')
+    +(window._pwrOK && shakeSens()!=='low'?trnBtn('mis-hard','trn-b',lsT('לדרוש ניעור חזק יותר','طلب هزّ أقوى','Ask for a harder shake')):'')
+    +trnBtn('mis-ways','trn-b',lsT('לבחור דרך אחרת','اختيار طريقة أخرى','Pick another way'))+'</div>'
+    +trnBtn('mis-ok','shk-later',lsT('הכול בסדר','كل شيء على ما يرام','All good')));
+  if(!d) return false; t.helpAt=Date.now(); trnSave();
+  var on=function(id,f){ var b=document.getElementById(id); if(b) b.onclick=f; };
+  on('mis-pr',function(){ pwrStepOpen(); }); on('mis-hard',function(){ setShakeSens('low'); volTestClose(); toast(lsT('מעכשיו נדרש ניעור חזק יותר','من الآن يلزم هزّ أقوى','A harder shake is needed now'),'grn'); });
+  on('mis-ways',function(){ waysOpen(); }); on('mis-ok',function(){ volTestClose(); });
+  return true;
+}
+/* ── a short practice again: a month after the first, then every 3 months ── */
+function trnDue(){ var t=trnState(); return !!window._pwrOK && pwrWanted() && !!t.pass && !t.off && Date.now()>=(t.next||0); }
+function trnRemindOpen(){
+  if(!trnDue()) return false;
+  var d=trnCard(lsT('תרגול SOS','تمرين SOS','Practice SOS'),'<p>'+lsT('עדיין זוכרים? חצי דקה, ולא נשלח כלום.','هل ما زلتم تتذكرون؟ نصف دقيقة، ولن يُرسل شيء.','Still remember it? Half a minute, and nothing is sent.')+'</p>'
+    +trnBtn('rem-go','shk-done',lsT('נסו עכשיו','جرّبوه الآن','Try it now'))+trnBtn('rem-later','shk-later',lsT('אחר כך','لاحقًا','Later'))+trnBtn('rem-off','vp-later',lsT('בלי תזכורות','بدون تذكير','No reminders')));
+  if(!d) return false;
+  document.getElementById('rem-go').onclick=function(){ pwrStepOpen(); };
+  document.getElementById('rem-later').onclick=function(){ trnSnooze(7); volTestClose(); };
+  document.getElementById('rem-off').onclick=function(){ trnState().off=true; trnSave(); volTestClose(); toast(lsT('אין יותר תזכורות. התרגול נמצא בהגדרות.','لا مزيد من التذكير. التمرين في الإعدادات.','No more reminders. The practice is in Settings.')); };
+  return true;
+}
+function trnMaybe(){ try{
+  if(!(SS && SS.onboarded) || drillShabbatNow()) return;
+  if(trnHelpDue()) popupSchedule('trn-help',1,trnHelpOpen);
+  if(trnDue() && !drillSuppressed()) popupSchedule('trn-again',4,trnRemindOpen);
+}catch(e){} }
+function trnRows(){ var r=document.getElementById('trn-row'); if(r) r.hidden=!(window._pwrOK && pwrWanted());
+  setText('trn-row-nm',lsT('תרגול כפתור הפעלה + ניעור','تمرين زر التشغيل + الهزّ','Practice power + shake')); setText('trn-row-sb',lsT('3 ניסיונות. לא נשלח כלום.','3 محاولات. لن يُرسل شيء.','3 tries. Nothing is sent.'));
+  setText('ways-row-nm',lsT('עוד דרכים להזעיק עזרה','طرق أخرى لطلب المساعدة','More ways to call for help')); setText('ways-row-sb',lsT('אם קשה לכם ללחוץ או לנער','إذا كان الضغط أو الهزّ صعبًا عليكم','If pressing or shaking is hard for you')); }
+function trnFromSettings(){ cl('sh-set'); setTimeout(pwrStepOpen,320); }
+function waysFromSettings(){ cl('sh-set'); setTimeout(waysOpen,320); }
 /* ── 204: THE BIG CANCEL ON THE LOCK SCREEN (Dave, 12 Dec) ──────────────────────────────────────────
    App 462+ opens the SOS countdown full screen, with one huge Cancel. Android 14+ lets that happen only
    once the user allows SH✡MER "full-screen notifications". One setup step and one Settings row, shown
@@ -4896,7 +5035,6 @@ function fsiStepOpen(){
   d.querySelector('#fsi-go').onclick=function(){ fsiGo(); };
   d.querySelector('#fsi-later').onclick=function(){ try{ volPracticeState().fsi=1; saveStore(); }catch(e){} volTestClose(); };
 }
-document.addEventListener('visibilitychange',function(){ if(!document.hidden && document.getElementById('pwr-cks')) pwrPollHits(); });
 function a11yRowTap(){ if(window._a11yOn){ try{ shomerNativePlugin().openA11ySettings(); }catch(e){} } else a11yDisclosureOpen(); }
 /* The prominent disclosure (Play AccessibilityService policy): what, why, nothing else. Accept is required. */
 function a11yDisclosureOpen(){
@@ -4945,8 +5083,8 @@ try{ document.addEventListener('visibilitychange',function(){ try{ volSosSync();
 function volSosSync(){ try{ var p=shomerNativePlugin(); if(!p || !p.setVolSosConfig){ try{ volSosReflect(); shellBannerMaybe(); }catch(_){} return; }
   var L=(currentLang==='he'||currentLang==='ar')?currentLang:'en'; window._volLangSent=currentLang;
   var want=volWantNow();   /* v461-h1: volume route only while SH✡MER is on screen */
-  var r=p.setVolSosConfig({enabled:want, test:!!window._volTest && volReady(), lock:lockSosWanted(), reveal:shakeRevealWanted(), lang:L, cd:lockCdS(), pwr:pwrWanted(), pwrTest:!!window._pwrTest});   /* v461: + power + shake */   /* v454: + lock, reveal, lang, countdown */
-  if(r && r.then) r.then(function(v){ try{ window._volNotif=(v && typeof v.notif==='boolean')?v.notif:undefined; window._volNativeVer=(v && v.version)||0; window._tileOK=!!(v && v.tile); window._tileAsk=!!(v && v.tileAsk); window._samsung=!!(v && v.samsung); window._pwrOK=!!(v && v.pwr); window._fsiOK=!!(v && (v.fsi===true || (v.version||0)>=462)); window._fsiAllowed=(v && typeof v.fsiAllowed==='boolean')?v.fsiAllowed:undefined; try{ lsRowsReflect(); pwrReflect(); fsiReflect(); }catch(_){} vpPermShow(); try{ lockSubText(); volSosReflect(); shellBannerMaybe(); a11yRefresh(); }catch(_){}
+  var r=p.setVolSosConfig({enabled:want, test:!!window._volTest && volReady(), lock:lockSosWanted(), reveal:shakeRevealWanted(), lang:L, cd:lockCdS(), pwr:pwrWanted()});   /* v461: + power + shake. The practice flag goes only through trnNative(): sending it here zeroed the count on every unlock */   /* v454: + lock, reveal, lang, countdown */
+  if(r && r.then) r.then(function(v){ try{ window._volNotif=(v && typeof v.notif==='boolean')?v.notif:undefined; window._volNativeVer=(v && v.version)||0; window._tileOK=!!(v && v.tile); window._tileAsk=!!(v && v.tileAsk); window._samsung=!!(v && v.samsung); window._pwrOK=!!(v && v.pwr); try{ trnCancels(v && v.cancels); }catch(_){} window._fsiOK=!!(v && (v.fsi===true || (v.version||0)>=462)); window._fsiAllowed=(v && typeof v.fsiAllowed==='boolean')?v.fsiAllowed:undefined; try{ lsRowsReflect(); pwrReflect(); fsiReflect(); }catch(_){} vpPermShow(); try{ lockSubText(); volSosReflect(); shellBannerMaybe(); a11yRefresh(); }catch(_){}
     if(volWantNow()!==want) volSosSync();   /* hotfix: a safe build (457+) gets its switch back on the answer */
     if(window._volNativeVer>=454 && (lockStepNeeded() || a11yStepNeeded() || fsiStepNeeded())) volPracticeMaybe(); }catch(e){} }).catch(function(){});   /* v454: the version is known only now */
 }catch(e){} }
@@ -5195,7 +5333,7 @@ function volTestClose(){
   if(_volTestT){ clearTimeout(_volTestT); clearInterval(_volTestT); _volTestT=null; }
   clearTimeout(_volTestReset); _volTestReset=null;
   var was=!!window._volTest; window._volTest=false; window._volPractice=false;
-  if(window._pwrTest){ window._pwrTest=false; clearInterval(_pwrPollT); _pwrPollT=null; try{ setTimeout(volSosSync,0); }catch(e){} }   /* v461: the practice never outlives its card */
+  if(window._pwrTest) trnStop();   /* v461: the practice never outlives its card */
   var d=document.getElementById('vol-test'); if(d) d.remove();
   if(was){ try{ volSosSync(); }catch(e){} }
 }
@@ -6516,6 +6654,7 @@ function enterApp(returning){
  try{ shakeNativeSync(); }catch(e){}           // native: locked-phone detector follows the saved switch
  try{ volSosSync(); }catch(e){}                // v448: SOS by the volume buttons
  try{ shakeArmOnFirstGesture(); }catch(e){}    // iOS: request motion permission on first tap
+ try{ trnMaybe(); }catch(e){}                  // v469: a short practice again after a month, then every 3 months; help after repeated mistakes
  try{ volPracticeMaybe(); }catch(e){}          // v451: practise the volume SOS 3 times (after the update card)
  try{ shakeNoticeMaybe(); }catch(e){}          // v337: one-time "shake is safer now" notice for users who had it on
  try{ shakeNativePendingStop(); }catch(e){}    // v337: a STOP tapped in the Android notification while the app was closed
@@ -7706,6 +7845,7 @@ function sosRecentFires(win){ var now=Date.now(); SS.sos._fires=(SS.sos._fires||
 function sosAbuseOver(){ return sosRecentFires(1800000)>=3; }
 function beginSOS(trigger){
  if(sosPhase!=='idle')return;
+ try{ trnClear(); }catch(e){}   /* no practice or help card may sit over the countdown and its Cancel */
  try{ if(isReviewAccount()) window._sosPractice=true; }catch(e){}   /* v290: the store-review/test account runs the full SOS on the phone but never alerts real people */
  /* Guard: DMS-triggered SOS only fires if DMS is actually running this session */
  if(trigger==='dms'&&!dmsActive)return;
@@ -7894,6 +8034,7 @@ function cancelCountdown(){
  if(sosPhase!=='countdown')return;
  var wasPre=!!window._sosPre;
  window._sosPre=false; clearInterval(_sosPreT); _sosPreT=null; try{ sosPreHide(); }catch(e){}
+ try{ if(!window._sosPractice) trnMistake(); }catch(e){}
  window._sosPractice=false;
  try{ simpleHush(); }catch(e){}
  clearInterval(sosCdTimer); sosGraceClear(); stopSosAlarm();
@@ -7922,6 +8063,7 @@ function activateSOS(){
     reaches it without beginSOS. Closing the shake-test card here covers every entry, including
     a silent SOS that later escalates to loud with the card still over the SOS button. */
  try{ if(window._shakeTest) shakeTestClose(); }catch(e){}
+ try{ trnClear(); }catch(e){}
  clearInterval(sosCdTimer);   /* v293: never let a leftover countdown re-fire the SOS */
  try{ sosGraceForceLoud(); }catch(e){}   /* countdown ran out inside the shake grace - sound it now */
  const ov=document.getElementById('sos-cd');
@@ -7931,7 +8073,8 @@ function activateSOS(){
  const he=currentLang==='he';
  sosRollDay();
  SS.sos._fires=(SS.sos._fires||[]); SS.sos._fires.push(Date.now());
- if(sosAbuseOver()&&!SS.sos.holdToArm){ SS.sos.holdToArm=true; saveStore(); if(!window._sosSilent) toast(he?'⚠️ שימוש חוזר ב-SOS - מעכשיו נדרשת לחיצה ארוכה (2 שנ׳)':'⚠️ Repeated SOS use - press & hold (2s) now required','amb'); }
+ /* v469: repeated use no longer switches on press-and-hold: a 2 s hold is out of reach with a tremor or weak hands,
+    and it slowed the next real SOS. Repeated mistakes get the help card (trnMistake), after the event. */
  /* NEVER silently drop an SOS. The 4th of the day / 3 in 30 min used to sound only on this
     phone while guardians got nothing. Now it is always sent - marked "repeated" for the
     record - and the person is told plainly. Practice SOS (Settings) is the only mode that
@@ -8430,6 +8573,7 @@ function resolveSOS(skipPin,opt){
 /* Resolution choice. accidental/test are scrubbed from the map + feed and never shown
  to others; only confirmed-real events remain mapped. */
 function resolveAs(kind,quiet){
+ try{ if(kind==='accidental' && !window._sosPractice) trnMistake(); }catch(e){}
  const he=currentLang==='he';
  try{ fbResolveSOS(curSosId); }catch(e){} // clear the live cross-device alert for others
  const ev=SS.sosHistory.find(e=>e.id===curSosId);
