@@ -39,7 +39,7 @@ const urlsToCache = [
 
 self.addEventListener('install', event => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => cache.addAll(urlsToCache)).catch(() => {})
+    caches.open(CACHE_NAME).then(cache => cache.addAll(urlsToCache.map(u => new Request(u, { cache: 'reload' })))).catch(() => {})
   );
   // Adopt a new build promptly so a device can't get stuck on a stale shell. This is
   // SAFE now: the page no longer reloads on controllerchange (that earlier reload loop
