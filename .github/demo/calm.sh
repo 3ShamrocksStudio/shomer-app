@@ -9,7 +9,10 @@ adb wait-for-device; adb root; sleep 5; adb wait-for-device; adb shell settings 
 adb install -r -g native/android/app/build/outputs/apk/debug/app-debug.apk | tail -1; adb shell dumpsys deviceidle whitelist +$P
 adb shell am start -n $P/.MainActivity >/dev/null; sleep 32
 py(){ timeout 100 python3 -u $D/locksos.py "$@" 2>&1 | grep -v "^sockets\|^pages\|devtools not ready"; }
-py setup; adb shell cmd connectivity airplane-mode enable; adb shell locksettings set-pin 1234
+for k in 1 2 3 4 5; do o=$(py setup); echo "$o"; echo "$o" | grep -q "^setup" && break; sleep 15; done
+# let the test phone's own home screen settle first (it hangs right after the first start and swallows touches)
+adb shell settings put global hide_error_dialogs 1; adb shell input keyevent KEYCODE_HOME; sleep 45; for k in 1 2 3; do adb shell input keyevent KEYCODE_HOME; sleep 2; done
+adb shell cmd connectivity airplane-mode enable; adb shell locksettings set-pin 1234
 H=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | cut -dx -f2); Y=$((H-347))
 one(){ # lang, seconds to wait before Cancel
   adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; sleep 1; adb shell input text 1234; adb shell input keyevent 66; sleep 2
@@ -24,5 +27,6 @@ one(){ # lang, seconds to wait before Cancel
 }
 adb shell media volume --stream 4 --get 2>/dev/null | tail -1
 one en 8; one he 8; one ar 8; one en 4; one he 4; one ar 4; one en 6; one he 6; one ar 6
+echo "RESULT started $(grep -c "countdown start" $R) cancelled $(grep -c "cancelled at" $R) fired-through $(grep -ciE "time is up|ran out|sending" $R)"
 true
 # run again after the voice hand-over fix
