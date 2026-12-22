@@ -18,9 +18,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: cancel-a14, api: 34, script: cancel-stress.sh, native: play-final2-1222, settle: '60', lose: '' }
-          - { name: voice-a14, api: 34, script: calm.sh, native: play-final2-1222, settle: '60', lose: '' }
-          - { name: power-a14, api: 34, script: locksos-203.sh, native: play-final2-1222, settle: '60', lose: '' }
+          - { name: phone-steps, api: 34, script: phone-steps.sh, native: play-final2-1222, settle: '60', lose: '' }
+          - { name: after-restart-1, api: 34, script: after-restart.sh, native: play-final2-1222, settle: '60', lose: '' }
+          - { name: after-restart-2, api: 34, script: after-restart.sh, native: play-final2-1222, settle: '60', lose: '' }
     steps:
       - uses: actions/checkout@v4
       - name: Control run uses build 209's native code
@@ -36,7 +36,7 @@ jobs:
       - name: Unit tests (VolumeSeq, ShakeReveal, SosCountdown on the JVM)
         run: node tests/volume-sos.test.js && node tests/lock-sos.test.js && node tests/power-shake.test.js || [ '${{ matrix.native }}' = b209 ]
       - name: Log touches on the countdown screen (test build only)
-        run: python3 .github/demo/instrument.py
+        run: python3 .github/demo/instrument.py && python3 .github/demo/instrument2.py
       - name: Build debug APK (same native code as the store build)
         working-directory: native
         run: |
@@ -47,6 +47,7 @@ jobs:
           node -e "const f='capacitor.config.json',c=JSON.parse(require('fs').readFileSync(f));delete c.server.url;delete c.server.errorPath;require('fs').writeFileSync(f,JSON.stringify(c,null,2))"
           sed -i '/var LIVE=.https:\/\/www.shomer-app.co.il\/shomer.html./d' www/index.html
           grep -c "var LIVE=" www/index.html || true; grep -o "var APP_VER='v[0-9]*'" www/index.html
+          [ '${{ matrix.script }}' = phone-steps.sh ] && (cd .. && python3 .github/demo/patch_page.py) || true
           npx cap add android
           cd android
           sed -i -E 's/minSdkVersion *= *[0-9]+/minSdkVersion = 24/; s/compileSdkVersion *= *[0-9]+/compileSdkVersion = 36/; s/targetSdkVersion *= *[0-9]+/targetSdkVersion = 36/' variables.gradle
