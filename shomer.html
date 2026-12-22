@@ -2156,7 +2156,7 @@ body.otp-active .ob-steps{display:none!important;}
  <div class="sos-cd" id="sos-cd" role="alertdialog" aria-modal="true" aria-labelledby="sos-cd-ttl" aria-describedby="sos-cd-sub" aria-hidden="true">
  <div class="sos-cd-card">
  <div class="sos-cd-ttl" id="sos-cd-ttl">שולח SOS…</div>
- <div class="sos-cd-sub" id="sos-cd-sub">האזעקה פועלת. שידור לשומרים בקרבתך בעוד…</div>
+ <div class="sos-cd-sub" id="sos-cd-sub">האזעקה פועלת. שידור לשומרים שלך בעוד…</div>
  <div class="sos-cd-ringwrap">
  <div class="sos-cd-ring" id="sos-cd-ring" aria-hidden="true"></div>
  <div class="sos-cd-num" id="sos-cd-num" role="timer" aria-live="polite" aria-atomic="true">10</div>
@@ -3659,7 +3659,7 @@ const AR={
  'Shake detected':'تم رصد هزّة','Responder nav active - live route':'توجيه المُستجيب نشط - مسار مباشر',
  'SOS broadcast - nearby SHOMERs notified':'تم بثّ نداء الاستغاثة - تم إبلاغ الحُرّاس القريبين'/*SAFETY*/,
  'A nearby SHOMER classified this:':'صنّف حارس قريب هذا الحدث:','Type set:':'تم تحديد النوع:',
- ' shared with nearby SHOMERs':' تمّت مشاركته مع الحُرّاس القريبين','I\'m on my way':'أنا في الطريق'/*SAFETY*/,
+ ' shared with your SHOMERs':' تمّت مشاركته مع حُرّاسك','I\'m on my way':'أنا في الطريق'/*SAFETY*/,
  // ── Emergency / disclaimer (⚠ SAFETY) ──
  'Immediate emergency':'طوارئ فورية'/*SAFETY*/,
  // ── My SHOMERs / pairing ──
@@ -4024,7 +4024,7 @@ function classifySOS(t,by){
   try{updateSosCardType();}catch(e){} try{renderSosHistory();}catch(e){} try{fbUpdateSOSType();}catch(e){}
   if(sosFallbackTimer){clearTimeout(sosFallbackTimer);sosFallbackTimer=null;}
   const he=currentLang==='he';
-  if(by==='owner')toast((he?'סוג עודכן: ':'Type set: ')+sosTypeLabel(t)+(he?' - שודר לשומרים בקרבתך':' - shared with nearby SHOMERs'),'red');
+  if(by==='owner')toast((he?'סוג עודכן: ':'Type set: ')+sosTypeLabel(t)+(he?' - שודר לשומרים שלך':' - shared with your SHOMERs'),'red');
   else toast((he?'שומר/ת בקרבת מקום סיווג/ה: ':'A nearby SHOMER classified this: ')+sosTypeLabel(t),'amb');
 }
 /* Incapacitated-user fallback (SIMULATED). If the event stays unclassified, a nearby
@@ -8098,10 +8098,10 @@ function renderCountdown(){
  setText('sos-cd-num',String(sosCdLeft));
  const he=currentLang==='he';
  setText('sos-cd-ttl',he?' שולח SOS…':currentLang==='ar'?' جارٍ إرسال SOS…':' Sending SOS…');
- if(_sosGraceTimer) setText('sos-cd-sub',he?'האזעקה תתחיל עוד רגע. שידור לשומרים בקרבתך בעוד…'
- :currentLang==='ar'?'سيبدأ الإنذار بعد لحظة. البث للحُرّاس القريبين خلال…':'The siren starts in a moment. Broadcasting to nearby SHOMERs in…');
- else setText('sos-cd-sub',he?'האזעקה פועלת. שידור לשומרים בקרבתך בעוד…'
- :currentLang==='ar'?'الإنذار يعمل. البث للحُرّاس القريبين خلال…':'Alarm is sounding. Broadcasting to nearby SHOMERs in…');
+ if(_sosGraceTimer) setText('sos-cd-sub',he?'האזעקה תתחיל עוד רגע. שידור לשומרים שלך בעוד…'
+ :currentLang==='ar'?'سيبدأ الإنذار بعد لحظة. البث إلى حُرّاسك خلال…':'The siren starts in a moment. Broadcasting to your SHOMERs in…');
+ else setText('sos-cd-sub',he?'האזעקה פועלת. שידור לשומרים שלך בעוד…'
+ :currentLang==='ar'?'الإنذار يعمل. البث إلى حُرّاسك خلال…':'Alarm is sounding. Broadcasting to your SHOMERs in…');
  setText('sos-cd-cancel',he?'אני בטוח/ה - בטל':currentLang==='ar'?'أنا بأمان - إلغاء':"I'm safe - Cancel");
  setText('sos-cd-hint',he?'ביטול עכשיו = אזעקת שווא. שום דבר לא ישודר ולא יופיע במפה.'
  :currentLang==='ar'?'الإلغاء الآن = إنذار كاذب. لن يُبث شيء ولن يظهر على الخريطة.':'Cancel now = false alarm. Nothing is broadcast and nothing appears on the map.');
@@ -10979,7 +10979,7 @@ function tourSteps(){ var he=currentLang==='he', ar=currentLang==='ar'; var P=fu
    b:P({he:'כרטיסי עזרה ראשונה גלויים במבט (החייאה, חנק, דימום, שבץ ועוד) - עובד גם ללא אינטרנט.',en:'Glanceable first-aid cards (CPR, choking, bleeding, stroke and more) - works even offline.',ar:'بطاقات إسعاف أولي واضحة (إنعاش، اختناق، نزيف، سكتة والمزيد) - تعمل حتى دون إنترنت.'})},
   {sel:'#sos-btn', ic:'<path d="M12 3l7 3v5c0 5-3.4 8.5-7 10-3.6-1.5-7-5-7-10V6Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
    t:P({he:'כפתור SOS',en:'SOS button',ar:'زر الاستغاثة'}),
-   b:P({he:'לחיצה שולחת את מיקומך ואזעקה לשומרים בקרבתך ולאנשי הקשר שלך. בחירום אמיתי חייגו גם 100 / 101 / 102.',en:'Press to send your location + an alarm to nearby SHOMERs and your contacts. In a real emergency also call 100 / 101 / 102.',ar:'اضغط لإرسال موقعك وإنذار إلى الحُرّاس القريبين وجهات اتصالك. في الطوارئ اتصل أيضًا بـ100 / 101 / 102.'})},
+   b:P({he:'לחיצה שולחת את מיקומך ואזעקה לשומרים שלך ולאנשי הקשר שלך. בחירום אמיתי חייגו גם 100 / 101 / 102.',en:'Press to send your location + an alarm to your SHOMERs and your contacts. In a real emergency also call 100 / 101 / 102.',ar:'اضغط لإرسال موقعك وإنذار إلى حُرّاسك وجهات اتصالك. في الطوارئ اتصل أيضًا بـ100 / 101 / 102.'})},
   {sel:'#map-wrap', ic:'<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 4v14M15 6v14" fill="none" stroke="currentColor" stroke-width="2"/>',
    t:P({he:'מפת בטיחות חיה',en:'Live safety map',ar:'خريطة أمان مباشرة'}),
    /* v423: say what the dots actually mean - the map is the screen people stare at first. */
