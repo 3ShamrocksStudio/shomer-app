@@ -69,11 +69,29 @@ stamp(){ adb logcat -d -v epoch -s ShomerLock:I | grep -E "power|countdown|FIRE|
 
 waitlog(){ for k in $(seq 1 20); do adb logcat -d -s ShomerLock:I | grep -q "$1" && return 0; sleep 0.5; done; return 1; }
 dumpTry(){ for k in 1 2 3 4; do dump $1; grep -q 'text="' $OUT/ui-$1.xml && return 0; sleep 1; done; }
+# 206: after an app update, without opening SHOMER, power + shake must still work
+SEG=U1_update_no_open; echo "=== $SEG ===" | tee -a $OUT/steps.log
+adb shell am start -a android.intent.action.MAIN -c android.intent.category.HOME >/dev/null 2>&1; sleep 2
+adb logcat -c; adb install -r "$APK" 2>&1 | tail -1 | tee -a $OUT/seg/$SEG.txt; sleep 10
+echo "[$SEG] ShakeService after update: $(adb shell dumpsys activity services $P | grep -c 'ShakeService')" | tee -a $OUT/seg/$SEG.txt
+off; press; sleep 0.8; shk 2.0; waitlog "countdown start"; sleep 1; shot u1-after-update
+timeout 60 python3 -u $D/locksos.py cancel >/dev/null 2>&1; sleep 2; end
+
 begin P1_off_press_shake_cancel
-off; press; sleep 0.8; shk 2.0; waitlog "countdown start"; sleep 1; shot p1-alert; evidence; stamp
-# uiautomator never goes idle while the notification updates every second: positions come from the screenshot
-read BX BY CX CY <<< "$(python3 $D/notifpos.py $OUT/shots/p1-alert.png)"; echo "[$SEG] notification body at: $BX $BY" | tee -a $OUT/seg/$SEG.txt
-adb shell input tap $BX $BY; waitlog "handed to the screen"; sleep 2.5; shot p1-screen; tapCancel; waitlog "cancelled at" || { sleep 1; tapCancel; }; sleep 2; notifs after; end
+off; press; sleep 0.8; shk 2.0; waitlog "countdown start"; sleep 1; shot p1-alert
+# 207: the full-screen intent opens the countdown screen by itself; Cancel is tapped first (the slow dumpsys
+# evidence used to eat the whole 10 s countdown before the tap), evidence after
+waitlog "handed to the screen"; sleep 1; shot p1-screen; tapCancel; waitlog "cancelled at" || { sleep 1; tapCancel; }; evidence; stamp; sleep 2; notifs after; end
+
+# 207: the owner's real use: lock the phone, then ~0.9 s later ONE press + shake (the lock press used to block it for 2 s)
+begin L1_lock_then_quick_press_shake
+# start from screen on with no window open (the wake press's 5 s window has closed), then lock and, ~0.9 s
+# later, one press; both keys sent from ONE device shell so the gap is not stretched by adb round trips
+off; press; sleep 6.5; echo "[$SEG] before: $(screenOn)" | tee -a $OUT/seg/$SEG.txt
+adb shell "input keyevent 26; log -t ShomerLock 'L1 key: lock'; sleep 0.9; input keyevent 26; log -t ShomerLock 'L1 key: wake'"
+sleep 0.4; shk 2.0; waitlog "countdown start"; sleep 1; shot l1-after
+adb logcat -d -v epoch -s ShomerLock:I | grep -E "L1 key|power press|power window|FIRE|countdown start" > $OUT/seg/$SEG-times.txt
+timeout 60 python3 -u $D/locksos.py cancel >/dev/null 2>&1; sleep 2; end
 
 begin P7_notification_cancel_action
 off; press; sleep 0.8; shk 2.0; waitlog "countdown start"; sleep 0.5
@@ -99,14 +117,26 @@ import os,re,sys
 o=sys.argv[1]
 def g(n): p=os.path.join(o,'seg',n+'.txt'); return open(p,encoding='utf-8',errors='ignore').read() if os.path.exists(p) else ''
 c=lambda s,p: len(re.findall(p,s))
+s=g('U1_update_no_open'); ok=('service restart after android.intent.action.MY_PACKAGE_REPLACED' in s) and ('power + shake: FIRE' in s)
+print('%s  U1 after an app update, app not opened: 1 press + shake -> countdown | %s'%('PASS' if ok else 'FAIL',re.findall(r'ShakeService after update: \d+|service restart after \S+|power press[^\n]*|power \+ shake[^\n]*|countdown start[^\n]*',s)))
 s=g('P1_off_press_shake_cancel'); t=g('P1_off_press_shake_cancel-times')
 def ts(p):
     m=re.search(r'^\s*([\d.]+).*'+p,t,re.M); return float(m.group(1)) if m else None
 f=ts('power \\+ shake: FIRE'); a=ts('countdown start') or ts('notification countdown start')
 lat=round(a-f,3) if f and a else None
 how='screen' if 'countdown screen opened' in s else 'notification' if 'notification countdown start' in s else 'none'
-ok=c(s,'window open 5 s')>=1 and c(s,'power \\+ shake: FIRE')==1 and lat is not None and lat<1.0 and c(s,'cancelled at \\d+ ms, nothing sent')==1 and 'web took SOS' not in s
+ok=c(s,'window open \\d s')>=1 and c(s,'power \\+ shake: FIRE')==1 and lat is not None and lat<1.0 and c(s,'cancelled at \\d+ ms, nothing sent')==1 and 'web took SOS' not in s
 print('%s  P1 screen off, 1 press + shake -> countdown (%s) %ss after the trigger, Cancel sends nothing | %s'%('PASS' if ok else 'FAIL',how,lat,re.findall(r'before: \S+|power press[^\n]*|power \+ shake[^\n]*|notification countdown[^\n]*|countdown start[^\n]*|countdown over the lock screen: \w+|notification body at: [^\n]*|cancelled at \d+ ms[^\n]*|alarm-usage players started: \d+',s)))
+s=g('L1_lock_then_quick_press_shake'); t=g('L1_lock_then_quick_press_shake-times')
+def tt(p):
+    m=re.findall(r'^\s*([\d.]+).*'+p,t,re.M); return [float(x) for x in m]
+kl,kw=tt('L1 key: lock'),tt('L1 key: wake'); k0=kl[0]-1.5 if kl else 9e18
+doff=[x for x in tt('power press, screen off') if x>k0]; don=[x for x in tt('power press, screen on: window open') if doff and x>doff[0]]
+fire=[x for x in tt('power \\+ shake: FIRE') if don and x>don[0]]
+kgap=round(kw[0]-kl[0],3) if kl and kw else None
+dgap=round(don[0]-doff[0],3) if doff and don else None
+ok=dgap is not None and dgap<2.0 and len(fire)==1 and c(s,'countdown start')>=1
+print('%s  L1 lock, then 1 press %ss later (keys; display changes %ss apart) + shake -> countdown | %s'%('PASS' if ok else 'FAIL',kgap,dgap,re.findall(r'before: [^\n]*|power press[^\n]*|power \+ shake[^\n]*|countdown start[^\n]*',s)))
 s=g('P7_notification_cancel_action'); ok=c(s,'power \\+ shake: FIRE')==1 and c(s,'notification countdown cancelled at \\d+ ms, nothing sent')==1 and 'web took SOS' not in s
 print('%s  P7 "Cancel, I\'m OK" action on the countdown notification | %s'%('PASS' if ok else 'FAIL',re.findall(r'notification cancel action at: [^\n]*|notification countdown[^\n]*',s)))
 for n,lbl in (('P2_shake_alone','shake alone'),('P3_power_alone','power alone'),('P4_power_then_walking','power, then walking'),('P5_power_then_running','power, then running'),('P6_three_presses_shake','3 quick presses + shake')):
