@@ -1,0 +1,20 @@
+name: Launch screen captures (v471, demo data, nothing sent)
+on:
+  push:
+    branches: [launch-shots-1222]
+jobs:
+  shots:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install playwright==1.49.1 && python -m playwright install --with-deps chromium
+      - run: |
+          (python -m http.server 8899 --bind 127.0.0.1 >/dev/null 2>&1 &) ; sleep 2
+          python tools/launch_shots.py out
+          find out -name '*.webm' | head
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: launch-shots, path: out, retention-days: 7 }
