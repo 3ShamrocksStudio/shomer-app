@@ -21,6 +21,7 @@ public class BootReceiver extends BroadcastReceiver {
         && !"com.htc.intent.action.QUICKBOOT_POWERON".equals(a)
         && !Intent.ACTION_MY_PACKAGE_REPLACED.equals(a)) return;   // 206: an app update stops the service; restart it
     try { LockSos.log("service restart after " + a); } catch (Throwable e) {}
+    try { ctx.getSharedPreferences(ShakeService.PREFS, Context.MODE_PRIVATE).edit().putLong(ShakeService.PREF_PWR_TEST, 0L).commit(); } catch (Throwable e) {}   // 253: no practice survives a restart or an update
     // v337: the service starts either way (it also carries locked-phone SHOMER alerts); it listens to the
     // accelerometer only if the user's Shake-to-SOS switch is on.
     try {
