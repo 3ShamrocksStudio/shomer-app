@@ -3631,7 +3631,7 @@ function renderPresenceLayer(list, fitList, dayList){
       } else if(oth.length>1){
         _lgAdd('pres',PRES_G,on?'מכשירים (מספר באזור)':'מכשירים (מספר באזור) · לא מחוברים כעת');
         L.marker(ll,{icon:L.divIcon({className:'pres-div',html:'<div class="pres-dot n '+(on?'on':'recent')+'">'+oth.length+'</div>',iconSize:[24,24],iconAnchor:[12,12]}),zIndexOffset:500})
-          .bindTooltip(oth.length+' מכשירים באותו אזור (~1 ק״מ) · '+on+' מחוברים',{direction:'top'}).bindPopup('<b>'+oth.length+' מכשירים באזור</b><br>'+on+' מחוברים כעת<br>עדכון אחרון: '+ilHM(Math.max.apply(null,oth.map(function(p){return +p.ts||0;}))||Date.now())+'<br><span style="color:#8aa;font-size:11px">מיקום משוער (~1 ק״מ) · ללא פרטים מזהים</span>').addTo(presLayer);
+          .bindTooltip(oth.length+' מכשירים באותו אזור (~10 ק״מ) · '+on+' מחוברים',{direction:'top'}).bindPopup('<b>'+oth.length+' מכשירים באזור</b><br>'+on+' מחוברים כעת<br>עדכון אחרון: '+ilHM(Math.max.apply(null,oth.map(function(p){return +p.ts||0;}))||Date.now())+'<br><span style="color:#8aa;font-size:11px">מיקום משוער (~1 ק״מ) · ללא פרטים מזהים</span>').addTo(presLayer);
       }
       fnd.forEach(function(){ _lgAdd('pres','#faac22','מייסד'); L.marker(ll,{icon:_founderStar(oth.length>0),zIndexOffset:900,title:'SH✡MER · מייסד/מנהל'}).addTo(presLayer); });
     });
