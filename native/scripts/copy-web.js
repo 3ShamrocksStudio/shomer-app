@@ -65,5 +65,14 @@ if (fs.existsSync(guideSrc)) {
   console.log('copied guide artwork');
 }
 
+/* v471: the countdown's voice, for the bundled offline copy */
+const sndSrc = path.join(ROOT, 'sound');
+if (fs.existsSync(sndSrc)) {
+  const sndDst = path.join(WWW, 'sound');
+  fs.mkdirSync(sndDst, { recursive: true });
+  for (const f of fs.readdirSync(sndSrc)) fs.copyFileSync(path.join(sndSrc, f), path.join(sndDst, f));
+  console.log('copied sounds');
+}
+
 fs.copyFileSync(path.resolve(__dirname, '..', 'native-bridge.js'), path.join(WWW, 'native-bridge.js'));
 console.log('web assets ready in', WWW);

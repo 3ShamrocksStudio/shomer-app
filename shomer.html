@@ -5696,6 +5696,7 @@ function setLang(code){
  applyTranslations();
  refreshAutoName(); // keep the auto-filled username in step with the language
  try{ if(typeof renderFbStatus==='function') renderFbStatus(); }catch(e){}   // connection badge text follows the language
+ try{ sosPreVoiceLoad(); }catch(e){}   /* v471: the countdown's voice in this language */
 }
 /* ── Bulletproof language switching ──────────────────────────────────────────
    Some devices/webviews were not delivering the tap to the Hebrew button (inline
@@ -6720,6 +6721,7 @@ function enterApp(returning){
  setTimeout(function(){ try{ maybePromptInstall(); }catch(e){} }, 2500);
  setTimeout(function(){ try{ maybePromptBackgroundAlerts(); }catch(e){} }, 5000); // notification opt-in (Android/installed)
  try{ resumeDMS(); }catch(e){}
+ setTimeout(function(){ try{ sosPreVoiceLoad(); }catch(e){} }, 4000);   /* v471: the countdown's voice, ready before it is needed */
  try{ simpleBoot(); }catch(e){}   /* v355: Simple mode + age range (asked once) */
  // Handle an incoming SHOMER invite link (?g=…) once the map is ready.
  setTimeout(()=>{ try{ gdCheckInviteParam(); }catch(e){} },900);
@@ -7923,7 +7925,7 @@ function sosPreStart(){
  var ov=document.getElementById('sos-pre'); if(ov){ ov.classList.add('on'); ov.setAttribute('aria-hidden','false'); }
  try{ var wm=document.getElementById('sos-pre-wm'), src=document.getElementById('shm-logo-svg'); if(wm && src && !wm.firstChild){ var c=src.cloneNode(true); c.removeAttribute('id'); c.removeAttribute('class'); c.setAttribute('aria-hidden','true'); wm.appendChild(c); } }catch(e){}
  try{ var bar=document.getElementById('sos-pre-bar'); if(bar){ bar.style.transition='none'; bar.style.strokeDashoffset='0'; void bar.getBoundingClientRect(); bar.style.transition=''; } }catch(e){}
- sosPreRender(); sosPreBuzz();
+ _sosPreStep=0; sosPreRender(); sosPreBuzz();
  try{ simpleSpeakCountdown(_sosPreLeft); }catch(e){}   /* v355: spoken in Simple mode */
  try{ acquireWake(); }catch(e){}
  try{ sosPreNotify(true); }catch(e){}
@@ -7949,16 +7951,46 @@ function sosPreRender(){
  setText('sos-pre-now', he?'שלח עכשיו':ar?'أرسل الآن':'Send now');
  setText('sos-pre-note', he?'שום דבר עוד לא נשלח.':ar?'لم يُرسل شيء بعد.':'Nothing has been sent yet.');
 }
-/* strong vibration + a soft beep each second - never the siren */
+/* v471 (Dave, 22 Dec): the same sound as the lock-screen countdown (CountdownAlarm.java). The voice says "SHOMER alarm
+   activated" once, then one soft falling pair of notes every second second, always at the same level, until the siren.
+   Vibration still marks every second. Simple mode keeps its own spoken line, so there it is beeps only. No recording
+   ready (first open, offline): the beeps start at once. */
+var _sosPreStep=0, _sosPreVoice={}, _sosPreSrc=null, _sosPreVoiceTill=0;
+function sosPreVoiceLoad(l){
+ l=l||(currentLang==='he'||currentLang==='ar'?currentLang:'en');
+ if(_sosPreVoice[l]) return; _sosPreVoice[l]='wait';
+ fetch('sound/cd_'+l+'.mp3').then(function(r){ if(!r.ok) throw 0; return r.arrayBuffer(); })
+  .then(function(b){ _sosPreVoice[l]=b; }).catch(function(){ _sosPreVoice[l]=null; });
+}
+function sosPreVoiceStop(){ _sosPreVoiceTill=0; try{ if(_sosPreSrc) _sosPreSrc.stop(); }catch(e){} _sosPreSrc=null; }
+function sosPreVoicePlay(){
+ try{ if(simpleOn()) return false; }catch(e){}
+ var l=currentLang==='he'||currentLang==='ar'?currentLang:'en', b=_sosPreVoice[l], ctx=audioCtx;
+ if(!b||b==='wait'||!ctx){ sosPreVoiceLoad(l); return false; }
+ _sosPreVoiceTill=Date.now()+1900;
+ var fail=function(){ _sosPreVoiceTill=0; };
+ try{ ctx.decodeAudioData(b.slice(0),function(buf){
+   if(!window._sosPre||!_sosPreVoiceTill) return;                 /* cancelled while decoding */
+   var n=ctx.createBufferSource(), g=ctx.createGain(); g.gain.value=0.8; n.buffer=buf; n.connect(g); g.connect(ctx.destination);
+   sosPreVoiceStop(); _sosPreSrc=n; _sosPreVoiceTill=Date.now()+buf.duration*1000; n.start();
+ },fail); }catch(e){ fail(); return false; }
+ return true;
+}
+/* vibration each second, the voice first, then a soft beep every second second - never the siren */
 function sosPreBuzz(){
+ var step=_sosPreStep++;
  try{ if(navigator.vibrate) navigator.vibrate([350,120,350]); }catch(e){}
  try{
    if(!audioCtx||audioCtx.state==='closed') audioCtx=new(window.AudioContext||window.webkitAudioContext)();
    if(audioCtx.state==='suspended') audioCtx.resume().catch(function(){});
-   var t=audioCtx.currentTime, o=audioCtx.createOscillator(), g=audioCtx.createGain();
-   o.type='sine'; o.frequency.value=880;
-   g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.12,t+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t+0.22);
-   o.connect(g); g.connect(audioCtx.destination); o.start(t); o.stop(t+0.25);
+   if(step===0&&sosPreVoicePlay()) return;
+   if(step%2||Date.now()<_sosPreVoiceTill) return;
+   [[659,0],[523,0.23]].forEach(function(p){
+     var t=audioCtx.currentTime+p[1], o=audioCtx.createOscillator(), g=audioCtx.createGain();
+     o.type='sine'; o.frequency.value=p[0];
+     g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.4,t+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t+0.34);
+     o.connect(g); g.connect(audioCtx.destination); o.start(t); o.stop(t+0.36);
+   });
  }catch(e){}
 }
 /* A web app in the background or behind the lock screen: a notification with a Cancel button (Android
@@ -7977,6 +8009,7 @@ function sosPreNotify(on){
  }).catch(function(){});
 }
 function sosPreHide(){
+ sosPreVoiceStop();
  var ov=document.getElementById('sos-pre'); if(ov){ ov.classList.remove('on'); ov.setAttribute('aria-hidden','true'); }
  try{ sosPreNotify(false); }catch(e){}
 }

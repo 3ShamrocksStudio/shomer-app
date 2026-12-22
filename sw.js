@@ -34,6 +34,7 @@ const urlsToCache = [
   'img/guide/ptsd.jpg','img/guide/selfdef.jpg',
   // v467: first-aid step pictures (approved style) work offline
   'cpr4f.js?v=469','fa-cards.js?v=469',
+  'sound/cd_he.mp3','sound/cd_en.mp3','sound/cd_ar.mp3',   // v471: the countdown's voice works offline
   'img/cpr/fa-a2.webp','img/cpr/fa-a1.webp','img/cpr/fa-a5.webp','img/cpr/fa-s1.webp','img/cpr/fa-s4.webp','img/cpr/fa-s5.webp','img/cpr/fa-sh3.webp','img/cpr/fa-sh5.webp','img/cpr/fa-sh6.webp','img/cpr/fa-z4.webp','img/cpr/fa-z6.webp','img/cpr/fa-b7.webp','img/cpr/fa-f3.webp','img/cpr/fa-o1.webp','img/cpr/fa-o2.webp','img/cpr/fa-o5.webp','img/cpr/fa-z2.webp','img/cpr/fa-z3.webp','img/cpr/fa-b2.webp','img/cpr/fa-b3.webp','img/cpr/fa-b4.webp','img/cpr/fa-b6.webp','img/cpr/fa-c1.webp','img/cpr/fa-c2.webp','img/cpr/fa-c3.webp','img/cpr/fa-c6.webp','img/cpr/fa-c8.webp','img/cpr/fa-c9.webp','img/cpr/fa-call.webp','img/cpr/fa-d1.webp','img/cpr/fa-d2.webp','img/cpr/fa-f1.webp','img/cpr/fa-f5.webp','img/cpr/fa-h1.webp','img/cpr/fa-h2.webp','img/cpr/fa-h4.webp','img/cpr/fa-h5.webp','img/cpr/fa-k1.webp','img/cpr/fa-k2.webp','img/cpr/fa-k3.webp','img/cpr/fa-k5.webp','img/cpr/fa-legs.webp','img/cpr/fa-o3.webp','img/cpr/fa-o4.webp','img/cpr/fa-rec.webp','img/cpr/fa-s2.webp','img/cpr/fa-s3.webp','img/cpr/fa-u1.webp','img/cpr/fa-u2.webp','img/cpr/fa-u3.webp','img/cpr/fa-u4.webp','img/cpr/fa-z1.webp','img/cpr/step4f-sprite.webp','img/cpr/step4f.webp'
 ];
 
