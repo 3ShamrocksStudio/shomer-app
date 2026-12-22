@@ -20,7 +20,10 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           pip install -q playwright pillow; python3 -m playwright install chromium >/dev/null; mkdir -p shots; set +e; bad=0; P=8840
-          for l in he en ar; do P=$((P+1)); timeout 300 python3 -u tools/e2e_signup_address.py $l $P shots || bad=1; done
+          for l in he en ar; do P=$((P+1)); timeout 400 python3 -u tools/e2e_signup_address.py $l $P shots || bad=1; done
+          for l in he en ar; do P=$((P+1)); timeout 400 python3 -u tools/e2e_emergency_numbers.py $l $P shots || bad=1; done
+          for l in he en ar; do P=$((P+1)); timeout 300 python3 -u tools/e2e_onboarding.py $l $P shots || bad=1; done
+          for l in he en ar; do P=$((P+1)); timeout 300 python3 -u tools/e2e_practice.py $l $P shots | tee o.txt; grep -q FAIL o.txt && bad=1; done
           cd shots; ls | wc -l; git init -q; git checkout -q -b x; git config user.name Claude; git config user.email noreply@anthropic.com; git add -A; git commit -q -m "Page check (test only)"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:refs/heads/calm-audio-1222
           exit $bad
