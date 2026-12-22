@@ -6,44 +6,6 @@ on:
     branches: ['locksos-e2e-calm']
 permissions: { contents: write }
 jobs:
-  voice:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    steps:
-      - uses: actions/setup-python@v5
-        with: { python-version: '3.11' }
-      - run: |
-          pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
-          pip install -q chatterbox-tts faster-whisper soundfile 2>&1 | tail -3
-      - run: |
-          mkdir -p s; cat > v.py <<'PY'
-          import torch,soundfile as sf,time,librosa
-          _l=torch.load
-          torch.load=lambda *a,**k:_l(*a,**{**k,'map_location':'cpu'})
-          from chatterbox.mtl_tts import ChatterboxMultilingualTTS as M
-          m=M.from_pretrained(device='cpu')
-          L={'he_a':('he','אַזְעָקַת שׁוֹמֵר. שׁוֹלְחִים אֵס אוֹ אֵס בְּעוֹד עֶשֶׂר שְׁנִיּוֹת. לַחֲצוּ בִּטּוּל כְּדֵי לַעֲצֹר.','אזעקת שומר שולחים אס או אס בעוד עשר שניות לחצו ביטול כדי לעצור'),
-             'he_b':('he','אַזְעָקַת שׁוֹמֵר הֻפְעֲלָה. שׁוֹלְחִים אֵס אוֹ אֵס בְּעוֹד עֶשֶׂר שְׁנִיּוֹת. לַחֲצוּ בִּטּוּל כְּדֵי לַעֲצֹר.','אזעקת שומר הופעלה שולחים אס או אס בעוד עשר שניות לחצו ביטול כדי לעצור'),
-             'ar_a':('ar','إِنْذَارُ شُومِر. إِرْسَالُ إِسْ أُو إِسْ خِلَالَ عَشْرِ ثَوَانٍ. اِضْغَطُوا إِلْغَاء لِلْإِيقَاف.','إنذار شومر إرسال إس أو إس خلال عشر ثوان اضغطوا إلغاء للإيقاف'),
-             'ar_b':('ar','تَمَّ تَفْعِيلُ إِنْذَارِ شُومِر. إِرْسَالُ إِسْ أُو إِسْ خِلَالَ عَشْرِ ثَوَانٍ. اِضْغَطُوا إِلْغَاء لِلْإِيقَاف.','تم تفعيل إنذار شومر إرسال إس أو إس خلال عشر ثوان اضغطوا إلغاء للإيقاف')}
-          import difflib
-          from faster_whisper import WhisperModel
-          w=WhisperModel('large-v3-turbo',compute_type='int8')
-          for k,(lang,t,want) in L.items():
-              for take in (1,2,3,4):
-                  t0=time.time(); torch.manual_seed(take*7)
-                  a=m.generate(t,language_id=lang,exaggeration=0.35,cfg_weight=0.5,temperature=0.6).squeeze().numpy()
-                  f=f's/{k}_{take}.wav'; sf.write(f,a,m.sr)
-                  g,_=w.transcribe(librosa.resample(a.astype('float32'),orig_sr=m.sr,target_sr=16000),language=lang); h=' '.join(x.text.strip() for x in g)
-                  sc=difflib.SequenceMatcher(None,want,h.replace('.','').replace(',','')).ratio(); r=f'HEARD {sc:.2f} {k}_{take} {len(a)/m.sr:.2f}s made in {time.time()-t0:.0f}s: {h}'; print(r,flush=True); open('s/RESULTS.txt','a').write(r+'\n')
-          PY
-          python3 v.py
-      - if: always()
-        env: { T: '${{ github.token }}' }
-        run: |
-          cd s; git init -q; git checkout -q -b x; git config user.name Claude; git config user.email noreply@anthropic.com
-          git add -A; git commit -q -m "Voice samples for the calm SOS countdown (test only)"
-          git push -f "https://x-access-token:$T@github.com/${{ github.repository }}.git" HEAD:refs/heads/calm-audio-1222
   e2e:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -53,7 +15,7 @@ jobs:
       matrix:
         include:
           - { name: calm-a14, api: 34, script: calm.sh, native: calm-countdown-1222 }
-          - { name: slow-calm-a14, api: 34, script: cancel-slow.sh, native: calm-countdown-1222 }
+          - { name: base-a14, api: 34, script: calm.sh, native: b252 }
     steps:
       - uses: actions/checkout@v4
       - name: Control run uses build 209's native code

@@ -17,10 +17,11 @@ one(){ # lang, seconds to wait before Cancel
   adb shell input keyevent KEYCODE_SLEEP; sleep 6; adb logcat -c; adb shell input keyevent 26; sleep 0.8; python3 -u $D/shake.py 2.0 >/dev/null 2>&1
   for k in $(seq 1 25); do adb logcat -d -s ShomerLock:I | grep -q "countdown start" && break; sleep 0.2; done
   sleep $2; adb shell input swipe 540 $Y 540 $Y 110; sleep 6
+  echo "screen: $(adb shell dumpsys power | grep -m1 mWakefulness=)" | tee -a $R
   echo "== $1, Cancel after about $2 s" | tee -a $R
-  adb logcat -d -v time -s ShomerLock:I | grep -E "countdown [0-9]+ s left|line:|cancelled|FIRE|countdown start|chime" | awk '{print $2, substr($0,index($0,": ")+2)}' | tee -a $R
+  adb logcat -d -v time -s ShomerLock:I | grep -v "TOUCH\|beginning" | awk '{print $2, substr($0,index($0,": ")+2)}' | tee -a $R
   adb logcat -d | grep -E "FATAL EXCEPTION|il.co.shomerapp.*Exception" | head -5 | tee -a $R
 }
 adb shell media volume --stream 4 --get 2>/dev/null | tail -1
-one en 8; one he 8; one ar 8; one en 2.2; one he 2.2
+one en 8; one he 8; one ar 8; one he 8; one en 2.2; one he 2.2; one ar 2.2
 true
