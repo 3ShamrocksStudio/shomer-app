@@ -19,7 +19,7 @@ for l in en he ar en he ar; do
   for k in $(seq 1 20); do logs | grep -q "notification countdown start" && break; sleep 0.2; done; sleep 0.6
   how=none; adb shell cmd statusbar expand-notifications; sleep 0.9
   for k in 1 2 3; do logs | grep -q "cancelled at" && break; n=$((n+1)); adb exec-out screencap -p > shots/$n-$l-$k.png
-    read AX AY <<< "$(python3 $D/notifpos.py shots/$n-$l-$k.png action)"; adb shell input swipe $AX $AY $AX $AY 90; how="$how tap $AX $AY"; sleep 0.9; done
+    read AX AY <<< "$(python3 $D/notifpos.py shots/$n-$l-$k.png action)"; AX=330; AY=$((AY-93)); adb shell input swipe $AX $AY $AX $AY 90; how="$how tap $AX $AY"; sleep 0.9; done
   logs | grep -q "cancelled at" || { how="$how, by the button's own message"; adb shell am broadcast -n $P/.CountdownCancelReceiver -a il.co.shomerapp.CD_CANCEL >/dev/null; }
   sleep 1; echo "$(logs | grep -q 'cancelled at' && echo OK || echo MISS) $l notification Cancel | $how | $(logs | grep -oE 'notification countdown start.*|handed to the screen|.*cancelled at.*sent|web took SOS.*|FIRE \(.*' | sed 's/.*I ShomerLock: //' | tr '\n' ';')" | tee -a $R
   adb shell cmd statusbar collapse; sleep 3; adb shell am start -n $P/.MainActivity >/dev/null; sleep 3; py cancel >/dev/null; sleep 3
