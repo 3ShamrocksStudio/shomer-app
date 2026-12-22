@@ -2,6 +2,7 @@
 # The calm SOS countdown: (1) the spoken lines with the phone's own voices, as files; (2) in the app: when the chime and
 # the line play, that Cancel cuts the line, and that a language without a voice still gets the chime.
 # Offline for part 2, triggerSOS is a stub: no SOS leaves the emulator. (c) 2026 3Shamrocks Studio (Dave Markovich).
+bash "$(dirname "$0")/netwall.sh" check || exit 1   # the live service is refused for the whole run
 set +x
 OUT=locksos-out; mkdir -p $OUT/voice; R=$OUT/RESULTS.txt; : > $R; D=.github/demo; P=il.co.shomerapp
 SDK=$ANDROID_HOME; BT=$(ls -d $SDK/build-tools/*/ | sort -V | tail -1); JAR=$(ls -d $SDK/platforms/android-*/android.jar | sort -V | tail -1)

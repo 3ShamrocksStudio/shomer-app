@@ -11,6 +11,29 @@ on:
     branches: ['locksos-e2e-final']
 permissions: { contents: write }
 jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q playwright pillow; python3 -m playwright install --with-deps chromium >/dev/null
+      - name: Cut the live service off, for the whole run
+        run: bash .github/demo/netwall.sh on
+      - name: A plain browser on the page (attempts), then the test scripts (cannot even look the names up)
+        run: |
+          python3 -m http.server 8899 --bind 127.0.0.1 >/dev/null 2>&1 & sleep 2
+          cat > /tmp/plain.py <<'P'
+          import asyncio
+          from playwright.async_api import async_playwright
+          async def m():
+              async with async_playwright() as p:
+                  b=await p.chromium.launch(); g=await b.new_page(); bad=[]; g.on('requestfailed',lambda r: bad.append(r.url.split('/')[2])); await g.goto('http://127.0.0.1:8899/shomer.html'); await g.wait_for_timeout(25000); print('plain browser, refused hosts:',sorted(set(bad))); await b.close()
+          asyncio.run(m())
+          P
+          python3 /tmp/plain.py; bash .github/demo/netwall.sh report
+          for t in diag layout_audit hero_render e2e_signin_mode; do echo "== $t"; timeout 150 python3 -u tools/$t.py 2>&1 | tail -3 | cut -c1-200 || true; done
+          for t in e2e_onboarding e2e_emergency_numbers; do timeout 300 python3 -u tools/$t.py en 8841 /tmp | tail -1; done
+          bash .github/demo/netwall.sh report
   e2e:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -18,7 +41,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: phone-steps, api: 34, script: phone-steps.sh, native: play-final2-1222, settle: '60', lose: '' }
+          - { name: wall-proof, api: 34, script: wall-proof.sh, native: play-final2-1222, settle: '0', lose: '' }
     steps:
       - uses: actions/checkout@v4
       - name: Control run uses build 209's native code
@@ -68,6 +91,8 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - run: pip install websocket-client pillow
+      - name: Cut the live service off, for the whole run
+        run: bash .github/demo/netwall.sh on
       - name: Lock-screen SOS on the emulator
         env: { SETTLE: '${{ matrix.settle }}', LOSE: '${{ matrix.lose }}' }
         uses: reactivecircus/android-emulator-runner@v2
@@ -82,6 +107,9 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -no-snapshot -no-boot-anim -no-audio -camera-back none -gpu guest -memory 6144
           script: bash .github/demo/${{ matrix.script }}
+      - name: Nothing got through
+        if: always()
+        run: bash .github/demo/netwall.sh report
       - uses: actions/upload-artifact@v4
         if: always()
         with:

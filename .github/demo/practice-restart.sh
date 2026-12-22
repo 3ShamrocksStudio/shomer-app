@@ -6,6 +6,7 @@
 # service must start in the foreground. Passes only if nothing crashed and no start was refused.
 # The emulator is offline from before the restart, is paired with nobody, and is thrown away: no SOS leaves it.
 # (c) 2026 3Shamrocks Studio (Dave Markovich). All rights reserved.
+bash "$(dirname "$0")/netwall.sh" check || exit 1   # the live service is refused for the whole run
 set -x
 OUT=locksos-out; mkdir -p $OUT/seg $OUT/shots
 APK=native/android/app/build/outputs/apk/debug/app-debug.apk

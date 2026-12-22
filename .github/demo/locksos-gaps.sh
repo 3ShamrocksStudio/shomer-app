@@ -2,6 +2,7 @@
 # v454: retry of the emulator gaps (a, c screen off, c call, g, j) on a fresh emulator, app data
 # wiped (pm clear) before every test. Countdown = cancel window, 10 s. One try each.
 # (c) 2026 3Shamrocks Studio (Dave Markovich). All rights reserved.
+bash "$(dirname "$0")/netwall.sh" check || exit 1   # the live service is refused for the whole run
 set -x
 OUT=locksos-out; mkdir -p $OUT/seg
 APK=native/android/app/build/outputs/apk/debug/app-debug.apk

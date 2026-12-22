@@ -11,6 +11,7 @@ the APP render itself, then calls the app's OWN functions to populate the map:
 Every pixel is produced by shomer.html's own code and CSS.
 """
 import asyncio, json, sys
+import os,sys; sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'.')); import _offline   # no test reaches the live service
 from playwright.async_api import async_playwright
 
 PORT = 8899

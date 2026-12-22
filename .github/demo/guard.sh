@@ -4,6 +4,7 @@
 # countdown that runs to the end must start no alert in the web layer. Switches ON is the control (it must start one).
 # Then the same after a restart with the app not opened. Offline, paired with nobody.
 # (c) 2026 3Shamrocks Studio (Dave Markovich). All rights reserved.
+bash "$(dirname "$0")/netwall.sh" check || exit 1   # the live service is refused for the whole run
 set +x
 OUT=locksos-out; mkdir -p $OUT; R=$OUT/guard.txt; : > $R
 APK=native/android/app/build/outputs/apk/debug/app-debug.apk; P=il.co.shomerapp; D=.github/demo

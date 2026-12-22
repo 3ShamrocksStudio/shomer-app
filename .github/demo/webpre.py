@@ -1,5 +1,6 @@
 # The web pre-alarm in real Chrome: what is heard, second by second. Only this folder is reachable (every other address
 # is blocked) and the send functions are stubs, so no SOS can leave. (c) 2026 3Shamrocks Studio (Dave Markovich).
+import os,sys; sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','tools')); import _offline   # no test reaches the live service
 from playwright.sync_api import sync_playwright as S
 import subprocess, time, json, sys
 srv=subprocess.Popen([sys.executable,'-m','http.server','8765'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL); time.sleep(1)

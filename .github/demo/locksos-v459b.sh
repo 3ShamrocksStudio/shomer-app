@@ -2,6 +2,7 @@
 # v459 PLAY-SAFE: the countdown cannot be missed in Mute, cancels from the lock screen, and its
 # notification never loops. Android 14 emulator, keys written to the input device (sendevent, root).
 # No SOS reaches anyone (triggerSOS stub). (c) 2026 3Shamrocks Studio (Dave Markovich). All rights reserved.
+bash "$(dirname "$0")/netwall.sh" check || exit 1   # the live service is refused for the whole run
 set -x
 OUT=locksos-out; mkdir -p $OUT/seg $OUT/shots
 APK=native/android/app/build/outputs/apk/debug/app-debug.apk

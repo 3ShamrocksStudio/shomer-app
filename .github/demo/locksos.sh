@@ -4,6 +4,7 @@
 # the real path in airplane mode on an emulator with no account and is wiped (pm clear) before the
 # network comes back. Each test logs into its own segment; judge.py prints PASS/FAIL per test.
 # (c) 2026 3Shamrocks Studio (Dave Markovich). All rights reserved.
+bash "$(dirname "$0")/netwall.sh" check || exit 1   # the live service is refused for the whole run
 set -x
 OUT=locksos-out; mkdir -p $OUT/seg
 APK=native/android/app/build/outputs/apk/debug/app-debug.apk

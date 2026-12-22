@@ -2,6 +2,7 @@
 # The owner's phone test, step by step, on a simulated phone, plus the mistakes that could happen in it.
 # Every packet out of the emulator is rejected and the page only records its writes: nothing can reach anyone.
 # (c) 2026 3Shamrocks Studio (Dave Markovich). All rights reserved.
+bash "$(dirname "$0")/netwall.sh" check || exit 1   # the live service is refused for the whole run
 set +x
 OUT=locksos-out; mkdir -p $OUT/shots; R=$OUT/RESULTS.txt; : > $R; P=il.co.shomerapp; D=.github/demo
 APK=native/android/app/build/outputs/apk/debug/app-debug.apk

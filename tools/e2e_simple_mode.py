@@ -1,6 +1,7 @@
 """v355 E2E: age question, 65+ -> Simple mode, Simple home, spoken countdown, normal user unchanged,
 guardian SOS card with floor. 390px, HE/EN/AR. All network beyond 127.0.0.1 is blocked; window._sosPractice=true."""
 import asyncio, json, sys
+import os,sys; sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'.')); import _offline   # no test reaches the live service
 from playwright.async_api import async_playwright
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8899/shomer.html"

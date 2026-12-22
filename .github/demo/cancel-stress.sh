@@ -5,6 +5,7 @@
 # the screen has focus. On a miss it records what had focus and what the input system did with the touch.
 # Offline, paired with nobody, triggerSOS is a stub: no SOS leaves the emulator.
 # (c) 2026 3Shamrocks Studio (Dave Markovich). All rights reserved.
+bash "$(dirname "$0")/netwall.sh" check || exit 1   # the live service is refused for the whole run
 set +x
 OUT=locksos-out; mkdir -p $OUT/seg $OUT/shots; R=$OUT/taps.txt; : > $R
 APK=native/android/app/build/outputs/apk/debug/app-debug.apk; P=il.co.shomerapp; D=.github/demo
