@@ -19,14 +19,13 @@ jobs:
   e2e:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    permissions: { contents: write }
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { name: late-256-a14, api: 34, script: cancel-late.sh, native: b252 }
-          - { name: late-256-a15, api: 35, script: cancel-late.sh, native: b252 }
-          - { name: slow-256-a14, api: 34, script: cancel-slow.sh, native: b252 }
-          - { name: slow-256-a15, api: 35, script: cancel-slow.sh, native: b252 }
+          - { name: calm-a14, api: 34, script: calm.sh, native: calm-countdown-1222 }
+          - { name: slow-calm-a14, api: 34, script: cancel-slow.sh, native: calm-countdown-1222 }
     steps:
       - uses: actions/checkout@v4
       - name: Control run uses build 209's native code
@@ -93,3 +92,21 @@ jobs:
         with:
           name: locksos-e2e-${{ matrix.name }}
           path: locksos-out/
+      - name: Can a listener understand the lines? (speech to text)
+        if: ${{ matrix.script == 'calm.sh' }}
+        continue-on-error: true
+        run: |
+          pip install -q faster-whisper
+          python3 - <<'PY' | tee -a locksos-out/RESULTS.txt
+          import glob,os
+          from faster_whisper import WhisperModel
+          m=WhisperModel('small',compute_type='int8')
+          for f in sorted(glob.glob('locksos-out/voice/*.wav')):
+              g,i=m.transcribe(f,language=os.path.basename(f)[:2]); print('HEARD',os.path.basename(f),round(i.duration,2),'s:',' '.join(x.text.strip() for x in g))
+          PY
+      - name: Keep the voice samples on their own test branch
+        if: ${{ matrix.script == 'calm.sh' }}
+        run: |
+          mkdir s; cp locksos-out/voice/*.wav locksos-out/RESULTS.txt s/; cd s; git init -q; git checkout -q -b calm-audio-1222
+          git config user.name Claude; git config user.email noreply@anthropic.com; git add -A; git commit -q -m "Voice samples for the calm SOS countdown (test only)"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:refs/heads/calm-audio-1222
