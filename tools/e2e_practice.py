@@ -24,8 +24,9 @@ async def m():
         ck('steps spoken once',await E("(__N.said||[]).length===1"),await E("__N.said"))
         r=await attempt(True); ck('try 1 counts after unlocking',await E(T)==1 and r=='practice',[r,await E(T)]); await p.wait_for_timeout(1300); ck('and stays counted',await E(T)==1)
         await E("volSosSync()"); await p.wait_for_timeout(100)
-        await attempt(False,2700); ck('a missed try says what to change',await E("document.getElementById('trn-two').hidden") and await E(T)==1,await E("document.getElementById('trn-st').textContent"))
-        await attempt(False,2700); ck('second miss offers a softer shake and other ways',await E("!!document.getElementById('trn-soft')&&!!document.getElementById('trn-ways')")); await p.screenshot(path=f'{OUT}/{LANG}-2.png')
+        await attempt(False,2700); before=await E("document.getElementById('trn-st').textContent"); await p.wait_for_timeout(8200); now=await E("document.getElementById('trn-st').textContent")
+        ck('a missed try says what to change, but only once the shake window has passed',before!=now and await E("document.getElementById('trn-two').hidden") and await E(T)==1,now)
+        await attempt(False,2700); await E("__N.lock()"); await p.wait_for_timeout(200); await E("__N.unlock()"); await p.wait_for_timeout(200); ck('second miss offers a softer shake and other ways',await E("!!document.getElementById('trn-soft')&&!!document.getElementById('trn-ways')")); await p.screenshot(path=f'{OUT}/{LANG}-2.png')
         await E("document.getElementById('trn-soft').click()"); ck('softer shake reaches the app',await E("SS.shake.sens==='high'&&(__N.shake||{}).sens==='high'"))
         await attempt(True); ck('try 2 counts',await E(T)==2); ck('the two offers are gone once a try worked',await E("document.getElementById('trn-two').offsetHeight===0")); await p.wait_for_timeout(300); await p.screenshot(path=f'{OUT}/{LANG}-3.png')
         ck('try 3 is from memory, Show me is there',await E("!!document.getElementById('trn-show')&&!document.querySelector('.trn-s')"))
@@ -36,6 +37,11 @@ async def m():
         ck('no longer due; reminder in ~30 days',await E("!pwrStepNeeded()&&!trnDue()&&Math.round((SS.trn.next-Date.now())/86400000)===30"))
         ck('nothing was sent or counted as an SOS',await E("sosPhase==='idle'&&!(SS.sosHistory||[]).length&&!(SS.sos.activeToday)"))
         await E("volTestClose()")
+        # power + shake switched off: no promise that it is real
+        await E("SS.pwrShake={enabled:false}; pwrStepOpen()"); await p.wait_for_timeout(200); await E("__N.hits=3"); await p.wait_for_timeout(1300); ck('passed while switched off: says off and offers to turn it on',await E("!!document.getElementById('trn-on')")); await E("document.getElementById('trn-on').click()"); ck('Turn it on works',await E("pwrWanted()&&!document.getElementById('vol-test')"))
+        # the window is renewed long before it can run out, and hits survive the renewal
+        await E("pwrStepOpen()"); await p.wait_for_timeout(200); await E("__N.hits=1"); await p.wait_for_timeout(1200); await E("_trn.t0-=177000; __N.until-=177000"); await p.wait_for_timeout(1300); ck('card open for 3 minutes: window renewed, count kept',await E("__N.until-Date.now()>170000")and await E(T)==1,await E("Math.round((__N.until-Date.now())/1000)"))
+        await E("_trn.t0-=20000; __N.until-=20000; __N.lock()"); await p.wait_for_timeout(100); ck('locking starts a full window',await E("__N.until-Date.now()>175000")); await E("__N.unlock()"); await E("volTestClose()"); await p.wait_for_timeout(100)
         # Later = later
         await E("SS.trn={}; pwrStepOpen(); document.getElementById('pwr-done').click()"); await p.wait_for_timeout(100)
         ck('Later: window closed, asked again after 2 days',await E("(function(){var a=!pwrStepNeeded(); SS.trn.snooze=Date.now()-1; return a&&pwrStepNeeded()&&__N.until===0&&!document.getElementById('vol-test');})()"))
@@ -50,6 +56,9 @@ async def m():
             ck('real SOS closes the '+k+' card and starts the countdown',had and await E("sosPhase==='countdown'&&!document.getElementById('vol-test')&&__N.until===0"))
             await E("cancelCountdown(); sosNativeCdOK=window.__o")
         await E("__N.gesture()")
+        # an SOS that is already running is never ended from a card
+        await E("pwrStepOpen()"); await p.wait_for_timeout(100); await E("sosPhase='active'; document.getElementById('trn-real').click()"); ck('SOS button on the card never ends a running SOS',await E("sosPhase==='active'")); await E("sosPhase='idle'; sosActive=false")
+        await E("pwrStepOpen(); (function(){var a=FB; sosRestore('s1',Date.now())})()"); await p.wait_for_timeout(200); ck('an SOS restored after a restart closes the card',await E("sosPhase==='active'&&!document.getElementById('vol-test')&&__N.until===0")); await E("resolveSOS(true,{safe:true})"); await p.wait_for_timeout(200); await E("SS.sosHistory=[]; SS.trn={pass:1,next:9e15}")
         # mistakes
         await E("SS.trn={pass:Date.now(),next:Date.now()+9e9}; sosNativeCdOK=function(){return false}; triggerSOS('manual'); cancelCountdown()"); ck('one cancelled alarm: no help card',await E("SS.trn.mis.length===1&&!trnHelpDue()"))
         await E("SS.trn.mis=[Date.now()-3*86400000,Date.now()-60000]"); ck('two, but the last one a minute ago: wait',await E("!trnHelpDue()"))
@@ -58,6 +67,13 @@ async def m():
         await E("document.getElementById('mis-ways').click()"); await p.wait_for_timeout(400); await p.screenshot(path=f'{OUT}/{LANG}-6.png')
         await E("volTestClose(); SS.trn.mis=[8*86400000+1].map(function(x){return Date.now()-x}); trnMistake()"); ck('old mistakes are forgotten after a week',await E("SS.trn.mis.length===1"))
         await E("SS.trn={}; trnCancels([Date.now()-5000000,Date.now()-900000]); trnCancels([Date.now()-5000000,Date.now()-900000])"); ck('app-reported cancels counted once',await E("SS.trn.mis.length===2"),await E("SS.trn.mis.length"))
+        await E("SS.trn={mis:[Date.now()-3*86400000,Date.now()-700000]}; SS.sosHistory=[{id:'x',ts:Date.now()-3600000,resolution:'real',broadcast:true}]"); ck('never within 2 days of a real emergency',await E("!trnHelpDue()")); await E("SS.sosHistory=[]")
+        await E("SS.trn={}; curSosTrigger='dms'; trnMistake(); curSosTrigger='manual'"); ck('a missed automatic check-in is not a mistake',await E("!(SS.trn.mis||[]).length"))
+        await E("SS.lockSos.enabled=false; waysOpen(); document.getElementById('way-lock').click()"); await p.wait_for_timeout(100); ck('One tap on the lock screen switches it on',await E("lockSosWanted()")); await E("volTestClose()")
+        await E("window.__s=drillShabbatNow; drillShabbatNow=function(){return true}; SS.trn={pass:1,next:1}"); ck('nothing opens on Shabbat',await E("!trnRemindOpen()&&!trnHelpDue()&&(SS.trn={},!pwrStepNeeded())")); await E("drillShabbatNow=window.__s")
+        await E("SS.trn={off:true}"); ck('No reminders also stops the first practice',await E("!pwrStepNeeded()"))
+        for k,o in (('ways','waysOpen()'),('reminder',"SS.trn={pass:1,next:1}; trnRemindOpen()")):
+            await E(o); await p.wait_for_timeout(120); ck('a real SOS button on the '+k+' card',await E("!!document.getElementById('trn-real')")); await E("volTestClose()")
         await E("SS.trn={}; practiceSOS(); cancelCountdown()"); ck('a cancelled practice is not a mistake',await E("!(SS.trn.mis||[]).length"))
         # repeated SOS keeps one tap
         await E("SS.sos.holdToArm=false; SS.sos._fires=[1,2,3].map(function(){return Date.now()-1000}); window._sosPractice=true; sosPhase='countdown'; curSosTrigger='manual'; activateSOS()"); ck('4 SOS in 30 minutes: still one tap, no forced hold',await E("SS.sos.holdToArm===false"))
@@ -69,7 +85,9 @@ async def m():
         await E("trnFromSettings()"); await p.wait_for_timeout(800); ck('Settings opens the practice',await E("!!document.getElementById('pwr-cks')"))
         # 200% text, small phone
         await p.set_viewport_size({'width':320,'height':568}); await E("document.documentElement.style.fontSize='200%'; document.querySelectorAll('.trn *').forEach(function(e){var z=parseFloat(getComputedStyle(e).fontSize); e.style.fontSize=(z*1.6)+'px'})"); await p.wait_for_timeout(200)
+        ck('big text: the real SOS button stays on screen',await E("(function(){var r=document.getElementById('trn-real').getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight})()"))
         ck('320 px and big text: no sideways cut, all reachable by scroll',await E("(function(){var d=document.getElementById('vol-test'),r=d.getBoundingClientRect();return d.scrollWidth<=d.clientWidth+1&&r.top>=0&&r.bottom<=innerHeight})()")); await p.screenshot(path=f'{OUT}/{LANG}-9.png')
+        await E("pwrStepOpen()"); await p.wait_for_timeout(200); await p.evaluate("sessionStorage.setItem('u',String(__N.until))"); await p.reload(wait_until='domcontentloaded'); was=await E("+sessionStorage.getItem('u')>Date.now()+100000"); await p.wait_for_timeout(3500); ck('app killed or reloaded during practice: the first start closes the window',was and await E("__N.until===0"))
         ck('no script errors',not p.errs,p.errs[:3]); await b.close()
     print(LANG,sum(R),'/',len(R))
 asyncio.run(m())

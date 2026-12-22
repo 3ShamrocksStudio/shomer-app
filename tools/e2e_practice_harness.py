@@ -4,8 +4,8 @@ import asyncio, json, sys, http.server, threading, functools, os
 from playwright.async_api import async_playwright
 FAKE="""
 window.__sent=[];
-(function(){ var N={hits:0,until:0,pwr:true,calls:[]}; window.__N=N;
- var P={ setVolSosConfig:function(c){ N.calls.push(JSON.parse(JSON.stringify(c)));
+(function(){ var N={hits:0,until:+(sessionStorage.getItem('u')||0),pwr:true,calls:[]}; window.__N=N;
+ var P={ setVolSosConfig:function(c){ c=JSON.parse(JSON.stringify(c)); N.calls.push(c);
    if('pwr' in c) N.pwr=c.pwr===true;
    if('pwrTest' in c){ N.until=c.pwrTest===true?Date.now()+180000:0; if(c.pwrTest===true) N.hits=0; }
    return new Promise(function(r){ setTimeout(function(){ r({ok:true,version:468,fsi:true,fsiAllowed:true,notif:true,lock:true,reveal:true,tile:true,tileAsk:true,samsung:false,pwr:true,pwrOn:N.pwr,cancels:N.cancels}); },5); }); },
