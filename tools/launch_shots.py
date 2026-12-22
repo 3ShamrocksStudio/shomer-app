@@ -7,7 +7,7 @@ BASE="http://127.0.0.1:8899/shomer.html"; OUT=sys.argv[1] if len(sys.argv)>1 els
 LOG=open(os.path.join(OUT,"log.txt"),"w")
 def log(*a): print(*a); LOG.write(" ".join(str(x) for x in a)+"\n"); LOG.flush()
 ME=(32.0779,34.7740)  # Dizengoff Square, Tel Aviv: a public spot, demo only
-PEOPLE=[("נועה",32.0796,34.7721),("יוסי",32.0765,34.7767),("אבי",32.0788,34.7773)]
+PEOPLE=[("נועה",32.0794,34.7726),("יוסי",32.0767,34.7752),("אבי",32.0786,34.7761)]
 def state(lang):
     return {"onboarded":True,"lang":lang,"user":{"name":"דנה","phone":"","ageBand":"18_39"},"ageAsked":True,
             "consent":{"share":True,"tos":True,"ts":1,"ver":"2026-07-10-draft"},"_lastVerSeen":"v471","tourDone":True}
@@ -18,9 +18,11 @@ SEED="""(arg)=>{ const now=Date.now(); const g=gdState();
  try{ document.querySelectorAll('#tp-bar,#nudge-bar,#dyk-bar,#loc-bar').forEach(function(e){e.remove()}); }catch(e){}
  g.pairs=arg.people.map((p,i)=>({id:'g'+i,token:'t'+i,name:p[0],partnerUid:'u'+i,linked:true,pending:false,shareToThem:true,seeThem:true,lat:p[1],lng:p[2],ts:now,live:true}));
  SS.circleMembers=arg.people.map((p,i)=>({id:'m'+i,name:p[0],partnerUid:'u'+i,pairId:'g'+i,cid:'c1',lat:p[1],lng:p[2],ts:now}));
+ try{ FB._peer={}; arg.people.forEach((p,i)=>{ FB._peer['u'+i]={lat:p[1],lng:p[2],ts:now}; }); }catch(e){}
+ try{ if(!SS.checkin) SS.checkin={}; SS.checkin.SHOMERs=['m0','m1']; }catch(e){}
  try{ saveStore(); }catch(e){}
  try{ gdRenderMarkers(); }catch(e){ return 'render err '+e.message; }
- try{ if(window.MAP){ MAP.setView(arg.me,16,{animate:false}); } }catch(e){}
+ try{ if(window.MAP){ MAP.setView([arg.me[0]+0.0004,arg.me[1]],17,{animate:false}); } }catch(e){}
  return 'ok '+g.pairs.length; }"""
 async def page(b, lang="he", video=None):
     kw=dict(viewport={"width":360,"height":640},device_scale_factor=3,locale="he-IL" if lang=="he" else "en-US",
@@ -40,9 +42,14 @@ async def page(b, lang="he", video=None):
     except Exception as e: log("setLang",e)
     r=await pg.evaluate(SEED,{"people":PEOPLE,"me":list(ME)}); log("seed",r)
     await pg.wait_for_timeout(2500)
+    await pg.add_style_tag(content="*:focus,*:focus-visible{outline:none!important}")
+    await pg.evaluate("()=>{try{document.activeElement&&document.activeElement.blur()}catch(e){}; [...document.querySelectorAll('body *')].forEach(function(e){ if(e.children.length===0 && (e.textContent||'').trim()==='1.0'){ var cs=getComputedStyle(e); e.style.visibility='hidden'; } });}")
     await pg.evaluate("()=>{document.querySelectorAll('#tp-bar,#nudge-bar,#dyk-bar,#loc-bar').forEach(function(e){e.remove()}); var f=document.getElementById('fb-status'); if(f) f.style.visibility='hidden';}")
     return ctx,pg
-async def shot(pg,name): await pg.screenshot(path=os.path.join(OUT,name+".png")); log("shot",name)
+async def shot(pg,name):
+    try: await pg.evaluate("()=>{try{document.activeElement&&document.activeElement.blur()}catch(e){}}")
+    except Exception: pass
+    await pg.screenshot(path=os.path.join(OUT,name+".png")); log("shot",name)
 async def cast_start(pg,name):
     d=os.path.join(OUT,"frames_"+name); os.makedirs(d,exist_ok=True)
     cdp=await pg.context.new_cdp_session(pg); st={"n":0,"t":[],"d":d,"cdp":cdp}
@@ -87,9 +94,9 @@ async def main():
         async def cd_more(pg):
             for i,t in enumerate((2500,3000)): await pg.wait_for_timeout(t); await shot(pg,"s2_countdown_%d"%i)
         await scene(b,"s2_countdown","()=>{practiceSOS(); return sosPhase}",1500,video=True,after=cd_more)
-        await scene(b,"s3_incoming","()=>{showIncomingSOS('u0','נועה',{lat:32.0796,lng:34.7721,ts:Date.now(),name:'נועה'},0); return 'ok'}",2500,video=True)
+        await scene(b,"s3_incoming","()=>{showIncomingSOS('u0','נועה',{lat:32.0794,lng:34.7726,ts:Date.now(),name:'נועה'},0); return 'ok'}",2500,video=True)
         await scene(b,"s4_shomers","()=>{op('sh-circles'); try{renderCircles()}catch(e){} return 'ok'}",1800)
-        await scene(b,"s5_checkin","()=>{op('sh-checkin'); return 'ok'}",1800)
+        await scene(b,"s5_checkin","()=>{op('sh-checkin'); try{renderCiGuardians()}catch(e){} return 'ok'}",1800)
         await scene(b,"s6_cpr","()=>{op('sh-guide'); openGuideTopic('cpr'); return 'ok'}",2200,video=True)
         async def set_scroll(pg):
             try:
