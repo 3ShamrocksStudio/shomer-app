@@ -20477,7 +20477,7 @@ var _ageFromSettings=false;
 function ageAskMaybe(){
   try{
     if(!SS.onboarded||SS.ageAsked) return;
-    if(_emergencyBusy()||document.body.classList.contains('sheet-open')){ setTimeout(ageAskMaybe,20000); return; }   /* never on top of an emergency or an open sheet */
+    if(_emergencyBusy()||document.body.classList.contains('sheet-open')||document.getElementById('vol-test')){ setTimeout(ageAskMaybe,20000); return; }   /* never on top of an emergency or an open sheet */
     var ob=smpEl('ob-verify'); if(ob&&ob.classList.contains('on')){ setTimeout(ageAskMaybe,8000); return; }
     ageAskOpen(false);
   }catch(e){}
