@@ -8,7 +8,7 @@ name: Lock-screen SOS emulator test
 # © 2026 3Shamrocks Studio (Dave Markovich). All rights reserved.
 on:
   push:
-    branches: ['locksos-e2e-notif']
+    branches: ['locksos-e2e-ab']
 permissions: { contents: write }
 jobs:
   e2e:
@@ -19,7 +19,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: notif-a14, api: 34, script: notif.sh, native: play-final2-1222 }
+          - { name: late-258-a, api: 34, script: cancel-late.sh, native: play-final2-1222 }
+          - { name: late-257-a, api: 34, script: cancel-late.sh, native: play-final-1222 }
+          - { name: stress-258-a, api: 34, script: cancel-stress.sh, native: play-final2-1222 }
+          - { name: stress-257-a, api: 34, script: cancel-stress.sh, native: play-final-1222 }
+          - { name: late-258-b, api: 34, script: cancel-late.sh, native: play-final2-1222 }
+          - { name: late-257-b, api: 34, script: cancel-late.sh, native: play-final-1222 }
     steps:
       - uses: actions/checkout@v4
       - name: Control run uses build 209's native code
@@ -86,8 +91,3 @@ jobs:
         with:
           name: locksos-e2e-${{ matrix.name }}
           path: locksos-out/
-      - name: Pictures of the notification
-        if: always()
-        run: |
-          cd shots; git init -q; git checkout -q -b x; git config user.name Claude; git config user.email noreply@anthropic.com; git add -A; git commit -q -m "Test pictures"
-          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:refs/heads/page-shots-1222
