@@ -14,6 +14,8 @@ def state(lang):
 INIT="""try{localStorage.setItem('shomerTourDone','1');}catch(e){}
 window.open=function(){return null}; try{navigator.vibrate=function(){return true}}catch(e){}"""
 SEED="""(arg)=>{ const now=Date.now(); const g=gdState();
+ try{ window.popupTurn=function(){return false}; window.tpMaybeShow=function(){}; window.locBarShow=function(){}; }catch(e){}
+ try{ document.querySelectorAll('#tp-bar,#nudge-bar,#dyk-bar,#loc-bar').forEach(function(e){e.remove()}); }catch(e){}
  g.pairs=arg.people.map((p,i)=>({id:'g'+i,token:'t'+i,name:p[0],partnerUid:'u'+i,linked:true,pending:false,shareToThem:true,seeThem:true,lat:p[1],lng:p[2],ts:now,live:true}));
  SS.circleMembers=arg.people.map((p,i)=>({id:'m'+i,name:p[0],partnerUid:'u'+i,pairId:'g'+i,cid:'c1',lat:p[1],lng:p[2],ts:now}));
  try{ saveStore(); }catch(e){}
@@ -38,6 +40,7 @@ async def page(b, lang="he", video=None):
     except Exception as e: log("setLang",e)
     r=await pg.evaluate(SEED,{"people":PEOPLE,"me":list(ME)}); log("seed",r)
     await pg.wait_for_timeout(2500)
+    await pg.evaluate("()=>{document.querySelectorAll('#tp-bar,#nudge-bar,#dyk-bar,#loc-bar').forEach(function(e){e.remove()})}")
     return ctx,pg
 async def shot(pg,name): await pg.screenshot(path=os.path.join(OUT,name+".png")); log("shot",name)
 async def scene(b,name,js=None,wait=1800,video=False,after=None):
@@ -66,7 +69,7 @@ async def main():
         await scene(b,"s6_cpr","()=>{op('sh-guide'); openGuideTopic('cpr'); return 'ok'}",2200,video=True)
         async def set_scroll(pg):
             try:
-                el=pg.locator("text=תרגול SOS").first; await el.scroll_into_view_if_needed(timeout=4000); await pg.wait_for_timeout(600); await shot(pg,"s7_settings_practice")
+                el=pg.locator("#sos-practice-row"); await el.scroll_into_view_if_needed(timeout=4000); await pg.wait_for_timeout(600); await shot(pg,"s7_settings_practice")
             except Exception as e: log("s7 scroll",str(e)[:200])
         await scene(b,"s7_settings","()=>{op('sh-set'); return 'ok'}",1500,after=set_scroll)
         await scene(b,"s8_fakecall","()=>{window._fcPractice=true; fakeCallStart({ok:function(){},fail:function(){}}); return 'ok'}",2200,video=True)
