@@ -52,6 +52,8 @@ elif step == 'ensure':
     print(ev(ws, """(()=>{ if(window.__sosHits===undefined){ window.__realTrigger=window.__realTrigger||triggerSOS; window.__sosHits=0;
       window.triggerSOS=function(t){ window.__sosHits++; console.log('TEST triggerSOS '+t); }; window.volPracticeMaybe=function(){};
       ['vol-test','vol-tip','upd-modal'].forEach(i=>{var e=document.getElementById(i);if(e)e.remove()}); return 'stub re-armed'; } return 'stub ok web='+APP_VER; })()"""))
+elif step == 'practiceopen':
+    print(ev(ws, "(async()=>{ const p=Capacitor.Plugins.ShomerNative; await p.setVolSosConfig({enabled:true,test:false,lock:true,reveal:true,lang:'en',cd:10,pwr:true,pwrTest:true}); return 'practice open '+JSON.stringify(await p.pwrTestStatus()); })()"))
 elif step == 'setpin':
     print(ev(ws, "(()=>{ SS.security=SS.security||{}; SS.security.pin='1234'; saveStore(); return 'cancel code set: '+_pinHas(); })()"))
 elif step == 'lang':
@@ -70,6 +72,12 @@ elif step == 'state':
     print(ev(ws, """'sosPhase='+sosPhase+' trigger='+curSosTrigger+' online='+navigator.onLine+' queued='+(typeof sosQueueRead==='function'?sosQueueRead().length:'n/a')+' pre='+!!window._sosPre"""))
 elif step == 'stop':
     print(ev(ws, """(async()=>{ try{ sosStopRequest('native'); }catch(e){} try{ cancelCountdown && cancelCountdown('test'); }catch(e){} const p=Capacitor.Plugins.ShomerNative; try{ await p.stopAlarm(); }catch(e){} return 'stopped sosPhase='+sosPhase; })()"""))
+elif step == 'switches':   # the two Settings rows, through the app's own sync
+    on = 'true' if sys.argv[2] == 'on' else 'false'
+    print(ev(ws, """(async()=>{ SS.lockSos.enabled=%s; SS.shakeReveal.enabled=%s; saveStore(); volSosSync(); await new Promise(r=>setTimeout(r,2500));
+      return 'switches %s: lock='+lockSosWanted()+' shows-button='+shakeRevealWanted()+' power+shake='+pwrWanted(); })()""" % (on, on, sys.argv[2])))
+elif step == 'result':
+    print(ev(ws, "'web alert started: '+(window.__sosHits===undefined?'(page was reloaded)':window.__sosHits)+' sosPhase='+sosPhase+' queued='+(typeof sosQueueRead==='function'?sosQueueRead().length:'n/a')+' history='+((SS.sosHistory||[]).length)"))
 elif step == 'hits':
     print(ev(ws, "'web triggerSOS hits='+window.__sosHits"))
 elif step == 'sosbtn':
