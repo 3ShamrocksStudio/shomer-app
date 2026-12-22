@@ -25,7 +25,8 @@ async def m():
                 await E("document.getElementById('toasts').innerHTML=''"); await E("void(%s)"%js); return await E("(document.querySelector('#toasts .t-tx')||{}).textContent||''")
             s=await g('sos-cd-legal-txt'); ck(cc+' SOS countdown',nums(s)==all3,s)
             s=await g('em-now'); ck(cc+' contact page, immediate danger',nums(s)==[p_],s)
-            s=await g('resp-pill-dis'); ck(cc+' not a substitute line',nums(s)==all3,s)
+            await E("respondToSOS(40.7,-74,'Dana',{}); void 0"); await p.wait_for_timeout(200)   # the line is written when helping starts
+            s=await g('resp-pill-dis'); ck(cc+' helping someone: not a substitute line',nums(s)==all3 and (LANG=='he' or not re.search('[א-ת]',s)),s); await E("try{stopResponderNav()}catch(e){}; void 0")
             await E("SS.onboarded=true; try{startFeatureTour(true)}catch(e){}; void 0"); s=await E("(tourSteps().map(x=>emMsg(x.b)).filter(x=>/\\d{3}/.test(x))).join(' | ')"); ck(cc+' first tour',nums(s)==all3,s); shown=''
             for _ in range(5):
                 if re.search(r'\d{3}',await E("(document.querySelector('#tour-bub p')||{}).textContent||''")): shown=await E("document.querySelector('#tour-bub p').textContent"); break
