@@ -7,9 +7,10 @@ async def m():
     serve('.',8860); bad=0
     for L in ('he','en','ar'):
         async with async_playwright() as pw:
-            b=await launch(pw); p=await page(b,'http://127.0.0.1:8860/shomer.html',L,state(L),); E=p.evaluate; await p.wait_for_timeout(4500)
-            await E("SS.ageAsked=true; try{ageAskHide()}catch(e){}; try{popupClearLow()}catch(e){}; document.querySelectorAll('#vol-test').forEach(e=>e.remove())")
+            b=await launch(pw); p=await page(b,'http://127.0.0.1:8860/shomer.html',L,state(L),); E=p.evaluate; await E("localStorage.setItem('shomerTourDone','1')"); await p.wait_for_timeout(4500)
+            await E("SS.ageAsked=true; try{ageAskHide()}catch(e){}; try{popupClearLow()}catch(e){}; document.querySelectorAll('#vol-test,.tour-ov').forEach(e=>e.remove())")
             rows=[]
+            await E("openGuide()"); await p.wait_for_timeout(700)
             for t in ('call','ptsd','choke','burn'):
                 await E(f"openGuideTopic('{t}')"); await p.wait_for_timeout(900); await E("try{ageAskHide()}catch(e){}; try{gdAutoStop()}catch(e){}")
                 n=await E("GD_SP.id==='%s'?GD_SP.n:0"%t); ims=[Image.open(io.BytesIO(await p.screenshot()))]

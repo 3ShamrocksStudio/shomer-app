@@ -5762,8 +5762,9 @@ function applyTranslations(){
  setText('ob-back2-t',currentLang==='he'?'חזרה':currentLang==='ar'?'رجوع':'Back');
  // Geo
  setText('geo-t',T('geo_need'));
+ try{ var _gsx=document.getElementById('geo-s'); if(_gsx) _gsx.innerHTML=obTx('לחץ \'אפשר\' ואשר בחלון שיפתח.<br>המיקום משמש אך ורק לצורכי בטיחות.','Tap Share location and allow it in the window that opens.<br>Location is used only for safety.','اضغط شارك الموقع ووافق في النافذة التي ستفتح.<br>يُستخدم الموقع لأغراض السلامة فقط.'); }catch(e){}   /* v471: was Hebrew in every language */
  const gb=document.getElementById('geo-btn-t');if(gb)gb.textContent=T('geo_allow');
- const gs=document.getElementById('geo-skip-t');if(gs)gs.textContent=currentLang==='he'?'דלג - המשך בלי מיקום':'Skip - continue without location';
+ const gs=document.getElementById('geo-skip-t');if(gs)gs.textContent=obTx('דלג - המשך בלי מיקום','Skip - continue without location','تخطَّ - تابع بدون موقع');
  // Alarm name - one signature SOS alarm (onboarding + settings)
  setText('al1-nm',T('al1'));setText('al1-ds',T('al1d'));
  setText('sal1-nm',T('al1'));setText('sal1-ds',T('al1d'));
@@ -6305,6 +6306,7 @@ function obInvClose(send){
  if(!window._obInv) return; window._obInv=false; clearInterval(_obInvT);
  var ob=document.getElementById('ob'); if(ob){ ob.classList.add('out'); setTimeout(function(){ ob.style.display='none'; },420); }
  [60,450].forEach(function(ms){ setTimeout(function(){ try{ if(MAP) MAP.invalidateSize(false); }catch(e){} },ms); });
+ if(!send) setTimeout(function(){ try{ ageAskMaybe(); }catch(e){} },500);   /* the age question first, then the tour, as before */
  if(send){ window._obInvGo=true; setTimeout(function(){ window._obInvGo=false; try{ if(!_emergencyBusy()) shareInvite(); }catch(e){} },450); }
 }
 /* The invite's own cards are open: nothing else may open over them. */
@@ -11844,13 +11846,13 @@ async function agPickContact(){
 function invName(){ return ((SS.user&&SS.user.inviteName)||'').trim(); }
 function invNameSave(v){ try{ SS.user=SS.user||{}; SS.user.inviteName=String(v||'').replace(/\|/g,' ').trim().slice(0,24); saveStore(); }catch(e){} }
 function invNameAsk(then){
-  var he=currentLang==='he';
+  var he=currentLang==='he', ar=currentLang==='ar';
   var old=document.getElementById('invname-bar'); if(old) old.remove();
   var bar=document.createElement('div'); bar.id='invname-bar'; bar.className='nudge-bar';
-  bar.innerHTML='<span class="nudge-tx" style="font-weight:800">'+(he?'\u05d0\u05d9\u05da \u05d9\u05d6\u05d4\u05d5 \u05d0\u05d5\u05ea\u05da?':'How will they recognise you?')+'</span>'
-   +'<span class="nudge-tx" style="font-size:13px;opacity:.85">'+(he?'\u05d4\u05e9\u05dd \u05d9\u05d5\u05e4\u05d9\u05e2 \u05e8\u05e7 \u05dc\u05de\u05d9 \u05e9\u05ea\u05d6\u05de\u05d9\u05df/\u05d9. \u05dc\u05db\u05dc \u05d4\u05e9\u05d0\u05e8 \u05ea\u05d9\u05e9\u05d0\u05e8/\u05d9 \u05d0\u05e0\u05d5\u05e0\u05d9\u05de\u05d9/\u05ea.':'Only people you invite see this name. Everyone else still sees you as anonymous.')+'</span>'
-   +'<input id="invname-in" type="text" maxlength="24" autocomplete="name" style="width:100%;box-sizing:border-box;padding:12px 14px;border-radius:12px;border:1px solid rgba(201,168,76,.5);background:rgba(255,255,255,.06);color:#fff;font-size:16px" placeholder="'+(he?'\u05d4\u05e9\u05dd \u05e9\u05dc\u05da':'Your name')+'">'
-   +'<button class="nudge-cta">'+(he?'\u05e9\u05de\u05d5\u05e8 \u05d5\u05d4\u05de\u05e9\u05da':'Save and continue')+'</button>'
+  bar.innerHTML='<span class="nudge-tx" style="font-weight:800">'+(he?'\u05d0\u05d9\u05da \u05d9\u05d6\u05d4\u05d5 \u05d0\u05d5\u05ea\u05da?':ar?'كيف سيتعرّفون عليك؟':'How will they recognise you?')+'</span>'
+   +'<span class="nudge-tx" style="font-size:13px;opacity:.85">'+(he?'\u05d4\u05e9\u05dd \u05d9\u05d5\u05e4\u05d9\u05e2 \u05e8\u05e7 \u05dc\u05de\u05d9 \u05e9\u05ea\u05d6\u05de\u05d9\u05df/\u05d9. \u05dc\u05db\u05dc \u05d4\u05e9\u05d0\u05e8 \u05ea\u05d9\u05e9\u05d0\u05e8/\u05d9 \u05d0\u05e0\u05d5\u05e0\u05d9\u05de\u05d9/\u05ea.':ar?'يظهر هذا الاسم فقط لمن تدعوهم. وتبقى مجهول الهوية للجميع غيرهم.':'Only people you invite see this name. Everyone else still sees you as anonymous.')+'</span>'
+   +'<input id="invname-in" type="text" maxlength="24" autocomplete="name" style="width:100%;box-sizing:border-box;padding:12px 14px;border-radius:12px;border:1px solid rgba(201,168,76,.5);background:rgba(255,255,255,.06);color:#fff;font-size:16px" placeholder="'+(he?'\u05d4\u05e9\u05dd \u05e9\u05dc\u05da':ar?'اسمك':'Your name')+'">'
+   +'<button class="nudge-cta">'+(he?'\u05e9\u05de\u05d5\u05e8 \u05d5\u05d4\u05de\u05e9\u05da':ar?'حفظ ومتابعة':'Save and continue')+'</button>'
    +'<button class="nudge-x" aria-label="close">\u2715</button>';
   (document.getElementById('app')||document.body).appendChild(bar);
   var inp=bar.querySelector('#invname-in'); setTimeout(function(){ try{inp.focus();}catch(e){} },120);
@@ -20553,7 +20555,8 @@ var _ageFromSettings=false;
 function ageAskMaybe(){
   try{
     if(!SS.onboarded||SS.ageAsked) return;
-    if(inviteFlowOpen()){ setTimeout(ageAskMaybe,3000); return; }   /* v471: never over the invite step */
+    if(ageAskIsOpen()) return;
+    if(inviteFlowOpen()||document.querySelector('.tour-ov.on')){ setTimeout(ageAskMaybe,3000); return; }   /* v471: never over the invite step or the first tour */
     if(_emergencyBusy()||document.body.classList.contains('sheet-open')||document.getElementById('vol-test')){ setTimeout(ageAskMaybe,20000); return; }   /* never on top of an emergency or an open sheet */
     var ob=smpEl('ob-verify'); if(ob&&ob.classList.contains('on')){ setTimeout(ageAskMaybe,8000); return; }
     ageAskOpen(false);
