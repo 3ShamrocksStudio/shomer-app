@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+bash "$(dirname "$0")/netwall.sh" check || exit 1   # the live service is refused for the whole run
 set -x
 OUT=demo-out; mkdir -p $OUT
 APK=native/android/app/build/outputs/apk/debug/app-debug.apk

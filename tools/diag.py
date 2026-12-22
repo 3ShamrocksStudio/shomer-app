@@ -1,4 +1,5 @@
 import asyncio, json
+import os,sys; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); import _offline   # no test reaches the live service
 from playwright.async_api import async_playwright
 
 STATE = {"onboarded": True, "lang": "he",

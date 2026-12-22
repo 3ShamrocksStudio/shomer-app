@@ -3,6 +3,7 @@ Compare the desktop rendering of index.html BEFORE my changes vs NOW, at several
 desktop widths, and report any element whose size or position moved.
 """
 import asyncio, sys, json
+import os,sys; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); import _offline   # no test reaches the live service
 from playwright.async_api import async_playwright
 
 WIDTHS = [1920, 1440, 1280, 1024]

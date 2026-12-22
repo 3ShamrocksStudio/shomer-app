@@ -1,6 +1,7 @@
 """Shared harness for e2e_practice.py: local server, a fake SH✡MER Android plugin, a blocked network.
 (c) 2026 3Shamrocks Studio (Dave Markovich). All rights reserved."""
 import asyncio, json, sys, http.server, threading, functools, os
+import os,sys; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); import _offline   # no test reaches the live service
 from playwright.async_api import async_playwright
 FAKE="""
 window.__sent=[];

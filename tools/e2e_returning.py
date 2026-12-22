@@ -6,6 +6,7 @@ Runs against a FRESH install (empty localStorage) — exactly what a user who
 reinstalled sees. Stops before any SMS is sent.
 """
 import asyncio
+import os,sys; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); import _offline   # no test reaches the live service
 from playwright.async_api import async_playwright
 
 URL = "http://127.0.0.1:8899/shomer.html"

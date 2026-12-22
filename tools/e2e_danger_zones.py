@@ -3,6 +3,7 @@ or typing, Settings toggle OFF by default, test mode sends nothing, opt-in conta
 presence/<uid>.dz (never dashfeed), contact-side card with call / police script / SOS alarm. HE/EN/AR, 390px.
 All network beyond 127.0.0.1 is blocked."""
 import asyncio, json, sys
+import os,sys; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); import _offline   # no test reaches the live service
 from playwright.async_api import async_playwright
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8899/shomer.html"

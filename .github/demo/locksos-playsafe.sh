@@ -5,6 +5,7 @@
 #  P3 lock screen: tap the SOS notification -> countdown (the cancel window) -> one SOS.
 # Keys are written to the input device itself (sendevent, root). No SOS reaches anyone (triggerSOS stub).
 # (c) 2026 3Shamrocks Studio (Dave Markovich). All rights reserved.
+bash "$(dirname "$0")/netwall.sh" check || exit 1   # the live service is refused for the whole run
 set -x
 OUT=locksos-out; mkdir -p $OUT/seg
 APK=native/android/app/build/outputs/apk/debug/app-debug.apk

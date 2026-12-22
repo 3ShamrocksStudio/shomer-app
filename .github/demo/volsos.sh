@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # v453: volume-SOS on a real Android input pipeline (emulator). See volume-sos-e2e.yml.
+bash "$(dirname "$0")/netwall.sh" check || exit 1   # the live service is refused for the whole run
 set -x
 OUT=volsos-out; mkdir -p $OUT
 APK=native/android/app/build/outputs/apk/debug/app-debug.apk

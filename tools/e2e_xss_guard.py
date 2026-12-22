@@ -7,6 +7,7 @@ local server is blocked, so nothing reaches Firebase or anyone's phone.
   python3 tools/e2e_xss_guard.py [base-url]
 """
 import asyncio, json, sys, time
+import os,sys; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); import _offline   # no test reaches the live service
 from playwright.async_api import async_playwright
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8899"

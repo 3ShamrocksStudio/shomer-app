@@ -1,5 +1,6 @@
 # Run: python3 -m http.server 8899 --bind 127.0.0.1  (repo root), then: python3 tools/e2e_simple_daily.py
 import asyncio, json
+import os,sys; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); import _offline   # no test reaches the live service
 from playwright.async_api import async_playwright
 async def main():
     async with async_playwright() as p:

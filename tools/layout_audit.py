@@ -4,6 +4,7 @@ screen and where. Reports every visible marker/overlay with its CSS-pixel positi
 so composition can be judged without viewing the image.
 """
 import asyncio, json, sys
+import os,sys; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); import _offline   # no test reaches the live service
 from playwright.async_api import async_playwright
 
 ZOOM = float(sys.argv[1]) if len(sys.argv) > 1 else 13
