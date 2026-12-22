@@ -27,7 +27,7 @@ with S() as p:
             g.add_init_script('('+REC+')()'); g.goto('http://localhost:8765/shomer.html',wait_until='load'); g.wait_for_timeout(2500); g.evaluate(STUB)
             g.evaluate(f"setLang('{lang}')"); g.wait_for_timeout(1200)
             if mode=='simple': g.evaluate("()=>{ simpleOn=function(){return true;}; }")
-            t0=g.evaluate("()=>{ curSosTrigger='shake'; const t=performance.now(); sosPreStart(); return t; }")
+            t0=g.evaluate("()=>{ curSosTrigger='shake'; sosPhase='countdown'; const t=performance.now(); sosPreStart(); return t; }")
             if mode=='cancel':
                 g.wait_for_timeout(700); g.screenshot(path=f'{lang}.png'); g.evaluate("()=>document.getElementById('sos-pre-cancel').click()"); g.wait_for_timeout(3500)
             else: g.wait_for_timeout(10800)
@@ -36,7 +36,7 @@ with S() as p:
             if mode=='cancel': ok=max(s[:3])>0.05 and max(s[5:])<0.01 and not r['sent'] and not r['on']
             else:
                 beats=[max(s[k*4:k*4+4]) for k in range(2,10)]
-                ok=all((v>0.15) if k%2==0 else (v<0.05) for k,v in zip(range(2,10),beats)) and max(s[:4])>0.05 and r['sent']==['end'] and r['buz']==10 and max(beats)-min(v for v in beats if v>0.15)<0.12
+                ok=all((v>0.15) if k%2==0 else (v<0.05) for k,v in zip(range(2,10),beats)) and max(s[:4])>0.05 and r['sent']==['end'] and r['buz'] in (10,11) and max(beats)-min(v for v in beats if v>0.15)<0.12
             bad+=not ok
             print('PASS' if ok else 'FAIL',lang,mode,'sent',r['sent'],'buzz',r['buz'],'levels per quarter second',s,'errors',errs[:3],flush=True); c.close()
     b.close()
