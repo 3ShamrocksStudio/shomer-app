@@ -12,12 +12,29 @@ on:
     branches:
       - 'locksos-e2e*'
 
+# 252: three emulators side by side. power + shake and the lock-screen entry on Android 14 (build 252),
+# and the restart-then-SOS case on Android 15, once with build 209's native code (the control: the case
+# Play flagged) and once with 252.
 jobs:
   e2e:
     runs-on: ubuntu-24.04
     timeout-minutes: 80
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: power-shake-a14, api: 34, script: locksos-203.sh, native: '' }
+          - { name: lock-entry-a14,  api: 34, script: locksos-205.sh, native: '' }
+          - { name: restart-a15-252, api: 35, script: reboot-siren.sh, native: '' }
+          - { name: restart-a15-209, api: 35, script: reboot-siren.sh, native: b209 }
     steps:
       - uses: actions/checkout@v4
+      - name: Control run uses build 209's native code
+        if: ${{ matrix.native != '' }}
+        run: |
+          git fetch -q --depth=1 origin ${{ matrix.native }}
+          git checkout FETCH_HEAD -- native
+          grep -A3 'il.co.shomerapp.AlarmForegroundService' native/android-config/AndroidManifest-additions.xml
       - uses: actions/setup-node@v4
         with: { node-version: '20' }
       - uses: actions/setup-java@v4
@@ -59,7 +76,7 @@ jobs:
       - name: Lock-screen SOS on the emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
           profile: pixel_6
@@ -68,9 +85,9 @@ jobs:
           heap-size: 1024M
           disable-animations: true
           emulator-options: -no-window -no-snapshot -no-boot-anim -no-audio -camera-back none -gpu guest -memory 6144
-          script: bash .github/demo/locksos-202.sh
+          script: bash .github/demo/${{ matrix.script }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: locksos-e2e
+          name: locksos-e2e-${{ matrix.name }}
           path: locksos-out/
