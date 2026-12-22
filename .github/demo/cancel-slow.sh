@@ -16,6 +16,10 @@ adb install -r -g "$APK" | tail -1; adb shell pm grant $P android.permission.POS
 adb shell am start -n $P/.MainActivity >/dev/null; sleep 32
 py(){ timeout 100 python3 -u $D/locksos.py "$@" 2>&1 | grep -v "^sockets\|^pages\|devtools not ready"; }
 py setup; py lang he
+# let the test phone's own home screen settle first: right after the first start it hangs ("Application Not
+# Responding: nexuslauncher") and Android then hands touches to nobody
+adb shell settings put global hide_error_dialogs 1; adb shell input keyevent KEYCODE_HOME; sleep 45; for k in 1 2 3; do adb shell input keyevent KEYCODE_HOME; sleep 2; done
+echo "before the first try: $(adb shell dumpsys window | grep -m1 -oE 'mCurrentFocus=.*' | tr -d '\r') ANRs $(adb logcat -d | grep -c 'ANR in')"
 adb shell cmd connectivity airplane-mode enable; adb shell locksettings set-pin 1234
 H=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | cut -dx -f2); Y=$((H-347))
 logs(){ adb logcat -d -s ShomerLock:I; }
@@ -28,6 +32,6 @@ for i in $(seq 1 $N); do
   python3 -c "import time;time.sleep(max(0,7.6-($now-$s0)))"; adb shell input swipe 540 $Y 540 $Y 3500; sleep 1.5
   if ! logs | grep -q "countdown start"; then r=SKIP; elif logs | grep -q "cancelled at"; then r=OK; else r=MISS; fi
   echo "$r slow press $i | $(logs | grep -oE 'TOUCH action [01] .* at [0-9]+ ms|cancelled at [0-9]+ ms|FIRE .*' | sed -E 's/ y .* at/ at/' | tr '\n' ' ')" | tee -a $R
-  [ $r = OK ] || { sleep 8; adb shell am start -n $P/.MainActivity >/dev/null; sleep 5; py cancel; adb shell input keyevent KEYCODE_HOME; }
+  [ $r = OK ] || { adb logcat -d | grep -E "InputDispatcher|ShomerLock|ANR|not responding|Skipped [0-9]+ frames" | grep -v chime | tail -30 | cut -c1-260 | sed 's/^/       /' | tee -a $R; sleep 8; adb shell am start -n $P/.MainActivity >/dev/null; sleep 5; py cancel; adb shell input keyevent KEYCODE_HOME; }
 done
 echo "RESULT slow presses OK $(grep -c '^OK' $R) MISS $(grep -c '^MISS' $R) SKIP $(grep -c '^SKIP' $R)" | tee $OUT/RESULTS.txt

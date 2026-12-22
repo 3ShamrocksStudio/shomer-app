@@ -17,6 +17,10 @@ adb install -r -g "$APK" | tail -1; adb shell pm grant $P android.permission.POS
 adb shell am start -n $P/.MainActivity >/dev/null; sleep 32
 py(){ timeout 100 python3 -u $D/locksos.py "$@" 2>&1 | grep -v "^sockets\|^pages\|devtools not ready"; }
 py setup; py lang he
+# let the test phone's own home screen settle first: right after the first start it hangs ("Application Not
+# Responding: nexuslauncher") and Android then hands touches to nobody
+adb shell settings put global hide_error_dialogs 1; adb shell input keyevent KEYCODE_HOME; sleep 45; for k in 1 2 3; do adb shell input keyevent KEYCODE_HOME; sleep 2; done
+echo "before the first try: $(adb shell dumpsys window | grep -m1 -oE 'mCurrentFocus=.*' | tr -d '\r') ANRs $(adb logcat -d | grep -c 'ANR in')"
 adb shell cmd connectivity airplane-mode enable; adb shell locksettings set-pin 1234
 H=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | cut -dx -f2); Y=$((H-347))
 logs(){ adb logcat -d -s ShomerLock:I; }
