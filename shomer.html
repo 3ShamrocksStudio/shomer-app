@@ -18235,10 +18235,11 @@ function showGetAppBanner(){
         +'<div style="font:800 13.5px Heebo,sans-serif;color:#F5C840;margin-bottom:2px">'+(he?'התקן/י את אפליקציית שומר':'Get the SHOMER app')+'</div>'
         +'<div style="font:600 11px Heebo,sans-serif;color:#9fb0d0;line-height:1.35">'+(he?'הגנה מלאה - מעקב מיקום גם כשהאפליקציה סגורה':'Full protection - location tracking even when the app is closed')+'</div>'
       +'</div>'
-      +'<a href="https://www.shomer-app.co.il/SHOMER.apk?v='+APP_VER+'" download style="background:linear-gradient(135deg,#C09020,#E0A828,#F5C840);color:#0a0c12;font:800 12.5px Heebo,sans-serif;padding:9px 14px;border-radius:10px;text-decoration:none;white-space:nowrap;flex-shrink:0">'+(he?'הורד/י':'Download')+'</a>'
-      +'<span class="getapp-x" style="cursor:pointer;color:#5a6a8a;font-size:20px;line-height:1;padding:2px 4px;flex-shrink:0">&times;</span>';
+      +'<a href="https://play.google.com/store/apps/details?id='+SHELL_PLAY_ID+'" target="_blank" rel="noopener" style="background:linear-gradient(135deg,#C09020,#E0A828,#F5C840);color:#0a0c12;font:800 12.5px Heebo,sans-serif;padding:9px 14px;border-radius:10px;text-decoration:none;white-space:nowrap;flex-shrink:0">'+(he?'הורד/י':'Download')+'</a>'
+      +'<span class="getapp-x" role="button" tabindex="0" aria-label="'+(he?'סגירה':'Close')+'" style="cursor:pointer;color:#5a6a8a;font-size:20px;line-height:1;padding:2px 4px;flex-shrink:0">&times;</span>';
     document.body.appendChild(b);
     b.querySelector('.getapp-x').onclick=function(){ try{ localStorage.setItem('shomerGetAppDismissed', String(Date.now())); }catch(e){} b.remove(); };
+    b.querySelector('.getapp-x').onkeydown=function(ev){ if(ev.key==='Enter'||ev.key===' '){ ev.preventDefault(); this.onclick(); } };
     b.querySelector('a[download]').addEventListener('click',function(){ try{ localStorage.setItem('shomerGetAppDismissed', String(Date.now())); }catch(e){} setTimeout(function(){ b.remove(); },80); });   /* v444: Download closes the banner too */
   }catch(e){}
 }
@@ -18268,7 +18269,7 @@ function updNum(v){ try{ return parseInt(String(v).replace(/\D/g,''),10)||0; }ca
 /* v304: users see a short public version (changes only on meaningful releases); the exact internal build
    (v### + Play build) stays one tap away - version badge tap, and Settings → About. */
 var PUBLIC_VER='1.0';
-function pubVerLabel(){ var he=currentLang==='he',ar=currentLang==='ar'; return PUBLIC_VER+' \u00b7 '+(he?'\u05d1\u05d8\u05d0':ar?'\u062a\u062c\u0631\u064a\u0628\u064a':'Beta'); }
+function pubVerLabel(){ var he=currentLang==='he',ar=currentLang==='ar'; return PUBLIC_VER; }
 function fullVerLabel(cb){ var t=APP_VER; try{ var A=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App; if(A&&A.getInfo){ A.getInfo().then(function(i){ cb(t+(i&&i.build?' \u00b7 build '+i.build:'')); }).catch(function(){ cb(t); }); return; } }catch(e){} cb(t); }
 /* ══ v437 · WHICH BUILD IS EACH INSTALL ACTUALLY ON ══
    "Make sure every user and tester is on the latest" was unanswerable: nothing reported a build
@@ -18310,7 +18311,7 @@ function updateNotify(){
       if(FB&&FB.uid){
         fbAlarmSend(
           {fromUid:FB.uid, toUid:FB.uid, ts:Date.now(), tag:'update',
-           title:title, body:body, url:'https://www.shomer-app.co.il/SHOMER.apk?v='+APP_VER}).catch(function(){});
+           title:title, body:body, url:'https://play.google.com/store/apps/details?id='+SHELL_PLAY_ID}).catch(function(){});
       }
     }catch(e){}
   }catch(e){}
