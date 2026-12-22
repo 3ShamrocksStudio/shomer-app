@@ -22,6 +22,12 @@ import android.os.Vibrator;
  *  - two short, gentle vibration pulses with ALARM usage (VibrationAttributes on API 33+, AudioAttributes below), so it
  *    vibrates in mute too;
  *  - one torch blink if the phone has a flash (CameraManager.setTorchMode, no camera permission).
+ *  - calm version (Dave, 22 Dec: "increasingly louder and faster sound is stressful"; then: "shomer alarm activated"
+ *    is all it needs to say, "then, beeps until alarm goes off"): the voice comes first, once, then one soft falling
+ *    pair at the same level and pace, every second second, until the end. The buzz, the torch blink and the screen
+ *    (which says nothing has been sent yet, with Cancel) still mark every second, for people who can't hear it. The
+ *    line is a recording inside the app (res/raw/cd_he and so on), not the phone's own voice: phones without a Hebrew
+ *    voice said nothing, and the others started seconds late. No recording: the beeps alone, from the first second.
  * The alarm stream is raised to at least 50% for the countdown if it was lower, and put back after.
  * Logcat tag "ShomerLock" (no personal data). (c) 2026 3Shamrocks Studio (Dave Markovich). All rights reserved.
  */
@@ -35,10 +41,19 @@ final class CountdownAlarm {
   private boolean torchOn;
   private AudioTrack cur;   // 204: the chime playing now, so a cancel silences it at once
   private boolean stopped;
+  static final float CALM_GAIN = 0.45f;      // the same loudness from the first second to the last
+  static final long LINE_AT_MS = 100;        // the voice comes first
+  private android.media.MediaPlayer line;
+  private volatile boolean speaking;
+  private static android.media.MediaPlayer handed;   // the voice, still speaking while the screen takes over from the notification
 
   CountdownAlarm(Context c) { this.c = c.getApplicationContext(); }
 
   AudioAttributes attrs() { return alarm; }
+
+  /** {@code late} ms since this countdown began (the notification ran first): the line goes on from there. */
+  void start(long late) { lateMs = Math.max(0, late); start(); }
+  private long lateMs;
 
   void start() {
     try {
@@ -60,21 +75,59 @@ final class CountdownAlarm {
     } catch (Throwable e) { torchId = null; }
   }
 
-  /** One second of the countdown: a soft two-note chime (Dave, 10 Dec: the old rising beep was too
-   *  startling; this is an "attention" cue, not an alarm). In the last 3 seconds the two notes come a
-   *  little closer together and a little higher ({@code left} = seconds left). */
+  /** One second of the countdown. The voice first, then a beep every second second;
+   *  the buzz and the blink come every second. */
   void tick(int step, int left) {
-    int k = (left <= 3 && left > 0) ? 4 - left : 0;          // 0, then 1, 2, 3 in the last three seconds
-    double lift = Math.pow(1.04, k);                          // +4% per step: slightly higher, never shrill
-    /* Dave, 10 Dec: louder little by little, from ~30% of the alarm stream at the start to ~85% in the
-       last second (smooth curve), the tone stays the same soft chime. */
-    int total = Math.max(2, step + left);
-    float p = Math.min(1f, (float) step / (total - 1));
-    float gain = 0.30f + 0.55f * (p * p * (3 - 2 * p));       // smoothstep 0.30 -> 0.85
-    LockSos.log(String.format(java.util.Locale.US, "chime %d s left, gain %.2f", left, gain));
-    chime(622 * lift, 784 * lift, 190 - 20 * k, gain);        // D#5 then G5 (~600..800 Hz), notes 190..130 ms apart
+    boolean voice = step == 0 && line();
+    boolean sound = step % 2 == 0 && !speaking && !voice;
+    LockSos.log("countdown " + left + " s left" + (sound ? ", chime" : speaking ? ", speaking" : ""));
+    if (sound) chime(659, 523, 230, CALM_GAIN);               // E5 then C5: falling, like an announcement
     buzz();
     blink();
+  }
+
+  /** "SHOMER alarm activated", once. True if it is about to be heard. When the screen takes over from the
+   *  notification the line goes on from the same place, and is not said again if it was already over. */
+  private boolean line() {
+    try {
+      final android.media.MediaPlayer given;
+      synchronized (CountdownAlarm.class) { given = handed; handed = null; }
+      if (given != null) {
+        if (given.isPlaying()) {   // go on without a break in the middle of a word
+          synchronized (this) { line = given; }
+          speaking = true; listen(given); LockSos.log("line: goes on without a break");
+          return true;
+        }
+        given.release();
+      }
+      final int late = Math.max(0, (int) lateMs);
+      int id = c.getResources().getIdentifier("cd_" + LockSos.lang(c), "raw", c.getPackageName());
+      if (id == 0) { LockSos.log("line: none for " + LockSos.lang(c) + ", beeps only"); return false; }
+      final android.media.MediaPlayer m = new android.media.MediaPlayer();
+      android.content.res.AssetFileDescriptor fd = c.getResources().openRawResourceFd(id);
+      m.setAudioAttributes(alarm); m.setDataSource(fd.getFileDescriptor(), fd.getStartOffset(), fd.getLength()); fd.close();
+      m.prepare();
+      final int skip = (int) Math.max(0, late - LINE_AT_MS);
+      if (skip >= m.getDuration() - 300) { m.release(); return false; }
+      if (skip > 0) m.seekTo(skip);
+      synchronized (this) { if (stopped) { m.release(); return false; } line = m; }
+      listen(m);
+      h.postDelayed(() -> { synchronized (CountdownAlarm.this) { if (stopped || line != m) return;
+        try { speaking = true; m.start(); LockSos.log("line: started" + (skip > 0 ? " at " + skip + " ms" : "")); } catch (Throwable e) { speaking = false; } } },
+          Math.max(0, LINE_AT_MS - late));
+      return true;
+    } catch (Throwable e) { speaking = false; LockSos.log("line: " + e.getClass().getSimpleName()); return false; }
+  }
+
+  private void listen(android.media.MediaPlayer m) {
+    m.setOnCompletionListener(x -> { speaking = false; LockSos.log("line: done"); });
+    m.setOnErrorListener((x, a, b) -> { speaking = false; LockSos.log("line: error " + a); return true; });
+  }
+
+  /** The countdown screen takes over from the notification: stop here, but let the voice finish its words there. */
+  void handOver() {
+    synchronized (this) { if (speaking && line != null) { synchronized (CountdownAlarm.class) { handed = line; } line = null; } }
+    stop(true);
   }
 
   /** Two warm sine notes (a touch of 2nd harmonic, no square or saw), 8 ms attack and a soft exponential
@@ -144,8 +197,11 @@ final class CountdownAlarm {
     /* 204 (Dave, 12 Dec): the chime stops the moment the user cancels: the note playing now is cut,
        not left to ring out, and the buzz stops with it. */
     AudioTrack t;
-    synchronized (this) { stopped = true; t = cur; cur = null; }
+    android.media.MediaPlayer v0;
+    synchronized (this) { stopped = true; t = cur; cur = null; v0 = line; line = null; }
     endTrack(t);
+    speaking = false;
+    if (v0 != null) { try { v0.release(); } catch (Throwable e) {} }   // Cancel cuts the line mid-word too
     try {
       Vibrator v = Build.VERSION.SDK_INT >= 31
           ? ((android.os.VibratorManager) c.getSystemService(Context.VIBRATOR_MANAGER_SERVICE)).getDefaultVibrator()
