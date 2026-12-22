@@ -1,0 +1,34 @@
+# Uploads the tested 1.0.256 file (run 50994154979, no rebuild) to Google Play INTERNAL testing only.
+# Dave's yes: 22 Dec 2026. Never production, never the closed test. Runs only from this branch.
+name: Upload 1.0.256 to Play internal testing
+on:
+  push:
+    branches: [play-internal-256]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  upload:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Get the tested file and check it is the same one
+        env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}' }
+        run: |
+          gh run download 50994154979 -n shomer-release-aab -D aab
+          echo "9307837e591d99827745b2d924559ef184c8658811eb3bceeec28760f3895c17  aab/app-release.aab" | sha256sum -c -
+      - name: Check Play credentials
+        id: playcred
+        env: { K: '${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}' }
+        run: |
+          if [ -n "$K" ]; then echo "ok=yes" >> $GITHUB_OUTPUT; echo "Play credentials: set"
+          else echo "ok=no" >> $GITHUB_OUTPUT; echo "::warning::PLAY_SERVICE_ACCOUNT_JSON is not set, nothing uploaded"; fi
+      - name: Upload to Play (internal track)
+        if: ${{ steps.playcred.outputs.ok == 'yes' }}
+        uses: r0adkll/upload-google-play@935ef9c68bb393a8e6116b1575626a7f5be3a7fb  # v1.1.3
+        with:
+          serviceAccountPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: il.co.shomerapp
+          releaseFiles: aab/app-release.aab
+          track: internal
+          status: completed
