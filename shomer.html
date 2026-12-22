@@ -18813,7 +18813,7 @@ var PRIMARY_OTP_CHANNEL = (window.SHOMER_WA_APPROVED === true) ? 'whatsapp' : 's
    subscriber numbers never start 050-0) and never sends an SMS or call: the code is fixed and
    only for this number. It is an ordinary account (never founder) and is never counted in
    the public dashboard or the stats. */
-var REVIEW_PHONE='972500000000', REVIEW_CODE='246802';
+var REVIEW_PHONE='972500000000';   /* v471: the review code is checked by the verification service, never in this file */
 try{ if(/[?&]founder=1\b/.test(location.search)) sessionStorage.setItem('shomerFounderOk','?founder=1'); }catch(e){}   /* v292: read before the page tidies its address bar */
 function isReviewAccount(){ try{ var p=(typeof user!=='undefined'&&user&&user.phone)||(SS&&SS.user&&SS.user.phone)||''; return String(p).replace(/\D/g,'')===REVIEW_PHONE; }catch(e){ return false; } }
 async function sendTwilioOTP(channel){
@@ -18857,6 +18857,7 @@ async function sendTwilioOTP(channel){
    body:"phone="+encodeURIComponent("+"+user.phone)+"&channel="+encodeURIComponent(OTP_CHANNEL)+"&locale="+(he?"he":"en")
   });
   let data=await r.json();if(typeof data==="string"){try{data=JSON.parse(data);}catch(_){}}
+  try{ if(r.status===429&&data&&typeof data==="object") data._status=429; }catch(_){}
   window._otpSending=false;   // send completed - the 8s _lastOtpSend timer now guards
   if(data.success){
    try{ showOtpFallbacks(); }catch(e){
@@ -18887,7 +18888,15 @@ async function sendTwilioOTP(channel){
       automatically retry with a VOICE CALL - which uses a different channel and bypasses
       SMS/WA blocks. This is what makes SHOMER reachable worldwide. Voice never auto-loops. */
    var errStr=String(data.error||"")+" "+String(data.code||"");
-   var isBlocked=/60410|blocked|fraud|60605|60600|unreachable|60203|landline|60205/i.test(errStr);
+   /* v471: a send limit (Twilio 60203, or the server's own limit: HTTP 429 / rate_limited) is not a blocked network.
+      It used to trigger the automatic voice call, which costs more and defeats the limit. */
+   if(/60203|rate.?limit|too many/i.test(errStr) || (data&&data._status===429)){
+     var _ar=currentLang==='ar';
+     if(statusEl)statusEl.textContent=he?"⏳ נשלחו יותר מדי קודים למספר הזה. נסו שוב בעוד שעה. במצב חירום חייגו 100.":_ar?"⏳ أُرسلت رموز كثيرة جدًا لهذا الرقم. حاولوا مجددًا بعد ساعة. في حالة الطوارئ اتصلوا بـ 100.":"⏳ Too many codes were sent to this number. Please try again in an hour. In an emergency, call 100.";
+     if(btn){btn.disabled=false;btn.textContent=he?"לא קיבלת/ה קוד? שלח/י שוב":"No code? Send again";}
+     return;
+   }
+   var isBlocked=/60410|blocked|fraud|60605|60600|unreachable|landline|60205/i.test(errStr);
    if(isBlocked && OTP_CHANNEL!=="call" && !_autoCallTried){
      _autoCallTried=true;
      if(statusEl)statusEl.textContent=he?"⏳ ה-SMS חסום ברשת שלך - מתקשרים אליך עם הקוד...":"⏳ SMS blocked on your network - calling you with the code...";
@@ -18985,9 +18994,7 @@ async function verifyTwilioCode(){
  if(window._otpVerifying) return;                 // a verify is already running
  if(window._otpLastCode===code && window._otpLastCodeFailed!==true) return; // same code, don't resubmit unless it explicitly failed
  if(String(user.phone||'').replace(/\D/g,'')===REVIEW_PHONE){   /* store-review account: fixed code, no network */
-   if(code===REVIEW_CODE){ window._otpVerifiedPhone=user.phone; await completeRegistration(); }
-   else { if(errEl)errEl.textContent=he?"❌ קוד שגוי - נסה/י שוב":"❌ Wrong code - try again"; if(inp){inp.value="";inp.focus();} }
-   return; }
+   /* falls through to /verifyOTP below: the service approves this one number only with its own stored code */ }
  window._otpVerifying=true;
  window._otpLastCode=code;
  window._otpLastCodeFailed=false;
