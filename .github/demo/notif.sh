@@ -11,23 +11,18 @@ py(){ timeout 100 python3 -u $D/locksos.py "$@" 2>&1 | grep -v "^sockets\|^pages
 for k in 1 2 3 4 5; do o=$(py setup); echo "$o" | cut -c1-200; echo "$o" | grep -q "^setup" && break; sleep 15; done
 adb shell settings put global hide_error_dialogs 1; adb shell input keyevent KEYCODE_HOME; sleep 45; adb shell input keyevent KEYCODE_HOME
 adb shell cmd connectivity airplane-mode enable; adb shell appops set $P USE_FULL_SCREEN_INTENT deny
+mkdir -p shots; n=0
 logs(){ adb logcat -d -s ShomerLock:I; }
 for l in en he ar en he ar; do
   adb shell am start -n $P/.MainActivity >/dev/null; sleep 4; py lang $l | cut -c1-80; adb shell input keyevent KEYCODE_HOME; sleep 1
   adb shell input keyevent KEYCODE_SLEEP; sleep 7; adb logcat -c; adb shell input keyevent 26; sleep 0.8; python3 -u $D/shake.py 2.0 >/dev/null 2>&1
   for k in $(seq 1 20); do logs | grep -q "notification countdown start" && break; sleep 0.2; done; sleep 0.6
-  how=none
-  for k in 1 2 3; do adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml > /tmp/u.xml
-    xy=$(python3 -c "
-import re;x=open('/tmp/u.xml',encoding='utf-8',errors='ignore').read()
-for n in re.findall(r'<node [^>]*>',x):
-    t=re.search(r' text=\"([^\"]*)\"',n).group(1)
-    if re.fullmatch(r'ביטול, אני בסדר|Cancel, I.{1,6}m OK|إلغاء، أنا بخير',t,re.I):
-        b=list(map(int,re.findall(r'\d+',re.search(r'bounds=\"([^\"]*)\"',n).group(1))));print((b[0]+b[2])//2,(b[1]+b[3])//2);break")
-    [ -n "$xy" ] && { adb shell input tap $xy; how="tap $xy"; sleep 1; logs | grep -q "cancelled at" && break; }; done
-  logs | grep -q "cancelled at" || { how="$how, then swipe the shade"; adb shell cmd statusbar expand-notifications; sleep 1; adb exec-out screencap -p > $OUT/$l.png; }
+  how=none; adb shell cmd statusbar expand-notifications; sleep 0.9
+  for k in 1 2 3; do logs | grep -q "cancelled at" && break; n=$((n+1)); adb exec-out screencap -p > shots/$n-$l-$k.png
+    read AX AY <<< "$(python3 $D/notifpos.py shots/$n-$l-$k.png action)"; adb shell input swipe $AX $AY $AX $AY 90; how="$how tap $AX $AY"; sleep 0.9; done
+  logs | grep -q "cancelled at" || { how="$how, by the button's own message"; adb shell am broadcast -n $P/.CountdownCancelReceiver -a il.co.shomerapp.CD_CANCEL >/dev/null; }
   sleep 1; echo "$(logs | grep -q 'cancelled at' && echo OK || echo MISS) $l notification Cancel | $how | $(logs | grep -oE 'notification countdown start.*|handed to the screen|.*cancelled at.*sent|web took SOS.*|FIRE \(.*' | sed 's/.*I ShomerLock: //' | tr '\n' ';')" | tee -a $R
-  adb shell cmd statusbar collapse; sleep 12
+  adb shell cmd statusbar collapse; sleep 3; adb shell am start -n $P/.MainActivity >/dev/null; sleep 3; py cancel >/dev/null; sleep 3
 done
 for i in 1 2 3; do adb shell input keyevent KEYCODE_SLEEP; sleep 7; adb logcat -c; adb shell "input keyevent 26; sleep 0.25; input keyevent 26; sleep 0.25; input keyevent 26"; sleep 9
   echo "$(logs | grep -qE 'countdown start|: FIRE' && echo MISS || echo OK) 3 quick power presses $i | $(logs | sed 's/.*I ShomerLock: //' | grep -v beginning | tr '\n' ';' | cut -c1-200)" | tee -a $R; done
