@@ -1,4 +1,4 @@
-/* SH✡MER privacy retention (NOT DEPLOYED, needs Dave's OK). See RULES-DEPLOY.md "Retention function".
+/* SH✡MER privacy retention (NOT DEPLOYED, needs Dave's OK). Deploy notes are kept outside the public repository.
    Policy (CLAUDE.md, 2026-10-28): nothing is kept longer than 90 days.
    1. Closed person alerts (palerts, status 'resolved') whose close time is older than 90 days are
       deleted, with their private owner record dashown/<id>. Close time = resolvedTs, or the alert

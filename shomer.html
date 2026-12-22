@@ -14084,7 +14084,7 @@ function privacyHTML(){ const he=currentLang==='he';
  <h4>איך נעשה שימוש במיקום</h4>
  <p>המיקום משמש כדי להציג אותך על המפה שלך, לצרף אותו ל-SOS/דיווח שאת/ה שולח/ת, ולשתף מיקום חי עם שומרים <strong>שאת/ה מחבר/ת בהסכמה</strong>. שיתוף מיקום הוא opt-in.</p>
  <h4>היכן המידע נשמר</h4>
- <p><strong>רוב המידע נשמר במכשירך</strong> (אחסון מקומי בדפדפן). כדי להציג אותך לשומרים שחיברת ולשדר SOS, המיקום מסונכרן דרך שירות זמן-אמת מאובטח: מיקום מדויק רק לשומרים שחיברת בהסכמה, ומיקום מקורב (כ-1 ק"מ) בפיד הציבורי. דיווח חטיפה/נעדר - גם כזה שאדם אחר מגיש עליך - מפרסם מיקום אחרון מעוגל (כ-110 מ') לכל משתמשי האפליקציה המחוברים. צוות SH✡MER רשאי לגשת לנתוני מיקום רק לצורכי בטיחות ומניעת שימוש לרעה. שאר המידע אינו עוזב את מכשירך, למעט קישור הזמנה שאת/ה בוחר/ת לשתף.</p>
+ <p><strong>רוב המידע נשמר במכשירך</strong> (אחסון מקומי בדפדפן). כדי להציג אותך לשומרים שחיברת ולשדר SOS, המיקום מסונכרן דרך שירות זמן-אמת מאובטח: מיקום מדויק רק לשומרים שחיברת בהסכמה, ומיקום מקורב בפיד הציבורי (נוכחות כ-10 ק"מ, SOS ודיווחים כ-1 ק"מ). דיווח חטיפה/נעדר - גם כזה שאדם אחר מגיש עליך - מפרסם מיקום אחרון מעוגל (כ-110 מ') לכל משתמשי האפליקציה המחוברים. צוות SH✡MER רשאי לגשת לנתוני מיקום רק לצורכי בטיחות ומניעת שימוש לרעה. שאר המידע אינו עוזב את מכשירך, למעט קישור הזמנה שאת/ה בוחר/ת לשתף.</p>
  <h4>שיתוף ומכירה</h4>
  <p><strong>איננו מוכרים את המידע שלך ואיננו משתפים אותו עם צדדים שלישיים.</strong> אין פרסומות. Google Analytics for Firebase מקבל רק אירועי שימוש, בלי שם, טלפון או מיקום.</p>
  <h4>השליטה שלך</h4>
@@ -14112,7 +14112,7 @@ function privacyHTML(){ const he=currentLang==='he';
  <h4>How location is used</h4>
  <p>Location is used to show you on your own map, to attach to an SOS/report you send, and to share live location with SHOMERs <strong>you connect by consent</strong>. Location sharing is opt-in.</p>
  <h4>Where data is stored</h4>
- <p><strong>Most data is stored on your device</strong> (browser local storage). To show you to the SHOMERs you connected and to broadcast an SOS, your location is synced through a secure realtime service: precise only for SHOMERs you connected by consent, and a coarse (~1 km) point in the public feed. An abduction / missing-person report - including one someone else files about you - publishes a rounded last-known location (~110 m) to all signed-in app users. The SH✡MER team may access location data only for safety operations and abuse prevention. The rest never leaves your device, except an invite link you choose to share.</p>
+ <p><strong>Most data is stored on your device</strong> (browser local storage). To show you to the SHOMERs you connected and to broadcast an SOS, your location is synced through a secure realtime service: precise only for SHOMERs you connected by consent, and a coarse point in the public feed (presence about 10 km, SOS and reports about 1 km). An abduction / missing-person report - including one someone else files about you - publishes a rounded last-known location (~110 m) to all signed-in app users. The SH✡MER team may access location data only for safety operations and abuse prevention. The rest never leaves your device, except an invite link you choose to share.</p>
  <h4>Sharing & selling</h4>
  <p><strong>We do not sell your data and do not share it with third parties.</strong> There are no ads. Google Analytics for Firebase receives only usage events, with no name, phone number or location.</p>
  <h4>Your controls</h4>
@@ -15407,7 +15407,9 @@ function fbPublishPresence(){
   /* v272: presence/ is readable ONLY by my approved guardians - give them a usable position (~11m).
      The public dashboard keeps the coarse ~1km point (its rules require 2 decimals). */
   var lat=hide?null:Math.round(userLat*10000)/10000, lng=hide?null:Math.round(userLng*10000)/10000;
-  var clat=hide?null:Math.round(userLat*100)/100, clng=hide?null:Math.round(userLng*100)/100;
+  /* v471: the public dashboard is readable by anyone, so the live presence point is rounded to ~10 km (1 decimal),
+     the same as the daily marker. SOS and report points keep their ~1 km rounding. */
+  var clat=hide?null:Math.round(userLat*10)/10, clng=hide?null:Math.round(userLng*10)/10;
   var _pn=Date.now(), _pk=lat+','+lng;
   if(FB._presAt && (_pn-FB._presAt)<8000 && !(typeof sosActive!=='undefined'&&sosActive)) return;   /* v272: finer position = cap writes at one per 8s while moving */
   if(FB._presKey===_pk && FB._presAt && (_pn-FB._presAt)<30000 && !(SS.drill&&SS.drill.start&&FB._presRk!==drillRank().i)) return;   // coarse point unchanged → no need to rewrite every GPS tick
