@@ -6305,10 +6305,10 @@ function obInvClose(send){
  if(!window._obInv) return; window._obInv=false; clearInterval(_obInvT);
  var ob=document.getElementById('ob'); if(ob){ ob.classList.add('out'); setTimeout(function(){ ob.style.display='none'; },420); }
  [60,450].forEach(function(ms){ setTimeout(function(){ try{ if(MAP) MAP.invalidateSize(false); }catch(e){} },ms); });
- if(send) setTimeout(function(){ try{ if(!_emergencyBusy()) shareInvite(); }catch(e){} },450);
+ if(send){ window._obInvGo=true; setTimeout(function(){ window._obInvGo=false; try{ if(!_emergencyBusy()) shareInvite(); }catch(e){} },450); }
 }
 /* The invite's own cards are open: nothing else may open over them. */
-function inviteFlowOpen(){ try{ if(window._obInv||document.getElementById('invname-bar')||document.getElementById('invwho-bar')) return true; var c=document.getElementById('gd-consent'); return !!(c && c.getAttribute('aria-hidden')==='false'); }catch(e){ return false; } }
+function inviteFlowOpen(){ try{ if(window._obInv||window._obInvGo||document.getElementById('invname-bar')||document.getElementById('invwho-bar')) return true; var c=document.getElementById('gd-consent'); return !!(c && c.getAttribute('aria-hidden')==='false'); }catch(e){ return false; } }
 function obFinishToSettings(){ obFinish(true); }
 /* ── Post-entry setup nudge - prominent but NEVER blocking; Enter is always fast ── */
 function showSetupPrompt(){
