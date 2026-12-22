@@ -52,6 +52,7 @@ end(){ sleep 1; adb logcat -d -s ShomerLock:I ShomerVol:I AndroidRuntime:E 2>/de
 tapEntry(){ dump $SEG-lock; XY=$(center $SEG-lock "$(entry $1)"); echo "[$SEG] entry at: $XY" | tee -a $OUT/seg/$SEG.txt; [ -n "$XY" ] && adb shell input tap $XY; }
 # uiautomator never sees the countdown (its animations never let the screen go idle), so Cancel is
 # tapped where the gold pill always is: centred, 347 px above the bottom (1080 wide, 420 dpi)
+waitlog(){ for k in $(seq 1 20); do adb logcat -d -s ShomerLock:I | grep -q "$1" && return 0; sleep 0.5; done; return 1; }
 scrH(){ adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | cut -dx -f2; }
 tapCancel(){ local y=$(( $(scrH) - 347 )); echo "[$SEG] cancel tapped at: 540 $y" | tee -a $OUT/seg/$SEG.txt; adb shell input tap 540 $y; }
 
@@ -70,8 +71,8 @@ x=open(sys.argv[1],encoding='utf-8',errors='ignore').read()
 for t in re.findall(r' text="([^"]*)"[^>]*package="com.android.systemui"',x):
     if any(k in t for k in ('עזרה','ספירה','help','countdown','مساعدة')): print('[lock text] '+t)
 PY
-  tapEntry $L; sleep 2; adb exec-out screencap -p > $OUT/shots/countdown-$L.png
-  tapCancel; sleep 1; evidence; sleep 2; notifs after; end
+  tapEntry $L; waitlog "countdown start"; sleep 1.5; adb exec-out screencap -p > $OUT/shots/countdown-$L.png
+  tapCancel; waitlog "cancelled at" || { echo "[$SEG] second cancel tap" | tee -a $OUT/seg/$SEG.txt; tapCancel; }; sleep 1; evidence; sleep 2; notifs after; end
 done
 # v460: the Quick Settings tile, tapped with the phone locked
 begin TILE
@@ -81,7 +82,10 @@ lockphone; adb shell cmd statusbar expand-settings; sleep 3
 dump tile-qs; adb exec-out screencap -p > $OUT/shots/tile-qs-locked.png
 TXY=$(center tile-qs 'SOS' com.android.systemui); echo "[$SEG] tile at: $TXY" | tee -a $OUT/seg/$SEG.txt
 if [ -n "$TXY" ]; then adb shell input tap $TXY; else adb shell cmd statusbar click-tile $P/.SosTileService; echo "[$SEG] used click-tile" | tee -a $OUT/seg/$SEG.txt; fi
-sleep 2; adb exec-out screencap -p > $OUT/shots/tile-countdown-locked.png
+sleep 3; adb exec-out screencap -p > $OUT/shots/tile-countdown-locked.png
+dump tile-after; echo "[$SEG] on screen after the tile: $(grep -oE '(text|content-desc)="[^"]+"' $OUT/ui-tile-after.xml | head -12 | tr '\n' ' ')" | tee -a $OUT/seg/$SEG.txt
+echo "[$SEG] window focus: $(adb shell dumpsys window | grep -m2 -E 'mCurrentFocus|mFocusedApp' | tr -s ' ' | tr '\n' ' ')" | tee -a $OUT/seg/$SEG.txt
+adb logcat -d | grep -iE "Background activity|BAL|SosCountdown|TileLifecycle|StatusBarIcon.*pending" | grep -i "shomer\|BAL_BLOCK" | tail -8 | tee -a $OUT/seg/$SEG.txt
 tapCancel; sleep 1; evidence; sleep 2; notifs after; end
 adb shell locksettings clear --old 1234 || true
 python3 - $OUT <<'PY' | tee $OUT/RESULTS.txt
