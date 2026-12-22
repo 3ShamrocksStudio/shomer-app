@@ -22,6 +22,11 @@ import android.os.Vibrator;
  *  - two short, gentle vibration pulses with ALARM usage (VibrationAttributes on API 33+, AudioAttributes below), so it
  *    vibrates in mute too;
  *  - one torch blink if the phone has a flash (CameraManager.setTorchMode, no camera permission).
+ *  - calm version (Dave, 22 Dec: "increasingly louder and faster sound is stressful ... should be less urgent and
+ *    perhaps stating words"): the chime no longer rises or speeds up. One soft falling pair, the same every time,
+ *    every second second, and a spoken line that says what the sound is, how long is left and how to stop it. The
+ *    line never says the SOS has gone out. The buzz, the torch blink and the screen still mark every second, for
+ *    people who can't hear it. No voice on the phone for the app's language: the chime alone, as before.
  * The alarm stream is raised to at least 50% for the countdown if it was lower, and put back after.
  * Logcat tag "ShomerLock" (no personal data). (c) 2026 3Shamrocks Studio (Dave Markovich). All rights reserved.
  */
@@ -35,6 +40,12 @@ final class CountdownAlarm {
   private boolean torchOn;
   private AudioTrack cur;   // 204: the chime playing now, so a cancel silences it at once
   private boolean stopped;
+  static final float CALM_GAIN = 0.45f;      // the same loudness from the first second to the last
+  static final int SAY_MIN_LEFT = 4;         // too late for a whole sentence: the chime alone
+  private android.speech.tts.TextToSpeech tts;
+  private volatile boolean speaking;
+  private volatile int leftNow = -1;
+  private static volatile long lastLineAt = -100000;   // the notification handing over to the screen: said once, not twice
 
   CountdownAlarm(Context c) { this.c = c.getApplicationContext(); }
 
@@ -60,21 +71,48 @@ final class CountdownAlarm {
     } catch (Throwable e) { torchId = null; }
   }
 
-  /** One second of the countdown: a soft two-note chime (Dave, 10 Dec: the old rising beep was too
-   *  startling; this is an "attention" cue, not an alarm). In the last 3 seconds the two notes come a
-   *  little closer together and a little higher ({@code left} = seconds left). */
+  /** One second of the countdown. The chime plays every second second and rests while the line is spoken;
+   *  the buzz and the blink come every second. */
   void tick(int step, int left) {
-    int k = (left <= 3 && left > 0) ? 4 - left : 0;          // 0, then 1, 2, 3 in the last three seconds
-    double lift = Math.pow(1.04, k);                          // +4% per step: slightly higher, never shrill
-    /* Dave, 10 Dec: louder little by little, from ~30% of the alarm stream at the start to ~85% in the
-       last second (smooth curve), the tone stays the same soft chime. */
-    int total = Math.max(2, step + left);
-    float p = Math.min(1f, (float) step / (total - 1));
-    float gain = 0.30f + 0.55f * (p * p * (3 - 2 * p));       // smoothstep 0.30 -> 0.85
-    LockSos.log(String.format(java.util.Locale.US, "chime %d s left, gain %.2f", left, gain));
-    chime(622 * lift, 784 * lift, 190 - 20 * k, gain);        // D#5 then G5 (~600..800 Hz), notes 190..130 ms apart
+    leftNow = left;
+    if (step == 0) voice();
+    boolean sound = step % 2 == 0 && !speaking;
+    LockSos.log("countdown " + left + " s left" + (sound ? ", chime" : speaking ? ", speaking" : ""));
+    if (sound) chime(659, 523, 230, CALM_GAIN);               // E5 then C5: falling, like an announcement
     buzz();
     blink();
+  }
+
+  /** The spoken line, with the phone's own voice, on the alarm stream. Words: the ones SHOMER already uses. */
+  static String line(Context c, int n) {
+    return LockSos.t(c, "אזעקת שומר. שולחים SOS בעוד " + n + " שניות. לחצו ביטול כדי לעצור.",
+        "SHOMER alarm. Sending SOS in " + n + " seconds. Tap Cancel to stop.",
+        "إنذار شومر. إرسال SOS خلال " + n + (n <= 10 ? " ثوانٍ" : " ثانية") + ". اضغطوا إلغاء للإيقاف.");
+  }
+
+  private void voice() {
+    if (android.os.SystemClock.elapsedRealtime() - lastLineAt < 15000) return;
+    try {
+      tts = new android.speech.tts.TextToSpeech(c, st -> h.post(() -> {
+        synchronized (CountdownAlarm.this) { if (stopped || tts == null) return; }
+        if (st != android.speech.tts.TextToSpeech.SUCCESS) { LockSos.log("voice: no engine"); return; }
+        try {
+          String l = LockSos.lang(c);
+          int ok = tts.setLanguage("he".equals(l) ? new java.util.Locale("iw", "IL") : "ar".equals(l) ? new java.util.Locale("ar") : java.util.Locale.US);
+          if (ok < 0 && "he".equals(l)) ok = tts.setLanguage(new java.util.Locale("he", "IL"));
+          if (ok < 0) { LockSos.log("voice: none for " + l + ", chime only"); return; }
+          int n = leftNow;
+          if (n < SAY_MIN_LEFT) return;
+          tts.setAudioAttributes(alarm); tts.setSpeechRate(0.95f);
+          tts.setOnUtteranceProgressListener(new android.speech.tts.UtteranceProgressListener() {
+            @Override public void onStart(String id) { speaking = true; lastLineAt = android.os.SystemClock.elapsedRealtime(); LockSos.log("voice: started, " + leftNow + " s left"); }
+            @Override public void onDone(String id) { speaking = false; LockSos.log("voice: done, " + leftNow + " s left"); }
+            @Override public void onError(String id) { speaking = false; LockSos.log("voice: error"); }
+          });
+          tts.speak(line(c, n), android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "shomer-cd");
+        } catch (Throwable e) { speaking = false; LockSos.log("voice: " + e.getClass().getSimpleName()); }
+      }));
+    } catch (Throwable e) { LockSos.log("voice: " + e.getClass().getSimpleName()); }
   }
 
   /** Two warm sine notes (a touch of 2nd harmonic, no square or saw), 8 ms attack and a soft exponential
@@ -139,13 +177,20 @@ final class CountdownAlarm {
     try { t.release(); } catch (Throwable e) {}
   }
 
-  void stop(boolean restoreVolume) {
+  void stop(boolean restoreVolume) { stop(restoreVolume, false); }
+
+  /** {@code handOver} true when the countdown screen takes over from the notification: the line is not said twice. */
+  void stop(boolean restoreVolume, boolean handOver) {
     h.removeCallbacksAndMessages(null);
     /* 204 (Dave, 12 Dec): the chime stops the moment the user cancels: the note playing now is cut,
        not left to ring out, and the buzz stops with it. */
     AudioTrack t;
-    synchronized (this) { stopped = true; t = cur; cur = null; }
+    android.speech.tts.TextToSpeech v0;
+    synchronized (this) { stopped = true; t = cur; cur = null; v0 = tts; tts = null; }
     endTrack(t);
+    speaking = false;
+    if (v0 != null) { try { v0.stop(); v0.shutdown(); } catch (Throwable e) {} }   // Cancel cuts the line mid-word too
+    if (restoreVolume) lastLineAt = handOver ? lastLineAt : -100000;
     try {
       Vibrator v = Build.VERSION.SDK_INT >= 31
           ? ((android.os.VibratorManager) c.getSystemService(Context.VIBRATOR_MANAGER_SERVICE)).getDefaultVibrator()

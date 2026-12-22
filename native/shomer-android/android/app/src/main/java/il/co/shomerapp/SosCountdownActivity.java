@@ -72,9 +72,6 @@ public class SosCountdownActivity extends Activity {
   private long flashAt = -1;   // when the last once-a-second flash started
   private int lastSaid = -1, step = 0;
   private PowerManager.WakeLock wl;
-  private android.speech.tts.TextToSpeech tts;
-  private boolean ttsReady;
-  private String ttsPending;
   private Object backCb;
   private CountdownAlarm alarm;
   private long t0, shownAt;
@@ -118,15 +115,6 @@ public class SosCountdownActivity extends Activity {
       wl.setReferenceCounted(false);
       wl.acquire(cd.SECONDS * 1000L + 4000);
     } catch (Throwable e) {}
-    try {
-      tts = new android.speech.tts.TextToSpeech(getApplicationContext(), st -> {
-        ttsReady = st == android.speech.tts.TextToSpeech.SUCCESS;
-        if (ttsReady) {
-          try { tts.setAudioAttributes(alarm.attrs()); } catch (Throwable e) {}   // spoken on the alarm stream: heard in Mute
-          setLang(); if (ttsPending != null) { say(ttsPending); ttsPending = null; }
-        }
-      });
-    } catch (Throwable e) {}
     if (Build.VERSION.SDK_INT >= 33) {
       try {
         android.window.OnBackInvokedCallback cb = this::userCancel;
@@ -163,9 +151,6 @@ public class SosCountdownActivity extends Activity {
         dial.set(left, cd.SECONDS);
         alarm.tick(step++, left);
         pulse();
-        say(left == cd.SECONDS
-            ? LockSos.t(SosCountdownActivity.this, "שולחים SOS בעוד " + left + " שניות", "Sending SOS in " + left + " seconds", "إرسال SOS خلال " + left + " ثوانٍ")
-            : String.valueOf(left));
       }
       long ms = (cd.SECONDS * 1000L - (now - t0)) % 1000L;
       h.postDelayed(this, ms <= 0 ? 1000 : Math.min(ms, 1000));
@@ -179,7 +164,6 @@ public class SosCountdownActivity extends Activity {
     dial.set(0, cd.SECONDS);
     sub.setText(LockSos.t(this, "ה-SOS יוצא עכשיו", "Your SOS is going out now", "يُرسل SOS الآن"));
     if (plate != null) plate.setVisibility(View.INVISIBLE); if (sendBtn != null) sendBtn.setVisibility(View.GONE);
-    try { if (tts != null) tts.stop(); } catch (Throwable e) {}
     alarm.stop(false);   // the siren takes the alarm stream from here
     clearNotification();
     LockSos.log("countdown done at " + (SystemClock.elapsedRealtime() - t0) + " ms");
@@ -200,7 +184,6 @@ public class SosCountdownActivity extends Activity {
   private void userCancel() {
     h.removeCallbacks(tick);
     if (alarm != null) alarm.stop(true);   // 204: silence first, the moment Cancel is tapped
-    try { if (tts != null) tts.stop(); } catch (Throwable e) {}
     if (cd != null && cd.cancel()) { LockSos.log("countdown cancelled at " + (SystemClock.elapsedRealtime() - t0) + " ms, nothing sent"); try { VolumeSos.unlock(); } catch (Throwable e) {} }
     clearNotification();
     finish();
@@ -216,7 +199,6 @@ public class SosCountdownActivity extends Activity {
     if (alarm != null && cd != null && cd.state() != SosCountdown.FIRED) alarm.stop(true);
     clearNotification();
     try { if (Build.VERSION.SDK_INT >= 33 && backCb != null) getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback((android.window.OnBackInvokedCallback) backCb); } catch (Throwable e) {}
-    try { if (tts != null) { tts.stop(); tts.shutdown(); } } catch (Throwable e) {}
     try { if (wl != null && wl.isHeld()) wl.release(); } catch (Throwable e) {}
     super.onDestroy();
   }
@@ -255,24 +237,6 @@ public class SosCountdownActivity extends Activity {
 
   private void clearNotification() {
     try { ((NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE)).cancel(NOTIF_ID); } catch (Throwable e) {}
-  }
-
-  private void setLang() {
-    try {
-      String l = LockSos.lang(this);
-      java.util.Locale loc = "he".equals(l) ? new java.util.Locale("iw", "IL") : "ar".equals(l) ? new java.util.Locale("ar") : java.util.Locale.US;
-      int ok = tts.setLanguage(loc);
-      if ((ok == android.speech.tts.TextToSpeech.LANG_MISSING_DATA || ok == android.speech.tts.TextToSpeech.LANG_NOT_SUPPORTED) && "he".equals(l))
-        tts.setLanguage(new java.util.Locale("he", "IL"));
-    } catch (Throwable e) {}
-  }
-
-  private void say(String s) {
-    try {
-      if (tts == null) return;
-      if (!ttsReady) { ttsPending = s; return; }
-      tts.speak(s, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "shomer-cd");
-    } catch (Throwable e) {}
   }
 
   /* ── UI ── 205 (Dave, 12 Dec): the approved mock. Navy ground, the badge, the dial, the app's gold
