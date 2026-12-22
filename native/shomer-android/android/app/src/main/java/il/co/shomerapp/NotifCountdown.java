@@ -142,7 +142,7 @@ final class NotifCountdown {
     if (!running()) return -1;
     long s = t0;
     cd.cancel(); clear();
-    if (alarm != null) alarm.stop(true, true);   // 204: hand the alarm volume back; the screen's own chime takes over
+    if (alarm != null) alarm.stop(true);   // 204: hand the alarm volume back; the screen's own chime takes over
     cd = null;
     LockSos.log("notification countdown handed to the screen");
     return s;

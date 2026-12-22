@@ -26,7 +26,9 @@ import android.os.Vibrator;
  *    perhaps stating words"): the chime no longer rises or speeds up. One soft falling pair, the same every time,
  *    every second second, and a spoken line that says what the sound is, how long is left and how to stop it. The
  *    line never says the SOS has gone out. The buzz, the torch blink and the screen still mark every second, for
- *    people who can't hear it. No voice on the phone for the app's language: the chime alone, as before.
+ *    people who can't hear it. The line is a recording inside the app (res/raw/cd_he_10 and so on), not the phone's own
+ *    voice: phones without a Hebrew voice said nothing, and the others started seconds late. No recording for a language
+ *    or a countdown length: the chime alone.
  * The alarm stream is raised to at least 50% for the countdown if it was lower, and put back after.
  * Logcat tag "ShomerLock" (no personal data). (c) 2026 3Shamrocks Studio (Dave Markovich). All rights reserved.
  */
@@ -41,15 +43,17 @@ final class CountdownAlarm {
   private AudioTrack cur;   // 204: the chime playing now, so a cancel silences it at once
   private boolean stopped;
   static final float CALM_GAIN = 0.45f;      // the same loudness from the first second to the last
-  static final int SAY_MIN_LEFT = 4;         // too late for a whole sentence: the chime alone
-  private android.speech.tts.TextToSpeech tts;
+  static final long LINE_AT_MS = 900;        // after the first chime
+  private android.media.MediaPlayer line;
   private volatile boolean speaking;
-  private volatile int leftNow = -1;
-  private static volatile long lastLineAt = -100000;   // the notification handing over to the screen: said once, not twice
 
   CountdownAlarm(Context c) { this.c = c.getApplicationContext(); }
 
   AudioAttributes attrs() { return alarm; }
+
+  /** {@code late} ms since this countdown began (the notification ran first): the line goes on from there. */
+  void start(long late) { lateMs = Math.max(0, late); start(); }
+  private long lateMs;
 
   void start() {
     try {
@@ -74,45 +78,35 @@ final class CountdownAlarm {
   /** One second of the countdown. The chime plays every second second and rests while the line is spoken;
    *  the buzz and the blink come every second. */
   void tick(int step, int left) {
-    leftNow = left;
-    if (step == 0) voice();
-    boolean sound = step % 2 == 0 && !speaking;
+    if (step == 0) line(left);
+    boolean sound = step % 2 == 0 && !speaking && !(step == 0 && lateMs > 0);   // the notification has just played it
     LockSos.log("countdown " + left + " s left" + (sound ? ", chime" : speaking ? ", speaking" : ""));
     if (sound) chime(659, 523, 230, CALM_GAIN);               // E5 then C5: falling, like an announcement
     buzz();
     blink();
   }
 
-  /** The spoken line, with the phone's own voice, on the alarm stream. Words: the ones SHOMER already uses. */
-  static String line(Context c, int n) {
-    return LockSos.t(c, "אזעקת שומר. שולחים SOS בעוד " + n + " שניות. לחצו ביטול כדי לעצור.",
-        "SHOMER alarm. Sending SOS in " + n + " seconds. Tap Cancel to stop.",
-        "إنذار شومر. إرسال SOS خلال " + n + (n <= 10 ? " ثوانٍ" : " ثانية") + ". اضغطوا إلغاء للإيقاف.");
-  }
-
-  private void voice() {
-    if (android.os.SystemClock.elapsedRealtime() - lastLineAt < 15000) return;
+  /** "SHOMER alarm. Sending SOS in 10 seconds. Tap Cancel to stop." {@code left}: seconds left when this countdown
+   *  opened. When the screen takes over from the notification it starts at the same place in the line. */
+  private void line(int left) {
     try {
-      tts = new android.speech.tts.TextToSpeech(c, st -> h.post(() -> {
-        synchronized (CountdownAlarm.this) { if (stopped || tts == null) return; }
-        if (st != android.speech.tts.TextToSpeech.SUCCESS) { LockSos.log("voice: no engine"); return; }
-        try {
-          String l = LockSos.lang(c);
-          int ok = tts.setLanguage("he".equals(l) ? new java.util.Locale("iw", "IL") : "ar".equals(l) ? new java.util.Locale("ar") : java.util.Locale.US);
-          if (ok < 0 && "he".equals(l)) ok = tts.setLanguage(new java.util.Locale("he", "IL"));
-          if (ok < 0) { LockSos.log("voice: none for " + l + ", chime only"); return; }
-          int n = leftNow;
-          if (n < SAY_MIN_LEFT) return;
-          tts.setAudioAttributes(alarm); tts.setSpeechRate(0.95f);
-          tts.setOnUtteranceProgressListener(new android.speech.tts.UtteranceProgressListener() {
-            @Override public void onStart(String id) { speaking = true; lastLineAt = android.os.SystemClock.elapsedRealtime(); LockSos.log("voice: started, " + leftNow + " s left"); }
-            @Override public void onDone(String id) { speaking = false; LockSos.log("voice: done, " + leftNow + " s left"); }
-            @Override public void onError(String id) { speaking = false; LockSos.log("voice: error"); }
-          });
-          tts.speak(line(c, n), android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "shomer-cd");
-        } catch (Throwable e) { speaking = false; LockSos.log("voice: " + e.getClass().getSimpleName()); }
-      }));
-    } catch (Throwable e) { LockSos.log("voice: " + e.getClass().getSimpleName()); }
+      final int secs = LockSos.seconds(c), late = Math.max(0, (int) (lateMs));
+      int id = c.getResources().getIdentifier("cd_" + LockSos.lang(c) + "_" + secs, "raw", c.getPackageName());
+      if (id == 0) { LockSos.log("line: none for " + LockSos.lang(c) + " " + secs + " s, chime only"); return; }
+      final android.media.MediaPlayer m = new android.media.MediaPlayer();
+      android.content.res.AssetFileDescriptor fd = c.getResources().openRawResourceFd(id);
+      m.setAudioAttributes(alarm); m.setDataSource(fd.getFileDescriptor(), fd.getStartOffset(), fd.getLength()); fd.close();
+      m.prepare();
+      final int skip = (int) Math.max(0, late - LINE_AT_MS);
+      if (skip >= m.getDuration() - 300) { m.release(); return; }
+      if (skip > 0) m.seekTo(skip);
+      synchronized (this) { if (stopped) { m.release(); return; } line = m; }
+      m.setOnCompletionListener(x -> { speaking = false; LockSos.log("line: done"); });
+      m.setOnErrorListener((x, a, b) -> { speaking = false; LockSos.log("line: error " + a); return true; });
+      h.postDelayed(() -> { synchronized (CountdownAlarm.this) { if (stopped || line != m) return;
+        try { speaking = true; m.start(); LockSos.log("line: started" + (skip > 0 ? " at " + skip + " ms" : "")); } catch (Throwable e) { speaking = false; } } },
+          Math.max(0, LINE_AT_MS - late));
+    } catch (Throwable e) { speaking = false; LockSos.log("line: " + e.getClass().getSimpleName()); }
   }
 
   /** Two warm sine notes (a touch of 2nd harmonic, no square or saw), 8 ms attack and a soft exponential
@@ -177,20 +171,16 @@ final class CountdownAlarm {
     try { t.release(); } catch (Throwable e) {}
   }
 
-  void stop(boolean restoreVolume) { stop(restoreVolume, false); }
-
-  /** {@code handOver} true when the countdown screen takes over from the notification: the line is not said twice. */
-  void stop(boolean restoreVolume, boolean handOver) {
+  void stop(boolean restoreVolume) {
     h.removeCallbacksAndMessages(null);
     /* 204 (Dave, 12 Dec): the chime stops the moment the user cancels: the note playing now is cut,
        not left to ring out, and the buzz stops with it. */
     AudioTrack t;
-    android.speech.tts.TextToSpeech v0;
-    synchronized (this) { stopped = true; t = cur; cur = null; v0 = tts; tts = null; }
+    android.media.MediaPlayer v0;
+    synchronized (this) { stopped = true; t = cur; cur = null; v0 = line; line = null; }
     endTrack(t);
     speaking = false;
-    if (v0 != null) { try { v0.stop(); v0.shutdown(); } catch (Throwable e) {} }   // Cancel cuts the line mid-word too
-    if (restoreVolume) lastLineAt = handOver ? lastLineAt : -100000;
+    if (v0 != null) { try { v0.release(); } catch (Throwable e) {} }   // Cancel cuts the line mid-word too
     try {
       Vibrator v = Build.VERSION.SDK_INT >= 31
           ? ((android.os.VibratorManager) c.getSystemService(Context.VIBRATOR_MANAGER_SERVICE)).getDefaultVibrator()

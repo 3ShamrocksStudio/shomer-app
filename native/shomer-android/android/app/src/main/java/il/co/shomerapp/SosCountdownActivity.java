@@ -108,7 +108,7 @@ public class SosCountdownActivity extends Activity {
     }
     long fromNotif = NotifCountdown.takeOver();   // v461: opened from the notification countdown: keep its time (204: before our chime starts)
     alarm = new CountdownAlarm(this);
-    alarm.start();
+    alarm.start(fromNotif > 0 ? SystemClock.elapsedRealtime() - fromNotif : 0);
     try {
       PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
       wl = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "shomer:lockcd");
