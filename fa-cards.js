@@ -344,6 +344,9 @@ function faArt(card,i){
     if(FA_SCENES[card][i]===null&&typeof scFF4f==='function') return scFF4f(L,mv);
     var out=faScene(FA_SCENES[card][i],L,mv);
     num=String(num||'101'); if(/^\d{2,4}$/.test(num)&&num!=='101') out=out.replace(/>101</g,'>'+num+'<');  /* local ambulance number abroad */
+    /* v471: abroad, every number in the picture is the local one (police, fire, and inside a sentence); 1201 works only in Israel */
+    try{ if(typeof emIsIL==='function'&&!emIsIL()&&typeof emLocalize==='function')
+      out=out.replace(/>1201</g,'>'+num+'<').replace(/>(ERAN|ער״ן|عيران)</g,'>'+(L==='he'?W101.he:L==='ar'?W101.ar:W101.en)+'<').replace(/>([^<]*\d[^<]*)</g,function(m,t){ return '>'+emLocalize(t)+'<'; }); }catch(e){}
     return out;
   };
 }
