@@ -30,7 +30,10 @@ body{background:var(--n0);color:var(--tx0);font-family:'Heebo',sans-serif;font-w
 a{color:inherit;text-decoration:none} img{display:block;max-width:100%}
 .w{width:min(1100px,90vw);margin-inline:auto}
 .wn{width:min(820px,90vw);margin-inline:auto}
-a:focus-visible,button:focus-visible{outline:2px solid var(--au2);outline-offset:3px}
+:focus-visible{outline:3px solid var(--au2);outline-offset:2px}
+/* a11y 14 Dec 2026: skip link, hidden until focused */
+.skip{position:absolute;top:8px;inset-inline-start:8px;z-index:1000;background:var(--au2);color:var(--n0);font-weight:800;padding:10px 16px;border-radius:8px;transform:translateY(-200%)}
+.skip:focus{transform:none}
 
 .eyebrow{font-size:12px;font-weight:800;letter-spacing:.2em;color:var(--au3)}
 .h1{font-size:clamp(38px,7.4vw,72px);font-weight:900;line-height:1.06;letter-spacing:-.035em}
@@ -90,7 +93,7 @@ nav{position:fixed;inset-inline:0;top:0;z-index:60;background:rgba(8,18,12,.92);
 /* HOW — numbered, with real screens */
 .sec{padding:var(--s7) 0}
 .sec-light{background:linear-gradient(180deg,var(--stone),var(--stone2));color:var(--ink2-on-light)}
-.sec-light .eyebrow{color:#2F8A10}
+.sec-light .eyebrow{color:#246B0C}
 .sec-light .h2{color:var(--ink-on-light)}
 .sec-light .step h3{color:var(--ink-on-light)}
 .sec-light .step p{color:var(--ink2-on-light)}
@@ -155,9 +158,10 @@ footer p{font-size:13px;color:var(--tx2)}
 </style>
 </head>
 <body>
+<a class="skip" href="#main" data-t="skip">דלג לתוכן</a>
 
 <nav><div class="w nav-in">
-  <span class="brand"><img src="nature-badge.png" alt="">SH<i>✡</i>MER <span style="color:#2F8A10">Nature</span></span>
+  <span class="brand"><img src="nature-badge.png" alt="">SH<i>✡</i>MER <span style="color:#3A9E18">Nature</span></span>
   <span class="nav-r">
     <span class="lang">
       <button class="on" id="L-he" onclick="setLang('he')">עב</button>
@@ -168,6 +172,7 @@ footer p{font-size:13px;color:var(--tx2)}
   </span>
 </div></nav>
 
+<main id="main">
 <header class="hero">
   <div class="hero-bg"><img class="on" id="s1" src="nature-hero.jpg" alt=""></div>
   <div class="w hero-in">
@@ -180,17 +185,18 @@ footer p{font-size:13px;color:var(--tx2)}
     </div>
   </div>
 </header>
+</main>
 
 <footer><div class="w"><p>SH✡MER Nature · © 2026 3Shamrocks Studio</p></div></footer>
 
 <script>
 var T={
  he:{nav:"SH✡MER העירוני",eb:"בקרוב · COMING SOON",h1:"שומרים על מי שאין לו קול.",
-  sub:"SH✡MER Nature בבנייה. עוד לא זמין להורדה.",cta:"ל-SH✡MER"},
+  sub:"SH✡MER Nature בבנייה. עוד לא זמין להורדה.",cta:"ל-SH✡MER",skip:"דלג לתוכן"},
  en:{nav:"Urban SH✡MER",eb:"COMING SOON",h1:"Guarding what has no voice.",
-  sub:"SH✡MER Nature is under construction. Not available to download yet.",cta:"Go to SH✡MER"},
+  sub:"SH✡MER Nature is under construction. Not available to download yet.",cta:"Go to SH✡MER",skip:"Skip to content"},
  ar:{nav:"شومير الحضري",eb:"قريبًا · COMING SOON",h1:"نحرس من لا صوت له.",
-  sub:"شومير الطبيعة قيد الإنشاء. غير متاح للتنزيل بعد.",cta:"إلى شومير"}
+  sub:"شومير الطبيعة قيد الإنشاء. غير متاح للتنزيل بعد.",cta:"إلى شومير",skip:"تخطَّ إلى المحتوى"}
 };
 function setLang(l){
   document.documentElement.lang=l;

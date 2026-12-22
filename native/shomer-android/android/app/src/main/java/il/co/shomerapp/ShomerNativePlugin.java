@@ -187,7 +187,7 @@ public class ShomerNativePlugin extends Plugin {
       }
     } catch (Throwable e) {}
     JSObject r = new JSObject();
-    r.put("ok", true); r.put("version", 467);   // 209: power + shake also takes firm natural shakes (StrokeShake: gravity removed, hand turns counted), follows the shake sensitivity and the sensor range, clear double buzz when the press is heard. 208: power + shake listens to display AND screen broadcasts, lock press never blocks, easier shake, tick on arm. 207: lock then one press + shake fires; countdown UI failure falls back to the notification. 206: Cancel = the app gold CTA. 205: on-brand countdown. 204: full-screen countdown, no volume SOS
+    r.put("ok", true); r.put("version", 468);   // 252: 209 plus the 17 Dec siren service type (Android 15). 209: power + shake also takes firm natural shakes (StrokeShake: gravity removed, hand turns counted), follows the shake sensitivity and the sensor range, clear double buzz when the press is heard. 208: power + shake listens to display AND screen broadcasts, lock press never blocks, easier shake, tick on arm. 207: lock then one press + shake fires; countdown UI failure falls back to the notification. 206: Cancel = the app gold CTA. 205: on-brand countdown. 204: full-screen countdown, no volume SOS
     r.put("fsi", true); r.put("fsiAllowed", fsiAllowed(c));
     boolean notif = false;
     try { notif = androidx.core.app.NotificationManagerCompat.from(c).areNotificationsEnabled(); } catch (Throwable e) {}

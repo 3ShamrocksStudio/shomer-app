@@ -14,12 +14,17 @@ function start(){
   if(typeof MAP==='undefined'||!MAP||!window.L){ setTimeout(start,700); return; }
   fetch('events-seed.json?nosw&t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(j){
     if(!j||!j.events) return;
-    var layer=L.layerGroup().addTo(MAP), KEEP=90*86400000;
+    var layer=L.layerGroup().addTo(MAP), KEEP=90*86400000; window._newsLayer=layer;
+    var POL={violence:'עבירות נגד גוף',suspicious:'עבירות סדר ציבורי'};
     var evs=j.events.filter(function(e){ return e.pinned || (Date.parse(e.at)||0) >= Date.now()-KEEP; });
     evs.forEach(function(e){
       var c=e.mem?'#0A1628':(COL[e.cat]||COL.other);
       var html='<div style="width:26px;height:26px;border-radius:50%;background:'+c+';border:2px solid '+(e.mem?'#E0A828':'#0A1628')+';box-shadow:0 2px 6px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;color:#fff;font:700 13px sans-serif">'+(e.mem?'🕯':'•')+'</div>';
-      var m=L.marker([e.lat,e.lng],{icon:L.divIcon({className:'',html:html,iconSize:[26,26],iconAnchor:[13,13]}),zIndexOffset:950}).addTo(layer);
+      if(window.SHOMER_PINS) html=SHOMER_PINS.newsPin(e.cat,e.mem);   /* the app's own news pin (Dave 13 Dec 2026) */
+      var sz=window.SHOMER_PINS?36:26;
+      var m=L.marker([e.lat,e.lng],{icon:L.divIcon({className:'sp-pin',html:html,iconSize:[sz,sz],iconAnchor:[sz/2,sz/2],popupAnchor:[0,-sz/2],tooltipAnchor:[0,-sz/2]}),zIndexOffset:950,keyboard:true,title:LBL[e.cat]||'אחר'}).addTo(layer);
+      m._pol=e.mem?null:(POL[e.cat]||null); m._always=!!e.mem;
+      try{ if(!e.mem&&window._lgAdd) _lgAdd('news',COL[e.cat]||COL.other,LBL[e.cat]||'אחר'); }catch(_l){}
       m.bindPopup('<div dir="rtl" style="font:13px Heebo,sans-serif;max-width:250px">'
         +(e.mem?'<div style="color:#9A6C1A;font-weight:700;margin-bottom:4px">🕯 זיכרון · האירוע שבגללו נבנה SH✡MER</div>':'')
         +'<b>'+esc(LBL[e.cat]||'אחר')+'</b> · '+esc(when(e))+' · ~'+esc(e.area&&e.area.he)
@@ -29,6 +34,7 @@ function start(){
         +(e.src2?' · <a href="'+esc(e.src2.url)+'" target="_blank" rel="noopener">מקור: '+esc(e.src2.name)+' ↗</a>':'')
         +'<div style="color:#888;font-size:11px;margin-top:6px">מפרסום בתקשורת · לא נכלל בסטטיסטיקה</div></div>');
     });
+    try{ if(window._applyCatFilter) _applyCatFilter(); if(window.renderLegend) renderLegend(); }catch(_f){}
     var b=document.createElement('div');
     b.textContent=evs.length+' אירועים מפרסומים בתקשורת · לא נכללים בסטטיסטיקה';
     b.style.cssText='position:fixed;top:calc(8px + var(--demo-h,0px));left:50%;transform:translateX(-50%);z-index:9999;background:#0A1628;color:#F5C840;border:1px solid #E0A828;border-radius:999px;padding:6px 14px;font:600 12px Heebo,sans-serif;direction:rtl;pointer-events:none';

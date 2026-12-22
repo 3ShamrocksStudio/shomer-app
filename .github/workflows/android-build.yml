@@ -118,13 +118,22 @@ jobs:
             for (const [d, px] of Object.entries(SIZES)) {
               const dir = path.join(RES, 'mipmap-' + d);
               fs.mkdirSync(dir, { recursive: true });
-              await sharp('assets/icon-fg-src.png').trim().resize(px, px, { fit:'contain',
-                background:{r:0,g:0,b:0,alpha:0} }).png().toFile(path.join(dir,'ic_launcher_foreground.png'));
+              /* Dave 13 Dec 2026: the badge read tiny. Launchers show only the middle 72 of 108dp, so the
+                 badge is sized to 112% of that visible circle: star tips stay in, the badge reads big. */
+              const bs = Math.round(px * 0.75), pad = Math.floor((px - bs) / 2);
+              await sharp(await sharp('assets/icon-fg-src.png').trim().resize(bs, bs, { fit:'contain',
+                background:{r:0,g:0,b:0,alpha:0} }).png().toBuffer())
+                .extend({ top:pad, bottom:px-bs-pad, left:pad, right:px-bs-pad, background:{r:0,g:0,b:0,alpha:0} })
+                .png().toFile(path.join(dir,'ic_launcher_foreground.png'));
               await sharp('assets/icon-bg-src.png').resize(px, px).png()
                 .toFile(path.join(dir,'ic_launcher_background.png'));
               const lp = LEGACY[d];
-              await sharp('assets/icon-src.png').resize(lp, lp).png().toFile(path.join(dir,'ic_launcher.png'));
-              await sharp('assets/icon-src.png').resize(lp, lp).png().toFile(path.join(dir,'ic_launcher_round.png'));
+              const lb = Math.round(lp * 1.12);   /* legacy icons: same big badge on the navy ground, edges bleed */
+              const fgL = await sharp('assets/icon-fg-src.png').trim().resize(lb, lb, { fit:'contain', background:{r:0,g:0,b:0,alpha:0} }).png().toBuffer();
+              const legacy = await sharp('assets/icon-bg-src.png').resize(lp, lp)
+                .composite([{ input: await sharp(fgL).extract({ left:Math.floor((lb-lp)/2), top:Math.floor((lb-lp)/2), width:lp, height:lp }).toBuffer() }]).png().toBuffer();
+              await sharp(legacy).toFile(path.join(dir,'ic_launcher.png'));
+              await sharp(legacy).toFile(path.join(dir,'ic_launcher_round.png'));
               console.log(d + ': adaptive ' + px + 'px, legacy ' + lp + 'px');
             }
           })();
@@ -249,8 +258,9 @@ jobs:
           M=app/src/main/AndroidManifest.xml
           grep -q 'xmlns:tools' "$M" || sed -i 's#<manifest #<manifest xmlns:tools="http://schemas.android.com/tools" #' "$M"
           # KEPT in the Play build (owner requirement - shake must fire an SOS on a locked phone):
-          #   FOREGROUND_SERVICE, FOREGROUND_SERVICE_SPECIAL_USE (ShakeService), FOREGROUND_SERVICE_MEDIA_PLAYBACK
-          #   (AlarmForegroundService), WAKE_LOCK. 204: USE_FULL_SCREEN_INTENT back (alarm-style SOS countdown, big Cancel on the lock screen).
+          #   FOREGROUND_SERVICE, FOREGROUND_SERVICE_SPECIAL_USE (ShakeService AND, since the 17 Dec crash fix,
+          #   AlarmForegroundService: Android 15 forbids mediaPlayback after boot), WAKE_LOCK.
+          #   204: USE_FULL_SCREEN_INTENT back (alarm-style SOS countdown, big Cancel on the lock screen).
           for P in ACCESS_BACKGROUND_LOCATION FOREGROUND_SERVICE_LOCATION SCHEDULE_EXACT_ALARM REQUEST_IGNORE_BATTERY_OPTIMIZATIONS HIGH_SAMPLING_RATE_SENSORS; do
             sed -i "/android.permission.$P\"/d" "$M"
             sed -i "s#<application#    <uses-permission android:name=\"android.permission.$P\" tools:node=\"remove\" />\n    <application#" "$M"
