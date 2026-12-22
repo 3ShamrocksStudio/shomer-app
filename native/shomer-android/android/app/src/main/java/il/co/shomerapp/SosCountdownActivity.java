@@ -77,7 +77,8 @@ public class SosCountdownActivity extends Activity {
   private String ttsPending;
   private Object backCb;
   private CountdownAlarm alarm;
-  private long t0;
+  private long t0, shownAt;
+  static volatile long sOpenedAt;   // 256: the last time this screen opened, also after it closed
   private Typeface black, medium, semi, xbold, frank;
 
   @Override
@@ -94,7 +95,7 @@ public class SosCountdownActivity extends Activity {
     LockSos.clearReveal(this);
     try { if ("button".equals(getIntent().getStringExtra(EXTRA_TRIGGER))) trigger = "button"; } catch (Throwable e) {}
     cd = new SosCountdown(LockSos.seconds(this));
-    sLive = this;
+    sLive = this; sOpenedAt = SystemClock.elapsedRealtime();
     try { black = androidx.core.content.res.ResourcesCompat.getFont(this, R.font.shomer_heebo_black); } catch (Throwable e) { black = Typeface.DEFAULT_BOLD; }
     try { medium = androidx.core.content.res.ResourcesCompat.getFont(this, R.font.shomer_heebo_medium); } catch (Throwable e) { medium = Typeface.DEFAULT; }
     try { semi = androidx.core.content.res.ResourcesCompat.getFont(this, R.font.shomer_heebo_semibold); } catch (Throwable e) { semi = medium; }
@@ -137,6 +138,7 @@ public class SosCountdownActivity extends Activity {
     t0 = SystemClock.elapsedRealtime();
     if (fromNotif > 0 && t0 - fromNotif < cd.SECONDS * 1000L) t0 = fromNotif;
     cd.start(t0);
+    shownAt = SystemClock.elapsedRealtime();
     h.post(frame);   // colour and flash run on the countdown's own clock
     LockSos.log("countdown start (" + cd.SECONDS + " s, " + LockSos.lang(this) + ", " + trigger + ")");
     tick.run();
@@ -450,11 +452,13 @@ public class SosCountdownActivity extends Activity {
     face.setClickable(true); face.setFocusable(true);
     face.setContentDescription(label.getText());
     face.setOnClickListener(v -> userCancel());
-    /* 255: Cancel counts from the moment the finger lands. A click only comes after the finger lifts, so a
+    /* 256: Cancel counts from the moment the finger lands. A click only comes after the finger lifts, so a
        press in the last second (or a slow one) could lose to the end of the countdown and still send.
        The click stays for screen readers and switches. */
     face.setOnTouchListener((v, e) -> {
       if (e.getActionMasked() != android.view.MotionEvent.ACTION_DOWN) return false;
+      long now = SystemClock.elapsedRealtime();
+      if (now - shownAt < 1500 && cd.left(now) > 2) return false;   // the hand may still be shaking: here only a real tap (the click) cancels
       userCancel();
       return true;
     });

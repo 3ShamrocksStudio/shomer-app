@@ -815,12 +815,14 @@ public class ShakeService extends Service implements SensorEventListener {
     if (!pwrOn(this)) return;
     if (AlarmForegroundService.isPlaying() || AlarmPlayer.isPlayingSos() || SosCountdownActivity.sLive != null || NotifCountdown.running()) { LockSos.log("power + shake ignored: an SOS is already running"); return; }
     LockSos.log("power + shake: FIRE " + dt + " ms after the press");
+    final long asked = android.os.SystemClock.elapsedRealtime();
     try {
       Intent i = new Intent(this, SosCountdownActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
       startActivity(i);
     } catch (Throwable e) { LockSos.log("countdown screen start threw " + e.getClass().getSimpleName()); }
     pwrH.postDelayed(() -> {
-      if (SosCountdownActivity.sLive != null) { LockSos.log("power + shake: countdown screen opened"); return; }
+      // 256: opened and already cancelled counts as opened too, so a fast Cancel never starts a second countdown
+      if (SosCountdownActivity.sLive != null || SosCountdownActivity.sOpenedAt >= asked) { LockSos.log("power + shake: countdown screen opened"); return; }
       LockSos.log("power + shake: countdown screen blocked in the background, notification countdown instead");
       NotifCountdown.start(this);
     }, 350);   // a blocked start never throws: look whether the screen came up
