@@ -13,7 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: '257', run: '51016735051', ref: play-final-1222 }
+          - { name: '258', run: '51113911460', ref: play-final2-1222 }
           - { name: '256-control', run: '50994154979', ref: b252 }
     steps:
       - uses: actions/checkout@v4
@@ -24,21 +24,3 @@ jobs:
           mkdir aab; gh run download ${{ matrix.run }} -n shomer-release-aab -D aab; ls -la aab
           F=$(find aab -name '*.aab' | head -1); sha256sum "$F"
           python3 .github/demo/scan_app.py "$F" 5f7afea34a41c52b9861c441684379d847b51636 cand
-  compare:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - name: Same Android code in both files?
-        env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}' }
-        run: |
-          gh run download 50994154979 -n shomer-release-aab -D a; gh run download 51016735051 -n shomer-release-aab -D b
-          python3 - <<'PY'
-          import zipfile,hashlib,glob
-          def m(d):
-              z=zipfile.ZipFile(glob.glob(d+'/**/*.aab',recursive=True)[0]); return {n:hashlib.sha256(z.read(n)).hexdigest() for n in z.namelist() if not n.endswith('/')}
-          a,b=m('a'),m('b')
-          print('CMP files 256: %d, 257: %d'%(len(a),len(b)))
-          for n in sorted(set(a)|set(b)):
-              if a.get(n)!=b.get(n) and not n.startswith('META-INF'): print('CMP differs: '+n)
-          dex=[n for n in b if n.endswith('.dex')]; print('CMP code files: %d, identical: %d'%(len(dex),sum(a.get(n)==b[n] for n in dex)))
-          PY
