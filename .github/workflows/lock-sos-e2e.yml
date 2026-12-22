@@ -17,7 +17,7 @@ jobs:
           pip install -q chatterbox-tts faster-whisper soundfile 2>&1 | tail -3
       - run: |
           mkdir -p s; cat > v.py <<'PY'
-          import torch,soundfile as sf,time
+          import torch,soundfile as sf,time,librosa
           _l=torch.load
           torch.load=lambda *a,**k:_l(*a,**{**k,'map_location':'cpu'})
           from chatterbox.mtl_tts import ChatterboxMultilingualTTS as M
@@ -35,7 +35,7 @@ jobs:
                   t0=time.time(); torch.manual_seed(take*7)
                   a=m.generate(t,language_id=lang,exaggeration=0.35,cfg_weight=0.5,temperature=0.6).squeeze().numpy()
                   f=f's/{k}_{take}.wav'; sf.write(f,a,m.sr)
-                  g,_=w.transcribe(f,language=lang); h=' '.join(x.text.strip() for x in g)
+                  g,_=w.transcribe(librosa.resample(a.astype('float32'),orig_sr=m.sr,target_sr=16000),language=lang); h=' '.join(x.text.strip() for x in g)
                   r=f'HEARD {k}_{take} {len(a)/m.sr:.2f}s made in {time.time()-t0:.0f}s: {h}'; print(r,flush=True); open('s/RESULTS.txt','a').write(r+'\n')
           PY
           python3 v.py
