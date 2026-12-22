@@ -20,6 +20,12 @@ Every SH✡MER feature must work for people who can't see and people who can't h
 2. Alarms and alerts never rely on sound alone: they flash (calmly when reduced motion is on) and vibrate.
 3. Nothing needs a voice call or speech to complete: offer a typed option (the fake call already has one).
 
+**Users who read slowly, shake, or cannot press (Dave, 22 Dec 2026)**
+1. Teach a physical action with one action per line, a picture, and a spoken version. No sentence over about 12 words, no "not this but that".
+2. A practice must be passable, must say what to change after a missed try, and must be reachable again from Settings. "Later" never means never.
+3. Anything started by motion also has a way with a tap, and can be switched off (WCAG 2.5.4). Ask what is easy to do, never what condition someone has, and never store a reason.
+4. No card may cover an SOS countdown or its Cancel, and no help or limit may make a real SOS slower (no forced press-and-hold).
+
 **Everyone**
 1. Respect reduced motion: no flashing faster than 3 times a second, and no animation when the setting is on.
 2. Keep the accessibility statement (`accessibility.html`, he/en/ar) up to date when a feature adds or removes access, and update its date.
