@@ -122,7 +122,7 @@ async def run(b,lang):
     await E("()=>{ var m=document.getElementById('upd-modal'); if(m) m.remove(); document.querySelectorAll('#toasts .toast').forEach(function(t){t.remove();}); }")
     lines=[]
     for ps in ('granted','install-required','default'):
-        await E("(ps)=>{ window.fbForceReconnect=function(){}; FB.connected=true; FB._authReady=true; FB.pushState=ps; document.querySelectorAll('#toasts .toast').forEach(function(t){ if(/מחובר|connected|متصل/.test(t.textContent)&&!/✓/.test(t.textContent)) t.remove(); }); explainStatus(); }",ps); await p.wait_for_timeout(250)
+        await E("(ps)=>{ window.fbForceReconnect=function(){}; FB.ready=true; FB.connected=true; FB._authReady=true; FB.pushState=ps; document.querySelectorAll('#toasts .toast').forEach(function(t){ if(/מחובר|connected|متصل/.test(t.textContent)&&!/✓/.test(t.textContent)) t.remove(); }); explainStatus(); }",ps); await p.wait_for_timeout(250)
     tt=await E("()=>Array.from(document.querySelectorAll('#toasts .toast')).map(function(t){return t.textContent;})")
     tt=[t for t in tt if '✓' in t or '⚠' in t]
     ck(lang,'claims: status lines make no promise about a closed app',len(tt)>=3 and not any(w in ' '.join(tt) for w in ('סגורה','app is closed','backgrounded','مغلق')),tt)
