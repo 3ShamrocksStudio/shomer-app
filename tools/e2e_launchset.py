@@ -205,6 +205,9 @@ async def run(b,lang):
     await p.screenshot(path=f'{OUT}/{lang}-10-no-shomers-line.png')
     await E("()=>{ document.querySelector('#ns-line .ns-go').click(); }"); await p.wait_for_timeout(200)
     ck(lang,'no-SHOMERs line: Send invite opens the existing invite',await E("()=>window.__inv===1"))
+    await E(SET,'none'); await p.wait_for_timeout(300); had=await E(ON); await E("()=>{ var x=document.querySelector('#ns-line .ns-x'); if(x) x.click(); }"); await p.wait_for_timeout(2300)
+    ck(lang,'no-SHOMERs line: X hides it (24 h)',had and not await E(ON) and await E("()=>Date.now()-(+localStorage.getItem('shomer_ns_hidden'))<5000"),had)
+    await E("()=>{ localStorage.removeItem('shomer_ns_hidden'); }")
     await E(SET,'none'); await p.wait_for_timeout(300)
     await c.set_offline(True); await p.wait_for_timeout(2300); ck(lang,'no-SHOMERs line: hidden offline',not await E(ON)); await c.set_offline(False); await E(SET,'none'); await p.wait_for_timeout(300)
     ck(lang,'no-SHOMERs line: back when online and nobody linked',await E(ON))
@@ -215,8 +218,6 @@ async def run(b,lang):
     ck(lang,'no-SHOMERs line: stays hidden during the SOS',not await E(ON))
     await E("()=>{ try{ cancelCountdown(); }catch(e){} try{ resolveSOS(true,{safe:true}); }catch(e){} sosPhase='idle'; sosActive=false; document.body.classList.remove('sos-live'); }"); await p.wait_for_timeout(300)
     await E("()=>{ window._sosPractice=true; }"); await p.wait_for_timeout(2300); ck(lang,'no-SHOMERs line: hidden during practice',not await E(ON)); await E("()=>{ window._sosPractice=false; }")
-    await E(SET,'none'); await p.wait_for_timeout(300); await E("()=>{ var x=document.querySelector('#ns-line .ns-x'); if(x) x.click(); }"); await p.wait_for_timeout(2300)
-    ck(lang,'no-SHOMERs line: X hides it (24 h)',not await E(ON) and await E("()=>Date.now()-(+localStorage.getItem('shomer_ns_hidden'))<5000"))
     ck(lang,'no script errors (no-SHOMERs line)',not p.errs,p.errs); await c.close()
     # 4. iPhone on the landing page
     p=await fresh(b,lang,IPHONE); await p.goto(U+'index.html',wait_until='domcontentloaded'); await p.wait_for_timeout(2500)
