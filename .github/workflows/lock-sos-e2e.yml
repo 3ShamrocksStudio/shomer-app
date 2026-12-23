@@ -13,7 +13,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: '260', run: '51140303840', ref: play-final2-1222 }
+          - { name: '261', run: '51372711002', ref: launch-set-1223 }
+          - { name: '260-control', run: '51140303840', ref: play-final2-1222 }
           - { name: '256-control', run: '50994154979', ref: b252 }
     steps:
       - uses: actions/checkout@v4
@@ -26,3 +27,8 @@ jobs:
           python3 .github/demo/scan_app.py "$F" 5f7afea34a41c52b9861c441684379d847b51636 cand
           mkdir x; unzip -q -o "$F" -d x; W=$(find x -name index.html -path '*public*'); echo "FILE $W"
           grep -ohE "const (TWILIO|INVITE)_BASE=\"[^\"]*\"" "$W" | sed 's/^/ADDR /'; grep -ohE 'fetchTimeout\(INVITE_BASE[^,]*' "$W" | sed 's/^/ADDR /'; grep -oh "APP_VER='[^']*'" "$W" | head -1
+          python3 -c "
+          import zipfile,sys
+          z=zipfile.ZipFile('$F'); d=b''.join(z.read(n) for n in z.namelist() if n.endswith('.dex'))
+          print('DEX WakeRule', b'WakeRule' in d, '| test-only code', any(x in d for x in (b'test.EAR', b'CANCEL AT', b'zlog')))
+          m=z.read('base/manifest/AndroidManifest.xml'); print('MANIFEST accessibility service', b'BIND_ACCESSIBILITY' in m, '| signed', any(n.startswith('META-INF/') and n.endswith(('.RSA','.EC')) for n in z.namelist()))"
