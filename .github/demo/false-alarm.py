@@ -26,7 +26,8 @@ key = lambda k: sh('input keyevent %s' % k)
 near = lambda: emu('sensor set proximity 0'); far = lambda: emu('sensor set proximity 10')
 log = lambda: sh('logcat -d -s ShomerLock:I')
 def awake(): return 'mWakefulness=Awake' in sh('dumpsys power')
-def lit(): return bool(re.search(r'mScreenState=ON|mState=ON|state ON', sh('dumpsys display | grep -m3 -E "mScreenState=|mState="')))
+def disp(): return ' '.join(sh('dumpsys display | grep -oE "(mScreenState|mState|mGlobalDisplayState)=[A-Z]+"').split())
+def lit(): return '=OFF' not in disp()
 def wait(f, s):
     e = time.time() + s
     while time.time() < e:
@@ -38,8 +39,13 @@ def off():
     time.sleep(3)
 def ring():
     emu('gsm call ' + NUM); time.sleep(3.5); emu('gsm accept ' + NUM); key('KEYCODE_CALL'); return wait(lambda: 'mCallState=2' in sh('dumpsys telephony.registry'), 8)
+DIAG = []
 def ear():   # in a call, at the ear: the screen must be dark while the phone is awake, or the case is not what it says
-    ok = ring(); time.sleep(1.5); near(); dark = wait(lambda: not lit(), 6); time.sleep(1.5); return ok and dark and awake()
+    emu('sensor set acceleration 0:9.5:2.4'); ok = ring(); time.sleep(1.5); near(); dark = wait(lambda: not lit(), 6); time.sleep(1.5); up = awake()
+    if not DIAG or not (ok and dark and up):
+        DIAG.append(1)
+        if len(DIAG) < 4: print('  call check: active', ok, 'dark', dark, 'awake', up, '|', disp(), '|', sh('dumpsys power | grep -iE "proximity"')[:500].replace('\n', ' ; '), '|', sh('dumpsys telecom | grep -iE "audio.?route|mRoute|current.?state" | tail -4')[:400].replace('\n', ' ; '), '|', sh('dumpsys window | grep -m1 mCurrentFocus').strip(), '|', sh('dumpsys sensorservice | grep -i proxim')[:400].replace('\n', ' ; '), flush=True)
+    return ok and dark and up
 def down():
     far(); return wait(lit, 5)
 def hang(): emu('gsm cancel ' + NUM); time.sleep(1.2)
@@ -48,29 +54,42 @@ def node(t):
     sh('uiautomator dump /sdcard/u.xml'); x = sh('cat /sdcard/u.xml')
     for n in re.findall(r'<node [^>]*>', x):
         if re.search(r' text="%s' % t, n): b = list(map(int, re.findall(r'\d+', re.search(r'bounds="([^"]*)"', n).group(1)))); return (b[0] + b[2]) // 2, (b[1] + b[3]) // 2
-H = int(re.findall(r'x(\d+)', sh('wm size'))[-1])
-def cancel():   # one tap, once Cancel can be seen
-    wait(lambda: 'OPENED at' in log() or 'notification countdown start' in log(), 3); time.sleep(.8)
-    if 'notification countdown start' in log() and 'countdown start (' not in log().replace('notification countdown start (', ''): xy = node('Cancel') or (540, H - 347)
-    else: xy = (540, H - 347)
-    sh('input swipe %d %d %d %d 110' % (*xy, *xy)); ok = wait(lambda: 'cancelled at' in log(), 2.5)
-    if not ok:
-        for _ in range(2):
-            sh('input swipe %d %d %d %d 110' % (*xy, *xy))
-            if wait(lambda: 'cancelled at' in log(), 1.5): break
-        else: time.sleep(9)
-    return ok and 'FIRE (lock)' not in log()
+def spot():   # where Cancel really is now: the phone may have turned sideways while it was shaken
+    a = re.findall(r'CANCEL AT (\d+) (\d+) size (\S+) window (\S+)', log())
+    if a: SEEN.add(a[-1][3]); return int(a[-1][0]), int(a[-1][1])
+    if 'handed to the screen' in log() or 'notification countdown start' not in log(): return None
+    xy = node('Cancel, I')
+    if not xy: sh('cmd statusbar expand-notifications'); time.sleep(1); xy = node('Cancel, I')
+    return xy
+SEEN = set()
+def cancel():   # one tap on Cancel, 0.8 s after it can be seen
+    wait(lambda: 'OPENED at' in log() or 'notification countdown start' in log(), 3); time.sleep(.8); ok = None
+    for k in range(3):
+        xy = spot()
+        if not xy: print('   Cancel not found', sh('dumpsys window | grep -m1 mCurrentFocus').strip(), flush=True); continue
+        sh('input swipe %d %d %d %d 110' % (*xy, *xy)); hit = wait(lambda: 'cancelled at' in log(), 2)
+        if ok is None: ok = hit
+        if hit: break
+    if 'cancelled at' not in log(): time.sleep(9)
+    if 'FIRE (lock)' in log():   # it reached the stub: stop the siren so that the next case starts clean
+        for k in range(4):
+            o = subprocess.run(['timeout', '60', 'python3', '-u', os.path.join(os.path.dirname(__file__), 'locksos.py'), 'stop'], capture_output=True, text=True).stdout
+            if 'stopped' in o: break
+        print('   ran out, siren stopped:', o.strip()[-60:], flush=True)
+    return bool(ok)
 R = collections.OrderedDict(); T0 = time.time()
 def case(name, want, steps, n):
     for i in range(n):
         if time.time() - T0 > 62 * 60: print('TIME UP before', name, i); return
-        off(); far(); sh('logcat -c'); r = R.setdefault((name, want), [0, 0, 0, 0])   # tries, countdowns, first-tap cancels, not run
+        emu('sensor set acceleration 0:9.8:0.5'); time.sleep(1); off(); far(); sh('logcat -c'); r = R.setdefault((name, want), [0, 0, 0, 0])   # tries, countdowns, first-tap cancels, not run
         ok = steps(i)
         if ok is False: r[3] += 1; print('NOT RUN |', name, i, '| lit', lit(), 'awake', awake(), flush=True)
         else:
             time.sleep(1.2); f = fired(); r[0] += 1; r[1] += f; c = ''
             if f: k = cancel(); r[2] += k; c = ' cancel on the first tap: %s' % k
             L = [re.sub(r'.*ShomerLock: ', '', l)[:70] for l in log().split('\n') if re.search('power|dark|FIRE|start|cancelled', l)]
+            tl = re.findall(r'TOUCH action 0 .*|CANCEL AT .*', log()) if f and not k else []
+            for q in tl[:6]: print('   ', q)
             print('%s | %s #%d | countdown %s%s | %s' % ('ok ' if f == want else 'BAD', name, i, f, c, ' ; '.join(L[:9])), flush=True)
         emu('gsm cancel ' + NUM); far(); time.sleep(.6)
         if not awake(): key('KEYCODE_WAKEUP')
@@ -101,5 +120,5 @@ case('one tap on "Need help? Tap here"', True, shade, 3)
 case('SOS: press + shake', True, seq(press, z(.4), real), 10)
 case('SOS: right after a call, two presses + shake', True, seq(c(ear), c(hang), c(down), z(1), press, z(1.2), press, z(.4), real), 8)
 case('SOS: in a call, phone still near, press + shake', True, seq(c(ear), press, z(.4), real), 6)
-print('=== RESULT', 'locked' if LOCK else 'no lock')
+print('countdown window sizes seen', SEEN); print('=== RESULT', 'locked' if LOCK else 'no lock')
 for (n, w), (t, f, k, x) in R.items(): print('%-62s tries %2d | countdowns %2d | wanted %2d%s%s' % (n, t, f, t if w else 0, ' | stopped by the first tap %d of %d' % (k, f) if f else '', ' | not run %d' % x if x else ''))
