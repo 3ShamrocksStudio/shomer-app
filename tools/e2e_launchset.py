@@ -9,7 +9,8 @@ workflow's netwall on the machine. The database is faked in the page; nothing is
 Usage: python3 tools/e2e_launchset.py OUTDIR    (c) 2026 3Shamrocks Studio (Dave Markovich). All rights reserved."""
 import asyncio, json, os, sys, urllib.parse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import _offline   # no test reaches the live service
-from e2e_practice_harness import serve, page, launch, state, async_playwright
+from e2e_practice_harness import serve, page, state, async_playwright
+async def launch(pw): return await pw.chromium.launch(args=['--no-sandbox','--disable-gpu'])   # one process per page: closing a page must not close the browser
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); OUT=sys.argv[1] if len(sys.argv)>1 else 'launchset-out'; os.makedirs(OUT,exist_ok=True)
 PORT=8861; U='http://127.0.0.1:%d/'%PORT; R=[]
 NAMES={'he':'דנה','en':'Dana','ar':'دانا'}; LOC={'he':'he-IL','en':'en-US','ar':'ar'}
