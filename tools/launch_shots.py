@@ -1,6 +1,7 @@
 """Launch screen captures from v471 on a simulated phone (Playwright, Chromium).
 Demo names only (נועה, יוסי, אבי, דנה); SOS runs in practice mode, so nothing is sent.
 Network beyond 127.0.0.1 is blocked except map tiles, fonts and the map library."""
+import _offline  # the browser reaches only this machine and static map/font sources, from its first request
 import asyncio, json, os, sys, time
 from playwright.async_api import async_playwright
 BASE="http://127.0.0.1:8899/shomer.html"; OUT=sys.argv[1] if len(sys.argv)>1 else "out"; os.makedirs(OUT,exist_ok=True)
@@ -29,7 +30,7 @@ SEED="""(arg)=>{ const now=Date.now(); const g=gdState();
  try{ if(typeof MAP!=='undefined'&&MAP){ MAP.setView([arg.me[0]-0.0004,arg.me[1]],17,{animate:false}); window._shotView=[arg.me[0]-0.0004,arg.me[1]]; } }catch(e){}
  return 'ok '+g.pairs.length; }"""
 async def page(b, lang="he", video=None, people=None):
-    kw=dict(viewport={"width":360,"height":640},device_scale_factor=3,locale="he-IL" if lang=="he" else "en-US",
+    kw=dict(service_workers="block",viewport={"width":360,"height":640},device_scale_factor=3,locale="he-IL" if lang=="he" else "en-US",
             geolocation={"latitude":ME[0],"longitude":ME[1],"accuracy":10},permissions=["geolocation"],timezone_id="Asia/Jerusalem")
     if video: kw.update(record_video_dir=video,record_video_size={"width":1080,"height":1920})
     ctx=await b.new_context(**kw); pg=await ctx.new_page()
