@@ -1,0 +1,22 @@
+name: CPR beat and figure in sync
+# The CPR figure must press on the beep. Local copy of this branch only, behind the test wall: the live service
+# is refused for the whole run. Output: artifact cprsync-out (numbers per language, frames for the video).
+# (c) 2026 3Shamrocks Studio (Dave Markovich). All rights reserved.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['cprsync*']
+jobs:
+  sync:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q playwright; python3 -m playwright install --with-deps chromium >/dev/null
+      - name: Cut the live service off, for the whole run
+        run: bash .github/demo/netwall.sh on
+      - name: Beep against deepest press, he / en / ar, then the frames
+        run: bash .github/demo/netwall.sh check && python3 -u tools/e2e_cpr_sync.py cprsync-out; bash .github/demo/netwall.sh report | tee -a cprsync-out/RESULTS.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: cprsync-out, path: cprsync-out }
