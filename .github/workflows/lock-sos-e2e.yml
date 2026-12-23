@@ -13,15 +13,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: '261', run: '51372711002', ref: launch-set-1223 }
-          - { name: '260-control', run: '51140303840', ref: play-final2-1222 }
+          - { name: '262', run: '51393415287', ref: a428931ac1014ab9cd6b694d859d284ad513b270 }
           - { name: '256-control', run: '50994154979', ref: b252 }
     steps:
       - uses: actions/checkout@v4
       - name: Scan
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          git fetch -q --depth=1 origin 5f7afea34a41c52b9861c441684379d847b51636; git fetch -q --depth=1 origin ${{ matrix.ref }}:cand
+          git fetch -q --depth=1 origin 5f7afea34a41c52b9861c441684379d847b51636; git fetch -q --depth=1 origin ${{ matrix.ref }} && git branch -f cand FETCH_HEAD
           mkdir aab; gh run download ${{ matrix.run }} -n shomer-release-aab -D aab; ls -la aab
           F=$(find aab -name '*.aab' | head -1); sha256sum "$F"
           python3 .github/demo/scan_app.py "$F" 5f7afea34a41c52b9861c441684379d847b51636 cand
@@ -32,3 +31,6 @@ jobs:
           z=zipfile.ZipFile('$F'); d=b''.join(z.read(n) for n in z.namelist() if n.endswith('.dex'))
           print('DEX WakeRule', b'WakeRule' in d, '| test-only code', any(x in d for x in (b'test.EAR', b'CANCEL AT', b'zlog')))
           m=z.read('base/manifest/AndroidManifest.xml'); print('MANIFEST accessibility service', b'BIND_ACCESSIBILITY' in m, '| signed', any(n.startswith('META-INF/') and n.endswith(('.RSA','.EC')) for n in z.namelist()))"
+          echo "COMMIT compared with $(git rev-parse cand)"
+          for w in shomer.html version.json sw.js; do P=$(find x -path "*public/$w" | head -1); [ -n "$P" ] && { cmp -s "$P" <(git show cand:$w) && echo "COPY $w identical" || echo "COPY $w DIFFERENT"; echo "COPY $w sha256 $(sha256sum < "$P" | cut -c1-64)"; } || echo "COPY $w not in the file"; done
+          grep -aoE '1\.0\.2[0-9]{2}' <(cat x/base/manifest/AndroidManifest.xml) | sort -u | sed 's/^/VERSION /'
