@@ -61,7 +61,7 @@ def spot():   # where Cancel really is now: the phone may have turned sideways w
     if a: SEEN.add(a[-1][3]); return int(a[-1][0]), int(a[-1][1])
     if 'handed to the screen' in log() or 'notification countdown start' not in log(): return None
     return heads()
-PIC = []
+PIC = []; MISS = []
 def shot(tag):   # a small picture in the log, twice, so that the place of the tap can be checked by eye
     if len(PIC) < 3: PIC.append(1); im = Image.open('/tmp/s.png').convert('RGB').crop((0, 0, 1080, 1100)).resize((432, 440)); b = io.BytesIO(); im.save(b, 'JPEG', quality=50); print('PIC', tag, base64.b64encode(b.getvalue()).decode(), flush=True)
 def heads():   # the banner of the countdown on an unlocked phone: "Cancel, I'm OK" is the first button under the red SOS mark
@@ -69,7 +69,9 @@ def heads():   # the banner of the countdown on an unlocked phone: "Cancel, I'm 
     im = Image.open('/tmp/s.png').convert('RGB'); red = None
     for y in range(40, min(1500, im.size[1]), 3):
         if any((lambda c: c[0] > 200 and c[1] < 70 and c[2] < 90)(im.getpixel((x, y))) for x in range(50, 180, 4)): red = y; break
-    shot('banner, red mark at %s' % red)
+    if red is None and len(MISS) < 6:
+        MISS.append(1); b = io.BytesIO(); f = im.resize((im.size[0] // 3, im.size[1] // 3)); f.save(b, 'JPEG', quality=45); print('PIC no-banner', base64.b64encode(b.getvalue()).decode())
+        print('   no banner | %s | %s | %s | posted %s' % (im.size, disp(), sh('dumpsys window | grep -E "mCurrentFocus|isKeyguardShowing=|mDreaming"').split(), sh('dumpsys notification --noredact | grep -E "NotificationRecord.*shomer" | cut -c1-170')), [l[-90:] for l in log().split('\n')[-9:]], sh('logcat -d | grep -iE "headsup|HeadsUp|FullScreenIntent|NotifInterrupt" | tail -8')[-900:], flush=True)
     return (int(im.size[0] * .31), red + 189) if red else None
 SEEN = set()
 def cancel():   # one tap on Cancel, 0.8 s after it can be seen
@@ -91,7 +93,7 @@ def cancel():   # one tap on Cancel, 0.8 s after it can be seen
     return bool(ok)
 R = collections.OrderedDict(); T0 = time.time()
 def case(name, want, steps, n):
-    if ONLY and ONLY not in name: return
+    if ONLY and not re.search(ONLY, name): return
     for i in range(n):
         if time.time() - T0 > 62 * 60: print('TIME UP before', name, i); return
         emu('sensor set acceleration 0:9.8:0.5'); time.sleep(1); off(); far(); sh('logcat -c'); r = R.setdefault((name, want), [0, 0, 0, 0])   # tries, countdowns, first-tap cancels, not run
