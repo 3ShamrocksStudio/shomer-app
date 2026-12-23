@@ -18,6 +18,9 @@ package il.co.shomerapp;
  * arm swings), and is only a pause between jerks when it comes 450..900 ms after the last one.
  * Walking, running, car bumps and drops cannot do this: they push hard one way (up), but the way back
  * is gravity only, never more than 1 g, so a reversing stroke above the threshold never comes.
+ * 261 (23 Dec 2026): a phone in the air reads almost nothing. FF_MS of that (a fall of about 12 cm) means tossed or
+ * dropped: what was counted is wiped and nothing counts for FF_MUTE after the last such moment, so the bounces and
+ * tumbles on a bed or a floor are not strokes. An up and down shake passes near zero far quicker than that.
  * (c) 2026 3Shamrocks Studio (Dave Markovich). All rights reserved.
  */
 final class StrokeShake {
@@ -28,6 +31,9 @@ final class StrokeShake {
   static final long WARM_MS = 250;
   static final double STEP_G = 1.0, DOWN_G = 1.6;
 
+  static final double FF_G = 0.35; static final long FF_MS = 160, FF_MUTE = 1000;
+
+  private long ffFrom = -1, ffLast = Long.MIN_VALUE / 4;
   final double THR, THR_LO;
   private double gx, gy, gz; private long lastT = -1, startT;
   private boolean above; private double px, py, pz, pm; private long pt;   // the stroke being measured
@@ -50,6 +56,15 @@ final class StrokeShake {
     if (lastT < 0) {   // gravity starts as 1 g in the direction of the first sample (it may be mid-stride)
       double m0 = Math.sqrt(x * x + y * y + z * z); if (m0 < 0.1 * G) return false;
       gx = x * G / m0; gy = y * G / m0; gz = z * G / m0; startT = lastT = t; return false;
+    }
+    if (x * x + y * y + z * z < FF_G * FF_G * G * G) {
+      if (ffFrom < 0) ffFrom = t;
+      if (t - ffFrom >= FF_MS) ffLast = t;
+    } else ffFrom = -1;
+    if (t - ffLast < FF_MUTE) {   // in the air, or just landed: start over, "down" may be another way now
+      above = false; n = 0; lt = -1; sn = 0; stepAbove = false; startT = lastT = t;
+      double m1 = Math.sqrt(x * x + y * y + z * z); if (m1 > 0.5 * G) { gx = x * G / m1; gy = y * G / m1; gz = z * G / m1; }
+      return false;
     }
     long dt = Math.max(1, Math.min(200, t - lastT)); lastT = t;
     double a = dt / ((t - startT < WARM_MS ? WARM_TAU : TAU_MS) + dt);

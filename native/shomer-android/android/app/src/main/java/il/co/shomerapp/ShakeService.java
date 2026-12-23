@@ -714,7 +714,7 @@ public class ShakeService extends Service implements SensorEventListener {
      SCREEN_ON/OFF broadcasts come late and quick on-off-on flips can be merged into one (emulator test:
      3 quick presses looked like 1). The broadcasts are the fallback when no display listener can be added. */
   private android.hardware.display.DisplayManager pwrDm;
-  private Boolean pwrLastOn;
+  private final WakeRule wake = new WakeRule();   // 261: a press, or only the phone leaving the ear?
   private final android.hardware.display.DisplayManager.DisplayListener pwrDl = new android.hardware.display.DisplayManager.DisplayListener() {
     @Override public void onDisplayAdded(int id) {}
     @Override public void onDisplayRemoved(int id) {}
@@ -722,15 +722,39 @@ public class ShakeService extends Service implements SensorEventListener {
       if (id != android.view.Display.DEFAULT_DISPLAY || pwrDm == null) return;
       android.view.Display d = pwrDm.getDisplay(id); if (d == null) return;
       boolean on = d.getState() == android.view.Display.STATE_ON || d.getState() == android.view.Display.STATE_VR;
-      pwrPress(on);
+      boolean awake = false;
+      try { PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE); awake = pm != null && pm.isInteractive(); } catch (Throwable e) {}
+      pwrWake(wake.display(on, awake), on);
     }
   };
+  /* 261: only while the screen is dark in a call: is the phone still at the ear? */
+  private SensorManager proxSm;
+  private final SensorEventListener proxL = new SensorEventListener() {
+    @Override public void onSensorChanged(SensorEvent e) { wake.proximity(e.values[0] < Math.min(e.sensor.getMaximumRange(), 5f)); }
+    @Override public void onAccuracyChanged(Sensor s, int a) {}
+  };
+  private void proxOn() {
+    if (proxSm != null) return;
+    try {
+      SensorManager m = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
+      Sensor p = m == null ? null : m.getDefaultSensor(Sensor.TYPE_PROXIMITY);
+      if (p != null && m.registerListener(proxL, p, SensorManager.SENSOR_DELAY_NORMAL)) proxSm = m;
+    } catch (Throwable e) {}   // no answer: the next screen-on counts as a press, as before
+  }
+  private void proxOff() {
+    try { if (proxSm != null) proxSm.unregisterListener(proxL); } catch (Throwable e) {}
+    proxSm = null;
+  }
+  private void pwrWake(int w, boolean on) {
+    if (wake.dark()) proxOn(); else proxOff();
+    if (w == WakeRule.PRESS_ON) pwrPress(true);
+    else if (w == WakeRule.PRESS_OFF) pwrPress(false);
+    else if (w == WakeRule.DARK) LockSos.log("screen dark, phone awake (near the ear): not a press");
+  }
 
   /** v466: display listener AND screen on/off broadcast both feed this; whichever arrives first counts,
-   *  the other is the same state and is dropped here (some Samsungs report display changes late or merged). */
+   *  the other is the same state and is dropped in WakeRule (some Samsungs report display changes late or merged). */
   private void pwrPress(boolean on) {
-    if (pwrLastOn != null && pwrLastOn == on) return;   // same state again: brightness, or the twin event
-    pwrLastOn = on;
     if (on) pwrStrokeConfig();   // v467: the shake sensitivity and the sensor's range, before the window opens
     int r = pwr.press(android.os.SystemClock.elapsedRealtime(), on);
     LockSos.log("power press, screen " + (on ? "on" : "off") + (r == PowerShake.ARM ? ": window open 6 s" : r == PowerShake.DISARM ? ": window closed (another press)" : ""));
@@ -756,13 +780,13 @@ public class ShakeService extends Service implements SensorEventListener {
     try {
       android.hardware.display.DisplayManager dm = (android.hardware.display.DisplayManager) getSystemService(Context.DISPLAY_SERVICE);
       android.view.Display d = dm.getDisplay(android.view.Display.DEFAULT_DISPLAY);
-      pwrLastOn = d != null && d.getState() == android.view.Display.STATE_ON;
+      wake.start(d != null && d.getState() == android.view.Display.STATE_ON);
       dm.registerDisplayListener(pwrDl, new android.os.Handler(android.os.Looper.getMainLooper()));
       pwrDm = dm;
       LockSos.log("power + shake listening (display)");
     } catch (Throwable e) { pwrDm = null; }
     pwrRx = new BroadcastReceiver() {
-      @Override public void onReceive(Context c, Intent i) { pwrPress(Intent.ACTION_SCREEN_ON.equals(i.getAction())); }
+      @Override public void onReceive(Context c, Intent i) { boolean on = Intent.ACTION_SCREEN_ON.equals(i.getAction()); pwrWake(wake.broadcast(on), on); }
     };
     IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_ON);
     f.addAction(Intent.ACTION_SCREEN_OFF);
@@ -774,6 +798,7 @@ public class ShakeService extends Service implements SensorEventListener {
     pwrRx = null;
     try { if (pwrDm != null) pwrDm.unregisterDisplayListener(pwrDl); } catch (Throwable e) {}
     pwrDm = null;
+    proxOff();
     pwrSensorOff();
   }
 
