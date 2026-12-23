@@ -67,10 +67,10 @@ def shot(tag):   # a small picture in the log, twice, so that the place of the t
 def heads():   # the banner of the countdown on an unlocked phone: "Cancel, I'm OK" is the first button under the red SOS mark
     open('/tmp/s.png', 'wb').write(subprocess.run(['adb', 'exec-out', 'screencap', '-p'], capture_output=True).stdout)
     im = Image.open('/tmp/s.png').convert('RGB'); red = None
-    for y in range(40, 1500, 3):
+    for y in range(40, min(1500, im.size[1]), 3):
         if any((lambda c: c[0] > 200 and c[1] < 70 and c[2] < 90)(im.getpixel((x, y))) for x in range(50, 180, 4)): red = y; break
     shot('banner, red mark at %s' % red)
-    return (int(im.size[0] * .27), red + 283) if red else None
+    return (int(im.size[0] * .31), red + 189) if red else None
 SEEN = set()
 def cancel():   # one tap on Cancel, 0.8 s after it can be seen
     wait(lambda: 'OPENED at' in log() or 'notification countdown start' in log(), 3); time.sleep(.8); ok = None

@@ -12,5 +12,5 @@ adb shell am start -n $P/.MainActivity >/dev/null; sleep 32
 py(){ timeout 100 python3 -u $D/locksos.py "$@" 2>&1 | tail -1; }
 for k in 1 2 3 4 5; do o=$(py setup); echo "$o"; echo "$o" | grep -q "^setup" && break; sleep 15; done; py lang en
 adb shell settings put global hide_error_dialogs 1; adb shell input keyevent KEYCODE_HOME; sleep 40
-[ "$LOCK" = no ] && { adb shell locksettings set-disabled true; adb shell settings put system accelerometer_rotation 0; } || adb shell locksettings set-pin 1234
+[ "$LOCK" = no ] && { adb shell locksettings set-disabled true; adb shell wm user-rotation lock 0; } || adb shell locksettings set-pin 1234
 python3 -u $D/false-alarm.py "$LOCK"
