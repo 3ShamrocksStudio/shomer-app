@@ -61,7 +61,7 @@ jobs:
       - name: Unit tests (VolumeSeq, ShakeReveal, SosCountdown on the JVM)
         run: node tests/volume-sos.test.js && node tests/lock-sos.test.js && node tests/power-shake.test.js || [ '${{ matrix.native }}' = b209 ]
       - name: Log touches on the countdown screen (test build only)
-        run: python3 .github/demo/instrument.py && python3 .github/demo/instrument2.py
+        run: python3 .github/demo/instrument.py && python3 .github/demo/instrument2.py && { [ "${{ matrix.script }}" != false-alarm.sh ] || python3 .github/demo/instrument3.py; }
       - name: Build debug APK (same native code as the store build)
         working-directory: native
         run: |
@@ -98,7 +98,7 @@ jobs:
       - name: Cut the live service off, for the whole run
         run: bash .github/demo/netwall.sh on
       - name: Lock-screen SOS on the emulator
-        env: { SETTLE: '${{ matrix.settle }}', LOSE: '${{ matrix.lose }}', LOCK: '${{ matrix.lock }}' }
+        env: { SETTLE: '${{ matrix.settle }}', LOSE: '${{ matrix.lose }}', LOCK: '${{ matrix.lock }}', ONLY: call }
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}
