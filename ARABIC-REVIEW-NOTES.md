@@ -18,19 +18,20 @@ These are emergency/SOS/disclaimer strings. A mistranslation here is dangerous.
 | 100 — Police | 100 — الشرطة (إسرائيل) | High. Official term. |
 | 101 — Magen David Adom (medical) | 101 — نجمة داوود الحمراء (إسعاف) | High. MDA = نجمة داوود الحمراء is the standard Arabic name. |
 | 102 — Fire & Rescue | 102 — الإطفاء والإنقاذ | High. |
-| 1201 — ZAKA | 1201 — زاكا | Transliteration of the org name (no standard Arabic). Verify. |
-| 1202 — Shin Bet | 1202 — الشاباك | High. Common Arabic name for the agency. |
+| 1201 - ERAN (emotional first aid) | 1201 - عيران | High. Number checked against gov.il "Where to Turn". |
+| 1230 - Yedidim | 1230 - يديديم | Transliteration of the org name. Number checked against Yedidim's own site. |
+| 118 - Welfare hotline | 118 - مركز الرفاه | High. Number checked against gov.il "Where to Turn". |
 | "EMERGENCY — calling for help" (SOS strobe) | "طوارئ — نطلب المساعدة" | High. |
 | "SOS nearby" (incoming banner) | "نداء استغاثة قريب" | High. |
 | "Distress" (SOS type fallback) | "استغاثة" | High. |
 | SOS type labels (assault/violence/stalking/theft/drugs/medical) | LANGS.ar l1–l6 (اعتداء جنسي / عنف / مطاردة / سرقة / مخدرات / طبي) | Medium-High. Verify register. |
 | Lock-screen SOS steps (iPhone/Android/Shake) | آيفون… أندرويد… هزّة شومير… | High. |
 | PIN cancel note — "never a fingerprint" | "وليس بصمة إصبع أبداً" | High. |
-| Mutual check-in — "'Are you OK?' … your guardian is alerted" | "„هل أنت بخير؟" … يُنبَّه حارسك" | High. |
+| Mutual check-in - "'Are you OK?' … your SHOMER is alerted" | "„هل أنت بخير؟" … يُنبَّه حارسك" | High. |
 
 ## 🟡 Judgment calls worth a glance
 - **Brand vs. role.** "SHOMER" (the product) → transliterated **شومير**. The role "a SHOMER"
-  (a guardian) → **حارس** (pl. حُرّاس). The Hebrew word *shomer* literally means guardian/keeper,
+  → **حارس** (pl. حُرّاس). The Hebrew word *shomer* literally means keeper,
   so this split keeps the brand recognizable while the role reads naturally. Confirm you're happy
   with شومير as the brand spelling.
 - **"My SHOMERs"** (the trusted circle) → **حُرّاسي**. Confident.
