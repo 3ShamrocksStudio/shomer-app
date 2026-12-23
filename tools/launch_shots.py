@@ -104,6 +104,7 @@ async def main():
         await scene(b,"g1_map")
         await scene(b,"g4_shomers","()=>{op('sh-circles'); return 'ok'}",2200,people=far)
         await scene(b,"g6_cpr_step4","()=>{op('sh-guide'); openGuideTopic('cpr'); setTimeout(function(){try{gdStepGo(3)}catch(e){} try{var e=document.getElementById('gd-sp'); if(e) e.scrollIntoView({block:'start'});}catch(e){}},700); return (typeof gdStepGo)}",3200)
+        await scene(b,"g5_countdown","()=>{try{practiceSOS()}catch(e){return 'err '+e.message} return 'ok'}",4600)
         await scene(b,"f2_incoming","()=>{showIncomingSOS('u0','נועה',{lat:32.0789,lng:34.7729,ts:Date.now(),name:'נועה'},0); window._shotView=[32.0805,34.7740]; window._shotZoom=16; return 'ok'}",2500)
         await scene(b,"f3_lock","()=>{window._pwrOK=true; try{pwrStepOpen()}catch(e){return 'err '+e.message} return 'ok'}",2500)
         await scene(b,"f5_cpr","()=>{op('sh-guide'); openGuideTopic('cpr'); return 'ok'}",2200)
