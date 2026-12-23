@@ -38,7 +38,8 @@
 (function(){ try{ var u=new URL(location.href), t=u.searchParams.get('g'); if(!t) return;
   var c=(u.searchParams.get('c')||'').replace(/\D/g,'').slice(0,4);
   var gb=(u.searchParams.get('gb')||'').replace(/[^a-z0-9.]/gi,'').slice(0,200);
-  localStorage.setItem('shomer_pending_invite', JSON.stringify({tok:t, code:c, gb:gb, ts:Date.now()})); }catch(e){} })();
+  var nm=''; try{ var _h=(location.hash||'').match(/[#&]n=([^&]+)/); if(_h) nm=decodeURIComponent(_h[1]).replace(/[<>]/g,'').slice(0,24); }catch(_e){}
+  localStorage.setItem('shomer_pending_invite', JSON.stringify({tok:t, nm:nm, code:c, gb:gb, ts:Date.now()})); }catch(e){} })();
 </script>
 <script>
  window.SHOMER_FB = {
