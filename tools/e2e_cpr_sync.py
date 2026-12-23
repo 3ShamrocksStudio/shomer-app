@@ -12,7 +12,7 @@ def serve():
     class Q(http.server.SimpleHTTPRequestHandler):
         def log_message(self,*a): pass
     s=http.server.ThreadingHTTPServer(('127.0.0.1',PORT),functools.partial(Q,directory=ROOT)); threading.Thread(target=s.serve_forever,daemon=True).start()
-def state(lang): return {"onboarded":True,"lang":lang,"user":{"name":"Tester","phone":"","ageBand":"18_39"},"consent":{"share":False,"tos":True,"ts":1,"ver":"2026-07-10-draft"},"_lastVerSeen":"v470","ageAsked":1}   # a returning user: the age question was already answered
+def state(lang): return {"onboarded":True,"lang":lang,"user":{"name":"Tester","phone":"","ageBand":"18_39"},"consent":{"share":False,"tos":True,"ts":1,"ver":"2026-07-10-draft"},"_lastVerSeen":"v470","ageAsked":1,"tourDone":True}   # a returning user: the age question was already answered
 SAMPLER="""
 window.__S=[]; (function loop(){ try{ if(CPR&&CPR.on&&CPR.ctx&&CPR.times.length){ var g=document.querySelector('svg.gd-art-svg linearGradient[id^="f9c"][id$="g"]');
   if(g){ var s=g.ownerSVGElement; while(s.ownerSVGElement) s=s.ownerSVGElement; var c=CPR.ctx;
@@ -35,7 +35,7 @@ async def open_card(b,lang,video=None):
     c=await b.new_context(**kw); p=await c.new_page(); p.errs=[]; p.on('pageerror',lambda e:p.errs.append(str(e)[:200]))
     async def g(r): await (r.continue_() if r.request.url.startswith('http://127.0.0.1') and r.request.method=='GET' else r.abort())
     await p.route('**/*',g)
-    await p.add_init_script("if(!localStorage.getItem('shomer_state_v1')) localStorage.setItem('shomer_state_v1',%s);"%json.dumps(json.dumps(state(lang)))+SAMPLER)
+    await p.add_init_script("localStorage.setItem('shomerTourDone','1');"+"if(!localStorage.getItem('shomer_state_v1')) localStorage.setItem('shomer_state_v1',%s);"%json.dumps(json.dumps(state(lang)))+SAMPLER)
     await p.goto('http://127.0.0.1:%d/shomer.html'%PORT,wait_until='domcontentloaded'); await p.wait_for_timeout(6000)
     await p.evaluate("()=>{ try{ openGuide(); }catch(e){} openGuideTopic('cpr'); }"); await p.wait_for_timeout(1500)
     await p.evaluate("()=>{ gdStepGo(3); try{ gdAutoStop(); }catch(e){} }"); await p.wait_for_timeout(800)   # step 4, steps stay put
@@ -46,17 +46,17 @@ async def open_card(b,lang,video=None):
     await p.screenshot(path=os.path.join(OUT,'open-%s.png'%lang)); print('open',lang,info)
     return c,p
 async def tap_beat(p):
-    try: await p.click('#cpr-btn',timeout=5000)
+    try: await p.click('#cpr-btn',timeout=5000); return 'screen tap'
     except Exception as e:
         print('tap by script (page click not possible:',str(e).split(chr(10))[0][:80],')')
-        await p.evaluate("()=>{ var b=document.getElementById('cpr-btn'); b.scrollIntoView({block:'center'}); b.click(); }")
+        await p.evaluate("()=>{ var b=document.getElementById('cpr-btn'); b.scrollIntoView({block:'center'}); b.click(); }"); return 'SCRIPT tap (covered)'
 async def ev(p,name,js=None):
     await p.evaluate("(n)=>{ window.__ev=n; }",name)
     if js: await p.evaluate(js)
 async def run(b,lang,secs,fix,log):
     c,p=await open_card(b,lang)
     if not fix: await p.evaluate("()=>{ window.cprSyncFig=function(){}; }")
-    await tap_beat(p); await p.wait_for_timeout(3200)                    # tap; the spoken line, then the beat
+    how=await tap_beat(p); await p.wait_for_timeout(3200)                    # tap; the spoken line, then the beat
     lbl=await p.evaluate("()=>{ var l=document.getElementById('cpr-lbl'); return l?l.textContent:''; }")
     cdp=await c.new_cdp_session(p); t=0
     plan=[(15,'stop',"()=>cprStop()"),(17,'restart',"()=>cprStart(1)"),(25,'step 5',"()=>gdStepGo(4)"),(28,'step 4 again',"()=>gdStepGo(3)"),
@@ -67,7 +67,13 @@ async def run(b,lang,secs,fix,log):
             await cdp.send('Page.setWebLifecycleState',{'state':'frozen'}); await asyncio.sleep(5); await cdp.send('Page.setWebLifecycleState',{'state':'active'}); t+=5; await ev(p,'back')
     await p.wait_for_timeout(int((secs-t)*1000))
     S=await p.evaluate("()=>__S"); n=await p.evaluate("()=>CPR.n")
-    line='%s %-2s %3ds beeps %d label "%s" | %s | page errors %d'%('AFTER ' if fix else 'BEFORE',lang,secs,n,lbl,score(S),len(p.errs))
+    close=''
+    if fix:   # close the card with the sheet's own X, as a person would: the beat must stop
+        try:
+            await p.click('#sh-guide .sh-x',timeout=5000); n1=await p.evaluate("()=>CPR.n"); await p.wait_for_timeout(2500)
+            st=await p.evaluate("()=>[CPR.on,CPR.n]"); close=' | closed with X: beat on=%s, beeps after close %d'%(st[0],st[1]-n1)
+        except Exception as e: close=' | close by X failed: %s'%str(e).split(chr(10))[0][:80]
+    line='%s %-2s %3ds %s, beeps %d label "%s" | %s | page errors %d%s'%('AFTER ' if fix else 'BEFORE',lang,secs,how,n,lbl,score(S),len(p.errs),close)
     print(line); log.write(line+'\n'); await c.close()
 async def frames(b):
     """The card in use, for the video: the real page with the beat on (label, red button, pulsing ring), frozen
@@ -96,6 +102,6 @@ async def main():
         b=await pw.chromium.launch(args=['--no-sandbox','--autoplay-policy=no-user-gesture-required'])
         for lang in ('he','en','ar'):
             await run(b,lang,20,False,log); await run(b,lang,60,True,log)
-        if '--no-frames' not in sys.argv: await frames(b)
+        if '--frames' in sys.argv: await frames(b)   # frames for a video, only when asked
         await b.close()
 asyncio.run(main())
