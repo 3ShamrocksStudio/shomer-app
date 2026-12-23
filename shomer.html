@@ -14958,10 +14958,10 @@ function explainStatus(){
   }
   if(!FB._authReady){ toast(he?'מחובר לרשת, מאמת זהות מאובטחת… (רגע)':ar?'متصل بالشبكة، جارٍ تأمين الهوية…':'Network up - securing identity… (a moment)','amb'); return; }
   var lines=[];
-  lines.push(he?('✓ מחובר ומאזין ל-SOS - '+(FB.near||0)+' שומרים פעילים בקרבת מקום'):('✓ Connected & listening - '+(FB.near||0)+' active SHOMERs nearby'));
+  lines.push(he?('✓ מחובר ומאזין ל-SOS - '+(FB.near||0)+' שומרים פעילים בקרבת מקום'):ar?('✓ متصل ويستمع لـ SOS - '+(FB.near||0)+' حُرّاس نشطون بالقرب'):('✓ Connected & listening - '+(FB.near||0)+' active SHOMERs nearby'));
   var ps=FB.pushState;
-  if(ps==='granted') lines.push(he?'✓ התראות פעילות. באייפון ובדפדפן, SOS מגיע כש-SH✡MER פתוחה':'✓ Notifications on. On iPhone and in a browser, an SOS reaches you while SH✡MER is open');
-  else if(ps==='install-required') lines.push(he?'⚠ באייפון: הוסף/י למסך הבית כדי להישאר מחובר/ת (Safari → שתף → הוסף למסך הבית). SOS מגיע כש-SH✡MER פתוחה':'⚠ iPhone: add SH✡MER to your Home Screen so you stay signed in (Safari → Share → Add to Home Screen). An SOS reaches you while SH✡MER is open');
+  if(ps==='granted') lines.push(he?'✓ התראות פעילות. באייפון ובדפדפן, SOS מגיע כש-SH✡MER פתוחה':ar?'✓ الإشعارات مفعّلة. على آيفون وفي المتصفح، يصلك SOS عندما يكون SH✡MER مفتوحًا':'✓ Notifications on. On iPhone and in a browser, an SOS reaches you while SH✡MER is open');
+  else if(ps==='install-required') lines.push(he?'⚠ באייפון: הוסף/י למסך הבית כדי להישאר מחובר/ת (Safari → שתף → הוסף למסך הבית). SOS מגיע כש-SH✡MER פתוחה':ar?'⚠ على آيفون: أضف SH✡MER إلى الشاشة الرئيسية لتبقى مسجّلاً (Safari ← مشاركة ← إضافة إلى الشاشة الرئيسية). يصلك SOS عندما يكون SH✡MER مفتوحًا':'⚠ iPhone: add SH✡MER to your Home Screen so you stay signed in (Safari → Share → Add to Home Screen). An SOS reaches you while SH✡MER is open');
   else if(ps==='unsupported') lines.push(he?'⚠ הדפדפן לא תומך בהתראות דחיפה':'⚠ This browser doesn\'t support push notifications');
   else lines.push(he?'⚠ ההתראות כבויות - הקש/י כדי לאפשר. SOS מגיע כש-SH✡MER פתוחה':ar?'⚠ الإشعارات متوقفة - اضغط للتفعيل. يصلك SOS عندما يكون SH✡MER مفتوحًا':'⚠ Notifications are off - tap to allow. An SOS reaches you while SH✡MER is open');   /* 1223: no claim about a closed app */
   toast(lines.join('  ·  '),'');
@@ -18565,17 +18565,18 @@ function showGetAppBanner(){
     if(document.querySelector('.getapp-banner')) return;
     if(!popupTurn('getapp',5,showGetAppBanner)) return;
     var he=(typeof currentLang!=='undefined' && currentLang==='he');
+    var ar=(typeof currentLang!=='undefined' && currentLang==='ar');
     var b=document.createElement('div');
     b.className='getapp-banner';
     b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(var(--nav,64px) + 12px);z-index:9600;background:linear-gradient(135deg,#0d1b30,#12233f);border:1px solid rgba(224,168,40,.35);border-radius:14px;padding:13px 14px;display:flex;align-items:center;gap:12px;box-shadow:0 10px 30px rgba(0,0,0,.5);direction:'+(he?'rtl':'ltr');
     b.innerHTML=''
       +'<img src="logo-192.png" alt="" style="width:40px;height:40px;border-radius:9px;flex-shrink:0">'
       +'<div style="flex:1;min-width:0">'
-        +'<div style="font:800 13.5px Heebo,sans-serif;color:#F5C840;margin-bottom:2px">'+(he?'התקן/י את אפליקציית שומר':'Get the SHOMER app')+'</div>'
-        +'<div style="font:600 11px Heebo,sans-serif;color:#9fb0d0;line-height:1.35">'+(he?'SOS מהכיס, ישר ממסך הנעילה':'SOS from your pocket, straight from the lock screen')+'</div>'
+        +'<div style="font:800 13.5px Heebo,sans-serif;color:#F5C840;margin-bottom:2px">'+(he?'התקן/י את אפליקציית שומר':ar?'ثبّت تطبيق شومير':'Get the SHOMER app')+'</div>'
+        +'<div style="font:600 11px Heebo,sans-serif;color:#9fb0d0;line-height:1.35">'+(he?'SOS מהכיס, ישר ממסך הנעילה':ar?'SOS من جيبك، مباشرة من شاشة القفل':'SOS from your pocket, straight from the lock screen')+'</div>'
       +'</div>'
-      +'<a href="https://play.google.com/store/apps/details?id='+SHELL_PLAY_ID+'" target="_blank" rel="noopener" style="background:linear-gradient(135deg,#C09020,#E0A828,#F5C840);color:#0a0c12;font:800 12.5px Heebo,sans-serif;padding:9px 14px;border-radius:10px;text-decoration:none;white-space:nowrap;flex-shrink:0">'+(he?'הורד/י':'Download')+'</a>'
-      +'<span class="getapp-x" role="button" tabindex="0" aria-label="'+(he?'סגירה':'Close')+'" style="cursor:pointer;color:#5a6a8a;font-size:20px;line-height:1;padding:2px 4px;flex-shrink:0">&times;</span>';
+      +'<a href="https://play.google.com/store/apps/details?id='+SHELL_PLAY_ID+'" target="_blank" rel="noopener" style="background:linear-gradient(135deg,#C09020,#E0A828,#F5C840);color:#0a0c12;font:800 12.5px Heebo,sans-serif;padding:9px 14px;border-radius:10px;text-decoration:none;white-space:nowrap;flex-shrink:0">'+(he?'הורד/י':ar?'تنزيل':'Download')+'</a>'
+      +'<span class="getapp-x" role="button" tabindex="0" aria-label="'+(he?'סגירה':ar?'إغلاق':'Close')+'" style="cursor:pointer;color:#5a6a8a;font-size:20px;line-height:1;padding:2px 4px;flex-shrink:0">&times;</span>';
     document.body.appendChild(b);
     b.querySelector('.getapp-x').onclick=function(){ try{ localStorage.setItem('shomerGetAppDismissed', String(Date.now())); }catch(e){} b.remove(); };
     b.querySelector('.getapp-x').onkeydown=function(ev){ if(ev.key==='Enter'||ev.key===' '){ ev.preventDefault(); this.onclick(); } };
