@@ -8532,6 +8532,7 @@ function startMaxAttention(){
 function stopMaxAttention(){
  var ov=document.getElementById('sos-strobe'); if(ov){ov.classList.remove('on');ov.setAttribute('aria-hidden','true');}
  stopMorse();
+ try{ setTimeout(toastPlace,60); }catch(e){}
  try{if(window._sosVibT){clearInterval(window._sosVibT);window._sosVibT=null;}navigator.vibrate&&navigator.vibrate(0);}catch(e){}
 }
 /* Hide the strobe visual to reach the map / type picker - SOS stays ACTIVE (alarm + morse
@@ -11065,10 +11066,14 @@ function tourShow(){
   bub.style.left=left+'px'; bub.style.top=top+'px'; bub.style.visibility='visible';
  });
 }
+/* 1223: during an SOS (strobe off), notices sit under the red SOS strip, never on its line or its Stop button */
+function toastPlace(){ var c=document.getElementById('toasts'); if(!c) return; var _st=document.getElementById('sos-strip'), _sb=document.getElementById('sos-strobe');
+ if(_st&&_st.offsetHeight&&!(_sb&&_sb.offsetHeight)&&typeof sosPhase!=='undefined'&&sosPhase!=='idle') c.style.top=Math.round(_st.getBoundingClientRect().bottom+8)+'px'; else c.style.top=''; }
 function toast(txt,cls,act){
  if(typeof arTr==='function')txt=arTr(txt);
  if(typeof emMsg==='function')txt=emMsg(txt);
  const c=document.getElementById('toasts');
+ try{ toastPlace(); }catch(e){}
  const cm={red:'#CC1426',grn:'#2ECC71',amb:'#C07808',pur:'#8E4DFF','':`#C9A84C`};
  const col=cm[cls||''];
  const d=document.createElement('div');
