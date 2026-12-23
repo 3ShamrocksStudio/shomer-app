@@ -84,9 +84,9 @@ async def cast_stop(st,name):
             f.write("file 'f%05d.jpg'\nduration %.4f\n"%(i,max(dur,0.001)))
         f.write("file 'f%05d.jpg'\n"%(len(t)-1))
     log(name,"cast frames",len(t),"span %.1fs"%(t[-1]-t[0]))
-async def scene(b,name,js=None,wait=1800,video=False,after=None,people=None,vh=640):
+async def scene(b,name,js=None,wait=1800,video=False,after=None,people=None,vh=640,lang="he"):
     try:
-        ctx,pg=await page(b,people=people,vh=vh)
+        ctx,pg=await page(b,lang=lang,people=people,vh=vh)
         st=await cast_start(pg,name) if video else None
         if video: await pg.wait_for_timeout(1200)
         if js:
@@ -98,18 +98,21 @@ async def scene(b,name,js=None,wait=1800,video=False,after=None,people=None,vh=6
         if video: await pg.wait_for_timeout(800); await cast_stop(st,name)
         await ctx.close()
     except Exception as e: log(name,"FAILED",str(e)[:300])
+SET="en"   # "he" = Hebrew store set (23 Dec, runs 1 to 4), "en" = English store set
 async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(args=["--no-sandbox","--disable-dev-shm-usage","--autoplay-policy=no-user-gesture-required"])
-        far=[(n,31.30+0.02*i,34.30+0.02*i,c) for i,(n,c) in enumerate(CIRCLE_PEOPLE)]
-        await scene(b,"g1_map")
-        await scene(b,"g4_shomers","()=>{ var n=Date.now(); (SS.circleMembers||[]).forEach(function(m){ m.registered=true; m.live=true; m.seeThem=true; m.shareTo=true; m.ts=n; }); try{saveStore()}catch(e){} op('sh-circles'); try{renderCircles()}catch(e){} return 'ok'}",2400,people=far)
-        await scene(b,"g6_cpr_step4","()=>{op('sh-guide'); openGuideTopic('cpr'); setTimeout(function(){try{gdStepGo(3)}catch(e){} try{var e=document.getElementById('gd-sp'); if(e) e.scrollIntoView({block:'start'});}catch(e){}},700); return (typeof gdStepGo)}",3200)
-        await scene(b,"g5_countdown","()=>{try{practiceSOS()}catch(e){return 'err '+e.message} setTimeout(function(){try{var t=document.querySelectorAll('#toasts .toast'); t.forEach(function(d){var x=d.querySelector('button'); if(x) x.click();});}catch(e){}},900); return 'ok'}",2300)
-        inc=[("נועה",32.07849,34.77328),("יוסי",32.07866,34.77657),("אבי",32.07767,34.77510)]
-        await scene(b,"f2_incoming","()=>{showIncomingSOS('u0','נועה',{lat:32.0789,lng:34.7729,ts:Date.now(),name:'נועה'},0); window._shotView=[32.0805,34.7740]; window._shotZoom=16; return 'ok'}",2500,people=inc)
-        await scene(b,"g3_lock","()=>{window._pwrOK=true; try{pwrStepOpen()}catch(e){return 'err '+e.message} return 'ok'}",2500,people=far,vh=780)
-        await scene(b,"f5_cpr","()=>{op('sh-guide'); openGuideTopic('cpr'); return 'ok'}",2200)
+        if SET=="en":
+            L="en"; P=[("Noa",32.07849,34.77328),("Ben",32.07640,34.77392),("Avi",32.07767,34.77510)]
+            INC=[("Noa",32.07849,34.77328),("Ben",32.07866,34.77657),("Avi",32.07767,34.77510)]
+            CIR=[("Noa","fam"),("Ben","fam"),("Avi","fam"),("Maya","frnd"),("Ron","frnd"),("Tamar","nbr"),("Eitan","nbr"),("Shira","nbr"),("Omer","nbr")]
+            far=[(n,31.30+0.02*i,34.30+0.02*i,c) for i,(n,c) in enumerate(CIR)]
+            await scene(b,"e1_map",people=P,lang=L)
+            await scene(b,"e2_incoming","()=>{showIncomingSOS('u0','Noa',{lat:32.07849,lng:34.77328,ts:Date.now(),name:'Noa'},0); window._shotView=[32.0805,34.7740]; window._shotZoom=16; return 'ok'}",2500,people=INC,lang=L)
+            await scene(b,"e3_shomers","()=>{ var n=Date.now(); (SS.circleMembers||[]).forEach(function(m){ m.registered=true; m.live=true; m.seeThem=true; m.shareTo=true; m.ts=n; }); try{saveStore()}catch(e){} op('sh-circles'); try{renderCircles()}catch(e){} return 'ok'}",2400,people=far,lang=L)
+            await scene(b,"e4_cpr_step4","()=>{op('sh-guide'); openGuideTopic('cpr'); setTimeout(function(){try{gdStepGo(3)}catch(e){} try{var e=document.getElementById('gd-sp'); if(e) e.scrollIntoView({block:'start'});}catch(e){}},700); return (typeof gdStepGo)}",3200,people=P,lang=L)
+            await scene(b,"e5_lock","()=>{window._pwrOK=true; try{pwrStepOpen()}catch(e){return 'err '+e.message} return 'ok'}",2500,people=far,vh=780,lang=L)
+            await scene(b,"e6_countdown","()=>{try{practiceSOS()}catch(e){return 'err '+e.message} setTimeout(function(){try{document.querySelectorAll('#toasts .toast').forEach(function(d){var x=d.querySelector('button'); if(x) x.click();});}catch(e){}},900); return 'ok'}",2300,people=P,lang=L)
         log("blocked requests",BLOCKED[0],"of them writes",BLOCKED[1])
         await b.close()
 asyncio.run(main())
