@@ -66,6 +66,43 @@ async def run(b,lang):
     n=await E("()=>{ SS.circleMembers=[{id:'m1',name:'Dana',partnerUid:'g1',phoneCanon:'972501112233'},{id:'m2',name:'Waiting',awaitConfirm:true,partnerUid:'g2'},{id:'m3',name:'Pend',pending:true,partnerUid:'g3'}]; return sosReachCount(); }")
     ck(lang,'one confirmed SHOMER of three counts as 1',n==1,n)
     ck(lang,'no script errors in SOS',not p.errs,p.errs); await p.context.close()
+    # 6. the first-use tour is open when an SOS starts (countdown, then active)
+    p=await page(b,U+'shomer.html',lang,state(lang,circleMembers=[],ageAsked=True)); E=p.evaluate; await p.wait_for_timeout(4500)
+    TOUR="()=>!!document.querySelector('#tour-ov.on')"
+    await E("()=>{ try{ localStorage.removeItem('shomerTourDone'); }catch(e){} SS.circleMembers=[]; startFeatureTour(true); }"); await p.wait_for_timeout(600)
+    ck(lang,'tour: open before the SOS',await E(TOUR))
+    await E("()=>{ window.sosNativeCdOK=function(){return false;}; beginSOS('manual'); }"); await p.wait_for_timeout(500)
+    ck(lang,'tour: closed by the SOS countdown',not await E(TOUR))
+    await E("()=>{ try{ startFeatureTour(true); }catch(e){} }"); await p.wait_for_timeout(300)
+    ck(lang,'tour: cannot open during the countdown',not await E(TOUR))
+    await E("()=>{ try{ cancelCountdown(); }catch(e){} }"); await p.wait_for_timeout(800)
+    await E("()=>{ sosPhase='idle'; sosActive=false; startFeatureTour(true); }"); await p.wait_for_timeout(600)
+    ck(lang,'tour: open again before the second SOS',await E(TOUR))
+    await E("()=>{ SS.consent.share=true; sosPhase='countdown'; curSosTrigger='manual'; activateSOS(); }"); await p.wait_for_timeout(2700)
+    ck(lang,'tour: closed by the active SOS, no dark layer',not await E(TOUR) and await E("()=>{ var o=document.getElementById('tour-ov'); return !o||getComputedStyle(o).display==='none'; }"))
+    hit=await E("""()=>{ function h(id){ var e=document.getElementById(id); if(!e||!e.offsetWidth) return 'missing'; var r=e.getBoundingClientRect(); var t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2); return (t&&(t===e||e.contains(t)))?'ok':('covered by '+(t&&(t.id||t.className)||'nothing')); }
+      var a=document.getElementById('ss-s').getBoundingClientRect(), c=document.getElementById('callpol-bar'); var over=false; if(c){ var q=c.getBoundingClientRect(); over=!(q.bottom<=a.top||q.top>=a.bottom||q.right<=a.left||q.left>=a.right); }
+      return {stop:h('ss-cancel'), call:h('callpol-go'), lineCovered:over, line:document.getElementById('ss-s').textContent}; }""")
+    ck(lang,'tour then SOS: Stop takes a tap',hit['stop']=='ok',hit)
+    ck(lang,'tour then SOS: Call takes a tap',hit['call']=='ok',hit)
+    ck(lang,'police offer does not cover the "nobody alerted" line',not hit['lineCovered'],hit)
+    await p.screenshot(path=f'{OUT}/{lang}-5-sos-after-tour.png')
+    await E("()=>{ try{ startFeatureTour(true); }catch(e){} }"); await p.wait_for_timeout(300)
+    ck(lang,'tour: cannot open during the active SOS',not await E(TOUR))
+    box=await p.locator('#ss-cancel').bounding_box(); await p.mouse.click(box['x']+box['width']/2,box['y']+box['height']/2); await p.wait_for_timeout(900)
+    ck(lang,'a real tap on Stop is received',await E("()=>sosPhase!=='active'||!!document.querySelector('.pin-ov.on,#pin-ov.on,[id*=pin][class*=on]')"),await E("()=>sosPhase"))
+    ck(lang,'no script errors (tour + SOS)',not p.errs,p.errs); await p.context.close()
+    # 7. police number: English (US) phone; Israel by time zone, by location, by +972 account; a phone really in the US
+    for tzid,setup,want,name in (('Asia/Jerusalem',"",'100','in Israel, no location yet'),
+                                ('Asia/Jerusalem',"userLat=32.08; userLng=34.78;",'100','in Israel, location found'),
+                                ('Etc/UTC',"SS.country='IL';",'100','phone clock on UTC, +972 account, no location'),
+                                ('America/New_York',"userLat=40.71; userLng=-74.0;",'911','really in the US')):
+        c=await b.new_context(viewport={"width":390,"height":844},locale='en-US',timezone_id=tzid,service_workers='block'); q=await c.new_page()
+        async def g(r): await (r.continue_() if r.request.url.startswith('http://127.0.0.1') and r.request.method=='GET' else r.abort())
+        await q.route('**/*',g); await q.add_init_script("localStorage.setItem('shomer_state_v1',%s);"%json.dumps(json.dumps(state(lang,ageAsked=True))))
+        await q.goto(U+'shomer.html',wait_until='domcontentloaded'); await q.wait_for_timeout(3500)
+        got=await q.evaluate("()=>{ "+setup+" return policeNum(); }")
+        ck(lang,'police number, English (US) phone '+name+': '+want,got==want,got); await c.close()
     # 4. iPhone on the landing page
     p=await fresh(b,lang,IPHONE); await p.goto(U+'index.html',wait_until='domcontentloaded'); await p.wait_for_timeout(2500)
     l=await p.evaluate("()=>Array.from(document.querySelectorAll('a.btn-orange')).map(function(a){return [a.getAttribute('href'),a.getAttribute('target')];})")
