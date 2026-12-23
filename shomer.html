@@ -8229,7 +8229,8 @@ function activateSOS(){
                      :(he?' · מיקומך שותף':currentLang==='ar'?' · تمت مشاركة موقعك':' · location shared');
  setText('ss-t',(overLimit?(he?' SOS חוזר נשלח':currentLang==='ar'?' أُرسل SOS متكرر':' Repeated SOS sent')
                           :(he?' SOS פעיל - אזעקה פועלת':currentLang==='ar'?' SOS نشط - الإنذار يعمل':' SOS active - alarm firing'))+_locTxt);
- setText('ss-s',he?'ממתין לתגובה...':currentLang==='ar'?'بانتظار الاستجابة...':'Waiting for response...');
+ if(!practice&&sosReachCount()===0){ var _pn=policeNum(); setText('ss-s',he?('לא נשלחה התרעה לאף שומר. התקשרו '+_pn+'.'):currentLang==='ar'?('لم يُنبَّه أي حارس. اتصل بـ '+_pn+'.'):('No SHOMER was alerted. Call '+_pn+'.')); }
+ else setText('ss-s',he?'ממתין לתגובה...':currentLang==='ar'?'بانتظار الاستجابة...':'Waiting for response...');
  addSOSPin();
  injectSOSCard();
  buildSosTypeBar(); reflectSosType(); scheduleSosFallback();
@@ -17292,7 +17293,7 @@ async function sosBroadcast(sosId, type){ try{ if(window._sosPractice||isReviewA
   SOSBUS.chan=sosChan(FB.uid, sosSalt());
   SOSBUS.active=payload.sosId; SOSBUS.live=!!ok; SOSBUS.sentPos=p; SOSBUS.sentAt=Date.now();
   if(ok){
-    var n=(SS.circleMembers||[]).filter(function(m){return !m.pending;}).length;
+    var n=sosReachCount();
     if(window._sosSilent){ /* silent SOS: nothing visible on this phone */ }
     else if(n>0){ var _ar=currentLang==='ar';
       toast((he?('\u2713 נשלחה התרעה ל'+n+(n===1?' שומר':' שומרים')):_ar?('\u2713 أُرسل التنبيه إلى '+n+(n===1?' حارس':' حُرّاس')):('\u2713 Alert sent to '+n+(n===1?' SHOMER':' SHOMERs')))
@@ -17523,6 +17524,9 @@ function sosIncomingLocSync(puid, nm){
   try{ respondToSOS(lv.lat,lv.lng,who,{key:'sos:'+puid,quiet:true}); }catch(e){}
   try{ toast((he?'\u{1F4CD} המיקום של ':ar?'\u{1F4CD} وصل موقع ':'\u{1F4CD} Location received: ')+who+(he?' התקבל':''),'red'); }catch(e){}
 }
+/* 1223: who an SOS really reaches, for what the screen says. Linked and confirmed only: a SHOMER still
+   waiting for an invite to be confirmed is not counted. Display only; the sending path is unchanged. */
+function sosReachCount(){ try{ return (SS.circleMembers||[]).filter(function(m){ return m&&!m.pending&&!m.awaitConfirm&&!m.demo; }).length; }catch(e){ return 0; } }
 function memberByPair(puid){
   return (SS.circleMembers||[]).filter(function(m){return m.partnerUid===puid;})[0]||null;
 }
