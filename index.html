@@ -21,8 +21,9 @@
     if(!tok) return;
     var code=(_u.searchParams.get('c')||'').replace(/\D/g,'').slice(0,4);
     var gb=(_u.searchParams.get('gb')||'').replace(/[^a-z0-9.]/gi,'').slice(0,200);
-    try{ localStorage.setItem('shomer_pending_invite', JSON.stringify({tok:tok, code:code, gb:gb, ts:Date.now()})); }catch(e){}
-    var q='?g='+encodeURIComponent(tok)+(gb?('&gb='+gb):'')+(code?('&c='+encodeURIComponent(code)):'');
+    var nm=''; try{ var _h=(location.hash||'').match(/[#&]n=([^&]+)/); if(_h) nm=decodeURIComponent(_h[1]).replace(/[<>]/g,'').slice(0,24); }catch(_e){}
+    try{ localStorage.setItem('shomer_pending_invite', JSON.stringify({tok:tok, nm:nm, code:code, gb:gb, ts:Date.now()})); }catch(e){}
+    var q='?g='+encodeURIComponent(tok)+(gb?('&gb='+gb):'')+(code?('&c='+encodeURIComponent(code)):'')+(nm?('#n='+encodeURIComponent(nm)):'');
     /* Invitees go straight to the accept screen - no hunting for a button on the
        marketing page. The app itself shows the install prompt once they're in. */
     try{ location.replace('shomer.html'+q); return; }catch(e){}
@@ -709,5 +710,8 @@ try{var s=localStorage.getItem('shomer-landing-lang');if(s&&s!=='he')setLang(s);
   },{passive:true});
 })();
 </script>
+<script>/* 1223: iPhone has no Google Play: send iPhone visitors' download buttons to the app in the browser */
+(function(){try{var ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);if(!ios)return;
+document.querySelectorAll('a[href*="play.google.com/store/apps/details?id=il.co.shomerapp"]').forEach(function(a){a.href='shomer.html';a.removeAttribute('target');});}catch(e){}})();</script>
 </body>
 </html>

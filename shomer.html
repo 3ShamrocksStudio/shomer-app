@@ -38,7 +38,8 @@
 (function(){ try{ var u=new URL(location.href), t=u.searchParams.get('g'); if(!t) return;
   var c=(u.searchParams.get('c')||'').replace(/\D/g,'').slice(0,4);
   var gb=(u.searchParams.get('gb')||'').replace(/[^a-z0-9.]/gi,'').slice(0,200);
-  localStorage.setItem('shomer_pending_invite', JSON.stringify({tok:t, code:c, gb:gb, ts:Date.now()})); }catch(e){} })();
+  var nm=''; try{ var _h=(location.hash||'').match(/[#&]n=([^&]+)/); if(_h) nm=decodeURIComponent(_h[1]).replace(/[<>]/g,'').slice(0,24); }catch(_e){}
+  localStorage.setItem('shomer_pending_invite', JSON.stringify({tok:t, nm:nm, code:c, gb:gb, ts:Date.now()})); }catch(e){} })();
 </script>
 <script>
  window.SHOMER_FB = {
@@ -4000,6 +4001,7 @@ function reflectSosType(){
   var _lp3=false; try{ _lp3=!_myPos(); }catch(e){}
   var _loc3=_lp3?(he?' · מחפש מיקום':ar?' · جارٍ تحديد الموقع':' · finding location')
                 :(he?' · מיקומך שותף':ar?' · تمت مشاركة موقعك':' · location shared');
+  try{ if(typeof sosReachCount==='function'&&sosReachCount()===0) _loc3=''; }catch(e){}   /* 1223: nobody receives it - say nothing about the location */
   if(tt)tt.textContent=(he?'SOS פעיל - ':ar?'SOS نشط - ':'SOS active - ')+(known?sosTypeLabel(curSosType):(he?'סוג לא ידוע':ar?'النوع غير معروف':'type unknown'))+(sosPhase==='active'?_loc3:'');
   const lb=document.getElementById('ss-typebar-lbl');
   if(lb)lb.textContent=known?(he?'סוג: '+sosTypeLabel(curSosType)+' - אפשר לשנות':ar?'النوع: '+sosTypeLabel(curSosType)+' - اضغط للتغيير':'Type: '+sosTypeLabel(curSosType)+' - tap to change')
@@ -5750,6 +5752,13 @@ function setLang(code){
 function applyTranslations(){
  // Onboarding
  setText('ob-h0',T('ob_h0')); setText('ob-d0',T('ob_d0'));
+ /* 1223: someone opening an invite link sees who invited them before the sign-up form */
+ try{ var _pi=JSON.parse(localStorage.getItem('shomer_pending_invite')||'null'); var _d0=document.getElementById('ob-d0');
+   if(_pi&&_pi.tok&&(Date.now()-(+_pi.ts||0))<864e5&&_d0){ var _pn=String(_pi.nm||'').replace(/[<>]/g,'').slice(0,24);
+     _d0.textContent=currentLang==='he'?(_pn?(_pn+' הזמין/ה אותך להיות השומר/ת שלו/ה. הירשמו כדי לאשר.'):'הוזמנת ל-SH✡MER. הירשמו כדי לאשר את ההזמנה.')
+       :currentLang==='ar'?(_pn?(_pn+' دعاك لتكون حارسه. سجّل لتقبل الدعوة.'):'تمت دعوتك إلى SH✡MER. سجّل لتقبل الدعوة.')
+       :(_pn?(_pn+' invited you to be their SHOMER. Sign up to accept.'):'You were invited to SH✡MER. Sign up to accept the invitation.');
+     _d0.style.display='block'; } }catch(e){}
  const phone=document.getElementById('ob-phone');if(phone)phone.placeholder=T('ob_phone');
  const nmInp=document.getElementById('ob-name');if(nmInp)nmInp.placeholder=currentLang==='he'?'שם פרטי':currentLang==='ar'?'الاسم الأول':currentLang==='ru'?'Имя':currentLang==='fr'?'Prénom':currentLang==='am'?'የመጀመሪያ ስም':'First name';
  setText('name-hint-txt',currentLang==='he'?'נוצר אוטומטית - אפשר לערוך':'Auto-generated - tap to edit');
@@ -6657,7 +6666,7 @@ function testNotifications(){ try{ if(typeof updShowBanner==='function') updShow
  var he=currentLang==='he',ar=currentLang==='ar';
  if(_emergencyBusy()){ try{ toast(he?'\u05dc\u05d0 \u05d6\u05de\u05d9\u05df \u05d1\u05de\u05d4\u05dc\u05da \u05d7\u05d9\u05e8\u05d5\u05dd':'Not available during an emergency','amb'); }catch(e){} return; }
  fireUpdateNotice();
- try{ if(_ln){ _ln.schedule({notifications:[{id:(_lnId=(_lnId%2000000)+1),title:(he?'\u05d1\u05d3\u05d9\u05e7\u05ea \u05d4\u05ea\u05e8\u05d0\u05d4 \u05d1\u05e8\u05e7\u05e2':ar?'\u0627\u062e\u062a\u0628\u0627\u0631 \u0625\u0634\u0639\u0627\u0631 \u0628\u0627\u0644\u062e\u0644\u0641\u064a\u0629':'Background alert test'),body:(he?'SH\u2721MER \u05e4\u05d5\u05e2\u05dc \u05d2\u05dd \u05db\u05e9\u05d4\u05d0\u05e4\u05dc\u05d9\u05e7\u05e6\u05d9\u05d4 \u05e1\u05d2\u05d5\u05e8\u05d4 \u05d0\u05d5 \u05d4\u05de\u05e1\u05da \u05e0\u05e2\u05d5\u05dc.':ar?'\u064a\u0639\u0645\u0644 SH\u2721MER \u062d\u062a\u0649 \u0639\u0646\u062f \u0625\u063a\u0644\u0627\u0642 \u0627\u0644\u062a\u0637\u0628\u064a\u0642.':'SH\u2721MER works even when the app is closed or the screen is locked.'),channelId:'shomer-updates',autoCancel:true,schedule:{at:new Date(Date.now()+12000)},extra:{tag:'bgtest'}}]}); } }catch(e){}
+ try{ if(_ln){ _ln.schedule({notifications:[{id:(_lnId=(_lnId%2000000)+1),title:(he?'\u05d1\u05d3\u05d9\u05e7\u05ea \u05d4\u05ea\u05e8\u05d0\u05d4 \u05d1\u05e8\u05e7\u05e2':ar?'\u0627\u062e\u062a\u0628\u0627\u0631 \u0625\u0634\u0639\u0627\u0631 \u0628\u0627\u0644\u062e\u0644\u0641\u064a\u0629':'Background alert test'),body:(he?'התראות SH✡MER יכולות להגיע לטלפון הזה גם כשהאפליקציה ברקע או המסך נעול.':ar?'يمكن أن تصل تنبيهات SH✡MER إلى هذا الهاتف حتى والتطبيق في الخلفية أو الشاشة مقفلة.':'SH✡MER alerts can reach this phone even when the app is in the background or the screen is locked.'),channelId:'shomer-updates',autoCancel:true,schedule:{at:new Date(Date.now()+12000)},extra:{tag:'bgtest'}}]}); } }catch(e){}
  try{ var n=nudgeState(); n.lastTs=0; nudgeMaybeShow(); }catch(e){}
  try{ toast(he?'\u05e0\u05e9\u05dc\u05d7\u05d4 \u05d1\u05d3\u05d9\u05e7\u05d4 \u00b7 \u05e0\u05e2\u05dc/\u05d9 \u05de\u05e1\u05da \u05dc\u05e8\u05d0\u05d5\u05ea \u05d4\u05ea\u05e8\u05d0\u05ea \u05e8\u05e7\u05e2 (12 \u05e9\u05e0\u05f3)':ar?'\u062a\u0645 \u0627\u0644\u0625\u0631\u0633\u0627\u0644':'Test sent \u00b7 lock the screen to see the background alert (12s)','grn'); }catch(e){}
 }
@@ -6694,7 +6703,7 @@ var TP_MISSIONS=[
  {he:'הוסיפו את השומרים הראשונים שלכם - שלחו הזמנה בוואטסאפ.', en:'Add your first SHOMER - send an invite on WhatsApp.', cta_he:'שלחו הזמנה', cta_en:'Send invite', ar:'أضيفوا أول حارس لكم - أرسلوا دعوة عبر واتساب.', cta_ar:'أرسلوا دعوة', act:function(){ shareInvite(); }},
  {he:'הציצו במפה החיה - מה קורה באזור שלכם?', en:'Look at the live map - what is happening near you?', cta_he:'למפה', cta_en:'Open map', ar:'ألقوا نظرة على الخريطة الحيّة - ماذا يحدث في منطقتكم؟', cta_ar:'إلى الخريطة', act:function(){}},
  {he:'הגדירו קוד ביטול שקט - כדי לבטל SOS שגוי.', en:'Set your silent-cancel code - to cancel a false SOS.', cta_he:'להגדרות', cta_en:'Open settings', ar:'حدّدوا رمز الإلغاء الصامت - لإلغاء نداء استغاثة خاطئ.', cta_ar:'إلى الإعدادات', act:function(){ setReveal('[onclick="openSetPin()"]'); }},
- {he:'אפשרו התראות - כדי לקבל SOS גם כשהאפליקציה ברקע.', en:'Allow notifications - so you get SOS alerts even when the app is in the background.', cta_he:'אפשרו התראות', cta_en:'Allow notifications', ar:'فعّلوا الإشعارات - لتصلكم نداءات الاستغاثة حتى عندما يعمل التطبيق في الخلفية.', cta_ar:'فعّلوا الإشعارات', act:function(){ enablePush(); }},
+ {he:'אפשרו התראות - כדי לראות SOS מהשומרים שלכם גם כשאפליקציית SH✡MER לאנדרואיד ברקע.', en:'Allow notifications - so an SOS from your SHOMERs shows even when the SH✡MER Android app is in the background.', cta_he:'אפשרו התראות', cta_en:'Allow notifications', ar:'فعّلوا الإشعارات - لتظهر نداءات الاستغاثة من حُرّاسكم حتى عندما يكون تطبيق SH✡MER لأندرويد في الخلفية.', cta_ar:'فعّلوا الإشعارات', act:function(){ enablePush(); }},
  {he:'נסו צ׳ק-אין הדדי עם השומרים שלכם.', en:'Try a mutual check-in with your SHOMER.', cta_he:'לצ׳ק-אין', cta_en:'Open check-in', ar:'جرّبوا التفقّد المتبادل مع حرّاسكم.', cta_ar:'إلى التفقّد المتبادل', act:function(){ op('sh-checkin'); }},
  {he:'קראו את המדריך הקצר - 2 דקות.', en:'Read the short guide - 2 minutes.', cta_he:'למדריך', cta_en:'Open guide', ar:'اقرؤوا الدليل القصير - دقيقتان.', cta_ar:'إلى الدليل', act:function(){ openGuide(); }},
  {he:'פתחו את מסך הדיווח - ראו איך מדווחים על אירוע (אין חובה לשלוח).', en:'Open the report screen - see how reporting works (no need to send).', cta_he:'למסך הדיווח', cta_en:'Open report', ar:'افتحوا شاشة البلاغ - تعرّفوا كيف يتم الإبلاغ عن حادث (لا داعي للإرسال).', cta_ar:'إلى شاشة البلاغ', act:function(){ openReport(); }},
@@ -7898,9 +7907,9 @@ function sosGoLoud(){
  try{ addSOSPin(); }catch(e){} try{ sosPaintResponders(); sosPaintMyHelp(); }catch(e){}
  /* v407: the escalation path asserted "location shared" with no check at all - the same
     defect just fixed on the main strip, one function over. */
- var _lp2=!_myPos();
+ var _lp2=!_myPos(); var _nr2=false; try{ _nr2=sosReachCount()===0; }catch(e){}   /* 1223: nobody receives it - say nothing about the location */
  setText('ss-t',(he?' SOS פעיל - אזעקה פועלת':currentLang==='ar'?' SOS نشط - الإنذار يعمل':' SOS active - alarm firing')
-   +(_lp2?(he?' · מחפש מיקום':currentLang==='ar'?' · جارٍ تحديد الموقع':' · finding location')
+   +(_nr2?'':_lp2?(he?' · מחפש מיקום':currentLang==='ar'?' · جارٍ تحديد الموقع':' · finding location')
          :(he?' · מיקומך שותף':currentLang==='ar'?' · تمت مشاركة موقعك':' · location shared')));
 }
 /* PHASE 1 - alarm immediately, then the cancel countdown. No broadcast yet. */
@@ -7922,6 +7931,7 @@ function beginSOS(trigger){
      if(_cdr && _cdr.catch) _cdr.catch(function(){ window._nativeCdFail=1; beginSOS('manual'); }); return; }catch(e){ window._nativeCdFail=1; } }
  var _fromNativeCd=(trigger==='button'); if(_fromNativeCd) trigger='manual';
  try{ popupClearLow(); }catch(e){}   // nothing may sit on top of an emergency
+ try{ tourHideForSos(); }catch(e){}   /* 1223: nor the first-use tour */
  /* v362: ...and the shake-test card is one of those things. beginSOS is the real chokepoint -
     onSosTap, hold-to-arm, practice and a guardian check-in all come here without triggerSOS.
     Left open it would cover the countdown and its Cancel (z-index 100040 over 9700) and swallow
@@ -8155,6 +8165,7 @@ function cancelSOS(){ if(sosPhase==='countdown')cancelCountdown(); else if(sosPh
 
 /* PHASE 2 - the countdown expired → this is a REAL active event: broadcast sim + map. */
 function activateSOS(){
+ try{ tourHideForSos(); }catch(e){}   /* 1223: the tour never covers an active SOS */
  /* v363: the single chokepoint into the ACTIVE phase - silentSOS (duress code in a fake call)
     reaches it without beginSOS. Closing the shake-test card here covers every entry, including
     a silent SOS that later escalates to loud with the card still over the SOS button. */
@@ -8206,7 +8217,7 @@ function activateSOS(){
  if(practice){
  // PRACTICE: everything looks and sounds real on THIS phone; nothing leaves it.
  setText('ss-t',he?' תרגול SOS - אף אחד לא קיבל התראה':currentLang==='ar'?' تمرين SOS - لم يُبلَّغ أحد':' Practice SOS - nobody was notified');
- setText('ss-s',he?'כך זה נראה באמת. כבה/י עם קוד הביטול.':currentLang==='ar'?'هكذا يبدو الأمر حقًا. أوقِفه برمز الإلغاء.':'This is how it looks for real. Stop it with your cancel code.');
+ setText('ss-s',he?'כך זה נראה באמת. לסיום לחצו "עצור - אני בסדר".':currentLang==='ar'?'هكذا يبدو الأمر حقًا. للإنهاء اضغط "أوقف - أنا بخير".':'This is how it looks for real. Tap "Stop - I\'m OK" to end it.');
  toast(he?'תרגול: האזעקה אמיתית בטלפון שלך בלבד. השומרים לא קיבלו כלום.':currentLang==='ar'?'تمرين: الإنذار حقيقي على هاتفك فقط. لم يتلقَّ الحُرّاس شيئًا.':'Practice: the alarm is real on your phone only. Your SHOMERs got nothing.','amb');
  return;
  }
@@ -8220,9 +8231,11 @@ function activateSOS(){
     it is. Every number and statement on a product surface has to be true when it is shown. */
  var _locTxt=_locPend?(he?' · מחפש מיקום':currentLang==='ar'?' · جارٍ تحديد الموقع':' · finding location')
                      :(he?' · מיקומך שותף':currentLang==='ar'?' · تمت مشاركة موقعك':' · location shared');
+ if(sosReachCount()===0) _locTxt='';   /* 1223: nobody receives it, so the title doesn't say the location was shared */
  setText('ss-t',(overLimit?(he?' SOS חוזר נשלח':currentLang==='ar'?' أُرسل SOS متكرر':' Repeated SOS sent')
                           :(he?' SOS פעיל - אזעקה פועלת':currentLang==='ar'?' SOS نشط - الإنذار يعمل':' SOS active - alarm firing'))+_locTxt);
- setText('ss-s',he?'ממתין לתגובה...':currentLang==='ar'?'بانتظار الاستجابة...':'Waiting for response...');
+ if(!practice&&sosReachCount()===0){ var _pn=policeNum(); setText('ss-s',he?('לא נשלחה התרעה לאף שומר. התקשרו '+_pn+'.'):currentLang==='ar'?('لم يُنبَّه أي حارس. اتصل بـ '+_pn+'.'):('No SHOMER was alerted. Call '+_pn+'.')); }
+ else setText('ss-s',he?'ממתין לתגובה...':currentLang==='ar'?'بانتظار الاستجابة...':'Waiting for response...');
  addSOSPin();
  injectSOSCard();
  buildSosTypeBar(); reflectSosType(); scheduleSosFallback();
@@ -8230,6 +8243,7 @@ function activateSOS(){
  try{ fbAlertPairedSos(); }catch(e){} // targeted closed-app push to paired SHOMERs
  try{ if(curSosId) fbRespondersListen(curSosId); }catch(e){} // live "N שומרים בדרך" as responders commit
  /* v348: the alert is still on its way here (sosBroadcast waits for sign-in + up to 4 s for GPS) - say "sending", and sosBroadcast says "sent" once it really left */
+ if(!practice&&sosReachCount()===0){ var _pn0=policeNum(); toast(he?('לא נשלחה התרעה לאף שומר. התקשרו '+_pn0+'.'):currentLang==='ar'?('لم يُنبَّه أي حارس. اتصل بـ '+_pn0+'.'):('No SHOMER was alerted. Call '+_pn0+'.'),'red'); } else   /* 1223: nobody to send to - don't say it is being sent */
  toast(_locPend?(he?' שולח SOS לשומרים שלך… מיקום ממתין':currentLang==='ar'?' جارٍ إرسال SOS إلى حُرّاسك… الموقع قيد الانتظار':' Sending SOS to your SHOMERs… location pending'):(he?' שולח SOS לשומרים שלך…':currentLang==='ar'?' جارٍ إرسال SOS إلى حُرّاسك…':' Sending SOS to your SHOMERs…'),'red',function(){try{openUpdates();}catch(e){}});
  // Auto-dial prompt (opens dialer; a native app could place the call directly).
  setTimeout(()=>{
@@ -8518,6 +8532,7 @@ function startMaxAttention(){
 function stopMaxAttention(){
  var ov=document.getElementById('sos-strobe'); if(ov){ov.classList.remove('on');ov.setAttribute('aria-hidden','true');}
  stopMorse();
+ try{ setTimeout(toastPlace,60); }catch(e){}
  try{if(window._sosVibT){clearInterval(window._sosVibT);window._sosVibT=null;}navigator.vibrate&&navigator.vibrate(0);}catch(e){}
 }
 /* Hide the strobe visual to reach the map / type picker - SOS stays ACTIVE (alarm + morse
@@ -10455,6 +10470,23 @@ function cprTick(){
     (function(d){ CPR.vis.push(setTimeout(function(){ cprFlash(); CPR.vis.shift(); }, Math.max(0,d))); })((t-c.currentTime)*1000);
     CPR.next = t+step;
   }
+  cprSyncFig();
+}
+/* v472: the CPR figure presses on the beep. Its own animation timeline (cpr4f.js, .545 s a press) is set
+   from the sound's clock, so the deepest press lands on every beep for as long as the beat runs, also after a
+   pause, a new step, the list view or coming back from the background. Beat off: the figure runs as before.
+   Reduced motion: the figure has no animation, so nothing changes. (c) 2026 3Shamrocks Studio / Dave Markovich */
+var CPR_DEEP=.42, CPR_FIG=.545;
+function cprSyncFig(){
+  try{ if(!CPR.on||!CPR.ctx||!CPR.times.length) return;
+    var c=CPR.ctx, step=60/CPR_BPM, heard=c.currentTime-(c.outputLatency||0)-(c.baseLatency||0);
+    var ph=((heard-CPR.times[CPR.times.length-1])/step)%1; if(ph<0) ph+=1;        /* 0 = on a beep */
+    var want=(ph+CPR_DEEP)%1, gs=document.querySelectorAll('svg.gd-art-svg linearGradient[id^="f9c"][id$="g"]');
+    for(var i=0;i<gs.length;i++){ var s=gs[i].ownerSVGElement; while(s&&s.ownerSVGElement) s=s.ownerSVGElement;
+      if(!s||!s.getCurrentTime||!s.setCurrentTime) continue;
+      var cur=s.getCurrentTime(), d=want-((cur/CPR_FIG)%1); d-=Math.round(d);            /* the short way round */
+      if(Math.abs(d*CPR_FIG)>0.012){ var nt=cur+d*CPR_FIG; s.setCurrentTime(nt<0?nt+CPR_FIG:nt); } }
+  }catch(e){}
 }
 function cprFlash(){ var r=document.getElementById('cpr-ring'); if(!r||!CPR.on) return; r.classList.remove('beat'); void r.offsetWidth; r.classList.add('beat');
   /* v462: a pulse that needs no animation (works with reduce motion) + a buzz for deaf and hard-of-hearing users */
@@ -10982,7 +11014,7 @@ function tourSteps(){ var he=currentLang==='he', ar=currentLang==='ar'; var P=fu
    b:P({he:'כרטיסי עזרה ראשונה גלויים במבט (החייאה, חנק, דימום, שבץ ועוד) - עובד גם ללא אינטרנט.',en:'Glanceable first-aid cards (CPR, choking, bleeding, stroke and more) - works even offline.',ar:'بطاقات إسعاف أولي واضحة (إنعاش، اختناق، نزيف، سكتة والمزيد) - تعمل حتى دون إنترنت.'})},
   {sel:'#sos-btn', ic:'<path d="M12 3l7 3v5c0 5-3.4 8.5-7 10-3.6-1.5-7-5-7-10V6Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
    t:P({he:'כפתור SOS',en:'SOS button',ar:'زر الاستغاثة'}),
-   b:P({he:'לחיצה שולחת את מיקומך ואזעקה לשומרים שלך ולאנשי הקשר שלך. בחירום אמיתי חייגו גם 100 / 101 / 102.',en:'Press to send your location + an alarm to your SHOMERs and your contacts. In a real emergency also call 100 / 101 / 102.',ar:'اضغط لإرسال موقعك وإنذار إلى حُرّاسك وجهات اتصالك. في الطوارئ اتصل أيضًا بـ100 / 101 / 102.'})},
+   b:P({he:'לחיצה שולחת את מיקומך ואזעקה לשומרים שלך. בחירום אמיתי חייגו גם 100 / 101 / 102.',en:'Press to send your location + an alarm to your SHOMERs. In a real emergency also call 100 / 101 / 102.',ar:'اضغط لإرسال موقعك وإنذار إلى حُرّاسك. في الطوارئ اتصل أيضًا بـ100 / 101 / 102.'})},
   {sel:'#map-wrap', ic:'<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 4v14M15 6v14" fill="none" stroke="currentColor" stroke-width="2"/>',
    t:P({he:'מפת בטיחות חיה',en:'Live safety map',ar:'خريطة أمان مباشرة'}),
    /* v423: say what the dots actually mean - the map is the screen people stare at first. */
@@ -10995,6 +11027,7 @@ function tourSteps(){ var he=currentLang==='he', ar=currentLang==='ar'; var P=fu
 var _tour={i:0,steps:[]};
 function startFeatureTour(force){
  try{ if(!force && localStorage.getItem('shomerTourDone')==='1') return; }catch(e){}
+ try{ if(_emergencyBusy()) return; }catch(e){}   /* 1223: never during an SOS or its countdown */
  _tour.steps=tourSteps(); _tour.i=0;
  var ov=document.getElementById('tour-ov');
  if(!ov){ ov=document.createElement('div'); ov.id='tour-ov'; ov.className='tour-ov'; ov.innerHTML='<div class="tour-spot" id="tour-spot"></div><div class="tour-bub" id="tour-bub"></div>'; document.body.appendChild(ov); }
@@ -11005,8 +11038,10 @@ function startFeatureTour(force){
  try{ ov.classList.toggle('tour-senior', tourSenior()); }catch(e){}
  ov.classList.add('on'); tourShow();
 }
+/* 1223: an SOS closes the first-use tour and its dark layer (not marked done, it can come back later) */
+function tourHideForSos(){ try{ var ov=document.getElementById('tour-ov'); if(ov) ov.classList.remove('on'); }catch(e){} }
 function tourEnd(){ var ov=document.getElementById('tour-ov'); if(ov)ov.classList.remove('on'); try{ localStorage.setItem('shomerTourDone','1'); }catch(e){} }
-function tourNext(){ _tour.i++; if(_tour.i>=_tour.steps.length){ tourEnd(); return; } tourShow(); }
+function tourNext(){ try{ if(_emergencyBusy()){ tourHideForSos(); return; } }catch(e){} _tour.i++; if(_tour.i>=_tour.steps.length){ tourEnd(); return; } tourShow(); }
 function tourShow(){
  var st=_tour.steps[_tour.i]; if(!st){ tourEnd(); return; }
  var el=document.querySelector(st.sel); var r=el?el.getBoundingClientRect():null;
@@ -11031,10 +11066,14 @@ function tourShow(){
   bub.style.left=left+'px'; bub.style.top=top+'px'; bub.style.visibility='visible';
  });
 }
+/* 1223: during an SOS (strobe off), notices sit under the red SOS strip, never on its line or its Stop button */
+function toastPlace(){ var c=document.getElementById('toasts'); if(!c) return; var _st=document.getElementById('sos-strip'), _sb=document.getElementById('sos-strobe');
+ if(_st&&_st.offsetHeight&&!(_sb&&_sb.offsetHeight)&&typeof sosPhase!=='undefined'&&sosPhase!=='idle') c.style.top=Math.round(_st.getBoundingClientRect().bottom+8)+'px'; else c.style.top=''; }
 function toast(txt,cls,act){
  if(typeof arTr==='function')txt=arTr(txt);
  if(typeof emMsg==='function')txt=emMsg(txt);
  const c=document.getElementById('toasts');
+ try{ toastPlace(); }catch(e){}
  const cm={red:'#CC1426',grn:'#2ECC71',amb:'#C07808',pur:'#8E4DFF','':`#C9A84C`};
  const col=cm[cls||''];
  const d=document.createElement('div');
@@ -13982,12 +14021,12 @@ function gdConnect(tok,nm,fromLink){
  else { p.pending=false; if(nm&&!p.name)p.name=nm; }
  // real backend link: record the mutual pairing in RTDB (binds the two accounts)
  fbAcceptInvite._tok=null; fbAcceptInvite._lost=false; try{ fbAcceptInvite(tok,(invName()||gdState().myName||(SS.user&&SS.user.name)||'')).then(function(fromUid){ if(!fromUid&&!fbAcceptInvite._lost){ _gdAcceptFail(p); return; } if(!fromUid&&fbAcceptInvite._lost){ var _g=gdState(); _g.pairs=_g.pairs.filter(function(x){ return x!==p; }); SS.circleMembers=(SS.circleMembers||[]).filter(function(m){ return m.pairId!==p.id; }); saveStore(); try{ gdRenderList(); renderCircles(); }catch(e){} return; }   /* v280: every place on the group link was taken - leave nothing behind */
- if(fbAcceptInvite._tok&&fbAcceptInvite._tok!==p.token){ p.token=fbAcceptInvite._tok; saveStore(); } if(fromUid){ p.partnerUid=fromUid; p.linked=true; p.acceptedTs=Date.now(); p.awaitConfirm=true; try{ gdWatchMyAcceptance(p); }catch(e){} if(!p.name&&fbAcceptInvite._name)p.name=fbAcceptInvite._name; var mm=ensureMemberForPair(p); if(mm){ mm.partnerUid=fromUid; if(!mm.name)mm.name=p.name; mm.awaitConfirm=true; } saveStore(); gdRenderList(); try{ renderCircles(); syncPairsToCircles(); }catch(e){} try{ gdWatchConfirm(p); }catch(e){} try{ invYoursQueue(); }catch(e){} } }, function(){ _gdAcceptFail(p); }); }catch(e){}
+ if(fbAcceptInvite._tok&&fbAcceptInvite._tok!==p.token){ p.token=fbAcceptInvite._tok; saveStore(); } if(fromUid){ p.partnerUid=fromUid; p.linked=true; p.acceptedTs=Date.now(); p.awaitConfirm=true; try{ gdWatchMyAcceptance(p); }catch(e){} if(!p.name&&fbAcceptInvite._name)p.name=fbAcceptInvite._name; var mm=ensureMemberForPair(p); if(mm){ mm.partnerUid=fromUid; if(!mm.name)mm.name=p.name; if(!mm.phoneCanon&&fbAcceptInvite._phone&&fbAcceptInvite._phone.length>=8)mm.phoneCanon=fbAcceptInvite._phone; mm.awaitConfirm=true; } saveStore(); gdRenderList(); try{ renderCircles(); syncPairsToCircles(); }catch(e){} try{ gdWatchConfirm(p); }catch(e){} try{ invYoursQueue(); }catch(e){} } }, function(){ _gdAcceptFail(p); }); }catch(e){}
  saveStore();
  gdSend({type:'hello'}); gdBroadcast(); gdRenderMarkers(); gdRenderList();
  if(document.getElementById('sh-circles')&&document.getElementById('sh-circles').classList.contains('open')){} else openCircles();
  /* v265: not "connected" yet - the sender still has to confirm it is me */
- toast(currentLang==='he'?('✓ אישרת. ממתין לאישור של '+(p.name||'השולח/ת')):currentLang==='ar'?('✓ تمت الموافقة. بانتظار تأكيد '+(p.name||'المرسل')):('✓ Approved. Waiting for '+(p.name||'the sender')+' to confirm'),'grn');
+ toast(currentLang==='he'?('✓ אישרת. ממתין לאישור של '+(p.name||'השולח/ת')+'. בקשו שיפתחו את SH✡MER כדי לאשר.'):currentLang==='ar'?('✓ تمت الموافقة. بانتظار تأكيد '+(p.name||'المرسل')+'. اطلب منه فتح SH✡MER للتأكيد.'):('✓ Approved. Waiting for '+(p.name||'the sender')+' to confirm. Ask them to open SH✡MER.'),'grn');
 }
 /* ══ ADD MY SHOMER BY PHONE ══
    Only a real, registered SHOMER user can be added (verified via the hashed-phone
@@ -14465,9 +14504,9 @@ function legalApplyI18n(){
  /* v274 GLOBAL: same sentence, local numbers when the user is outside Israel */
  try{ if(obd && !emIsIL()){ const _n=emergencyNums(), _a=emLabels().a; obd.innerHTML=obd.innerHTML.replace('<b>100</b>','<b>'+ESC(_n.p)+'</b>').replace('<b>101</b>','<b>'+ESC(_n.a)+'</b>').replace('<b>102</b>','<b>'+ESC(_n.f)+'</b>').replace(/\((MDA|מד״א|نجمة داوود الحمراء)\)/,'('+_a+')'); } }catch(_e){}
  const oba=document.getElementById('ob-agree-txt'); if(oba)oba.innerHTML=he
- ?'בכניסה את/ה מסכים/ה ל<button type="button" class="lnk-inline" onclick="openLegal(\'tos\')">תנאי השימוש</button> ול<button type="button" class="lnk-inline" onclick="openLegal(\'privacy\')">מדיניות הפרטיות</button>. שיתוף מיקום הוא בהסכמה בלבד.'
- :ar?'بالدخول فإنك توافق على <button type="button" class="lnk-inline" onclick="openLegal(\'tos\')">شروط الاستخدام</button> و<button type="button" class="lnk-inline" onclick="openLegal(\'privacy\')">سياسة الخصوصية</button>. مشاركة الموقع تتم بالموافقة فقط.'
- :'By entering you agree to the <button type="button" class="lnk-inline" onclick="openLegal(\'tos\')">Terms of Service</button> and <button type="button" class="lnk-inline" onclick="openLegal(\'privacy\')">Privacy Policy</button>. Location sharing is consent-only.';
+ ?'אני מסכים/ה ל<button type="button" class="lnk-inline" onclick="openLegal(\'tos\')">תנאי השימוש</button> ול<button type="button" class="lnk-inline" onclick="openLegal(\'privacy\')">מדיניות הפרטיות</button>. שיתוף מיקום הוא בהסכמה בלבד.'
+ :ar?'أوافق على <button type="button" class="lnk-inline" onclick="openLegal(\'tos\')">شروط الاستخدام</button> و<button type="button" class="lnk-inline" onclick="openLegal(\'privacy\')">سياسة الخصوصية</button>. مشاركة الموقع تتم بالموافقة فقط.'
+ :'I agree to the <button type="button" class="lnk-inline" onclick="openLegal(\'tos\')">Terms of Service</button> and <button type="button" class="lnk-inline" onclick="openLegal(\'privacy\')">Privacy Policy</button>. Location sharing is consent-only.';
  /* SAFETY-CRITICAL - emergency dialing instruction; native-Arabic review required */
  emSetText('sos-cd-legal-txt',he?'שומר אינו מתקשר לרשויות. במצב חירום חייגו 100 / 101 / 102 בעצמכם.':ar?'شومير لا يتصل بالسلطات. في حالة الطوارئ اتصل بـ 100 / 101 / 102 بنفسك.':'Shomer does not call authorities. In an emergency, dial 100 / 101 / 102 yourself.');
  setText('disc-ttl',he?' כתב ויתור חירום':' Emergency disclaimer');
@@ -14919,12 +14958,12 @@ function explainStatus(){
   }
   if(!FB._authReady){ toast(he?'מחובר לרשת, מאמת זהות מאובטחת… (רגע)':ar?'متصل بالشبكة، جارٍ تأمين الهوية…':'Network up - securing identity… (a moment)','amb'); return; }
   var lines=[];
-  lines.push(he?('✓ מחובר ומאזין ל-SOS - '+(FB.near||0)+' שומרים פעילים בקרבת מקום'):('✓ Connected & listening - '+(FB.near||0)+' active SHOMERs nearby'));
+  lines.push(he?('✓ מחובר ומאזין ל-SOS - '+(FB.near||0)+' שומרים פעילים בקרבת מקום'):ar?('✓ متصل ويستمع لـ SOS - '+(FB.near||0)+' حُرّاس نشطون بالقرب'):('✓ Connected & listening - '+(FB.near||0)+' active SHOMERs nearby'));
   var ps=FB.pushState;
-  if(ps==='granted') lines.push(he?'✓ התראות דחיפה פעילות - תקבל/י SOS גם כשהאפליקציה ברקע':'✓ Push on - you\'ll get SOS even when the app is in the background');
-  else if(ps==='install-required') lines.push(he?'⚠ באייפון: הוסף/י לבית כדי לקבל התראות כשהאפליקציה סגורה (Safari → שתף → הוסף למסך הבית)':'⚠ iPhone: Add to Home Screen to get alerts when the app is closed (Safari → Share → Add to Home Screen)');
+  if(ps==='granted') lines.push(he?'✓ התראות פעילות. באייפון ובדפדפן, SOS מגיע כש-SH✡MER פתוחה':ar?'✓ الإشعارات مفعّلة. على آيفون وفي المتصفح، يصلك SOS عندما يكون SH✡MER مفتوحًا':'✓ Notifications on. On iPhone and in a browser, an SOS reaches you while SH✡MER is open');
+  else if(ps==='install-required') lines.push(he?'⚠ באייפון: הוסף/י למסך הבית כדי להישאר מחובר/ת (Safari → שתף → הוסף למסך הבית). SOS מגיע כש-SH✡MER פתוחה':ar?'⚠ على آيفون: أضف SH✡MER إلى الشاشة الرئيسية لتبقى مسجّلاً (Safari ← مشاركة ← إضافة إلى الشاشة الرئيسية). يصلك SOS عندما يكون SH✡MER مفتوحًا':'⚠ iPhone: add SH✡MER to your Home Screen so you stay signed in (Safari → Share → Add to Home Screen). An SOS reaches you while SH✡MER is open');
   else if(ps==='unsupported') lines.push(he?'⚠ הדפדפן לא תומך בהתראות דחיפה':'⚠ This browser doesn\'t support push notifications');
-  else lines.push(he?'⚠ אפשר/י התראות כדי לקבל SOS כשהאפליקציה ברקע':'⚠ Enable notifications to get SOS when the app is backgrounded - tap to allow');
+  else lines.push(he?'⚠ ההתראות כבויות - הקש/י כדי לאפשר. SOS מגיע כש-SH✡MER פתוחה':ar?'⚠ الإشعارات متوقفة - اضغط للتفعيل. يصلك SOS عندما يكون SH✡MER مفتوحًا':'⚠ Notifications are off - tap to allow. An SOS reaches you while SH✡MER is open');   /* 1223: no claim about a closed app */
   toast(lines.join('  ·  '),'');
   if(ps==='default'){ try{ enablePush(); }catch(e){} }
 }
@@ -16078,6 +16117,7 @@ function fbAcceptInvite(token,myName){
   return FB.db.ref('invites/'+token).once('value').then(function(snap){
     var inv=snap.val(); if(!inv||!inv.fromUid)return null;
     var _nm=unpackInvite(inv.name).name||'';
+    fbAcceptInvite._phone=String(unpackInvite(inv.name).phone||'').replace(/\D/g,'');   /* 1223: the inviter's number, so "Call" works during their SOS */
     try{ FB.db.ref('pairs/'+FB.uid+'/'+inv.fromUid).set({name:_nm,token:token,ts:Date.now()}); }catch(e){}
     fbAcceptInvite._name=_nm;
     /* Prove WHO accepted: my verified phone (the rules check acceptedPh against the registry
@@ -17267,7 +17307,7 @@ async function sosBroadcast(sosId, type){ try{ if(window._sosPractice||isReviewA
   SOSBUS.chan=sosChan(FB.uid, sosSalt());
   SOSBUS.active=payload.sosId; SOSBUS.live=!!ok; SOSBUS.sentPos=p; SOSBUS.sentAt=Date.now();
   if(ok){
-    var n=(SS.circleMembers||[]).filter(function(m){return !m.pending;}).length;
+    var n=sosReachCount();
     if(window._sosSilent){ /* silent SOS: nothing visible on this phone */ }
     else if(n>0){ var _ar=currentLang==='ar';
       toast((he?('\u2713 נשלחה התרעה ל'+n+(n===1?' שומר':' שומרים')):_ar?('\u2713 أُرسل التنبيه إلى '+n+(n===1?' حارس':' حُرّاس')):('\u2713 Alert sent to '+n+(n===1?' SHOMER':' SHOMERs')))
@@ -17498,6 +17538,9 @@ function sosIncomingLocSync(puid, nm){
   try{ respondToSOS(lv.lat,lv.lng,who,{key:'sos:'+puid,quiet:true}); }catch(e){}
   try{ toast((he?'\u{1F4CD} המיקום של ':ar?'\u{1F4CD} وصل موقع ':'\u{1F4CD} Location received: ')+who+(he?' התקבל':''),'red'); }catch(e){}
 }
+/* 1223: who an SOS really reaches, for what the screen says. Linked and confirmed only: a SHOMER still
+   waiting for an invite to be confirmed is not counted. Display only; the sending path is unchanged. */
+function sosReachCount(){ try{ return (SS.circleMembers||[]).filter(function(m){ return m&&!m.pending&&!m.awaitConfirm&&!m.demo; }).length; }catch(e){ return 0; } }
 function memberByPair(puid){
   return (SS.circleMembers||[]).filter(function(m){return m.partnerUid===puid;})[0]||null;
 }
@@ -18522,17 +18565,18 @@ function showGetAppBanner(){
     if(document.querySelector('.getapp-banner')) return;
     if(!popupTurn('getapp',5,showGetAppBanner)) return;
     var he=(typeof currentLang!=='undefined' && currentLang==='he');
+    var ar=(typeof currentLang!=='undefined' && currentLang==='ar');
     var b=document.createElement('div');
     b.className='getapp-banner';
     b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(var(--nav,64px) + 12px);z-index:9600;background:linear-gradient(135deg,#0d1b30,#12233f);border:1px solid rgba(224,168,40,.35);border-radius:14px;padding:13px 14px;display:flex;align-items:center;gap:12px;box-shadow:0 10px 30px rgba(0,0,0,.5);direction:'+(he?'rtl':'ltr');
     b.innerHTML=''
       +'<img src="logo-192.png" alt="" style="width:40px;height:40px;border-radius:9px;flex-shrink:0">'
       +'<div style="flex:1;min-width:0">'
-        +'<div style="font:800 13.5px Heebo,sans-serif;color:#F5C840;margin-bottom:2px">'+(he?'התקן/י את אפליקציית שומר':'Get the SHOMER app')+'</div>'
-        +'<div style="font:600 11px Heebo,sans-serif;color:#9fb0d0;line-height:1.35">'+(he?'הגנה מלאה - מעקב מיקום גם כשהאפליקציה סגורה':'Full protection - location tracking even when the app is closed')+'</div>'
+        +'<div style="font:800 13.5px Heebo,sans-serif;color:#F5C840;margin-bottom:2px">'+(he?'התקן/י את אפליקציית שומר':ar?'ثبّت تطبيق شومير':'Get the SHOMER app')+'</div>'
+        +'<div style="font:600 11px Heebo,sans-serif;color:#9fb0d0;line-height:1.35">'+(he?'SOS מהכיס, ישר ממסך הנעילה':ar?'SOS من جيبك، مباشرة من شاشة القفل':'SOS from your pocket, straight from the lock screen')+'</div>'
       +'</div>'
-      +'<a href="https://play.google.com/store/apps/details?id='+SHELL_PLAY_ID+'" target="_blank" rel="noopener" style="background:linear-gradient(135deg,#C09020,#E0A828,#F5C840);color:#0a0c12;font:800 12.5px Heebo,sans-serif;padding:9px 14px;border-radius:10px;text-decoration:none;white-space:nowrap;flex-shrink:0">'+(he?'הורד/י':'Download')+'</a>'
-      +'<span class="getapp-x" role="button" tabindex="0" aria-label="'+(he?'סגירה':'Close')+'" style="cursor:pointer;color:#5a6a8a;font-size:20px;line-height:1;padding:2px 4px;flex-shrink:0">&times;</span>';
+      +'<a href="https://play.google.com/store/apps/details?id='+SHELL_PLAY_ID+'" target="_blank" rel="noopener" style="background:linear-gradient(135deg,#C09020,#E0A828,#F5C840);color:#0a0c12;font:800 12.5px Heebo,sans-serif;padding:9px 14px;border-radius:10px;text-decoration:none;white-space:nowrap;flex-shrink:0">'+(he?'הורד/י':ar?'تنزيل':'Download')+'</a>'
+      +'<span class="getapp-x" role="button" tabindex="0" aria-label="'+(he?'סגירה':ar?'إغلاق':'Close')+'" style="cursor:pointer;color:#5a6a8a;font-size:20px;line-height:1;padding:2px 4px;flex-shrink:0">&times;</span>';
     document.body.appendChild(b);
     b.querySelector('.getapp-x').onclick=function(){ try{ localStorage.setItem('shomerGetAppDismissed', String(Date.now())); }catch(e){} b.remove(); };
     b.querySelector('.getapp-x').onkeydown=function(ev){ if(ev.key==='Enter'||ev.key===' '){ ev.preventDefault(); this.onclick(); } };
@@ -18926,9 +18970,9 @@ function maybePromptInstall(){
     if(dismissed) return;
     var he=currentLang==='he', ar=currentLang==='ar';
     var title=he?'הוסף/י את שומר למסך הבית':ar?'أضف شومير إلى الشاشة الرئيسية':'Add SHOMER to your Home Screen';
-    var sub=he?'כך תישאר/י מחובר/ת ותקבל/י התראות SOS גם כשהאפליקציה סגורה. בלי זה, אייפון עלול לנתק אותך.'
-      :ar?'لتبقى مسجّلاً وتصلك تنبيهات SOS حتى والتطبيق مغلق. بدون ذلك قد يسجّل آيفون خروجك.'
-      :'So you stay logged in and get SOS alerts even when the app is closed. Without it, iPhone may log you out.';
+    var sub=he?'כך תישאר/י מחובר/ת. בלי זה, אייפון עלול לנתק אותך. באייפון, SOS מגיע כש-SH✡MER פתוחה.'
+      :ar?'لتبقى مسجّلاً. بدون ذلك قد يسجّل آيفون خروجك. على آيفون، يصلك SOS عندما يكون SH✡MER مفتوحًا.'
+      :'So you stay logged in. Without it, iPhone may log you out. On iPhone, an SOS reaches you while SH✡MER is open.';
     var step1=he?'הקש/י על':ar?'اضغط':'Tap';
     var step2=he?'ואז „הוסף למסך הבית”':ar?'ثم «أضف إلى الشاشة الرئيسية»':'then "Add to Home Screen"';
     var shareSvg='<span class="iz-share" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" width="15" height="15"><path d="M12 3v12M8 7l4-4 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 12v7a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>';
@@ -18950,7 +18994,7 @@ function maybePromptBackgroundAlerts(){
     var title=iosMode?(he?'קבל/י התראות SOS':ar?'استقبل تنبيهات SOS':'Get SOS alerts'):(he?'הפעל/י התראות SOS':ar?'فعّل تنبيهات SOS':'Turn on SOS alerts');
     var sub=iosMode
       ?(he?'הוסף/י למסך הבית: שיתוף ⤴ → הוסף למסך הבית':ar?'أضف للشاشة الرئيسية: مشاركة ⤴ ← أضف للرئيسية':'Add to Home Screen: Share ⤴ → Add to Home Screen')
-      :(he?'כדי לקבל SOS גם כשהאפליקציה סגורה':ar?'لتصلك نداءات الاستغاثة حتى والتطبيق مغلق':'So you get SOS even when the app is closed');
+      :(he?'כדי שתראו התראה כשמגיע SOS. בדפדפן, SOS מגיע כש-SH✡MER פתוחה.':ar?'لترى تنبيهًا عند وصول SOS. في المتصفح، يصلك SOS عندما يكون SH✡MER مفتوحًا.':'So you see an alert when an SOS comes in. In a browser, an SOS reaches you while SH✡MER is open.');   /* 1223: no claim about a closed app */
     var btn=iosMode?(he?'הבנתי':ar?'حسناً':'Got it'):(he?'אפשר/י':ar?'تفعيل':'Allow');
     var d=document.createElement('div'); d.className='a2hs';
     d.innerHTML='<img class="a2hs-icon" src="logo-192.png" alt=""><div class="a2hs-text"><div class="a2hs-t">'+title+'</div><div class="a2hs-s">'+sub+'</div></div><button class="a2hs-btn" id="ba-act">'+btn+'</button><span class="a2hs-x" id="ba-x"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span>';
@@ -21036,7 +21080,7 @@ var DRILL_BANK=[
 ['app','האם דיווח במפה מחליף התקשרות למשטרה?',['לא - בסכנה מתקשרים ל-100','כן','רק בלילה','רק בסוף שבוע'],'Does a map report replace calling the police?',['No - in danger, call 100','Yes','Only at night','Only on weekends'],'SH✡MER אינו תחליף לשירותי חירום. בסכנה: 100 / 101 / 102.','SH✡MER is not a substitute for emergency services. In danger: 100 / 101 / 102.','هل يُغني البلاغ على الخريطة عن الاتصال بالشرطة؟',['لا - عند الخطر يُتصل بـ 100','نعم','في الليل فقط','في نهاية الأسبوع فقط'],'شومير ليس بديلاً عن خدمات الطوارئ. عند الخطر: 100 / 101 / 102.'],
 ['app','מה קורה אחרי 3 קודי ביטול שגויים כשהגנת הגנב פעילה?',['האפליקציה מצלמת את מי שמחזיק את הטלפון','הטלפון ננעל לשבוע','ה-SOS מבוטל','כלום'],'With theft protection on, what happens after 3 wrong cancel codes?',['The app snaps a photo of whoever holds the phone','The phone locks for a week','The SOS is cancelled','Nothing'],'הגנת הגנב מצלמת אחרי 3 קודים שגויים - הוכחה לבעלים.','Theft protection snaps a photo after 3 wrong codes - evidence for the owner.','عند تفعيل الحماية من السرقة، ماذا يحدث بعد 3 رموز إلغاء خاطئة؟',['يلتقط التطبيق صورة لمن يحمل الهاتف','يُقفل الهاتف لأسبوع','يُلغى نداء الاستغاثة','لا شيء'],'الحماية من السرقة تلتقط صورة بعد 3 رموز خاطئة - دليل لصاحب الهاتف.'],
 ['app','הגעת למכסת ה-SOS היומית (3). מה קורה בלחיצה נוספת?',['האזעקה בטלפון עדיין פועלת, אבל השידור מושהה','שום דבר לא קורה','החשבון נחסם','ה-SOS נשלח לכולם'],'You hit the daily SOS limit (3). What happens on another press?',['The phone alarm still sounds, but the broadcast is paused','Nothing at all','Your account is blocked','It goes to everyone'],'האזעקה האישית לעולם לא נחסמת. רק השידור מושהה (מניעת שימוש לרעה).','The personal alarm is never blocked. Only the broadcast is paused (anti-abuse).','تم الوصول إلى الحد اليومي لنداءات الاستغاثة (3). ماذا يحدث عند الضغط مرة أخرى؟',['إنذار الهاتف يعمل، لكن البث يتوقف مؤقتاً','لا يحدث شيء','يُحظر الحساب','يُرسل النداء إلى الجميع'],'الإنذار الشخصي لا يُحظر أبداً. البث فقط يتوقف مؤقتاً (لمنع إساءة الاستخدام).'],
-['app','איך מוודאים שהשומרים יקבלו SOS גם כשהאפליקציה שלהם סגורה?',['לאפשר התראות (ובאנדרואיד - מיקום "תמיד")','לא צריך כלום','לכבות את הטלפון','להפעיל מצב רפאים'],'How do you make sure SHOMERs get SOS even when their app is closed?',['Allow notifications (and "Always" location on Android)','Nothing is needed','Turn the phone off','Turn on ghost mode'],'בלי התראות, התראה מגיעה רק כשהאפליקציה פתוחה.','Without notifications, alerts only arrive while the app is open.'],
+['app','איך השומרים שלכם יכולים לקבל SOS כשהטלפון שלהם נעול?',['עם אפליקציית SH✡MER לאנדרואיד','לא צריך כלום','לכבות את הטלפון','להפעיל מצב רפאים'],'How can your SHOMERs get your SOS when their phone is locked?',['With the SH✡MER Android app','Nothing is needed','Turn the phone off','Turn on ghost mode'],'אפליקציית האנדרואיד יכולה להשמיע אזעקה גם בטלפון נעול, אבל היא עלולה להגיע באיחור. באייפון ובדפדפן, SH✡MER צריכה להיות פתוחה.','The Android app can sound an alarm even on a locked phone, but it may come late. On iPhone and in a browser, SH✡MER has to be open.'],
 ['app','מה עושות "התראות מיקום השומרים שלי" (הגעות)?',['מתריעות כששומר/ת מגיע/ה לכתובת שהגדרת (למשל הביתה)','שולחות SOS','מוחקות את המיקום','מחייגות הביתה'],'What do "my SHOMERs\' location alerts" (arrivals) do?',['Alert you when a SHOMER reaches an address you set (e.g. home)','Send an SOS','Delete the location','Call home'],'בוחרים שומר/ת וכתובת מאומתת - ומקבלים התראה כשהם מגיעים.','Pick a SHOMER and a verified address - and get alerted when they arrive.'],
 ['app','תג החיבור למעלה כתום "מתחבר מחדש…". מה כדאי לעשות?',['לחכות רגע או להקיש עליו לניסיון מיידי; בחירום - לחייג','למחוק את האפליקציה','לכבות את המיקום','שום דבר לא יעזור'],'The status badge shows amber "Reconnecting…". What should you do?',['Wait a moment or tap it to retry now; in an emergency - call','Delete the app','Turn off location','Nothing helps'],'הקשה על התג מנסה להתחבר מיד. בחירום אמיתי - 100/101/102.','Tapping the badge retries at once. In a real emergency - 100/101/102.'],
 ['app','מה עושה ההחזקה הארוכה על כפתור ה-SOS (אם הופעלה בהגדרות)?',['מונעת SOS מלחיצה בטעות - צריך להחזיק כ-2 שניות','שולחת SOS כפול','מבטלת SOS','משתיקה את האזעקה'],'What does press-and-hold on SOS do (if enabled in Settings)?',['Prevents accidental SOS - hold about 2 seconds','Sends a double SOS','Cancels an SOS','Mutes the alarm'],'מצב החזקה מונע SOS מכיס או מלחיצה בטעות.','Hold-to-arm prevents pocket or accidental SOS.'],

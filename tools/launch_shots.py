@@ -2,6 +2,9 @@
 Demo names only (נועה, יוסי, אבי, דנה); SOS runs in practice mode, so nothing is sent.
 Network beyond 127.0.0.1 is blocked except map tiles, fonts and the map library."""
 import _offline  # the browser reaches only this machine and static map/font sources, from its first request
+# 23 Dec he-02 redo: the street-route services real users reach (GET only) are allowed too, so the alert shows the real route
+ROUTE_HOSTS=('valhalla1.openstreetmap.de','router.project-osrm.org')
+_offline.RULES+=''.join(' , EXCLUDE '+h for h in ROUTE_HOSTS)
 import asyncio, json, os, sys, time
 from playwright.async_api import async_playwright
 BASE="http://127.0.0.1:8899/shomer.html"; OUT=sys.argv[1] if len(sys.argv)>1 else "out"; os.makedirs(OUT,exist_ok=True)
@@ -39,6 +42,7 @@ async def page(b, lang="he", video=None, people=None, vh=640):
         if u.startswith("http://127.0.0.1"): return await route.continue_()
         if NOLABELS[0] and ("World_Dark_Gray_Reference" in u or "dark_only_labels" in u): return await route.abort()
         if route.request.method=="GET" and any(k in u for k in ("basemaps.cartocdn","tile","cdnjs.cloudflare.com","unpkg.com","fonts.g")): return await route.continue_()
+        if route.request.method=="GET" and any(("//"+h+"/") in u for h in ROUTE_HOSTS): log("route GET",u.split("?")[0]); return await route.continue_()
         BLOCKED[0]+=1
         if route.request.method!="GET":
             BLOCKED[1]+=1; log("blocked write",route.request.method,u.split("?")[0][:160],"type",route.request.resource_type)
@@ -84,6 +88,9 @@ async def cast_stop(st,name):
             f.write("file 'f%05d.jpg'\nduration %.4f\n"%(i,max(dur,0.001)))
         f.write("file 'f%05d.jpg'\n"%(len(t)-1))
     log(name,"cast frames",len(t),"span %.1fs"%(t[-1]-t[0]))
+async def _card_log(pg):
+    try: log("card",await pg.evaluate("()=>{var d=document.querySelector('.in-sos-dist'); return d?d.textContent:'none'}"))
+    except Exception as e: log("card err",e)
 async def scene(b,name,js=None,wait=1800,video=False,after=None,people=None,vh=640,lang="he"):
     try:
         ctx,pg=await page(b,lang=lang,people=people,vh=vh)
@@ -98,7 +105,7 @@ async def scene(b,name,js=None,wait=1800,video=False,after=None,people=None,vh=6
         if video: await pg.wait_for_timeout(800); await cast_stop(st,name)
         await ctx.close()
     except Exception as e: log(name,"FAILED",str(e)[:300])
-SET="inc"   # "inc" = the two alert screens only, people spread (23 Dec 13:30); "he" = Hebrew store set (23 Dec, runs 1 to 4), "en" = English store set
+SET="he2"   # "inc" = the two alert screens only, people spread (23 Dec 13:30); "he" = Hebrew store set (23 Dec, runs 1 to 4), "en" = English store set
 async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(args=["--no-sandbox","--disable-dev-shm-usage","--autoplay-policy=no-user-gesture-required"])
@@ -119,6 +126,11 @@ async def main():
             for L,nm,others,fn in (("he","נועה",(("יוסי",32.07976,34.77207),("אבי",32.07776,34.77250)),"h2_incoming"),("en","Noa",(("Ben",32.07976,34.77207),("Avi",32.07776,34.77250)),"x2_incoming")):
                 ppl=[(nm,NOA[0],NOA[1])]+list(others)
                 await scene(b,fn,"()=>{showIncomingSOS('u0','%s',{lat:%f,lng:%f,ts:Date.now(),name:'%s'},0); window._shotView=[32.0805,34.7740]; window._shotZoom=16; return 'ok'}"%(nm,NOA[0],NOA[1],nm),2500,people=ppl,lang=L)
+        if SET=="he2":
+            # 23 Dec: Noa east of me, same height, so her pin and LIVE label sit fully below the alert card; the route runs along the street
+            NOA=(32.07770,34.77610)
+            ppl=[("נועה",NOA[0],NOA[1]),("יוסי",32.07976,34.77207),("אבי",32.07776,34.77250)]
+            await scene(b,"h2_incoming","()=>{showIncomingSOS('u0','נועה',{lat:%f,lng:%f,ts:Date.now(),name:'נועה'},0); window._shotView=[32.0805,34.7740]; window._shotZoom=16; return 'ok'}"%(NOA[0],NOA[1]),9000,people=ppl,lang="he",after=_card_log)
         log("blocked requests",BLOCKED[0],"of them writes",BLOCKED[1])
         await b.close()
 asyncio.run(main())
