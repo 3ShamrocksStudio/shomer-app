@@ -73,6 +73,7 @@ def heads():   # the banner of the countdown on an unlocked phone: "Cancel, I'm 
     return (int(im.size[0] * .31), red + 189) if red else None
 SEEN = set()
 def cancel():   # one tap on Cancel, 0.8 s after it can be seen
+    far()   # to press Cancel the hand takes the phone off the ear
     wait(lambda: 'OPENED at' in log() or 'notification countdown start' in log(), 3); time.sleep(.8); ok = None
     for k in range(3):
         xy = spot()
