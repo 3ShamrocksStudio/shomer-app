@@ -5,10 +5,13 @@ import asyncio, json, os, sys, time
 from playwright.async_api import async_playwright
 BASE="http://127.0.0.1:8899/shomer.html"; OUT=sys.argv[1] if len(sys.argv)>1 else "out"; os.makedirs(OUT,exist_ok=True)
 BLOCKED=[0,0]
+NOLABELS=[True]
 LOG=open(os.path.join(OUT,"log.txt"),"w")
 def log(*a): print(*a); LOG.write(" ".join(str(x) for x in a)+"\n"); LOG.flush()
 ME=(32.0779,34.7740)  # Dizengoff Square, Tel Aviv: a public spot, demo only
-PEOPLE=[("נועה",32.0789,34.7729),("יוסי",32.0767,34.7746),("אבי",32.0782,34.7753)]
+PEOPLE=[("נועה",32.0796,34.7722),("יוסי",32.0762,34.7731),("אבי",32.0786,34.7762)]
+# My SHOMERs capture only: invented people per circle (family / friends / neighbours), placed far outside the map view
+CIRCLE_PEOPLE=[("נועה","fam"),("יוסי","fam"),("אבי","fam"),("מיכל","frnd"),("רון","frnd"),("תמר","nbr"),("איתי","nbr"),("שירה","nbr"),("עומר","nbr")]
 def state(lang):
     return {"onboarded":True,"lang":lang,"user":{"name":"דנה","phone":"","ageBand":"18_39"},"ageAsked":True,
             "consent":{"share":True,"tos":True,"ts":1,"ver":"2026-07-10-draft"},"_lastVerSeen":"v471","tourDone":True}
@@ -18,14 +21,14 @@ SEED="""(arg)=>{ const now=Date.now(); const g=gdState();
  try{ window.popupTurn=function(){return false}; window.tpMaybeShow=function(){}; window.locBarShow=function(){}; }catch(e){}
  try{ document.querySelectorAll('#tp-bar,#nudge-bar,#dyk-bar,#loc-bar').forEach(function(e){e.remove()}); }catch(e){}
  g.pairs=arg.people.map((p,i)=>({id:'g'+i,token:'t'+i,name:p[0],partnerUid:'u'+i,linked:true,pending:false,shareToThem:true,seeThem:true,lat:p[1],lng:p[2],ts:now,live:true}));
- SS.circleMembers=arg.people.map((p,i)=>({id:'m'+i,name:p[0],partnerUid:'u'+i,pairId:'g'+i,cid:'c1',lat:p[1],lng:p[2],ts:now}));
+ SS.circleMembers=arg.people.map((p,i)=>({id:'m'+i,name:p[0],partnerUid:'u'+i,pairId:'g'+i,cid:(p[3]||'fam'),lat:p[1],lng:p[2],ts:now}));
  try{ FB._peer={}; arg.people.forEach((p,i)=>{ FB._peer['u'+i]={lat:p[1],lng:p[2],ts:now}; }); }catch(e){}
  try{ if(!SS.checkin) SS.checkin={}; SS.checkin.SHOMERs=['m0','m1']; }catch(e){}
  try{ saveStore(); }catch(e){}
  try{ gdRenderMarkers(); }catch(e){ return 'render err '+e.message; }
  try{ if(typeof MAP!=='undefined'&&MAP){ MAP.setView([arg.me[0]-0.0004,arg.me[1]],17,{animate:false}); window._shotView=[arg.me[0]-0.0004,arg.me[1]]; } }catch(e){}
  return 'ok '+g.pairs.length; }"""
-async def page(b, lang="he", video=None):
+async def page(b, lang="he", video=None, people=None):
     kw=dict(viewport={"width":360,"height":640},device_scale_factor=3,locale="he-IL" if lang=="he" else "en-US",
             geolocation={"latitude":ME[0],"longitude":ME[1],"accuracy":10},permissions=["geolocation"],timezone_id="Asia/Jerusalem")
     if video: kw.update(record_video_dir=video,record_video_size={"width":1080,"height":1920})
@@ -33,6 +36,7 @@ async def page(b, lang="he", video=None):
     async def guard(route):
         u=route.request.url
         if u.startswith("http://127.0.0.1"): return await route.continue_()
+        if NOLABELS[0] and ("World_Dark_Gray_Reference" in u or "dark_only_labels" in u): return await route.abort()
         if route.request.method=="GET" and any(k in u for k in ("basemaps.cartocdn","tile","cdnjs.cloudflare.com","unpkg.com","fonts.g")): return await route.continue_()
         BLOCKED[0]+=1
         if route.request.method!="GET": BLOCKED[1]+=1
@@ -43,7 +47,7 @@ async def page(b, lang="he", video=None):
     await pg.goto(BASE,wait_until="load",timeout=60000); await pg.wait_for_timeout(3500)
     try: await pg.evaluate("(l)=>{try{setLang(l)}catch(e){}}",lang)
     except Exception as e: log("setLang",e)
-    r=await pg.evaluate(SEED,{"people":PEOPLE,"me":list(ME)}); log("seed",r)
+    r=await pg.evaluate(SEED,{"people":people or PEOPLE,"me":list(ME)}); log("seed",r)
     await pg.wait_for_timeout(2500)
     await pg.add_style_tag(content="*:focus,*:focus-visible{outline:none!important}")
     await pg.evaluate("()=>{try{document.activeElement&&document.activeElement.blur()}catch(e){}; [...document.querySelectorAll('body *')].forEach(function(e){ if(e.children.length===0 && (e.textContent||'').trim()==='1.0'){ var cs=getComputedStyle(e); e.style.visibility='hidden'; } });}")
@@ -78,9 +82,9 @@ async def cast_stop(st,name):
             f.write("file 'f%05d.jpg'\nduration %.4f\n"%(i,max(dur,0.001)))
         f.write("file 'f%05d.jpg'\n"%(len(t)-1))
     log(name,"cast frames",len(t),"span %.1fs"%(t[-1]-t[0]))
-async def scene(b,name,js=None,wait=1800,video=False,after=None):
+async def scene(b,name,js=None,wait=1800,video=False,after=None,people=None):
     try:
-        ctx,pg=await page(b)
+        ctx,pg=await page(b,people=people)
         st=await cast_start(pg,name) if video else None
         if video: await pg.wait_for_timeout(1200)
         if js:
@@ -95,7 +99,10 @@ async def scene(b,name,js=None,wait=1800,video=False,after=None):
 async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(args=["--no-sandbox","--disable-dev-shm-usage","--autoplay-policy=no-user-gesture-required"])
-        await scene(b,"f1_map")
+        far=[(n,31.30+0.02*i,34.30+0.02*i,c) for i,(n,c) in enumerate(CIRCLE_PEOPLE)]
+        await scene(b,"g1_map")
+        await scene(b,"g4_shomers","()=>{op('sh-circles'); return 'ok'}",2200,people=far)
+        await scene(b,"g6_cpr_step4","()=>{op('sh-guide'); openGuideTopic('cpr'); setTimeout(function(){try{gdStepGo(3)}catch(e){}},600); return 'ok'}",2600)
         await scene(b,"f2_incoming","()=>{showIncomingSOS('u0','נועה',{lat:32.0789,lng:34.7729,ts:Date.now(),name:'נועה'},0); window._shotView=[32.0805,34.7740]; window._shotZoom=16; return 'ok'}",2500)
         await scene(b,"f3_lock","()=>{window._pwrOK=true; try{pwrStepOpen()}catch(e){return 'err '+e.message} return 'ok'}",2500)
         await scene(b,"f5_cpr","()=>{op('sh-guide'); openGuideTopic('cpr'); return 'ok'}",2200)
