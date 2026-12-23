@@ -41,12 +41,12 @@ async def run(b,lang):
     ck(lang,'no script errors on sign-up',not p.errs,p.errs); await p.context.close()
     # 2. invitee accepts: the inviter's number comes with the invite, so Call works
     p=await page(b,U+'shomer.html',lang,state(lang)); E=p.evaluate; await p.wait_for_timeout(4500)
-    r=await E("()=>{ "+FAKEDB+"('972521112233'); SS.consent=Object.assign(SS.consent||{},{share:true,ts:Date.now()}); window.gdRequireConsent=function(){return true;}; try{ gdConnect('TESTTOKEN0002','Dana',true); }catch(e){ return 'err '+e.message; } return 'ok'; }")
+    r=await E("()=>{ "+FAKEDB+"('972500000000'); SS.consent=Object.assign(SS.consent||{},{share:true,ts:Date.now()}); window.gdRequireConsent=function(){return true;}; try{ gdConnect('TESTTOKEN0002','Dana',true); }catch(e){ return 'err '+e.message; } return 'ok'; }")
     await p.wait_for_timeout(1200)
     m=await E("()=>{ var m=(SS.circleMembers||[]).find(function(x){return x.partnerUid==='u-inviter';}); return m?{ph:m.phoneCanon||'',wait:!!m.awaitConfirm}:null; }")
-    ck(lang,'invitee gets the inviter as a SHOMER with a number',r=='ok' and m and m['ph']=='972521112233',[r,m])
+    ck(lang,'invitee gets the inviter as a SHOMER with a number',r=='ok' and m and m['ph']=='972500000000',[r,m])
     tel=await E("()=>{ var m=(SS.circleMembers||[]).find(function(x){return x.partnerUid==='u-inviter';}); return m&&m.phoneCanon?('tel:+'+m.phoneCanon):''; }")
-    ck(lang,'Call dials the inviter in international form',tel=='tel:+972521112233',tel)
+    ck(lang,'Call dials the inviter in international form',tel=='tel:+972500000000',tel)
     await p.screenshot(path=f'{OUT}/{lang}-2-invitee-toast.png'); await p.context.close()
     # 3. SOS with nobody to alert, then with one SHOMER
     p=await page(b,U+'shomer.html',lang,state(lang,circleMembers=[])); E=p.evaluate; await p.wait_for_timeout(4500)
