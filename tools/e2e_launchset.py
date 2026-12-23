@@ -82,7 +82,7 @@ async def run(b,lang):
     ck(lang,'tour: closed by the active SOS, no dark layer',not await E(TOUR) and await E("()=>{ var o=document.getElementById('tour-ov'); return !o||getComputedStyle(o).display==='none'; }"))
     hit=await E("""()=>{ function h(id){ var e=document.getElementById(id); if(!e||!e.offsetWidth) return 'missing'; var r=e.getBoundingClientRect(); var t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2); return (t&&(t===e||e.contains(t)))?'ok':('covered by '+(t&&(t.id||t.className)||'nothing')); }
       var a=document.getElementById('ss-s').getBoundingClientRect(), c=document.getElementById('callpol-bar'); var over=false; if(c){ var q=c.getBoundingClientRect(); over=!(q.bottom<=a.top||q.top>=a.bottom||q.right<=a.left||q.left>=a.right); }
-      return {stop:h('ss-cancel'), call:h('callpol-go'), lineCovered:over, line:document.getElementById('ss-s').textContent}; }""")
+      var sc=document.getElementById('ss-cancel').getBoundingClientRect(); return {stop:h('ss-cancel'), call:h('callpol-go'), lineCovered:over, line:document.getElementById('ss-s').textContent, stopAt:[Math.round(sc.top),Math.round(sc.bottom)], toasts:Array.from(document.querySelectorAll('#toasts .toast')).map(function(t){var r=t.getBoundingClientRect(); return [Math.round(r.top),Math.round(r.bottom),t.textContent.slice(0,30)];})}; }""")
     ck(lang,'tour then SOS: Stop takes a tap',hit['stop']=='ok',hit)
     ck(lang,'tour then SOS: Call takes a tap',hit['call']=='ok',hit)
     ck(lang,'police offer does not cover the "nobody alerted" line',not hit['lineCovered'],hit)
@@ -90,7 +90,8 @@ async def run(b,lang):
     await E("()=>{ try{ startFeatureTour(true); }catch(e){} }"); await p.wait_for_timeout(300)
     ck(lang,'tour: cannot open during the active SOS',not await E(TOUR))
     box=await p.locator('#ss-cancel').bounding_box(); await p.mouse.click(box['x']+box['width']/2,box['y']+box['height']/2); await p.wait_for_timeout(900)
-    ck(lang,'a real tap on Stop is received',await E("()=>sosPhase!=='active'||!!document.querySelector('.pin-ov.on,#pin-ov.on,[id*=pin][class*=on]')"),await E("()=>sosPhase"))
+    st=await E("()=>({phase:sosPhase, t:(document.getElementById('ss-t')||{}).textContent||''})")
+    ck(lang,'a real tap on Stop is received (siren stopped, asks for the cancel code)',st['phase']!='active' or any(w in st['t'] for w in ('הושתקה','Siren stopped','إسكات')),st)
     ck(lang,'no script errors (tour + SOS)',not p.errs,p.errs); await p.context.close()
     # 7. police number: English (US) phone; Israel by time zone, by location, by +972 account; a phone really in the US
     for tzid,setup,want,name in (('Asia/Jerusalem',"",'100','in Israel, no location yet'),
