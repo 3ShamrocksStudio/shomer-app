@@ -39,14 +39,24 @@ async def open_card(b,lang,video=None):
     await p.goto('http://127.0.0.1:%d/shomer.html'%PORT,wait_until='domcontentloaded'); await p.wait_for_timeout(6000)
     await p.evaluate("()=>{ try{ openGuide(); }catch(e){} openGuideTopic('cpr'); }"); await p.wait_for_timeout(1500)
     await p.evaluate("()=>{ gdStepGo(3); try{ gdAutoStop(); }catch(e){} }"); await p.wait_for_timeout(800)   # step 4, steps stay put
+    info=await p.evaluate("""()=>{ var b=document.getElementById('cpr-btn'), r=b&&b.getBoundingClientRect(), sh=document.getElementById('sh-guide');
+      var top=r?document.elementFromPoint(r.left+r.width/2,r.top+r.height/2):null;
+      return {btn:!!b, rect:r?[Math.round(r.left),Math.round(r.top),Math.round(r.width),Math.round(r.height)]:null, sheet:sh?sh.className:null,
+              onTop:top?(top.id||top.className||top.tagName):null, fig:!!document.querySelector('svg.gd-art-svg linearGradient[id^="f9c"]')}; }""")
+    await p.screenshot(path=os.path.join(OUT,'open-%s.png'%lang)); print('open',lang,info)
     return c,p
+async def tap_beat(p):
+    try: await p.click('#cpr-btn',timeout=5000)
+    except Exception as e:
+        print('tap by script (page click not possible:',str(e).split(chr(10))[0][:80],')')
+        await p.evaluate("()=>{ var b=document.getElementById('cpr-btn'); b.scrollIntoView({block:'center'}); b.click(); }")
 async def ev(p,name,js=None):
     await p.evaluate("(n)=>{ window.__ev=n; }",name)
     if js: await p.evaluate(js)
 async def run(b,lang,secs,fix,log):
     c,p=await open_card(b,lang)
     if not fix: await p.evaluate("()=>{ window.cprSyncFig=function(){}; }")
-    await p.click('#cpr-btn'); await p.wait_for_timeout(3200)                    # tap; the spoken line, then the beat
+    await tap_beat(p); await p.wait_for_timeout(3200)                    # tap; the spoken line, then the beat
     lbl=await p.evaluate("()=>{ var l=document.getElementById('cpr-lbl'); return l?l.textContent:''; }")
     cdp=await c.new_cdp_session(p); t=0
     plan=[(15,'stop',"()=>cprStop()"),(17,'restart',"()=>cprStart(1)"),(25,'step 5',"()=>gdStepGo(4)"),(28,'step 4 again',"()=>gdStepGo(3)"),
@@ -63,7 +73,7 @@ async def frames(b):
     """The card in use, for the video: the real page with the beat on (label, red button, pulsing ring), frozen
     and stepped by hand so each frame is exact. Figure on the deepest press at each beep, ring pulse as its CSS."""
     c,p=await open_card(b,'he')
-    await p.click('#cpr-btn'); await p.wait_for_timeout(3500)
+    await tap_beat(p); await p.wait_for_timeout(3500)
     await p.evaluate("()=>{ clearInterval(CPR.timer); CPR.timer=null; CPR.vis.forEach(clearTimeout); CPR.vis=[]; try{ CPR.ctx.suspend(); }catch(e){} try{ fcHush(); }catch(e){} }")
     await p.evaluate("()=>{ var m=document.getElementById('cpr-m'); if(m) m.scrollIntoView({block:'start'}); }")
     await p.wait_for_timeout(600)
