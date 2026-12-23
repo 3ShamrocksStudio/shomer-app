@@ -91,13 +91,13 @@ async def run(b,lang):
     await p.screenshot(path=f'{OUT}/{lang}-5-sos-after-tour.png')
     await E("()=>{ try{ startFeatureTour(true); }catch(e){} }"); await p.wait_for_timeout(300)
     ck(lang,'tour: cannot open during the active SOS',not await E(TOUR))
-    box=await p.locator(stopSel).bounding_box(); await p.mouse.click(box['x']+box['width']/2,box['y']+box['height']/2); await p.wait_for_timeout(900)
-    st=await E("()=>({phase:sosPhase, t:(document.getElementById('ss-t')||{}).textContent||''})")
-    ck(lang,'a real tap on Stop is received (siren stopped, asks for the cancel code)',st['phase']!='active' or any(w in st['t'] for w in ('הושתקה','Siren stopped','إسكات')),st)
-    await E("()=>{ toast('test notice','amb'); }"); await p.wait_for_timeout(300)
+    await E("()=>{ stopMaxAttention(); toast('test notice','amb'); }"); await p.wait_for_timeout(400)   # strobe off, SOS still on: the red strip is the screen
     st2=await E(HIT,'#ss-cancel'); line2=await E(HIT,'#ss-s')
-    ck(lang,'after the siren stops, notices leave the SOS strip free (Stop and its line)',st2=='ok' and line2=='ok',[st2,line2])
-    await p.screenshot(path=f'{OUT}/{lang}-6-sos-strip-after-stop.png')
+    ck(lang,'strobe off: notices leave the SOS strip free (Stop and the "nobody alerted" line)',st2=='ok' and line2=='ok',[st2,line2])
+    await p.screenshot(path=f'{OUT}/{lang}-6-sos-strip-with-notices.png')
+    box=await p.locator('#ss-cancel').bounding_box(); await p.mouse.click(box['x']+box['width']/2,box['y']+box['height']/2); await p.wait_for_timeout(900)
+    st=await E("()=>({phase:sosPhase, t:(document.getElementById('ss-t')||{}).textContent||''})")
+    ck(lang,'a real tap on Stop is received',st['phase']!='active' or any(w in st['t'] for w in ('הושתקה','Siren stopped','إسكات')),st)
     ck(lang,'no script errors (tour + SOS)',not p.errs,p.errs); await p.context.close()
     # 7. police number: English (US) phone; Israel by time zone, by location, by +972 account; a phone really in the US
     for tzid,setup,want,name in (('Asia/Jerusalem',"",'100','in Israel, no location yet'),
