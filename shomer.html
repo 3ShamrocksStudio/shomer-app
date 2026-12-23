@@ -6550,7 +6550,7 @@ function nsLineTick(){
   var he=currentLang==='he', ar=currentLang==='ar';
   el=document.createElement('div'); el.id='ns-line'; el.setAttribute('role','status');
   el.innerHTML='<span class="ns-tx"></span><button type="button" class="ns-go"></button><button type="button" class="ns-x" aria-label="'+(he?'סגירה':ar?'إغلاق':'Close')+'">&times;</button>';
-  el.querySelector('.ns-tx').textContent=he?'עדיין אין שומרים - ה-SOS שלך לא יגיע לאף אחד.':ar?'لا يوجد حُرّاس بعد - لن يصل الـSOS إلى أحد.':'No SHOMERs yet - your SOS won\'t reach anyone.';
+  if(he) el.querySelector('.ns-tx').innerHTML='עדיין אין שומרים - <span style="white-space:nowrap">ה-SOS</span> שלך לא יגיע לאף אחד.'; else el.querySelector('.ns-tx').textContent=ar?'لا يوجد حُرّاس بعد - لن يصل الـSOS إلى أحد.':'No SHOMERs yet - your SOS won\'t reach anyone.';
   el.querySelector('.ns-go').textContent=he?'שלחו הזמנה':ar?'أرسلوا دعوة':'Send invite';
   el.querySelector('.ns-go').onclick=function(){ try{ el.remove(); }catch(e){} try{ if(!_emergencyBusy()) shareInvite(); }catch(e){} };
   el.querySelector('.ns-x').onclick=function(){ try{ localStorage.setItem('shomer_ns_hidden',String(Date.now())); }catch(e){} try{ el.remove(); }catch(e){} };
@@ -20300,7 +20300,7 @@ html[dir="rtl"] .sh-back svg{transform:scaleX(-1)}
 /* 1223: "no SHOMERs yet" line: thin, under the map legend, never over the SOS button, first aid or the bottom strip */
 #ns-line{position:fixed;top:calc(var(--hdr-top,0px) + var(--hdr) + 86px);left:64px;right:12px;z-index:401;display:flex;align-items:center;gap:8px;padding:6px 8px 6px 10px;border-radius:12px;background:rgba(30,8,16,.92);border:1px solid rgba(204,20,38,.45);box-shadow:0 4px 14px rgba(0,0,0,.35);font-family:inherit}
 #ns-line .ns-tx{flex:1;min-width:0;font-size:12.5px;font-weight:700;color:#ffdfe3;line-height:1.35}
-#ns-line .ns-go{flex-shrink:0;background:linear-gradient(135deg,#C09020,#E0A828 60%,#F5C840);color:#23170a;font:800 12px inherit;font-family:inherit;border:0;border-radius:9px;padding:6px 9px;cursor:pointer}
+#ns-line .ns-go{flex-shrink:0;background:linear-gradient(135deg,#C09020,#E0A828 60%,#F5C840);color:#23170a;font-family:inherit;font-weight:800;font-size:12px;border:0;border-radius:9px;padding:6px 9px;cursor:pointer}
 #ns-line .ns-x{flex-shrink:0;background:none;border:0;color:#b9a3a8;font-size:15px;line-height:1;padding:2px 4px;cursor:pointer}
 body.sheet-open #ns-line,body.sos-live #ns-line{display:none}
 /* the open panel: its own darker brand surface, clearly separated from the header */
