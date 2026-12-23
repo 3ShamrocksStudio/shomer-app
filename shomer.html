@@ -10227,6 +10227,23 @@ function cprTick(){
     (function(d){ CPR.vis.push(setTimeout(function(){ cprFlash(); CPR.vis.shift(); }, Math.max(0,d))); })((t-c.currentTime)*1000);
     CPR.next = t+step;
   }
+  cprSyncFig();
+}
+/* v472: the CPR figure presses on the beep. Its own animation timeline (cpr4f.js, .545 s a press) is set
+   from the sound's clock, so the deepest press lands on every beep for as long as the beat runs, also after a
+   pause, a new step, the list view or coming back from the background. Beat off: the figure runs as before.
+   Reduced motion: the figure has no animation, so nothing changes. (c) 2026 3Shamrocks Studio / Dave Markovich */
+var CPR_DEEP=.42, CPR_FIG=.545;
+function cprSyncFig(){
+  try{ if(!CPR.on||!CPR.ctx||!CPR.times.length) return;
+    var c=CPR.ctx, step=60/CPR_BPM, heard=c.currentTime-(c.outputLatency||0)-(c.baseLatency||0);
+    var ph=((heard-CPR.times[CPR.times.length-1])/step)%1; if(ph<0) ph+=1;        /* 0 = on a beep */
+    var want=(ph+CPR_DEEP)%1, gs=document.querySelectorAll('svg.gd-art-svg linearGradient[id^="f9c"][id$="g"]');
+    for(var i=0;i<gs.length;i++){ var s=gs[i].ownerSVGElement; while(s&&s.ownerSVGElement) s=s.ownerSVGElement;
+      if(!s||!s.getCurrentTime||!s.setCurrentTime) continue;
+      var cur=s.getCurrentTime(), d=want-((cur/CPR_FIG)%1); d-=Math.round(d);            /* the short way round */
+      if(Math.abs(d*CPR_FIG)>0.012){ var nt=cur+d*CPR_FIG; s.setCurrentTime(nt<0?nt+CPR_FIG:nt); } }
+  }catch(e){}
 }
 function cprFlash(){ var r=document.getElementById('cpr-ring'); if(!r||!CPR.on) return; r.classList.remove('beat'); void r.offsetWidth; r.classList.add('beat');
   /* v462: a pulse that needs no animation (works with reduce motion) + a buzz for deaf and hard-of-hearing users */
