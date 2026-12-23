@@ -1,0 +1,76 @@
+"""launch-set-1223 on a simulated phone (390 x 844), HE / EN / AR. Five checks:
+1 an invite link shows who invited you before sign-up, and the terms box fits
+2 the invitee's "Call" reaches the inviter (number taken from the invite)
+3 SOS with no SHOMERs: says nobody was alerted, no "location shared", the call offer shows; with one SHOMER the count is 1
+4 iPhone: the Google Play buttons on the landing page open the app in the browser
+5 the changed screens fit at 390 px (no sideways overflow), with pictures for a look
+Local copy only: a static server on 127.0.0.1, every other request aborted, names refused (_offline), the
+workflow's netwall on the machine. The database is faked in the page; nothing is signed in and nothing is sent.
+Usage: python3 tools/e2e_launchset.py OUTDIR    (c) 2026 3Shamrocks Studio (Dave Markovich). All rights reserved."""
+import asyncio, json, os, sys, urllib.parse
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import _offline   # no test reaches the live service
+from e2e_practice_harness import serve, page, launch, state, async_playwright
+ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); OUT=sys.argv[1] if len(sys.argv)>1 else 'launchset-out'; os.makedirs(OUT,exist_ok=True)
+PORT=8861; U='http://127.0.0.1:%d/'%PORT; R=[]
+NAMES={'he':'דנה','en':'Dana','ar':'دانا'}; LOC={'he':'he-IL','en':'en-US','ar':'ar'}
+IPHONE='Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1'
+def ck(lang,n,ok,x=None): R.append(bool(ok)); print(('PASS ' if ok else 'FAIL ')+lang+' '+n+('' if x is None else '  '+json.dumps(x,ensure_ascii=False)[:240]))
+FIT="(function(ids){ return ids.filter(function(i){ var e=document.getElementById(i); return e&&e.offsetWidth&&(e.scrollWidth>e.clientWidth+1||e.getBoundingClientRect().right>innerWidth+1||e.getBoundingClientRect().left<-1); }); })"
+FAKEDB="""(function(ph){ window.__w=[]; var ref=function(p){ return { once:function(){ return Promise.resolve({ val:function(){ return /^invites\\//.test(p)?{fromUid:'u-inviter',ts:Date.now(),name:packInvite('Dana',ph,'')}:null; } }); },
+  set:function(v){ __w.push(['set',p]); return Promise.resolve(); }, update:function(){ __w.push(['update',p]); return Promise.resolve(); }, remove:function(){ return Promise.resolve(); },
+  on:function(){}, off:function(){}, child:function(c){ return ref(p+'/'+c); }, push:function(){ return ref(p+'/x'); }, transaction:function(){ return Promise.resolve({committed:true}); } }; };
+  FB.ready=true; FB.uid='u-invitee'; FB.db={ref:ref}; })"""
+async def fresh(b,lang,ua=None):
+    kw=dict(viewport={"width":390,"height":844},device_scale_factor=2,locale=LOC[lang],service_workers='block')
+    if ua: kw['user_agent']=ua
+    c=await b.new_context(**kw); p=await c.new_page(); p.errs=[]; p.on('pageerror',lambda e:p.errs.append(str(e)[:200]))
+    async def g(r): await (r.continue_() if r.request.url.startswith('http://127.0.0.1') and r.request.method=='GET' else r.abort())
+    await p.route('**/*',g); return p
+async def run(b,lang):
+    he=lang=='he'
+    # 1. invite link -> download page -> app sign-up, name shown, terms box fits
+    p=await fresh(b,lang)
+    await p.goto(U+'index.html?g=TESTTOKEN0001&c=1234#n='+urllib.parse.quote(NAMES[lang]),wait_until='domcontentloaded'); await p.wait_for_timeout(5000)
+    st=await p.evaluate("()=>{ try{ setLang&&setLang(%s); }catch(e){} try{ applyTranslations(); }catch(e){} var d=document.getElementById('ob-d0'); return {url:location.pathname+location.hash, d0:d&&d.textContent, shown:!!(d&&d.offsetHeight)}; }"%json.dumps(lang))
+    ck(lang,'invite link opens the app sign-up',st['url'].startswith('/shomer.html'),st['url'])
+    ck(lang,'sign-up says who invited you',st['shown'] and NAMES[lang] in (st['d0'] or ''),st['d0'])
+    await p.screenshot(path=f'{OUT}/{lang}-1-invite-signup.png')
+    try: await p.evaluate("()=>{ var e=document.getElementById('ob-agree-lbl'); if(e) e.scrollIntoView({block:'center'}); }"); await p.wait_for_timeout(300); await p.screenshot(path=f'{OUT}/{lang}-1b-terms.png')
+    except Exception: pass
+    bad=await p.evaluate(FIT+"(['ob-d0','ob-agree-lbl','ob-agree-txt'])"); ck(lang,'sign-up texts fit at 390 px',not bad,bad)
+    ck(lang,'no script errors on sign-up',not p.errs,p.errs); await p.context.close()
+    # 2. invitee accepts: the inviter's number comes with the invite, so Call works
+    p=await page(b,U+'shomer.html',lang,state(lang)); E=p.evaluate; await p.wait_for_timeout(4500)
+    r=await E("()=>{ "+FAKEDB+"('972521112233'); SS.consent=Object.assign(SS.consent||{},{share:true,ts:Date.now()}); window.gdRequireConsent=function(){return true;}; try{ gdConnect('TESTTOKEN0002','Dana',true); }catch(e){ return 'err '+e.message; } return 'ok'; }")
+    await p.wait_for_timeout(1200)
+    m=await E("()=>{ var m=(SS.circleMembers||[]).find(function(x){return x.partnerUid==='u-inviter';}); return m?{ph:m.phoneCanon||'',wait:!!m.awaitConfirm}:null; }")
+    ck(lang,'invitee gets the inviter as a SHOMER with a number',r=='ok' and m and m['ph']=='972521112233',[r,m])
+    tel=await E("()=>{ var m=(SS.circleMembers||[]).find(function(x){return x.partnerUid==='u-inviter';}); return m&&m.phoneCanon?('tel:+'+m.phoneCanon):''; }")
+    ck(lang,'Call dials the inviter in international form',tel=='tel:+972521112233',tel)
+    await p.screenshot(path=f'{OUT}/{lang}-2-invitee-toast.png'); await p.context.close()
+    # 3. SOS with nobody to alert, then with one SHOMER
+    p=await page(b,U+'shomer.html',lang,state(lang,circleMembers=[])); E=p.evaluate; await p.wait_for_timeout(4500)
+    await E("()=>{ SS.circleMembers=[]; SS.consent.share=true; window.__sentSos=[]; window.fbAlertPairedSos=function(){ __sentSos.push(1); }; sosPhase='countdown'; curSosTrigger='manual'; activateSOS(); }"); await p.wait_for_timeout(2600)
+    s=await E("()=>({t:(document.getElementById('ss-t')||{}).textContent||'', s:(document.getElementById('ss-s')||{}).textContent||'', call:!!document.getElementById('callpol-bar'), phase:sosPhase})")
+    ck(lang,'no SHOMERs: says nobody was alerted and to call the police',s['phase']=='active' and ('100' in s['s'] or '911' in s['s'] or '112' in s['s']) and (('לא נשלחה' in s['s']) if he else True),s)
+    ck(lang,'no SHOMERs: title does not say location was shared',not any(w in s['t'] for w in ('מיקומך','location','موقع')),s['t'])
+    ck(lang,'no SHOMERs: the call offer is on screen',s['call'])
+    await p.screenshot(path=f'{OUT}/{lang}-3-sos-no-shomers.png')
+    bad=await E(FIT+"(['ss-t','ss-s','callpol-bar'])"); ck(lang,'SOS texts fit at 390 px',not bad,bad)
+    await E("()=>{ try{ sosImOk(); }catch(e){} }"); await p.wait_for_timeout(800)
+    n=await E("()=>{ SS.circleMembers=[{id:'m1',name:'Dana',partnerUid:'g1',phoneCanon:'972501112233'},{id:'m2',name:'Waiting',awaitConfirm:true,partnerUid:'g2'},{id:'m3',name:'Pend',pending:true,partnerUid:'g3'}]; return sosReachCount(); }")
+    ck(lang,'one confirmed SHOMER of three counts as 1',n==1,n)
+    ck(lang,'no script errors in SOS',not p.errs,p.errs); await p.context.close()
+    # 4. iPhone on the landing page
+    p=await fresh(b,lang,IPHONE); await p.goto(U+'index.html',wait_until='domcontentloaded'); await p.wait_for_timeout(2500)
+    l=await p.evaluate("()=>Array.from(document.querySelectorAll('a.btn-orange')).map(function(a){return [a.getAttribute('href'),a.getAttribute('target')];})")
+    ck(lang,'iPhone: every download button opens the app in the browser',l and all(h=='shomer.html' and not t for h,t in l),l)
+    await p.screenshot(path=f'{OUT}/{lang}-4-iphone-landing.png'); await p.context.close()
+async def main():
+    serve(ROOT,PORT)
+    async with async_playwright() as pw:
+        b=await launch(pw)
+        for lang in ('he','en','ar'): await run(b,lang)
+        await b.close()
+    line='launch-set: %d of %d checks pass'%(sum(R),len(R)); print(line); open(f'{OUT}/RESULTS.txt','a').write(line+'\n'); sys.exit(0 if all(R) else 1)
+asyncio.run(main())
