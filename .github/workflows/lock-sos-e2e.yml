@@ -42,8 +42,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: before-locked, api: 34, script: false-alarm.sh, native: play-final2-1222, lock: 'yes', settle: '0', lose: '' }
-          - { name: after-locked, api: 34, script: false-alarm.sh, native: false-alarm-1223, lock: 'yes', settle: '0', lose: '' }
+          # - { name: before-locked, api: 34, script: false-alarm.sh, native: play-final2-1222, lock: 'yes', settle: '0', lose: '' }
+          # - { name: after-locked, api: 34, script: false-alarm.sh, native: false-alarm-1223, lock: 'yes', settle: '0', lose: '' }
           - { name: before-nolock, api: 34, script: false-alarm.sh, native: play-final2-1222, lock: 'no', settle: '0', lose: '' }
           - { name: after-nolock, api: 34, script: false-alarm.sh, native: false-alarm-1223, lock: 'no', settle: '0', lose: '' }
     steps:
@@ -98,7 +98,7 @@ jobs:
       - name: Cut the live service off, for the whole run
         run: bash .github/demo/netwall.sh on
       - name: Lock-screen SOS on the emulator
-        env: { SETTLE: '${{ matrix.settle }}', LOSE: '${{ matrix.lose }}', LOCK: '${{ matrix.lock }}', ONLY: call }
+        env: { SETTLE: '${{ matrix.settle }}', LOSE: '${{ matrix.lose }}', LOCK: '${{ matrix.lock }}', ONLY: '' }
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}

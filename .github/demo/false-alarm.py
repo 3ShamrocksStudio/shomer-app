@@ -2,7 +2,8 @@
 near / far, and movements from moves.txt played into its motion sensor. moves.txt is made-up physics (tests/FalseAlarmSim.java):
 toss and hands are the tries that DID set off build 260's rule; the others are the first ones drawn, not picked.
 (c) 2026 3Shamrocks Studio (Dave Markovich). All rights reserved."""
-import os, re, socket, subprocess, sys, time, collections
+import base64, io, os, re, socket, subprocess, sys, time, collections
+from PIL import Image
 LOCK = sys.argv[1] != 'no'; P = 'il.co.shomerapp'; NUM = '5550100'
 M = {l.split('|')[0]: [tuple(map(float, s.split(','))) for s in l.split('|')[1].split()] for l in open(os.path.join(os.path.dirname(__file__), 'moves.txt'))}
 def sh(c, t=40):
@@ -59,9 +60,17 @@ def spot():   # where Cancel really is now: the phone may have turned sideways w
     a = re.findall(r'CANCEL AT (\d+) (\d+) size (\S+) window (\S+)', log())
     if a: SEEN.add(a[-1][3]); return int(a[-1][0]), int(a[-1][1])
     if 'handed to the screen' in log() or 'notification countdown start' not in log(): return None
-    xy = node('Cancel, I')
-    if not xy: sh('cmd statusbar expand-notifications'); time.sleep(1); xy = node('Cancel, I')
-    return xy
+    return heads()
+PIC = []
+def shot(tag):   # a small picture in the log, twice, so that the place of the tap can be checked by eye
+    if len(PIC) < 3: PIC.append(1); im = Image.open('/tmp/s.png').convert('RGB').crop((0, 0, 1080, 1100)).resize((432, 440)); b = io.BytesIO(); im.save(b, 'JPEG', quality=50); print('PIC', tag, base64.b64encode(b.getvalue()).decode(), flush=True)
+def heads():   # the banner of the countdown on an unlocked phone: "Cancel, I'm OK" is the first button under the red SOS mark
+    open('/tmp/s.png', 'wb').write(subprocess.run(['adb', 'exec-out', 'screencap', '-p'], capture_output=True).stdout)
+    im = Image.open('/tmp/s.png').convert('RGB'); red = None
+    for y in range(40, 1500, 3):
+        if any((lambda c: c[0] > 200 and c[1] < 70 and c[2] < 90)(im.getpixel((x, y))) for x in range(50, 180, 4)): red = y; break
+    shot('banner, red mark at %s' % red)
+    return (int(im.size[0] * .27), red + 283) if red else None
 SEEN = set()
 def cancel():   # one tap on Cancel, 0.8 s after it can be seen
     wait(lambda: 'OPENED at' in log() or 'notification countdown start' in log(), 3); time.sleep(.8); ok = None
@@ -71,6 +80,7 @@ def cancel():   # one tap on Cancel, 0.8 s after it can be seen
         sh('input swipe %d %d %d %d 110' % (*xy, *xy)); hit = wait(lambda: 'cancelled at' in log(), 2)
         if ok is None: ok = hit
         if hit: break
+        if 'CANCEL AT' not in log(): shot('after a tap at %s,%s that did not cancel' % xy)
     if 'cancelled at' not in log(): time.sleep(9)
     if 'FIRE (lock)' in log():   # it reached the stub: stop the siren so that the next case starts clean
         for k in range(4):
