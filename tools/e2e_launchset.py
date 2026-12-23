@@ -80,18 +80,24 @@ async def run(b,lang):
     ck(lang,'tour: open again before the second SOS',await E(TOUR))
     await E("()=>{ SS.consent.share=true; sosPhase='countdown'; curSosTrigger='manual'; activateSOS(); }"); await p.wait_for_timeout(2700)
     ck(lang,'tour: closed by the active SOS, no dark layer',not await E(TOUR) and await E("()=>{ var o=document.getElementById('tour-ov'); return !o||getComputedStyle(o).display==='none'; }"))
-    hit=await E("""()=>{ function h(id){ var e=document.getElementById(id); if(!e||!e.offsetWidth) return 'missing'; var r=e.getBoundingClientRect(); var t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2); return (t&&(t===e||e.contains(t)))?'ok':('covered by '+(t&&(t.id||t.className)||'nothing')); }
-      var a=document.getElementById('ss-s').getBoundingClientRect(), c=document.getElementById('callpol-bar'); var over=false; if(c){ var q=c.getBoundingClientRect(); over=!(q.bottom<=a.top||q.top>=a.bottom||q.right<=a.left||q.left>=a.right); }
-      var sc=document.getElementById('ss-cancel').getBoundingClientRect(); return {stop:h('ss-cancel'), call:h('callpol-go'), lineCovered:over, line:document.getElementById('ss-s').textContent, stopAt:[Math.round(sc.top),Math.round(sc.bottom)], toasts:Array.from(document.querySelectorAll('#toasts .toast')).map(function(t){var r=t.getBoundingClientRect(); return [Math.round(r.top),Math.round(r.bottom),t.textContent.slice(0,30)];})}; }""")
-    ck(lang,'tour then SOS: Stop takes a tap',hit['stop']=='ok',hit)
-    ck(lang,'tour then SOS: Call takes a tap',hit['call']=='ok',hit)
-    ck(lang,'police offer does not cover the "nobody alerted" line',not hit['lineCovered'],hit)
+    HIT="""(sel)=>{ var e=document.querySelector(sel); if(!e||!e.offsetWidth) return 'missing'; var r=e.getBoundingClientRect(); var t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2); return (t&&(t===e||e.contains(t)))?'ok':('covered by '+(t&&(t.id||t.className)||'nothing')); }"""
+    VIS="""()=>{ var s=document.getElementById('sos-strobe'); return (s&&s.offsetHeight)?'.strobe-stop':'#ss-cancel'; }"""
+    stopSel=await E(VIS); st1=await E(HIT,stopSel); call1=await E(HIT,'#callpol-go')
+    msg=await E("""()=>{ var bad=['No SHOMER','לא נשלחה','لم يُنبَّه']; var els=Array.from(document.querySelectorAll('#toasts .toast,#ss-s')).filter(function(e){ return e.offsetHeight&&bad.some(function(b){return e.textContent.indexOf(b)>=0;}); }); var c=document.getElementById('callpol-bar'); var q=c&&c.getBoundingClientRect();
+      return els.map(function(e){ var r=e.getBoundingClientRect(); var t=document.elementFromPoint(r.left+r.width/2,r.top+Math.min(14,r.height/2)); var free=!!(t&&(t===e||e.contains(t))); var under=q?!(q.bottom<=r.top||q.top>=r.bottom):false; return {id:e.id||'toast',free:free,underCall:under}; }); }""")
+    ck(lang,'tour then SOS: the Stop on screen takes a tap ('+stopSel+')',st1=='ok',st1)
+    ck(lang,'tour then SOS: Call takes a tap',call1=='ok',call1)
+    ck(lang,'"nobody was alerted" is on screen and not covered by the police offer',any(m['free'] and not m['underCall'] for m in msg),msg)
     await p.screenshot(path=f'{OUT}/{lang}-5-sos-after-tour.png')
     await E("()=>{ try{ startFeatureTour(true); }catch(e){} }"); await p.wait_for_timeout(300)
     ck(lang,'tour: cannot open during the active SOS',not await E(TOUR))
-    box=await p.locator('#ss-cancel').bounding_box(); await p.mouse.click(box['x']+box['width']/2,box['y']+box['height']/2); await p.wait_for_timeout(900)
+    box=await p.locator(stopSel).bounding_box(); await p.mouse.click(box['x']+box['width']/2,box['y']+box['height']/2); await p.wait_for_timeout(900)
     st=await E("()=>({phase:sosPhase, t:(document.getElementById('ss-t')||{}).textContent||''})")
     ck(lang,'a real tap on Stop is received (siren stopped, asks for the cancel code)',st['phase']!='active' or any(w in st['t'] for w in ('הושתקה','Siren stopped','إسكات')),st)
+    await E("()=>{ toast('test notice','amb'); }"); await p.wait_for_timeout(300)
+    st2=await E(HIT,'#ss-cancel'); line2=await E(HIT,'#ss-s')
+    ck(lang,'after the siren stops, notices leave the SOS strip free (Stop and its line)',st2=='ok' and line2=='ok',[st2,line2])
+    await p.screenshot(path=f'{OUT}/{lang}-6-sos-strip-after-stop.png')
     ck(lang,'no script errors (tour + SOS)',not p.errs,p.errs); await p.context.close()
     # 7. police number: English (US) phone; Israel by time zone, by location, by +972 account; a phone really in the US
     for tzid,setup,want,name in (('Asia/Jerusalem',"",'100','in Israel, no location yet'),
