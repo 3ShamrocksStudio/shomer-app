@@ -14963,7 +14963,7 @@ function explainStatus(){
   if(ps==='granted') lines.push(he?'✓ התראות פעילות. באייפון ובדפדפן, SOS מגיע כש-SH✡MER פתוחה':'✓ Notifications on. On iPhone and in a browser, an SOS reaches you while SH✡MER is open');
   else if(ps==='install-required') lines.push(he?'⚠ באייפון: הוסף/י למסך הבית כדי להישאר מחובר/ת (Safari → שתף → הוסף למסך הבית). SOS מגיע כש-SH✡MER פתוחה':'⚠ iPhone: add SH✡MER to your Home Screen so you stay signed in (Safari → Share → Add to Home Screen). An SOS reaches you while SH✡MER is open');
   else if(ps==='unsupported') lines.push(he?'⚠ הדפדפן לא תומך בהתראות דחיפה':'⚠ This browser doesn\'t support push notifications');
-  else lines.push(he?'⚠ אפשר/י התראות כדי לקבל SOS כשהאפליקציה ברקע':'⚠ Enable notifications to get SOS when the app is backgrounded - tap to allow');
+  else lines.push(he?'⚠ ההתראות כבויות - הקש/י כדי לאפשר. SOS מגיע כש-SH✡MER פתוחה':ar?'⚠ الإشعارات متوقفة - اضغط للتفعيل. يصلك SOS عندما يكون SH✡MER مفتوحًا':'⚠ Notifications are off - tap to allow. An SOS reaches you while SH✡MER is open');   /* 1223: no claim about a closed app */
   toast(lines.join('  ·  '),'');
   if(ps==='default'){ try{ enablePush(); }catch(e){} }
 }
@@ -18993,7 +18993,7 @@ function maybePromptBackgroundAlerts(){
     var title=iosMode?(he?'קבל/י התראות SOS':ar?'استقبل تنبيهات SOS':'Get SOS alerts'):(he?'הפעל/י התראות SOS':ar?'فعّل تنبيهات SOS':'Turn on SOS alerts');
     var sub=iosMode
       ?(he?'הוסף/י למסך הבית: שיתוף ⤴ → הוסף למסך הבית':ar?'أضف للشاشة الرئيسية: مشاركة ⤴ ← أضف للرئيسية':'Add to Home Screen: Share ⤴ → Add to Home Screen')
-      :(he?'כדי לקבל SOS גם כשהאפליקציה סגורה':ar?'لتصلك نداءات الاستغاثة حتى والتطبيق مغلق':'So you get SOS even when the app is closed');
+      :(he?'כדי שתראו התראה כשמגיע SOS. בדפדפן, SOS מגיע כש-SH✡MER פתוחה.':ar?'لترى تنبيهًا عند وصول SOS. في المتصفح، يصلك SOS عندما يكون SH✡MER مفتوحًا.':'So you see an alert when an SOS comes in. In a browser, an SOS reaches you while SH✡MER is open.');   /* 1223: no claim about a closed app */
     var btn=iosMode?(he?'הבנתי':ar?'حسناً':'Got it'):(he?'אפשר/י':ar?'تفعيل':'Allow');
     var d=document.createElement('div'); d.className='a2hs';
     d.innerHTML='<img class="a2hs-icon" src="logo-192.png" alt=""><div class="a2hs-text"><div class="a2hs-t">'+title+'</div><div class="a2hs-s">'+sub+'</div></div><button class="a2hs-btn" id="ba-act">'+btn+'</button><span class="a2hs-x" id="ba-x"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span>';
