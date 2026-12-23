@@ -165,6 +165,28 @@ async def run(b,lang):
     ck(lang,'claims: privacy page alarm paragraph is there and fits',pv and pv['fits'],pv)
     ck(lang,'claims: privacy page no longer calls the danger-zone notice a push',pv and not pv['dzPush'],pv)
     await p.context.close()
+    # 9. the SOS card's distance and time as DRAWN: each number beside its own unit, in reading order
+    p=await page(b,U+'shomer.html',lang,state(lang,ageAsked=True)); E=p.evaluate; await p.wait_for_timeout(4500)
+    MEAS="""(want)=>{ var d=document.querySelector('.in-sos-dist'); if(!d) return {err:'no card line'}; var tn=d.firstChild; while(tn&&tn.nodeType!==3) tn=tn.firstChild; if(!tn) return {err:'no text'};
+      var t=tn.textContent, out={txt:t}; function x(tok,from){ var i=t.indexOf(tok,from||0); if(i<0) return null; var r=document.createRange(); r.setStart(tn,i); r.setEnd(tn,i+tok.length); var b=r.getBoundingClientRect(); return {i:i,l:b.left,r:b.right}; }
+      var a=x(want[0]), au=x(want[1],a?a.i:0), b=x(want[2],au?au.i:0), bu=x(want[3],b?b.i:0); out.pos=[a,au,b,bu]; if(!a||!au||!b||!bu) return out;
+      var rtl=getComputedStyle(d).direction==='rtl'; out.rtl=rtl;
+      out.ok = rtl ? (a.l>b.r && au.r<=a.l+1 && au.l>b.r-1 && bu.r<=b.l+1) : (a.r<b.l && au.l>=a.r-1 && au.r<b.l+1 && bu.l>=b.r-1);
+      return out; }"""
+    UN={'he':('מ׳','ק״מ','דק׳'),'en':('m','km','min'),'ar':('م','كم','د')}[lang]
+    cases=[('walk 233 m, 3 min',32.0779,34.7762,233,180,'foot',['233',UN[0],'3 ',UN[2]]),
+           ('drive 2.4 km, 6 min',32.0779,34.7995,2400,360,'car',['2.40',UN[1],'6 ',UN[2]])]
+    for name,lat,lng,dist,dur,mode,want in cases:
+        await E("(a)=>{ try{ document.querySelectorAll('[id^=in-sos-]').forEach(function(e){e.remove();}); }catch(e){} userLat=32.0779; userLng=34.7740; showIncomingSOS('u0','Noa',{lat:a[0],lng:a[1],ts:Date.now(),name:'Noa'},0); }",[lat,lng])
+        await p.wait_for_timeout(2500)
+        r=await E("(a)=>{ respRoute={kind:'street',dist:a[0],dur:a[1],mode:a[2],from:[userLat,userLng],to:[respTarget.lat,respTarget.lng],ts:Date.now()}; updateResponderDistance(); return 1; }",[dist,dur,mode])
+        m=await E(MEAS,want)
+        ck(lang,'SOS card as drawn, '+name+': each number beside its unit, in reading order',m.get('ok') is True,m)
+        await p.screenshot(path=f'{OUT}/{lang}-9-sos-distance-{mode}.png')
+    await E("()=>{ respRoute={kind:'direct',dist:0,from:[userLat,userLng],to:[respTarget.lat,respTarget.lng],ts:Date.now()}; updateResponderDistance(); }")
+    dl=await E("()=>{ var d=document.querySelector('.in-sos-dist'); return d?d.textContent:''; }")
+    ck(lang,'SOS card, direct line: native unit, no Latin m in he / ar',(lang=='en') or (' m' not in dl and 'km' not in dl),dl)
+    ck(lang,'no script errors (distance)',not p.errs,p.errs); await p.context.close()
     # 4. iPhone on the landing page
     p=await fresh(b,lang,IPHONE); await p.goto(U+'index.html',wait_until='domcontentloaded'); await p.wait_for_timeout(2500)
     l=await p.evaluate("()=>Array.from(document.querySelectorAll('a.btn-orange')).map(function(a){return [a.getAttribute('href'),a.getAttribute('target')];})")
