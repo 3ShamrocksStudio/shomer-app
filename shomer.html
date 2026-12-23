@@ -13027,10 +13027,17 @@ function distMeters(aLat,aLng,bLat,bLng){
   const s=Math.sin(dLat/2)**2+Math.cos(toRad(aLat))*Math.cos(toRad(bLat))*Math.sin(dLng/2)**2;
   return 2*R*Math.atan2(Math.sqrt(s),Math.sqrt(1-s));
 }
+/* 1223: each number travels with its unit inside a bidi isolate (FSI..PDI), and Hebrew / Arabic get their own units,
+   so in a right-to-left line "233 מ׳ · 3 דק׳" can never be drawn as "3 233 · m". Display text only. */
+function bidiIso(t){ return '\u2068'+t+'\u2069'; }
 function fmtDistance(m){
   const imp=(SS.settings&&SS.settings.units)==='imperial';
-  if(imp){const ft=m*3.28084; return ft<1000?Math.round(ft)+' ft':(m/1609.344).toFixed((m/1609.344)<5?2:1)+' mi';}
-  return m<1000?Math.round(m)+' m':(m/1000).toFixed((m/1000)<5?2:1)+' km';
+  const he=(typeof currentLang!=='undefined'&&currentLang==='he'), ar=(typeof currentLang!=='undefined'&&currentLang==='ar');
+  let n,u;
+  if(imp){const ft=m*3.28084; if(ft<1000){ n=Math.round(ft); u=he?'רגל':ar?'قدم':'ft'; } else { const mi=m/1609.344; n=mi.toFixed(mi<5?2:1); u=he?'מייל':ar?'ميل':'mi'; } }
+  else if(m<1000){ n=Math.round(m); u=he?'מ׳':ar?'م':'m'; }
+  else { const km=m/1000; n=km.toFixed(km<5?2:1); u=he?'ק״מ':ar?'كم':'km'; }
+  return bidiIso(n+' '+u);
 }
 /* Entry point. v280: ALWAYS on - no opt-in setting. Anyone who responds to (or opens) an SOS they
    are allowed to see gets the live route + distance; the "not a substitute for 100/101/102" line
@@ -13189,8 +13196,8 @@ function respMaybeReroute(){
 }
 function _fmtEta(sec,he,ar){
   const m=Math.max(1,Math.round(sec/60));
-  if(m<60) return he?m+' דק׳':ar?m+' د':m+' min';
-  const h=Math.floor(m/60), r=m%60; return he?h+' ש׳ '+r+' דק׳':ar?h+' س '+r+' د':h+' h '+r+' min';
+  if(m<60) return bidiIso(he?m+' דק׳':ar?m+' د':m+' min');
+  const h=Math.floor(m/60), r=m%60; return he?bidiIso(h+' ש׳')+' '+bidiIso(r+' דק׳'):ar?bidiIso(h+' س')+' '+bidiIso(r+' د'):h+' h '+r+' min';
 }
 function updateResponderDistance(){
   if(!respTarget||userLat==null)return;
@@ -17779,7 +17786,7 @@ function sosPaintMyHelp(){
    +(names.length?'<div class="help-n">'+ESC(names.slice(0,3).join(' · '))+(ks.length>3?(' +'+(ks.length-3)):'')+'</div>':'')
    +'<div class="help-s">'+(ks.length===1?(he?'שומר אחד בדרך אליך':ar?'حارس واحد في الطريق إليك':'1 SHOMER on the way')
                                          :(he?(ks.length+' שומרים בדרך אליך'):ar?(ks.length+' حُرّاس في الطريق إليك'):(ks.length+' SHOMERs on the way')))
-   +(function(){ var d=helpNearestM(); if(d==null) return ''; var t=d<1000?(Math.round(d/10)*10+(he?' מ׳':ar?' م':' m')):((d/1000).toFixed(1)+(he?' ק״מ':ar?' كم':' km')); return ' · '+(he?'הקרוב/ה: ':ar?'الأقرب: ':'nearest: ')+t; })()+'</div>';
+   +(function(){ var d=helpNearestM(); if(d==null) return ''; var t=bidiIso(d<1000?(Math.round(d/10)*10+(he?' מ׳':ar?' م':' m')):((d/1000).toFixed(1)+(he?' ק״מ':ar?' كم':' km'))); return ' · '+(he?'הקרוב/ה: ':ar?'الأقرب: ':'nearest: ')+t; })()+'</div>';
   b.querySelector('.help-x').onclick=function(){ SOSBUS._helpAck=Object.keys(SOSBUS.responders).length; b.remove(); };
 }
 /* ══ REMOTE ALARM STAND-DOWN ══════════════════════════════════════════════════════
