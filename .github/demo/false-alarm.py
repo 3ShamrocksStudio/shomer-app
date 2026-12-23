@@ -61,18 +61,20 @@ def spot():   # where Cancel really is now: the phone may have turned sideways w
     if a: SEEN.add(a[-1][3]); return int(a[-1][0]), int(a[-1][1])
     if 'handed to the screen' in log() or 'notification countdown start' not in log(): return None
     return heads()
-PIC = []; MISS = []
+PIC = []; MISS = []; SIDE = []
 def shot(tag):   # a small picture in the log, twice, so that the place of the tap can be checked by eye
     if len(PIC) < 3: PIC.append(1); im = Image.open('/tmp/s.png').convert('RGB').crop((0, 0, 1080, 1100)).resize((432, 440)); b = io.BytesIO(); im.save(b, 'JPEG', quality=50); print('PIC', tag, base64.b64encode(b.getvalue()).decode(), flush=True)
 def heads():   # the banner of the countdown on an unlocked phone: "Cancel, I'm OK" is the first button under the red SOS mark
     open('/tmp/s.png', 'wb').write(subprocess.run(['adb', 'exec-out', 'screencap', '-p'], capture_output=True).stdout)
     im = Image.open('/tmp/s.png').convert('RGB'); red = None
     for y in range(40, min(1500, im.size[1]), 3):
-        if any((lambda c: c[0] > 200 and c[1] < 70 and c[2] < 90)(im.getpixel((x, y))) for x in range(50, 180, 4)): red = y; break
+        rx = [x for x in range(50, im.size[0] // 2, 4) if (lambda c: c[0] > 200 and c[1] < 70 and c[2] < 90)(im.getpixel((x, y)))]
+        if rx: red = y; break
     if red is None and len(MISS) < 6:
         MISS.append(1); b = io.BytesIO(); f = im.resize((im.size[0] // 3, im.size[1] // 3)); f.save(b, 'JPEG', quality=45); print('PIC no-banner', base64.b64encode(b.getvalue()).decode())
         print('   no banner | %s | %s | %s | posted %s' % (im.size, disp(), sh('dumpsys window | grep -E "mCurrentFocus|isKeyguardShowing=|mDreaming"').split(), sh('dumpsys notification --noredact | grep -E "NotificationRecord.*shomer" | cut -c1-170')), [l[-90:] for l in log().split('\n')[-9:]], sh('logcat -d | grep -iE "headsup|HeadsUp|FullScreenIntent|NotifInterrupt" | tail -8')[-900:], flush=True)
-    return (int(im.size[0] * .31), red + 189) if red else None
+    if red and im.size[0] > im.size[1]: SIDE.append(1)
+    return (rx[len(rx) // 2] + 230, red + 189) if red else None
 SEEN = set()
 def cancel():   # one tap on Cancel, 0.8 s after it can be seen
     far()   # to press Cancel the hand takes the phone off the ear
@@ -135,5 +137,6 @@ case('one tap on "Need help? Tap here"', True, shade, 3)
 case('SOS: press + shake', True, seq(press, z(.4), real), 10)
 case('SOS: right after a call, two presses + shake', True, seq(c(ear), c(hang), c(down), z(1), press, z(1.2), press, z(.4), real), 12)
 case('SOS: in a call, phone still near, press + shake', True, seq(c(ear), press, z(.4), real), 12)
-print('countdown window sizes seen', SEEN); print('=== RESULT', 'locked' if LOCK else 'no lock')
+case('SOS: phone turned sideways after a call, two presses + shake', True, seq(c(ear), c(hang), c(down), z(1), press, z(1.2), press, z(.4), lambda i: move(('hard5', 'firm8', 'hard9')[i % 3])), 9)
+print('banner sideways', len(SIDE)); print('countdown window sizes seen', SEEN); print('=== RESULT', 'locked' if LOCK else 'no lock')
 for (n, w), (t, f, k, x) in R.items(): print('%-62s tries %2d | countdowns %2d | wanted %2d%s%s' % (n, t, f, t if w else 0, ' | stopped by the first tap %d of %d' % (k, f) if f else '', ' | not run %d' % x if x else ''))
