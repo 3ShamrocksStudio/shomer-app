@@ -9,7 +9,7 @@ workflow's netwall on the machine. The database is faked in the page; nothing is
 Usage: python3 tools/e2e_launchset.py OUTDIR    (c) 2026 3Shamrocks Studio (Dave Markovich). All rights reserved."""
 import asyncio, json, os, sys, urllib.parse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import _offline   # no test reaches the live service
-from e2e_practice_harness import serve, page, state, async_playwright
+from e2e_practice_harness import serve, page, state, async_playwright, FAKE
 async def launch(pw): return await pw.chromium.launch(args=['--no-sandbox','--disable-gpu'])   # one process per page: closing a page must not close the browser
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); OUT=sys.argv[1] if len(sys.argv)>1 else 'launchset-out'; os.makedirs(OUT,exist_ok=True)
 PORT=8861; U='http://127.0.0.1:%d/'%PORT; R=[]
@@ -187,6 +187,37 @@ async def run(b,lang):
     dl=await E("()=>{ var d=document.querySelector('.in-sos-dist'); return d?d.textContent:''; }")
     ck(lang,'SOS card, direct line: native unit, no Latin m in he / ar',(lang=='en') or (' m' not in dl and 'km' not in dl),dl)
     ck(lang,'no script errors (distance)',not p.errs,p.errs); await p.context.close()
+    # 10. "no SHOMERs yet" line on the map, 360 px wide
+    c=await b.new_context(viewport={"width":360,"height":740},device_scale_factor=2,locale=LOC[lang],service_workers='block'); p=await c.new_page(); p.errs=[]; p.on('pageerror',lambda e:p.errs.append(str(e)[:200]))
+    async def g(r): await (r.continue_() if r.request.url.startswith('http://127.0.0.1') and r.request.method=='GET' else r.abort())
+    await p.route('**/*',g); await p.add_init_script(FAKE+"if(!localStorage.getItem('shomer_state_v1')) localStorage.setItem('shomer_state_v1',%s);"%json.dumps(json.dumps(state(lang,ageAsked=True,circleMembers=[]))))
+    await p.goto(U+'shomer.html',wait_until='domcontentloaded'); await p.wait_for_timeout(4500); E=p.evaluate
+    ON="()=>!!document.getElementById('ns-line')"
+    SET="(k)=>{ try{ localStorage.setItem('shomerTourDone','1'); document.querySelectorAll('#tour-ov,#nudge-bar,.nudge-bar').forEach(function(e){e.remove();}); }catch(e){} FB.ready=true; FB.connected=true; FB._authReady=true; window.__inv=0; window.shareInvite=function(){ window.__inv++; };"\
+        " if(k==='none'){ FB._pairedUids={}; SS.circleMembers=[]; gdState().pairs=[]; } if(k==='one'){ FB._pairedUids={u1:{name:'x'}}; SS.circleMembers=[{id:'m1',name:'Dana',partnerUid:'u1',pairId:'g1'}]; gdState().pairs=[{id:'g1',partnerUid:'u1',linked:true,token:'t1',name:'Dana'}]; }"\
+        " if(k==='loading'){ FB._pairedUids=undefined; SS.circleMembers=[]; gdState().pairs=[]; } nsLineTick(); return !!document.getElementById('ns-line'); }"
+    await E(SET,'loading'); await p.wait_for_timeout(2300); ck(lang,'no-SHOMERs line: hidden while the list is still loading',not await E(ON))
+    await E(SET,'one'); await p.wait_for_timeout(2300); ck(lang,'no-SHOMERs line: hidden with one SHOMER linked',not await E(ON))
+    await E(SET,'none'); await p.wait_for_timeout(2300); ck(lang,'no-SHOMERs line: shown when nobody is linked',await E(ON))
+    lay=await E("""()=>{ var l=document.getElementById('ns-line'); if(!l) return {err:'none'}; var r=l.getBoundingClientRect(); function hit(sel){ var e=document.querySelector(sel); if(!e||!e.offsetWidth) return false; var q=e.getBoundingClientRect(); return !(q.bottom<=r.top||q.top>=r.bottom||q.right<=r.left||q.left>=r.right); }
+       var t=l.querySelector('.ns-tx'); return {txt:l.textContent, fits:r.left>=0&&r.right<=innerWidth&&t.scrollWidth<=t.clientWidth+1, sos:hit('#sos-btn'), legend:hit('#map-legend'), status:hit('#fb-status'), zoom:hit('.leaflet-control-zoom'), nav:hit('.bnav,#bnav,.bottom-nav'), h:Math.round(r.height)}; }""")
+    ck(lang,'no-SHOMERs line: fits at 360 px and covers no SOS button, legend, status, zoom or bottom strip',lay.get('fits') and not any(lay.get(k) for k in ('sos','legend','status','zoom','nav')),lay)
+    await p.screenshot(path=f'{OUT}/{lang}-10-no-shomers-line.png')
+    await E("()=>{ document.querySelector('#ns-line .ns-go').click(); }"); await p.wait_for_timeout(200)
+    ck(lang,'no-SHOMERs line: Send invite opens the existing invite',await E("()=>window.__inv===1"))
+    await E(SET,'none'); await p.wait_for_timeout(300)
+    await c.set_offline(True); await p.wait_for_timeout(2300); ck(lang,'no-SHOMERs line: hidden offline',not await E(ON)); await c.set_offline(False); await E(SET,'none'); await p.wait_for_timeout(300)
+    ck(lang,'no-SHOMERs line: back when online and nobody linked',await E(ON))
+    await E("()=>{ window.sosNativeCdOK=function(){return false;}; beginSOS('manual'); }"); await p.wait_for_timeout(150)
+    ck(lang,'no-SHOMERs line: gone the moment an SOS countdown starts',not await E(ON))
+    await p.wait_for_timeout(2300); ck(lang,'no-SHOMERs line: stays hidden during the countdown',not await E(ON))
+    await E("()=>{ SS.consent.share=true; sosPhase='countdown'; curSosTrigger='manual'; activateSOS(); }"); await p.wait_for_timeout(2300)
+    ck(lang,'no-SHOMERs line: stays hidden during the SOS',not await E(ON))
+    await E("()=>{ try{ cancelCountdown(); }catch(e){} try{ resolveSOS(true,{safe:true}); }catch(e){} sosPhase='idle'; sosActive=false; document.body.classList.remove('sos-live'); }"); await p.wait_for_timeout(300)
+    await E("()=>{ window._sosPractice=true; }"); await p.wait_for_timeout(2300); ck(lang,'no-SHOMERs line: hidden during practice',not await E(ON)); await E("()=>{ window._sosPractice=false; }")
+    await E(SET,'none'); await p.wait_for_timeout(300); await E("()=>{ var x=document.querySelector('#ns-line .ns-x'); if(x) x.click(); }"); await p.wait_for_timeout(2300)
+    ck(lang,'no-SHOMERs line: X hides it (24 h)',not await E(ON) and await E("()=>Date.now()-(+localStorage.getItem('shomer_ns_hidden'))<5000"))
+    ck(lang,'no script errors (no-SHOMERs line)',not p.errs,p.errs); await c.close()
     # 4. iPhone on the landing page
     p=await fresh(b,lang,IPHONE); await p.goto(U+'index.html',wait_until='domcontentloaded'); await p.wait_for_timeout(2500)
     l=await p.evaluate("()=>Array.from(document.querySelectorAll('a.btn-orange')).map(function(a){return [a.getAttribute('href'),a.getAttribute('target')];})")
