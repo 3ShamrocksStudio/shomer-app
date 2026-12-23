@@ -110,6 +110,59 @@ async def run(b,lang):
         await q.goto(U+'shomer.html',wait_until='domcontentloaded'); await q.wait_for_timeout(3500)
         got=await q.evaluate("()=>{ "+setup+" return policeNum(); }")
         ck(lang,'police number, English (US) phone '+name+': '+want,got==want,got); await c.close()
+    # 8. claims texts at 390 px: update note, status lines, get-app banner, iPhone tips, notification prompt, quiz question, privacy page
+    FITX="(sel)=>{ var bad=[]; document.querySelectorAll(sel).forEach(function(e){ if(!e.offsetWidth) return; var r=e.getBoundingClientRect(); if(e.scrollWidth>e.clientWidth+1||r.right>innerWidth+1||r.left<-1) bad.push((e.id||e.className||e.tagName)+''); }); return bad; }"
+    p=await page(b,U+'shomer.html',lang,state(lang,ageAsked=True)); E=p.evaluate; await p.wait_for_timeout(4500)
+    await E("()=>{ window.popupTurn=function(){return true;}; window.popupSchedule=function(k,pr,fn){ try{fn();}catch(e){} }; }")
+    nt=await E("()=>fetch('version.json',{cache:'no-store'}).then(function(r){return r.json();}).then(function(d){ try{ updShowBanner(d.v,true,d.notes); }catch(e){ return 'err '+e.message; } var m=document.getElementById('upd-modal'); return m?m.textContent.slice(0,400):'no modal'; })")
+    await p.wait_for_timeout(500); await p.screenshot(path=f'{OUT}/{lang}-7a-update-note.png')
+    ck(lang,'claims: update note says the alarm may come late, iPhone needs the app open',any(w in nt for w in ('באיחור','may come late','قد يتأخر')),nt[:160])
+    ck(lang,'claims: update note fits at 390 px',not await E(FITX,'#upd-modal, #upd-modal *'))
+    await E("()=>{ var m=document.getElementById('upd-modal'); if(m) m.remove(); document.querySelectorAll('#toasts .toast').forEach(function(t){t.remove();}); }")
+    lines=[]
+    for ps in ('granted','install-required','default'):
+        await E("(ps)=>{ FB.pushState=ps; explainStatus(); }",ps); await p.wait_for_timeout(250)
+    tt=await E("()=>Array.from(document.querySelectorAll('#toasts .toast')).map(function(t){return t.textContent;})")
+    ck(lang,'claims: status lines make no promise about a closed app',tt and not any(w in ' '.join(tt) for w in ('סגורה','app is closed','backgrounded','مغلق')),tt)
+    await p.screenshot(path=f'{OUT}/{lang}-7b-status-lines.png')
+    ck(lang,'claims: status lines fit at 390 px',not await E(FITX,'#toasts .toast, #toasts .t-tx'))
+    await E("()=>{ document.querySelectorAll('#toasts .toast').forEach(function(t){t.remove();}); var q=(typeof TRAIN_Q!=='undefined'?TRAIN_Q:null); }")
+    qq=await E("""()=>{ var he=currentLang==='he', ar=currentLang==='ar'; var t=he?'איך השומרים שלכם יכולים לקבל SOS כשהטלפון שלהם נעול?':ar?null:'How can your SHOMERs get your SOS when their phone is locked?';
+      var found=null; try{ var src=document.documentElement.innerHTML; }catch(e){}
+      for(var k in window){ try{ var v=window[k]; if(Array.isArray(v)&&v.length>5&&Array.isArray(v[0])&&typeof v[0][1]==='string'){ for(var i=0;i<v.length;i++){ if(String(v[i][1]).indexOf('נעול')>=0&&String(v[i][1]).indexOf('SOS')>=0){ found=v[i]; break; } } } }catch(e){} if(found) break; }
+      if(!found) return null; var q=he?found[1]:ar?(found[5]||found[3]):found[3], opts=he?found[2]:ar?(found[6]||found[4]):found[4]; toast(q+'  ·  '+(opts&&opts[0]||''),''); return [q,opts&&opts[0]]; }""")
+    await p.wait_for_timeout(250); await p.screenshot(path=f'{OUT}/{lang}-7c-quiz-question.png')
+    ck(lang,'claims: quiz question is the locked-phone one, answer names the Android app',bool(qq) and 'Android' in (qq[1] or '') or 'אנדרואיד' in str(qq) or 'أندرويد' in str(qq),qq)
+    await p.context.close()
+    # get-app banner (Android browser), iPhone tips, notification prompt
+    p=await fresh(b,lang,'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36')
+    await p.add_init_script("localStorage.setItem('shomer_state_v1',%s);"%json.dumps(json.dumps(state(lang,ageAsked=True))))
+    await p.goto(U+'shomer.html',wait_until='domcontentloaded'); await p.wait_for_timeout(4500)
+    g=await p.evaluate("()=>{ window.popupTurn=function(){return true;}; try{ localStorage.removeItem('shomerGetAppDismissed'); showGetAppBanner(); }catch(e){ return 'err '+e.message; } var b=document.querySelector('.getapp-banner'); return b?b.textContent:'none'; }")
+    ck(lang,'claims: get-app banner says lock-screen SOS, no tracking claim',any(w in g for w in ('מסך הנעילה','lock screen','القفل')) and not any(w in g for w in ('סגורה','app is closed','مغلق')),g[:120])
+    await p.wait_for_timeout(300); await p.screenshot(path=f'{OUT}/{lang}-7d-getapp-banner.png')
+    ck(lang,'claims: get-app banner fits at 390 px',not await p.evaluate(FITX,'.getapp-banner, .getapp-banner *'))
+    await p.evaluate("()=>{ document.querySelectorAll('.getapp-banner').forEach(function(e){e.remove();}); try{ localStorage.removeItem('shomerAlertsPrompted'); }catch(e){} window.bgAlertsState=function(){return 'default';}; maybePromptBackgroundAlerts(); }"); await p.wait_for_timeout(300)
+    a=await p.evaluate("()=>{ var d=document.querySelector('.a2hs'); return d?d.textContent:'none'; }")
+    ck(lang,'claims: notification prompt makes no closed-app promise',a!='none' and not any(w in a for w in ('סגורה','app is closed','مغلق')),a[:140])
+    await p.screenshot(path=f'{OUT}/{lang}-7e-notif-prompt.png'); ck(lang,'claims: notification prompt fits at 390 px',not await p.evaluate(FITX,'.a2hs, .a2hs *'))
+    await p.context.close()
+    p=await fresh(b,lang,IPHONE); await p.add_init_script("localStorage.setItem('shomer_state_v1',%s);"%json.dumps(json.dumps(state(lang,ageAsked=True))))
+    await p.goto(U+'shomer.html',wait_until='domcontentloaded'); await p.wait_for_timeout(4500)
+    a=await p.evaluate("()=>{ window.popupTurn=function(){return true;}; try{ sessionStorage.removeItem('shomerInstallDismissed'); maybePromptInstall(); }catch(e){ return 'err '+e.message; } var d=document.querySelector('.a2hs'); return d?d.textContent:'none'; }")
+    ck(lang,'claims: iPhone tip says SOS reaches you while SH✡MER is open',any(w in a for w in ('פתוחה','is open','مفتوحًا')),a[:160])
+    await p.wait_for_timeout(300); await p.screenshot(path=f'{OUT}/{lang}-7f-iphone-tip.png'); ck(lang,'claims: iPhone tip fits at 390 px',not await p.evaluate(FITX,'.a2hs, .a2hs *'))
+    await p.context.close()
+    # privacy page, the alarm and danger-zone paragraphs in this language
+    p=await fresh(b,lang); await p.goto(U+'privacy.html',wait_until='domcontentloaded'); await p.wait_for_timeout(1500)
+    key={'he':'אזעקה לשומרים שלך','en':'An alarm to your SHOMERs','ar':'إنذار لحُرّاسكم'}[lang]
+    pv=await p.evaluate("""(k)=>{ var li=Array.from(document.querySelectorAll('li')).find(function(e){return e.textContent.indexOf(k)>=0;}); if(!li) return null; li.scrollIntoView({block:'center'}); var r=li.getBoundingClientRect();
+       var dz=Array.from(document.querySelectorAll('p')).filter(function(e){return /SH✡MER/.test(e.textContent)&&/(Area A|שטח A|المنطقة \(أ\))/.test(e.textContent);}).map(function(e){return e.textContent;}).join(' ');
+       return {txt:li.textContent.slice(0,200), fits:r.right<=innerWidth+1&&r.left>=-1&&li.scrollWidth<=li.clientWidth+1, dzPush:/push notification|התראת דחיפה|إشعارًا فوريًا/.test(dz)}; }""",key)
+    await p.wait_for_timeout(300); await p.screenshot(path=f'{OUT}/{lang}-7g-privacy.png')
+    ck(lang,'claims: privacy page alarm paragraph is there and fits',pv and pv['fits'],pv)
+    ck(lang,'claims: privacy page no longer calls the danger-zone notice a push',pv and not pv['dzPush'],pv)
+    await p.context.close()
     # 4. iPhone on the landing page
     p=await fresh(b,lang,IPHONE); await p.goto(U+'index.html',wait_until='domcontentloaded'); await p.wait_for_timeout(2500)
     l=await p.evaluate("()=>Array.from(document.querySelectorAll('a.btn-orange')).map(function(a){return [a.getAttribute('href'),a.getAttribute('target')];})")
