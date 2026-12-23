@@ -12,7 +12,7 @@ def serve():
     class Q(http.server.SimpleHTTPRequestHandler):
         def log_message(self,*a): pass
     s=http.server.ThreadingHTTPServer(('127.0.0.1',PORT),functools.partial(Q,directory=ROOT)); threading.Thread(target=s.serve_forever,daemon=True).start()
-def state(lang): return {"onboarded":True,"lang":lang,"user":{"name":"Tester","phone":"","ageBand":"18_39"},"consent":{"share":False,"tos":True,"ts":1,"ver":"2026-07-10-draft"},"_lastVerSeen":"v470"}
+def state(lang): return {"onboarded":True,"lang":lang,"user":{"name":"Tester","phone":"","ageBand":"18_39"},"consent":{"share":False,"tos":True,"ts":1,"ver":"2026-07-10-draft"},"_lastVerSeen":"v470","ageAsked":1}   # a returning user: the age question was already answered
 SAMPLER="""
 window.__S=[]; (function loop(){ try{ if(CPR&&CPR.on&&CPR.ctx&&CPR.times.length){ var g=document.querySelector('svg.gd-art-svg linearGradient[id^="f9c"][id$="g"]');
   if(g){ var s=g.ownerSVGElement; while(s.ownerSVGElement) s=s.ownerSVGElement; var c=CPR.ctx;
