@@ -98,7 +98,7 @@ async def scene(b,name,js=None,wait=1800,video=False,after=None,people=None,vh=6
         if video: await pg.wait_for_timeout(800); await cast_stop(st,name)
         await ctx.close()
     except Exception as e: log(name,"FAILED",str(e)[:300])
-SET="en"   # "he" = Hebrew store set (23 Dec, runs 1 to 4), "en" = English store set
+SET="inc"   # "inc" = the two alert screens only, people spread (23 Dec 13:30); "he" = Hebrew store set (23 Dec, runs 1 to 4), "en" = English store set
 async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(args=["--no-sandbox","--disable-dev-shm-usage","--autoplay-policy=no-user-gesture-required"])
@@ -113,6 +113,12 @@ async def main():
             await scene(b,"e4_cpr_step4","()=>{op('sh-guide'); openGuideTopic('cpr'); setTimeout(function(){try{gdStepGo(3)}catch(e){} try{var e=document.getElementById('gd-sp'); if(e) e.scrollIntoView({block:'start'});}catch(e){}},700); return (typeof gdStepGo)}",3200,people=P,lang=L)
             await scene(b,"e5_lock","()=>{window._pwrOK=true; try{pwrStepOpen()}catch(e){return 'err '+e.message} return 'ok'}",2500,people=far,vh=780,lang=L)
             await scene(b,"e6_countdown","()=>{try{practiceSOS()}catch(e){return 'err '+e.message} setTimeout(function(){try{document.querySelectorAll('#toasts .toast').forEach(function(d){var x=d.querySelector('button'); if(x) x.click();});}catch(e){}},900); return 'ok'}",2300,people=P,lang=L)
+        if SET=="inc":
+            # Noa up-right of me so the direct line and its label run clear of her; Ben left, Avi lower left; all clear of the SOS button
+            NOA=(32.08012,34.77657)
+            for L,nm,others,fn in (("he","נועה",(("יוסי",32.07976,34.77207),("אבי",32.07776,34.77250)),"h2_incoming"),("en","Noa",(("Ben",32.07976,34.77207),("Avi",32.07776,34.77250)),"x2_incoming")):
+                ppl=[(nm,NOA[0],NOA[1])]+list(others)
+                await scene(b,fn,"()=>{showIncomingSOS('u0','%s',{lat:%f,lng:%f,ts:Date.now(),name:'%s'},0); window._shotView=[32.0805,34.7740]; window._shotZoom=16; return 'ok'}"%(nm,NOA[0],NOA[1],nm),2500,people=ppl,lang=L)
         log("blocked requests",BLOCKED[0],"of them writes",BLOCKED[1])
         await b.close()
 asyncio.run(main())
