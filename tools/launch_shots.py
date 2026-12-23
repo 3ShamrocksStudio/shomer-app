@@ -29,8 +29,8 @@ SEED="""(arg)=>{ const now=Date.now(); const g=gdState();
  try{ gdRenderMarkers(); }catch(e){ return 'render err '+e.message; }
  try{ if(typeof MAP!=='undefined'&&MAP){ MAP.setView([arg.me[0]-0.0004,arg.me[1]],17,{animate:false}); window._shotView=[arg.me[0]-0.0004,arg.me[1]]; } }catch(e){}
  return 'ok '+g.pairs.length; }"""
-async def page(b, lang="he", video=None, people=None):
-    kw=dict(service_workers="block",viewport={"width":360,"height":640},device_scale_factor=3,locale="he-IL" if lang=="he" else "en-US",
+async def page(b, lang="he", video=None, people=None, vh=640):
+    kw=dict(service_workers="block",viewport={"width":360,"height":vh},device_scale_factor=3,locale="he-IL" if lang=="he" else "en-US",
             geolocation={"latitude":ME[0],"longitude":ME[1],"accuracy":10},permissions=["geolocation"],timezone_id="Asia/Jerusalem")
     if video: kw.update(record_video_dir=video,record_video_size={"width":1080,"height":1920})
     ctx=await b.new_context(**kw); pg=await ctx.new_page()
@@ -40,7 +40,8 @@ async def page(b, lang="he", video=None, people=None):
         if NOLABELS[0] and ("World_Dark_Gray_Reference" in u or "dark_only_labels" in u): return await route.abort()
         if route.request.method=="GET" and any(k in u for k in ("basemaps.cartocdn","tile","cdnjs.cloudflare.com","unpkg.com","fonts.g")): return await route.continue_()
         BLOCKED[0]+=1
-        if route.request.method!="GET": BLOCKED[1]+=1
+        if route.request.method!="GET":
+            BLOCKED[1]+=1; log("blocked write",route.request.method,u.split("?")[0][:160],"type",route.request.resource_type)
         return await route.abort()
     await pg.route("**/*",guard)
     await pg.add_init_script(INIT+"localStorage.setItem('shomer_state_v1', %s);"%json.dumps(json.dumps(state(lang))))
@@ -83,9 +84,9 @@ async def cast_stop(st,name):
             f.write("file 'f%05d.jpg'\nduration %.4f\n"%(i,max(dur,0.001)))
         f.write("file 'f%05d.jpg'\n"%(len(t)-1))
     log(name,"cast frames",len(t),"span %.1fs"%(t[-1]-t[0]))
-async def scene(b,name,js=None,wait=1800,video=False,after=None,people=None):
+async def scene(b,name,js=None,wait=1800,video=False,after=None,people=None,vh=640):
     try:
-        ctx,pg=await page(b,people=people)
+        ctx,pg=await page(b,people=people,vh=vh)
         st=await cast_start(pg,name) if video else None
         if video: await pg.wait_for_timeout(1200)
         if js:
@@ -102,11 +103,12 @@ async def main():
         b=await p.chromium.launch(args=["--no-sandbox","--disable-dev-shm-usage","--autoplay-policy=no-user-gesture-required"])
         far=[(n,31.30+0.02*i,34.30+0.02*i,c) for i,(n,c) in enumerate(CIRCLE_PEOPLE)]
         await scene(b,"g1_map")
-        await scene(b,"g4_shomers","()=>{op('sh-circles'); return 'ok'}",2200,people=far)
+        await scene(b,"g4_shomers","()=>{ var n=Date.now(); (SS.circleMembers||[]).forEach(function(m){ m.registered=true; m.live=true; m.seeThem=true; m.shareTo=true; m.ts=n; }); try{saveStore()}catch(e){} op('sh-circles'); try{renderCircles()}catch(e){} return 'ok'}",2400,people=far)
         await scene(b,"g6_cpr_step4","()=>{op('sh-guide'); openGuideTopic('cpr'); setTimeout(function(){try{gdStepGo(3)}catch(e){} try{var e=document.getElementById('gd-sp'); if(e) e.scrollIntoView({block:'start'});}catch(e){}},700); return (typeof gdStepGo)}",3200)
-        await scene(b,"g5_countdown","()=>{try{practiceSOS()}catch(e){return 'err '+e.message} return 'ok'}",4600)
-        await scene(b,"f2_incoming","()=>{showIncomingSOS('u0','נועה',{lat:32.0789,lng:34.7729,ts:Date.now(),name:'נועה'},0); window._shotView=[32.0805,34.7740]; window._shotZoom=16; return 'ok'}",2500)
-        await scene(b,"f3_lock","()=>{window._pwrOK=true; try{pwrStepOpen()}catch(e){return 'err '+e.message} return 'ok'}",2500)
+        await scene(b,"g5_countdown","()=>{try{practiceSOS()}catch(e){return 'err '+e.message} setTimeout(function(){try{var t=document.querySelectorAll('#toasts .toast'); t.forEach(function(d){var x=d.querySelector('button'); if(x) x.click();});}catch(e){}},900); return 'ok'}",2300)
+        inc=[("נועה",32.07849,34.77328),("יוסי",32.07866,34.77657),("אבי",32.07767,34.77510)]
+        await scene(b,"f2_incoming","()=>{showIncomingSOS('u0','נועה',{lat:32.0789,lng:34.7729,ts:Date.now(),name:'נועה'},0); window._shotView=[32.0805,34.7740]; window._shotZoom=16; return 'ok'}",2500,people=inc)
+        await scene(b,"g3_lock","()=>{window._pwrOK=true; try{pwrStepOpen()}catch(e){return 'err '+e.message} return 'ok'}",2500,people=far,vh=780)
         await scene(b,"f5_cpr","()=>{op('sh-guide'); openGuideTopic('cpr'); return 'ok'}",2200)
         log("blocked requests",BLOCKED[0],"of them writes",BLOCKED[1])
         await b.close()
