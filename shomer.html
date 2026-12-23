@@ -8227,6 +8227,7 @@ function activateSOS(){
     it is. Every number and statement on a product surface has to be true when it is shown. */
  var _locTxt=_locPend?(he?' · מחפש מיקום':currentLang==='ar'?' · جارٍ تحديد الموقع':' · finding location')
                      :(he?' · מיקומך שותף':currentLang==='ar'?' · تمت مشاركة موقعك':' · location shared');
+ if(sosReachCount()===0) _locTxt='';   /* 1223: nobody receives it, so the title doesn't say the location was shared */
  setText('ss-t',(overLimit?(he?' SOS חוזר נשלח':currentLang==='ar'?' أُرسل SOS متكرر':' Repeated SOS sent')
                           :(he?' SOS פעיל - אזעקה פועלת':currentLang==='ar'?' SOS نشط - الإنذار يعمل':' SOS active - alarm firing'))+_locTxt);
  if(!practice&&sosReachCount()===0){ var _pn=policeNum(); setText('ss-s',he?('לא נשלחה התרעה לאף שומר. התקשרו '+_pn+'.'):currentLang==='ar'?('لم يُنبَّه أي حارس. اتصل بـ '+_pn+'.'):('No SHOMER was alerted. Call '+_pn+'.')); }
