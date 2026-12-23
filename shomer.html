@@ -8241,6 +8241,7 @@ function activateSOS(){
  try{ fbAlertPairedSos(); }catch(e){} // targeted closed-app push to paired SHOMERs
  try{ if(curSosId) fbRespondersListen(curSosId); }catch(e){} // live "N שומרים בדרך" as responders commit
  /* v348: the alert is still on its way here (sosBroadcast waits for sign-in + up to 4 s for GPS) - say "sending", and sosBroadcast says "sent" once it really left */
+ if(!practice&&sosReachCount()===0){ var _pn0=policeNum(); toast(he?('לא נשלחה התרעה לאף שומר. התקשרו '+_pn0+'.'):currentLang==='ar'?('لم يُنبَّه أي حارس. اتصل بـ '+_pn0+'.'):('No SHOMER was alerted. Call '+_pn0+'.'),'red'); } else   /* 1223: nobody to send to - don't say it is being sent */
  toast(_locPend?(he?' שולח SOS לשומרים שלך… מיקום ממתין':currentLang==='ar'?' جارٍ إرسال SOS إلى حُرّاسك… الموقع قيد الانتظار':' Sending SOS to your SHOMERs… location pending'):(he?' שולח SOS לשומרים שלך…':currentLang==='ar'?' جارٍ إرسال SOS إلى حُرّاسك…':' Sending SOS to your SHOMERs…'),'red',function(){try{openUpdates();}catch(e){}});
  // Auto-dial prompt (opens dialer; a native app could place the call directly).
  setTimeout(()=>{
