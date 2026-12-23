@@ -4001,6 +4001,7 @@ function reflectSosType(){
   var _lp3=false; try{ _lp3=!_myPos(); }catch(e){}
   var _loc3=_lp3?(he?' · מחפש מיקום':ar?' · جارٍ تحديد الموقع':' · finding location')
                 :(he?' · מיקומך שותף':ar?' · تمت مشاركة موقعك':' · location shared');
+  try{ if(typeof sosReachCount==='function'&&sosReachCount()===0) _loc3=''; }catch(e){}   /* 1223: nobody receives it - say nothing about the location */
   if(tt)tt.textContent=(he?'SOS פעיל - ':ar?'SOS نشط - ':'SOS active - ')+(known?sosTypeLabel(curSosType):(he?'סוג לא ידוע':ar?'النوع غير معروف':'type unknown'))+(sosPhase==='active'?_loc3:'');
   const lb=document.getElementById('ss-typebar-lbl');
   if(lb)lb.textContent=known?(he?'סוג: '+sosTypeLabel(curSosType)+' - אפשר לשנות':ar?'النوع: '+sosTypeLabel(curSosType)+' - اضغط للتغيير':'Type: '+sosTypeLabel(curSosType)+' - tap to change')
@@ -7906,9 +7907,9 @@ function sosGoLoud(){
  try{ addSOSPin(); }catch(e){} try{ sosPaintResponders(); sosPaintMyHelp(); }catch(e){}
  /* v407: the escalation path asserted "location shared" with no check at all - the same
     defect just fixed on the main strip, one function over. */
- var _lp2=!_myPos();
+ var _lp2=!_myPos(); var _nr2=false; try{ _nr2=sosReachCount()===0; }catch(e){}   /* 1223: nobody receives it - say nothing about the location */
  setText('ss-t',(he?' SOS פעיל - אזעקה פועלת':currentLang==='ar'?' SOS نشط - الإنذار يعمل':' SOS active - alarm firing')
-   +(_lp2?(he?' · מחפש מיקום':currentLang==='ar'?' · جارٍ تحديد الموقع':' · finding location')
+   +(_nr2?'':_lp2?(he?' · מחפש מיקום':currentLang==='ar'?' · جارٍ تحديد الموقع':' · finding location')
          :(he?' · מיקומך שותף':currentLang==='ar'?' · تمت مشاركة موقعك':' · location shared')));
 }
 /* PHASE 1 - alarm immediately, then the cancel countdown. No broadcast yet. */
