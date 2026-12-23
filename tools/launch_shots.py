@@ -115,7 +115,7 @@ async def main():
             await scene(b,"e6_countdown","()=>{try{practiceSOS()}catch(e){return 'err '+e.message} setTimeout(function(){try{document.querySelectorAll('#toasts .toast').forEach(function(d){var x=d.querySelector('button'); if(x) x.click();});}catch(e){}},900); return 'ok'}",2300,people=P,lang=L)
         if SET=="inc":
             # Noa up-right of me so the direct line and its label run clear of her; Ben left, Avi lower left; all clear of the SOS button
-            NOA=(32.08012,34.77657)
+            NOA=(32.07918,34.77700)
             for L,nm,others,fn in (("he","נועה",(("יוסי",32.07976,34.77207),("אבי",32.07776,34.77250)),"h2_incoming"),("en","Noa",(("Ben",32.07976,34.77207),("Avi",32.07776,34.77250)),"x2_incoming")):
                 ppl=[(nm,NOA[0],NOA[1])]+list(others)
                 await scene(b,fn,"()=>{showIncomingSOS('u0','%s',{lat:%f,lng:%f,ts:Date.now(),name:'%s'},0); window._shotView=[32.0805,34.7740]; window._shotZoom=16; return 'ok'}"%(nm,NOA[0],NOA[1],nm),2500,people=ppl,lang=L)
