@@ -10,7 +10,7 @@ NOLABELS=[True]
 LOG=open(os.path.join(OUT,"log.txt"),"w")
 def log(*a): print(*a); LOG.write(" ".join(str(x) for x in a)+"\n"); LOG.flush()
 ME=(32.0779,34.7740)  # Dizengoff Square, Tel Aviv: a public spot, demo only
-PEOPLE=[("נועה",32.0796,34.7722),("יוסי",32.0762,34.7731),("אבי",32.0786,34.7762)]
+PEOPLE=[("נועה",32.07849,34.77328),("יוסי",32.07640,34.77392),("אבי",32.07767,34.77510)]
 # My SHOMERs capture only: invented people per circle (family / friends / neighbours), placed far outside the map view
 CIRCLE_PEOPLE=[("נועה","fam"),("יוסי","fam"),("אבי","fam"),("מיכל","frnd"),("רון","frnd"),("תמר","nbr"),("איתי","nbr"),("שירה","nbr"),("עומר","nbr")]
 def state(lang):
@@ -103,7 +103,7 @@ async def main():
         far=[(n,31.30+0.02*i,34.30+0.02*i,c) for i,(n,c) in enumerate(CIRCLE_PEOPLE)]
         await scene(b,"g1_map")
         await scene(b,"g4_shomers","()=>{op('sh-circles'); return 'ok'}",2200,people=far)
-        await scene(b,"g6_cpr_step4","()=>{op('sh-guide'); openGuideTopic('cpr'); setTimeout(function(){try{gdStepGo(3)}catch(e){}},600); return 'ok'}",2600)
+        await scene(b,"g6_cpr_step4","()=>{op('sh-guide'); openGuideTopic('cpr'); setTimeout(function(){try{gdStepGo(3)}catch(e){} try{var e=document.getElementById('gd-sp'); if(e) e.scrollIntoView({block:'start'});}catch(e){}},700); return (typeof gdStepGo)}",3200)
         await scene(b,"f2_incoming","()=>{showIncomingSOS('u0','נועה',{lat:32.0789,lng:34.7729,ts:Date.now(),name:'נועה'},0); window._shotView=[32.0805,34.7740]; window._shotZoom=16; return 'ok'}",2500)
         await scene(b,"f3_lock","()=>{window._pwrOK=true; try{pwrStepOpen()}catch(e){return 'err '+e.message} return 'ok'}",2500)
         await scene(b,"f5_cpr","()=>{op('sh-guide'); openGuideTopic('cpr'); return 'ok'}",2200)
