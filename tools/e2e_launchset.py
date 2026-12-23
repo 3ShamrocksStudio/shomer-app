@@ -141,7 +141,7 @@ async def run(b,lang):
     await p.add_init_script("localStorage.setItem('shomer_state_v1',%s);"%json.dumps(json.dumps(state(lang,ageAsked=True))))
     await p.goto(U+'shomer.html',wait_until='domcontentloaded'); await p.wait_for_timeout(4500)
     g=await p.evaluate("()=>{ window.popupTurn=function(){return true;}; try{ localStorage.removeItem('shomerGetAppDismissed'); showGetAppBanner(); }catch(e){ return 'err '+e.message; } var b=document.querySelector('.getapp-banner'); return b?b.textContent:'none'; }")
-    ck(lang,'claims: get-app banner says lock-screen SOS, no tracking claim',any(w in g for w in ('מסך הנעילה','lock screen','القفل')) and not any(w in g for w in ('סגורה','app is closed','مغلق')),g[:120])
+    ck(lang,'claims: get-app banner says lock-screen SOS in this language, no tracking claim',any(w in g for w in ({'he':('מסך הנעילה',),'en':('lock screen',),'ar':('القفل',)}[lang])) and not any(w in g for w in ('סגורה','app is closed','مغلق')),g[:120])
     await p.wait_for_timeout(300); await p.evaluate("()=>{ document.querySelectorAll('#nudge-bar,.nudge-bar,#tour-ov').forEach(function(e){e.remove();}); try{ localStorage.setItem('shomerTourDone','1'); }catch(e){} }"); await p.screenshot(path=f'{OUT}/{lang}-7d-getapp-banner.png')
     ck(lang,'claims: get-app banner fits at 390 px',not await p.evaluate(FITX,'.getapp-banner, .getapp-banner *'))
     await p.evaluate("()=>{ document.querySelectorAll('.getapp-banner').forEach(function(e){e.remove();}); try{ localStorage.removeItem('shomerAlertsPrompted'); }catch(e){} window.bgAlertsState=function(){return 'default';}; maybePromptBackgroundAlerts(); }"); await p.wait_for_timeout(300)
