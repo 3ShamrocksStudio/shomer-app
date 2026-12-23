@@ -5750,6 +5750,13 @@ function setLang(code){
 function applyTranslations(){
  // Onboarding
  setText('ob-h0',T('ob_h0')); setText('ob-d0',T('ob_d0'));
+ /* 1223: someone opening an invite link sees who invited them before the sign-up form */
+ try{ var _pi=JSON.parse(localStorage.getItem('shomer_pending_invite')||'null'); var _d0=document.getElementById('ob-d0');
+   if(_pi&&_pi.tok&&(Date.now()-(+_pi.ts||0))<864e5&&_d0){ var _pn=String(_pi.nm||'').replace(/[<>]/g,'').slice(0,24);
+     _d0.textContent=currentLang==='he'?(_pn?(_pn+' הזמין/ה אותך להיות השומר/ת שלו/ה. הירשמו כדי לאשר.'):'הוזמנת ל-SH✡MER. הירשמו כדי לאשר את ההזמנה.')
+       :currentLang==='ar'?(_pn?(_pn+' دعاك لتكون حارسه. سجّل لتقبل الدعوة.'):'تمت دعوتك إلى SH✡MER. سجّل لتقبل الدعوة.')
+       :(_pn?(_pn+' invited you to be their SHOMER. Sign up to accept.'):'You were invited to SH✡MER. Sign up to accept the invitation.');
+     _d0.style.display='block'; } }catch(e){}
  const phone=document.getElementById('ob-phone');if(phone)phone.placeholder=T('ob_phone');
  const nmInp=document.getElementById('ob-name');if(nmInp)nmInp.placeholder=currentLang==='he'?'שם פרטי':currentLang==='ar'?'الاسم الأول':currentLang==='ru'?'Имя':currentLang==='fr'?'Prénom':currentLang==='am'?'የመጀመሪያ ስም':'First name';
  setText('name-hint-txt',currentLang==='he'?'נוצר אוטומטית - אפשר לערוך':'Auto-generated - tap to edit');
@@ -8206,7 +8213,7 @@ function activateSOS(){
  if(practice){
  // PRACTICE: everything looks and sounds real on THIS phone; nothing leaves it.
  setText('ss-t',he?' תרגול SOS - אף אחד לא קיבל התראה':currentLang==='ar'?' تمرين SOS - لم يُبلَّغ أحد':' Practice SOS - nobody was notified');
- setText('ss-s',he?'כך זה נראה באמת. כבה/י עם קוד הביטול.':currentLang==='ar'?'هكذا يبدو الأمر حقًا. أوقِفه برمز الإلغاء.':'This is how it looks for real. Stop it with your cancel code.');
+ setText('ss-s',he?'כך זה נראה באמת. לסיום לחצו "עצור - אני בסדר".':currentLang==='ar'?'هكذا يبدو الأمر حقًا. للإنهاء اضغط "أوقف - أنا بخير".':'This is how it looks for real. Tap "Stop - I\'m OK" to end it.');
  toast(he?'תרגול: האזעקה אמיתית בטלפון שלך בלבד. השומרים לא קיבלו כלום.':currentLang==='ar'?'تمرين: الإنذار حقيقي على هاتفك فقط. لم يتلقَّ الحُرّاس شيئًا.':'Practice: the alarm is real on your phone only. Your SHOMERs got nothing.','amb');
  return;
  }
@@ -8222,7 +8229,8 @@ function activateSOS(){
                      :(he?' · מיקומך שותף':currentLang==='ar'?' · تمت مشاركة موقعك':' · location shared');
  setText('ss-t',(overLimit?(he?' SOS חוזר נשלח':currentLang==='ar'?' أُرسل SOS متكرر':' Repeated SOS sent')
                           :(he?' SOS פעיל - אזעקה פועלת':currentLang==='ar'?' SOS نشط - الإنذار يعمل':' SOS active - alarm firing'))+_locTxt);
- setText('ss-s',he?'ממתין לתגובה...':currentLang==='ar'?'بانتظار الاستجابة...':'Waiting for response...');
+ if(!practice&&sosReachCount()===0){ var _pn=policeNum(); setText('ss-s',he?('לא נשלחה התרעה לאף שומר. התקשרו '+_pn+'.'):currentLang==='ar'?('لم يُنبَّه أي حارس. اتصل بـ '+_pn+'.'):('No SHOMER was alerted. Call '+_pn+'.')); }
+ else setText('ss-s',he?'ממתין לתגובה...':currentLang==='ar'?'بانتظار الاستجابة...':'Waiting for response...');
  addSOSPin();
  injectSOSCard();
  buildSosTypeBar(); reflectSosType(); scheduleSosFallback();
@@ -10999,7 +11007,7 @@ function tourSteps(){ var he=currentLang==='he', ar=currentLang==='ar'; var P=fu
    b:P({he:'כרטיסי עזרה ראשונה גלויים במבט (החייאה, חנק, דימום, שבץ ועוד) - עובד גם ללא אינטרנט.',en:'Glanceable first-aid cards (CPR, choking, bleeding, stroke and more) - works even offline.',ar:'بطاقات إسعاف أولي واضحة (إنعاش، اختناق، نزيف، سكتة والمزيد) - تعمل حتى دون إنترنت.'})},
   {sel:'#sos-btn', ic:'<path d="M12 3l7 3v5c0 5-3.4 8.5-7 10-3.6-1.5-7-5-7-10V6Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
    t:P({he:'כפתור SOS',en:'SOS button',ar:'زر الاستغاثة'}),
-   b:P({he:'לחיצה שולחת את מיקומך ואזעקה לשומרים שלך ולאנשי הקשר שלך. בחירום אמיתי חייגו גם 100 / 101 / 102.',en:'Press to send your location + an alarm to your SHOMERs and your contacts. In a real emergency also call 100 / 101 / 102.',ar:'اضغط لإرسال موقعك وإنذار إلى حُرّاسك وجهات اتصالك. في الطوارئ اتصل أيضًا بـ100 / 101 / 102.'})},
+   b:P({he:'לחיצה שולחת את מיקומך ואזעקה לשומרים שלך. בחירום אמיתי חייגו גם 100 / 101 / 102.',en:'Press to send your location + an alarm to your SHOMERs. In a real emergency also call 100 / 101 / 102.',ar:'اضغط لإرسال موقعك وإنذار إلى حُرّاسك. في الطوارئ اتصل أيضًا بـ100 / 101 / 102.'})},
   {sel:'#map-wrap', ic:'<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 4v14M15 6v14" fill="none" stroke="currentColor" stroke-width="2"/>',
    t:P({he:'מפת בטיחות חיה',en:'Live safety map',ar:'خريطة أمان مباشرة'}),
    /* v423: say what the dots actually mean - the map is the screen people stare at first. */
@@ -13999,12 +14007,12 @@ function gdConnect(tok,nm,fromLink){
  else { p.pending=false; if(nm&&!p.name)p.name=nm; }
  // real backend link: record the mutual pairing in RTDB (binds the two accounts)
  fbAcceptInvite._tok=null; fbAcceptInvite._lost=false; try{ fbAcceptInvite(tok,(invName()||gdState().myName||(SS.user&&SS.user.name)||'')).then(function(fromUid){ if(!fromUid&&!fbAcceptInvite._lost){ _gdAcceptFail(p); return; } if(!fromUid&&fbAcceptInvite._lost){ var _g=gdState(); _g.pairs=_g.pairs.filter(function(x){ return x!==p; }); SS.circleMembers=(SS.circleMembers||[]).filter(function(m){ return m.pairId!==p.id; }); saveStore(); try{ gdRenderList(); renderCircles(); }catch(e){} return; }   /* v280: every place on the group link was taken - leave nothing behind */
- if(fbAcceptInvite._tok&&fbAcceptInvite._tok!==p.token){ p.token=fbAcceptInvite._tok; saveStore(); } if(fromUid){ p.partnerUid=fromUid; p.linked=true; p.acceptedTs=Date.now(); p.awaitConfirm=true; try{ gdWatchMyAcceptance(p); }catch(e){} if(!p.name&&fbAcceptInvite._name)p.name=fbAcceptInvite._name; var mm=ensureMemberForPair(p); if(mm){ mm.partnerUid=fromUid; if(!mm.name)mm.name=p.name; mm.awaitConfirm=true; } saveStore(); gdRenderList(); try{ renderCircles(); syncPairsToCircles(); }catch(e){} try{ gdWatchConfirm(p); }catch(e){} try{ invYoursQueue(); }catch(e){} } }, function(){ _gdAcceptFail(p); }); }catch(e){}
+ if(fbAcceptInvite._tok&&fbAcceptInvite._tok!==p.token){ p.token=fbAcceptInvite._tok; saveStore(); } if(fromUid){ p.partnerUid=fromUid; p.linked=true; p.acceptedTs=Date.now(); p.awaitConfirm=true; try{ gdWatchMyAcceptance(p); }catch(e){} if(!p.name&&fbAcceptInvite._name)p.name=fbAcceptInvite._name; var mm=ensureMemberForPair(p); if(mm){ mm.partnerUid=fromUid; if(!mm.name)mm.name=p.name; if(!mm.phoneCanon&&fbAcceptInvite._phone&&fbAcceptInvite._phone.length>=8)mm.phoneCanon=fbAcceptInvite._phone; mm.awaitConfirm=true; } saveStore(); gdRenderList(); try{ renderCircles(); syncPairsToCircles(); }catch(e){} try{ gdWatchConfirm(p); }catch(e){} try{ invYoursQueue(); }catch(e){} } }, function(){ _gdAcceptFail(p); }); }catch(e){}
  saveStore();
  gdSend({type:'hello'}); gdBroadcast(); gdRenderMarkers(); gdRenderList();
  if(document.getElementById('sh-circles')&&document.getElementById('sh-circles').classList.contains('open')){} else openCircles();
  /* v265: not "connected" yet - the sender still has to confirm it is me */
- toast(currentLang==='he'?('✓ אישרת. ממתין לאישור של '+(p.name||'השולח/ת')):currentLang==='ar'?('✓ تمت الموافقة. بانتظار تأكيد '+(p.name||'المرسل')):('✓ Approved. Waiting for '+(p.name||'the sender')+' to confirm'),'grn');
+ toast(currentLang==='he'?('✓ אישרת. ממתין לאישור של '+(p.name||'השולח/ת')+'. בקשו שיפתחו את SH✡MER כדי לאשר.'):currentLang==='ar'?('✓ تمت الموافقة. بانتظار تأكيد '+(p.name||'المرسل')+'. اطلب منه فتح SH✡MER للتأكيد.'):('✓ Approved. Waiting for '+(p.name||'the sender')+' to confirm. Ask them to open SH✡MER.'),'grn');
 }
 /* ══ ADD MY SHOMER BY PHONE ══
    Only a real, registered SHOMER user can be added (verified via the hashed-phone
@@ -14482,9 +14490,9 @@ function legalApplyI18n(){
  /* v274 GLOBAL: same sentence, local numbers when the user is outside Israel */
  try{ if(obd && !emIsIL()){ const _n=emergencyNums(), _a=emLabels().a; obd.innerHTML=obd.innerHTML.replace('<b>100</b>','<b>'+ESC(_n.p)+'</b>').replace('<b>101</b>','<b>'+ESC(_n.a)+'</b>').replace('<b>102</b>','<b>'+ESC(_n.f)+'</b>').replace(/\((MDA|מד״א|نجمة داوود الحمراء)\)/,'('+_a+')'); } }catch(_e){}
  const oba=document.getElementById('ob-agree-txt'); if(oba)oba.innerHTML=he
- ?'בכניסה את/ה מסכים/ה ל<button type="button" class="lnk-inline" onclick="openLegal(\'tos\')">תנאי השימוש</button> ול<button type="button" class="lnk-inline" onclick="openLegal(\'privacy\')">מדיניות הפרטיות</button>. שיתוף מיקום הוא בהסכמה בלבד.'
- :ar?'بالدخول فإنك توافق على <button type="button" class="lnk-inline" onclick="openLegal(\'tos\')">شروط الاستخدام</button> و<button type="button" class="lnk-inline" onclick="openLegal(\'privacy\')">سياسة الخصوصية</button>. مشاركة الموقع تتم بالموافقة فقط.'
- :'By entering you agree to the <button type="button" class="lnk-inline" onclick="openLegal(\'tos\')">Terms of Service</button> and <button type="button" class="lnk-inline" onclick="openLegal(\'privacy\')">Privacy Policy</button>. Location sharing is consent-only.';
+ ?'אני מסכים/ה ל<button type="button" class="lnk-inline" onclick="openLegal(\'tos\')">תנאי השימוש</button> ול<button type="button" class="lnk-inline" onclick="openLegal(\'privacy\')">מדיניות הפרטיות</button>. שיתוף מיקום הוא בהסכמה בלבד.'
+ :ar?'أوافق على <button type="button" class="lnk-inline" onclick="openLegal(\'tos\')">شروط الاستخدام</button> و<button type="button" class="lnk-inline" onclick="openLegal(\'privacy\')">سياسة الخصوصية</button>. مشاركة الموقع تتم بالموافقة فقط.'
+ :'I agree to the <button type="button" class="lnk-inline" onclick="openLegal(\'tos\')">Terms of Service</button> and <button type="button" class="lnk-inline" onclick="openLegal(\'privacy\')">Privacy Policy</button>. Location sharing is consent-only.';
  /* SAFETY-CRITICAL - emergency dialing instruction; native-Arabic review required */
  emSetText('sos-cd-legal-txt',he?'שומר אינו מתקשר לרשויות. במצב חירום חייגו 100 / 101 / 102 בעצמכם.':ar?'شومير لا يتصل بالسلطات. في حالة الطوارئ اتصل بـ 100 / 101 / 102 بنفسك.':'Shomer does not call authorities. In an emergency, dial 100 / 101 / 102 yourself.');
  setText('disc-ttl',he?' כתב ויתור חירום':' Emergency disclaimer');
@@ -16095,6 +16103,7 @@ function fbAcceptInvite(token,myName){
   return FB.db.ref('invites/'+token).once('value').then(function(snap){
     var inv=snap.val(); if(!inv||!inv.fromUid)return null;
     var _nm=unpackInvite(inv.name).name||'';
+    fbAcceptInvite._phone=String(unpackInvite(inv.name).phone||'').replace(/\D/g,'');   /* 1223: the inviter's number, so "Call" works during their SOS */
     try{ FB.db.ref('pairs/'+FB.uid+'/'+inv.fromUid).set({name:_nm,token:token,ts:Date.now()}); }catch(e){}
     fbAcceptInvite._name=_nm;
     /* Prove WHO accepted: my verified phone (the rules check acceptedPh against the registry
@@ -17284,7 +17293,7 @@ async function sosBroadcast(sosId, type){ try{ if(window._sosPractice||isReviewA
   SOSBUS.chan=sosChan(FB.uid, sosSalt());
   SOSBUS.active=payload.sosId; SOSBUS.live=!!ok; SOSBUS.sentPos=p; SOSBUS.sentAt=Date.now();
   if(ok){
-    var n=(SS.circleMembers||[]).filter(function(m){return !m.pending;}).length;
+    var n=sosReachCount();
     if(window._sosSilent){ /* silent SOS: nothing visible on this phone */ }
     else if(n>0){ var _ar=currentLang==='ar';
       toast((he?('\u2713 נשלחה התרעה ל'+n+(n===1?' שומר':' שומרים')):_ar?('\u2713 أُرسل التنبيه إلى '+n+(n===1?' حارس':' حُرّاس')):('\u2713 Alert sent to '+n+(n===1?' SHOMER':' SHOMERs')))
@@ -17515,6 +17524,9 @@ function sosIncomingLocSync(puid, nm){
   try{ respondToSOS(lv.lat,lv.lng,who,{key:'sos:'+puid,quiet:true}); }catch(e){}
   try{ toast((he?'\u{1F4CD} המיקום של ':ar?'\u{1F4CD} وصل موقع ':'\u{1F4CD} Location received: ')+who+(he?' התקבל':''),'red'); }catch(e){}
 }
+/* 1223: who an SOS really reaches, for what the screen says. Linked and confirmed only: a SHOMER still
+   waiting for an invite to be confirmed is not counted. Display only; the sending path is unchanged. */
+function sosReachCount(){ try{ return (SS.circleMembers||[]).filter(function(m){ return m&&!m.pending&&!m.awaitConfirm&&!m.demo; }).length; }catch(e){ return 0; } }
 function memberByPair(puid){
   return (SS.circleMembers||[]).filter(function(m){return m.partnerUid===puid;})[0]||null;
 }
