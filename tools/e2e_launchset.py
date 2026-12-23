@@ -75,5 +75,11 @@ async def main():
         b=await launch(pw)
         for lang in ('he','en','ar'): await run(b,lang)
         await b.close()
+    try:   # pictures into the log too (390 px JPEG, base64), so they can be looked at without the artifact
+        from PIL import Image; import glob, io, base64
+        for fn in sorted(glob.glob(f'{OUT}/*.png')):
+            im=Image.open(fn).convert('RGB'); im=im.resize((390,int(im.height*390/im.width))); b=io.BytesIO(); im.save(b,'JPEG',quality=72)
+            print('PICTURE '+os.path.basename(fn)+' '+base64.b64encode(b.getvalue()).decode())
+    except Exception as e: print('no pictures in the log:',e)
     line='launch-set: %d of %d checks pass'%(sum(R),len(R)); print(line); open(f'{OUT}/RESULTS.txt','a').write(line+'\n'); sys.exit(0 if all(R) else 1)
 asyncio.run(main())
