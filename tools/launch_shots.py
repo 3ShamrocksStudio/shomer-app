@@ -131,6 +131,8 @@ async def main():
             NOA=(32.07770,34.77610)
             ppl=[("נועה",NOA[0],NOA[1]),("יוסי",32.07840,34.77207),("אבי",32.07676,34.77250)]   # all three pins and labels below the card
             await scene(b,"h2_incoming","()=>{showIncomingSOS('u0','נועה',{lat:%f,lng:%f,ts:Date.now(),name:'נועה'},0); window._shotView=[32.0805,34.7740]; window._shotZoom=16; return 'ok'}"%(NOA[0],NOA[1]),9000,people=ppl,lang="he",after=_card_log)
+            ppl=[("Noa",NOA[0],NOA[1]),("Ben",32.07840,34.77207),("Avi",32.07676,34.77250)]
+            await scene(b,"x2_incoming","()=>{showIncomingSOS('u0','Noa',{lat:%f,lng:%f,ts:Date.now(),name:'Noa'},0); window._shotView=[32.0805,34.7740]; window._shotZoom=16; return 'ok'}"%(NOA[0],NOA[1]),9000,people=ppl,lang="en",after=_card_log)
         log("blocked requests",BLOCKED[0],"of them writes",BLOCKED[1])
         await b.close()
 asyncio.run(main())
