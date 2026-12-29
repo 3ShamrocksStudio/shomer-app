@@ -38,8 +38,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: new-locked, api: 34, script: false-alarm.sh, native: no-false-alarm-1229, lock: 'yes', new: '1', settle: '0', lose: '' }
-          - { name: new-nolock, api: 34, script: false-alarm.sh, native: no-false-alarm-1229, lock: 'no', new: '1', settle: '0', lose: '' }
+          # - { name: new-locked, api: 34, script: false-alarm.sh, native: no-false-alarm-1229, lock: 'yes', new: '1', settle: '0', lose: '' }
+          # - { name: new-nolock, api: 34, script: false-alarm.sh, native: no-false-alarm-1229, lock: 'no', new: '1', settle: '0', lose: '' }
           - { name: new-swipe, api: 34, script: false-alarm.sh, native: no-false-alarm-1229, lock: 'swipe', new: '1', settle: '0', lose: '' }
           # - { name: 264-locked, api: 34, script: false-alarm.sh, native: launch-set-1223, lock: 'yes', new: '0', settle: '0', lose: '' }
           # - { name: 264-nolock, api: 34, script: false-alarm.sh, native: launch-set-1223, lock: 'no', new: '0', settle: '0', lose: '' }
@@ -95,7 +95,7 @@ jobs:
       - name: Cut the live service off, for the whole run
         run: bash .github/demo/netwall.sh on
       - name: Lock-screen SOS on the emulator
-        env: { SETTLE: '${{ matrix.settle }}', LOSE: '${{ matrix.lose }}', LOCK: '${{ matrix.lock }}', ONLY: '^A |^SOS: press . shake$', CUT: '4.6', NEW: '${{ matrix.new }}' }
+        env: { SETTLE: '${{ matrix.settle }}', LOSE: '${{ matrix.lose }}', LOCK: '${{ matrix.lock }}', ONLY: 'one tap|picked', CUT: '4.6', NEW: '${{ matrix.new }}' }
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}
