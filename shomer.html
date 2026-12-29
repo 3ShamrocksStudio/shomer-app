@@ -14869,7 +14869,7 @@ try{ hydrateIcons(document); }catch(e){}
 /* Loaded-build version - shown in the diagnostic panel so a phone can prove
    whether it's on the latest build or a STALE cached one. Keep in lock-step
    with sw.js SW_VERSION on every deploy. */
-var APP_VER='v473';
+var APP_VER='v474';
 var FB={ready:false,uid:null,db:null,_presTimer:null,connected:false,listening:false,pushState:'default',near:0,swVer:'?',
   authState:'connecting',sdkLoaded:false,persist:'',permErr:null,err:null,wsProbe:'',csp:''};
 /* Always log connection diagnostics to the console so the real failure can be SEEN in Chrome. */
@@ -19226,13 +19226,28 @@ var PRIMARY_OTP_CHANNEL = (window.SHOMER_WA_APPROVED === true) ? 'whatsapp' : 's
 var REVIEW_PHONE='972500000000';   /* v471: the review code is checked by the verification service, never in this file */
 try{ if(/[?&]founder=1\b/.test(location.search)) sessionStorage.setItem('shomerFounderOk','?founder=1'); }catch(e){}   /* v292: read before the page tidies its address bar */
 function isReviewAccount(){ try{ var p=(typeof user!=='undefined'&&user&&user.phone)||(SS&&SS.user&&SS.user.phone)||''; return String(p).replace(/\D/g,'')===REVIEW_PHONE; }catch(e){ return false; } }
+/* 1229: one place for the code screen's status line, so a refusal is never a small grey line under "we sent a code". */
+function otpStatus(msg,kind){
+ try{ var el=document.getElementById('ob-sms-status'); if(!el) return;
+  el.textContent=msg;
+  el.style.fontSize=(kind==='err'||kind==='stop')?'13.5px':'11.5px';
+  el.style.fontWeight=(kind==='err'||kind==='stop')?'700':'';
+  el.style.color=(kind==='err'||kind==='stop')?'#ffb4b4':(kind==='ok'?'#7ee2a8':'');
+  el.style.lineHeight='1.45';
+  var sub=document.getElementById('ob-sms-sub'), lang=currentLang;
+  if(sub){
+   if(kind==='ok') sub.firstChild.textContent=(lang==='he'?'שלחנו קוד בן 6 ספרות אל: ':lang==='ar'?'أرسلنا رمزًا من 6 أرقام إلى: ':'We sent a 6-digit code to: ');
+   if(kind==='stop') sub.firstChild.textContent=(lang==='he'?'לא נשלח קוד אל: ':lang==='ar'?'لم يُرسَل رمز إلى: ':'No code was sent to: ');
+  }
+  if(kind==='stop'){ ['ob-code-inp','ob-verify-twilio-btn','ob-resend-btn','ob-sms-valid'].forEach(function(id){ var e=document.getElementById(id); if(e) e.style.display='none'; }); }
+ }catch(e){}
+}
 async function sendTwilioOTP(channel){
  /* v292: the founder's number receives no automated codes. Google Play's test robots were given it
     and kept triggering SMS + calls on every build. The founder is already registered on his phones;
     signing in on a NEW device needs the private link with ?founder=1. Everyone else is unaffected. */
  try{ if(phoneIsFounder((user&&user.phone)||'') && !/[?&]founder=1\b/.test(location.search+' '+(sessionStorage.getItem('shomerFounderOk')||''))){
-   var _hf=currentLang==='he', _sf=document.getElementById('ob-sms-status');
-   if(_sf) _sf.textContent=_hf?'לא ניתן לשלוח קוד למספר הזה מכאן.':'A code can’t be sent to this number from here.';
+   otpStatus(obTx('אי אפשר לשלוח קוד למספר הזה מכאן. אם זה המספר שלך, כתבו לנו: support@shomer-app.co.il','A code can’t be sent to this number from here. If it’s your number, write to us: support@shomer-app.co.il','لا يمكن إرسال رمز إلى هذا الرقم من هنا. إذا كان رقمك، اكتبوا لنا: support@shomer-app.co.il'),'stop');
    return; }
  }catch(e){}
  try{ if(String((user&&user.phone)||'').replace(/\D/g,'')===REVIEW_PHONE){
@@ -19243,7 +19258,7 @@ async function sendTwilioOTP(channel){
  /* VERIFY-ONCE HARD STOP: if this device already completed verification (onboarded with a
     stored phone), there is no reason to ever send another OTP - the session is device-bound.
     This is the ultimate cost protection: a returning/verified user can NEVER trigger an SMS. */
- try{ if(SS && SS.onboarded && SS.user && SS.user.phone && !window._reverifyIntent){ return; } }catch(e){}
+ try{ if(SS && SS.onboarded && SS.user && SS.user.phone && !window._reverifyIntent){ otpStatus(obTx('המכשיר הזה כבר רשום, אין צורך בקוד. סגרו את SH✡MER ופתחו אותו שוב.','This device is already signed up, so no code is needed. Close SH✡MER and open it again.','هذا الجهاز مسجّل بالفعل ولا حاجة إلى رمز. أغلقوا SH✡MER وافتحوه من جديد.'),'stop'); return; } }catch(e){}
  /* SYNCHRONOUS guard FIRST - before any await. The previous version placed this after    passed the guard before either set the flag, so BOTH sent → the SAME code arrived twice
     and drained the SMS balance. Setting the flag synchronously on the first line makes a
     second call in the same tick return immediately. */
@@ -19255,7 +19270,7 @@ async function sendTwilioOTP(channel){
   OTP_CHANNEL = channel || PRIMARY_OTP_CHANNEL || 'sms';
  const he=currentLang==="he";
  const btn=document.getElementById("ob-resend-btn");
- if(_otpSends>=4){ window._otpSending=false; const st=document.getElementById("ob-sms-status"); if(st)st.textContent=he?"יותר מדי ניסיונות - נסה/י שוב מאוחר יותר (הגנת דיוור)":"Too many attempts - try again later (anti-abuse protection)"; if(btn)btn.disabled=true; return; }
+ if(_otpSends>=4){ window._otpSending=false; const st=document.getElementById("ob-sms-status"); otpStatus(obTx('ביקשת כמה קודים ברצף. נסו שוב בעוד שעה. במצב חירום חייגו 100.','You asked for several codes in a row. Try again in an hour. In an emergency call 100.','طلبت عدة رموز متتالية. حاولوا مجددًا بعد ساعة. في حالة طوارئ اتصلوا بـ 100.'),'err'); if(btn)btn.disabled=true; return; }
  _otpSends++;
  const statusEl=document.getElementById("ob-sms-status");
  if(btn){btn.disabled=true;btn.textContent=he?"שולח קוד...":"Sending code...";}
@@ -19274,7 +19289,7 @@ async function sendTwilioOTP(channel){
   window._otpSending=false;}
    var cf=document.getElementById("ob-sms-confirm");
    if(cf) cf.textContent=(he?"נשלח אל ":"Sent to ")+"+"+user.phone;
-   if(statusEl)statusEl.textContent=he?"✅ קוד נשלח! בדוק/י את ה-SMS":"✅ Code sent! Check your SMS";
+   otpStatus(obTx('✅ הקוד נשלח. בדקו את ההודעות בטלפון.','✅ Code sent. Check your text messages.','✅ تم إرسال الرمز. تحققوا من الرسائل في الهاتف.'),'ok');
    _otpCooldown(btn,45);
    document.getElementById("ob-code-inp")&&document.getElementById("ob-code-inp").focus();
       /* WebOTP progressive enhancement: on supported browsers (Android Chrome), auto-read the
@@ -19315,12 +19330,12 @@ async function sendTwilioOTP(channel){
      setTimeout(function(){ try{ sendTwilioOTP("call"); }catch(e){} }, 400);
      return;
    }
-   if(statusEl)statusEl.textContent="❌ "+(data.error||"Failed");
+   otpStatus(obTx('לא הצלחנו לשלוח קוד כרגע. בדקו שהמספר נכון ונסו שוב בעוד דקה.','We couldn’t send a code right now. Check the number and try again in a minute.','تعذّر إرسال رمز الآن. تأكدوا من الرقم وحاولوا مجددًا بعد دقيقة.'),'err');
    if(btn){btn.disabled=false;btn.textContent=he?"לא קיבלת/ה קוד? שלח/י שוב":"No code? Send again";}
   }
  }catch(e){
   window._otpSending=false;   /* v293: a failed send must not lock "Send again" forever */
-  if(statusEl)statusEl.textContent=he?"❌ בעיית חיבור. בדוק/י אינטרנט ונסה/י שוב. בחו״ל? ייתכן שהרשת חוסמת - נסה/י Wi-Fi אחר או כבה/י VPN":"❌ Connection problem. Check your internet and retry. Abroad? Your network may block it - try another Wi-Fi or turn off VPN";
+  otpStatus(obTx('❌ אין חיבור כרגע. בדקו את האינטרנט ונסו שוב. בחו״ל? נסו Wi-Fi אחר או כבו VPN.','❌ No connection right now. Check your internet and try again. Abroad? Try another Wi-Fi or turn off VPN.','❌ لا يوجد اتصال الآن. تحققوا من الإنترنت وحاولوا مجددًا. في الخارج؟ جرّبوا شبكة Wi-Fi أخرى أو أوقفوا VPN.'),'err');
   if(btn){btn.disabled=false;btn.textContent=he?"לא קיבלת/ה קוד? שלח/י שוב":"No code? Send again";}
  }
 }
@@ -19330,7 +19345,7 @@ function showSMSCodeScreen(){
  const isRTL=(he||ar);
  const lbl={
   title:he?"אימות מספר טלפון":ar?"تحقق رقم الهاتف":"Phone Verification",
-  sub:he?"שלחנו קוד 6 ספרות אל:":ar?"تم إرسال رمز 6 أرقام إلى:":"We sent a 6-digit code to:",
+  sub:he?"שולחים קוד בן 6 ספרות אל:":ar?"نرسل رمزًا من 6 أرقام إلى:":"Sending a 6-digit code to:",
   status:he?"⏳ שולח SMS...":ar?"⏳ جاري الإرسال...":"⏳ Sending SMS...",
   verify:he?"אימות":ar?"تحقق":"Verify",
   resend:he?"שלח/י קוד שוב":ar?"أعد إرسال الرمز":"Send the code again",
@@ -19348,8 +19363,8 @@ function showSMSCodeScreen(){
  try{document.body.classList.add("otp-active");}catch(e){}
  panel.innerHTML=`<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px 18px 10px;text-align:center;direction:${isRTL?"rtl":"ltr"}">
   <h2 style="font-size:17px;font-weight:800;color:var(--tx0,#f2f6ff);margin:0 0 2px">${lbl.title}</h2>
-  <p style="font-size:11.5px;color:var(--tx2,#8c9bbd);margin:0 0 1px">${lbl.sub} <span style="font-weight:700;color:var(--gold,#C9A84C);direction:ltr">+${user.phone}</span></p>
-  <p style="font-size:10px;color:var(--tx3,#5a6a8a);margin:0 0 8px">${lbl.valid}</p>
+  <p id="ob-sms-sub" style="font-size:11.5px;color:var(--tx2,#8c9bbd);margin:0 0 1px">${lbl.sub} <span style="font-weight:700;color:var(--gold,#C9A84C);direction:ltr">+${user.phone}</span></p>
+  <p id="ob-sms-valid" style="font-size:10px;color:var(--tx3,#5a6a8a);margin:0 0 8px">${lbl.valid}</p>
   <div id="ob-sms-status" aria-live="polite" style="font-size:11.5px;color:var(--tx2,#8c9bbd);min-height:16px;margin-bottom:6px">${lbl.status}</div>
   <div id="ob-sms-confirm" dir="ltr" style="text-align:center;font-size:11px;color:var(--g3);font-weight:800;margin-bottom:6px"></div>
   <input id="ob-code-inp" type="tel" inputmode="numeric" maxlength="6" autocomplete="one-time-code" aria-label="${he?"קוד אימות בן 6 ספרות":ar?"رمز التحقق من 6 أرقام":"6-digit verification code"}"
@@ -19394,7 +19409,7 @@ async function verifyTwilioCode(){
     the code is used up at Twilio, so re-verifying would say "wrong code" - and the old guard
     made the button do nothing at all. Retry only the registration step. */
  if(window._otpVerifiedPhone && window._otpVerifiedPhone===user.phone){ try{ await completeRegistration(); }catch(e){} return; }
- if(code.length<6){if(errEl)errEl.textContent=he?"הזן/י 6 ספרות":"Enter 6 digits";return;}
+ if(code.length<6){if(errEl)errEl.textContent=obTx('הקלידו את 6 הספרות שקיבלתם','Type the 6 digits you received','اكتبوا الأرقام الستة التي وصلتكم');return;}
  /* ROOT-CAUSE GUARD for the login loop:
     onkeyup auto-fired verify the instant 6 digits were present, and a second event could
     fire a second verify ~1s later. Two verify calls hit Twilio: the first APPROVED the code
@@ -19422,18 +19437,18 @@ async function verifyTwilioCode(){
    await completeRegistration();
   }else if(data.expired){
    window._otpVerifying=false; window._otpLastCode=null;
-   if(errEl)errEl.textContent=he?"⏳ הקוד פג תוקף - לחצ/י ״שלח/י קוד שוב״":"⏳ Code expired - tap “Resend code”";
+   if(errEl)errEl.textContent=obTx('⏳ הקוד כבר לא בתוקף. לחצו ״שלח/י קוד שוב״ למטה.','⏳ That code is no longer valid. Tap “Send the code again” below.','⏳ هذا الرمز لم يعد صالحًا. اضغطوا «أعد إرسال الرمز» في الأسفل.');
    if(inp){inp.value="";inp.focus();}
    if(btn){btn.disabled=false;btn.textContent=he?"אמת/י ✓":"Verify ✓";}
   }else{
    window._otpVerifying=false; window._otpLastCodeFailed=true;
-   if(errEl)errEl.textContent=he?"❌ קוד שגוי - נסה/י שוב":"❌ Wrong code - try again";
+   if(errEl)errEl.textContent=obTx('❌ הקוד לא נכון. בדקו את ההודעה האחרונה ונסו שוב.','❌ That code isn’t right. Check the latest message and try again.','❌ الرمز غير صحيح. تحققوا من آخر رسالة وحاولوا مجددًا.');
    if(btn){btn.disabled=false;btn.textContent=he?"אמת/י ✓":"Verify ✓";}
    if(inp){inp.value="";inp.focus();}
   }
  }catch(e){
   window._otpVerifying=false; window._otpLastCode=null;
-  if(errEl)errEl.textContent=he?"❌ בעיית רשת":"❌ Network error";
+  if(errEl)errEl.textContent=obTx('❌ אין חיבור כרגע. בדקו את האינטרנט ונסו שוב.','❌ No connection right now. Check your internet and try again.','❌ لا يوجد اتصال الآن. تحققوا من الإنترنت وحاولوا مجددًا.');
   if(btn){btn.disabled=false;btn.textContent=he?"אמת/י ✓":"Verify ✓";}
  }
 }
