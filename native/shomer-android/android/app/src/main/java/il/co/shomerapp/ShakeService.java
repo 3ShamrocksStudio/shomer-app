@@ -193,6 +193,7 @@ public class ShakeService extends Service implements SensorEventListener {
     volSessionSync();   // v448: SOS by pressing volume 5 times
     revealSync();       // v454: shake to reveal the lock-screen SOS button
     pwrSync();          // v461: one power press + a hard shake, screen off or locked
+    watchOpen();         // 270: since when the phone is open, for a tap on the notification
     try { BeatTask.start(this); } catch (Throwable e) {}   // keep this phone visible on the dashboard while the app is off-screen
     return START_STICKY;
   }
@@ -625,7 +626,7 @@ public class ShakeService extends Service implements SensorEventListener {
         .setSmallIcon(R.drawable.ic_stat_shomer)
         .setStyle(lock ? new NotificationCompat.BigTextStyle().bigText(lockBody()) : null)   // v460: the whole sentence when expanded
         .setOngoing(true)
-        .setContentIntent(lock ? LockSos.countdownIntent(this) : pi)
+        .setContentIntent(lock ? LockSos.bodyIntent(this) : pi)
         .setPriority(NotificationCompat.PRIORITY_DEFAULT)
         .build();
   }
@@ -646,6 +647,9 @@ public class ShakeService extends Service implements SensorEventListener {
         LockSos.log("shake detected");
         if (BeatTask.webForeground && !locked()) { LockSos.log("reveal skipped: SHOMER on screen"); return; }
         if (android.os.SystemClock.elapsedRealtime() - pwrArmedAt < 9000) { LockSos.log("reveal skipped: power + shake window"); return; }   // v461   // behind the lock screen it is not on screen
+        /* 270: only over a lock screen. On an unlocked phone the banner dropped over whatever app was in use, under the
+           thumb, and one stray tap on it started the countdown. SOS there: the app, its notification or the tile. */
+        if (!locked()) { LockSos.log("reveal skipped: phone is unlocked"); return; }
         if (AlarmForegroundService.isPlaying() || AlarmPlayer.isPlaying()) return;   // an SOS or an alert is already sounding
         LockSos.reveal(ShakeService.this);
       } catch (Throwable t) {}
@@ -704,7 +708,7 @@ public class ShakeService extends Service implements SensorEventListener {
   };
 
   static boolean pwrOn(Context c) {
-    try { return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(PREF_PWR, true); } catch (Throwable e) { return false; }
+    try { return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(PREF_PWR, false); }   /* 270: off until the app says the user practised it */ catch (Throwable e) { return false; }
   }
   private boolean pwrTesting() {
     try { long left = getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(PREF_PWR_TEST, 0) - android.os.SystemClock.elapsedRealtime(); return left > 0 && left <= 180000L; } catch (Throwable e) { return false; }   // 253: elapsedRealtime restarts at boot, so a value from before a restart must never keep practice on and swallow a real SOS
@@ -793,6 +797,26 @@ public class ShakeService extends Service implements SensorEventListener {
     try { registerReceiver(pwrRx, f); LockSos.log("power + shake listening (broadcast)"); } catch (Throwable e) { pwrRx = null; }
   }
 
+  private BroadcastReceiver openRx = null;
+  /** Keeps LockSos.sOpenSince, with power + shake on or off. Unknown stays 0, and then a tap on the notification is an SOS. */
+  private void watchOpen() {
+    if (openRx != null) return;
+    LockSos.sOpenSince = 0;
+    openRx = new BroadcastReceiver() {
+      @Override public void onReceive(Context c, Intent i) {
+        LockSos.sOpenSince = Intent.ACTION_USER_PRESENT.equals(i.getAction()) ? android.os.SystemClock.elapsedRealtime() : 0;
+      }
+    };
+    IntentFilter f = new IntentFilter(Intent.ACTION_USER_PRESENT);
+    f.addAction(Intent.ACTION_SCREEN_OFF);
+    try {
+      registerReceiver(openRx, f);
+      android.app.KeyguardManager km = (android.app.KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
+      PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+      if (km != null && !km.isKeyguardLocked() && pm != null && pm.isInteractive()) LockSos.sOpenSince = android.os.SystemClock.elapsedRealtime();
+    } catch (Throwable e) { openRx = null; }
+  }
+
   private void stopPwr() {
     try { if (pwrRx != null) unregisterReceiver(pwrRx); } catch (Throwable e) {}
     pwrRx = null;
@@ -815,6 +839,7 @@ public class ShakeService extends Service implements SensorEventListener {
     pwrH.removeCallbacks(pwrPoll);
     pwrH.postDelayed(pwrPoll, PowerShake.MULTI_MS + 30);
     pwrH.postDelayed(pwrPoll, PowerShake.WINDOW_MS + 60);
+    pwrH.postDelayed(pwrPoll, PowerShake.WINDOW_MS + KeepShaking.UNTIL_MS + 60);   // 270: a shake seen at the very end, then nothing
   }
 
   private void pwrSensorOff() {
@@ -826,6 +851,14 @@ public class ShakeService extends Service implements SensorEventListener {
   private void pwrResult(int r, String why) {
     if (r == PowerShake.DISARM) { pwrSensorOff(); LockSos.log("power window closed, no shake"); }
     else if (r == PowerShake.FIRE) { pwrSensorOff(); pwrFire(); }
+    else if (r == PowerShake.SHORT) {   // 270: pressed and shaken, but it stopped at once: no alarm, a buzz and the one-tap button instead
+      LockSos.log("power + shake: the shake stopped, no countdown");
+      if (pwr.armed()) { pwrH.postDelayed(pwrPoll, PowerShake.WINDOW_MS + 60); pwrH.postDelayed(pwrPoll, PowerShake.WINDOW_MS + KeepShaking.UNTIL_MS + 60); }   // still listening: they may shake again
+      else pwrSensorOff();
+      if (pwrTesting() || !pwrOn(this) || !LockSos.revealOn(this)) return;
+      if (AlarmForegroundService.isPlaying() || AlarmPlayer.isPlaying() || SosCountdownActivity.sLive != null || NotifCountdown.running()) return;
+      LockSos.reveal(this);
+    }
   }
 
   private void pwrFire() {
@@ -885,6 +918,8 @@ public class ShakeService extends Service implements SensorEventListener {
   public void onDestroy() {
     stopReveal();          // v454
     stopPwr();             // v461
+    try { if (openRx != null) unregisterReceiver(openRx); } catch (Throwable e) {}
+    openRx = null; LockSos.sOpenSince = 0;
     unlisten();
     if (sInst == this) sInst = null;   // v446
     // v366: NEVER silence a sounding alarm on the way out. On a locked phone AlarmPlayer IS the
