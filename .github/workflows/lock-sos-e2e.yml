@@ -13,7 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: '264', run: '51409742831', ref: 05f9defd610b34fbf4de3c7a8e6b79157b3904e8 }
+          - { name: '269', run: '52583096677', ref: 2d7517d111c39155eed7b7e88665b8be5af5d29e }
           - { name: '256-control', run: '50994154979', ref: b252 }
     steps:
       - uses: actions/checkout@v4
@@ -29,7 +29,7 @@ jobs:
           python3 -c "
           import zipfile,sys
           z=zipfile.ZipFile('$F'); d=b''.join(z.read(n) for n in z.namelist() if n.endswith('.dex'))
-          print('DEX WakeRule', b'WakeRule' in d, '| test-only code', any(x in d for x in (b'test.EAR', b'CANCEL AT', b'zlog')))
+          print('DEX WakeRule', b'WakeRule' in d, 'KeepShaking', b'KeepShaking' in d, 'watchOpen', b'watchOpen' in d, '| test-only code', any(x in d for x in (b'test.EAR', b'CANCEL AT', b'zlog')))
           m=z.read('base/manifest/AndroidManifest.xml'); print('MANIFEST accessibility service', b'BIND_ACCESSIBILITY' in m, '| signed', any(n.startswith('META-INF/') and n.endswith(('.RSA','.EC')) for n in z.namelist()))"
           echo "COMMIT compared with $(git rev-parse cand)"
           for w in shomer.html version.json sw.js; do P=$(find x -path "*public/$w" | head -1); [ -n "$P" ] && { cmp -s "$P" <(git show cand:$w) && echo "COPY $w identical" || echo "COPY $w DIFFERENT"; echo "COPY $w sha256 $(sha256sum < "$P" | cut -c1-64)"; } || echo "COPY $w not in the file"; done
