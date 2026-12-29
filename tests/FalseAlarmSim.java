@@ -104,6 +104,8 @@ public class FalseAlarmSim {
     new K("no", "press", "pressed, then talking with lively hands", () -> { M m = armDown(); for (int i = 0; i < 5; i++) m.reach(.5 + i * u(.5, .9), u(.25, .5), u(.1, .4), dir()); return m.out(); }),
     new K("no", "use", "phone already in use, moved about", () -> fidget()),
     new K("no", "use", "phone already in use, tossed on a bed", () -> toss(true)),
+    new K("no", "press", "pressed, then hands that never stop moving", () -> { M m = armDown(); for (double q = .5; q < 7; q += u(.5, .9)) m.reach(q, u(.25, .5), u(.1, .4), dir()); return m.out(); }),
+    new K("sos", "press", "locked phone: three firm shakes, then stop", () -> { M m = new M(); double t0 = u(.4, 1.6), amp = u(1.9, 2.8), f = u(1.6, 2.8), A = u(.1, .7), ph = 0; double[] d = dir(), ax = dir(); for (int i = 0; i < L; i++) { if (t(i) < t0 || ph >= 6 * Math.PI) continue; ph += 2 * Math.PI * f * (1 + .06 * r.nextGaussian()) / HZ; for (int k = 0; k < 3; k++) m.a[i][k] += amp * G * Math.sin(ph) * d[k]; m.R[i] = mul(m.R[i], rot(ax, A * Math.sin(ph))); } return m.out(); }),
     new K("sos", "press", "locked phone: hard shake", () -> shake(2.6, 4.5, 2.6, 4, false)),
     new K("sos", "press", "locked phone: firm shake", () -> shake(1.9, 2.8, 1.6, 2.8, false)),
     new K("sos", "press", "locked phone: up and down shake", () -> shake(2, 3.2, 1.8, 3.2, true)),

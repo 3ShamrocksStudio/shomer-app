@@ -4975,7 +4975,7 @@ function trnMissed(){ _trn.miss++; _trn.missAt=0;
   if(soft) document.getElementById('trn-soft').onclick=function(){ setShakeSens('high'); t.hidden=true; _trn.miss=0; trnTell(lsT('עכשיו ניעור עדין יותר מספיק. נסו שוב.','الآن يكفي هزّ أخفّ. حاولوا مرة أخرى.','A softer shake counts now. Try again.')); };
   document.getElementById('trn-ways').onclick=function(){ trnState().off=true; trnSave(); waysOpen(); };   /* not asked again; Settings keeps the practice */
 }
-function trnPassed(){ var t=trnState(), again=!!t.pass; t.pass=Date.now(); t.rule=(window._volNativeVer||0)>=470?2:1; t.next=Date.now()+(again?90:30)*TRN_DAY; t.later=0; trnSave();
+function trnPassed(){ var t=trnState(), again=!!t.pass; t.pass=Date.now(); t.next=Date.now()+(again?90:30)*TRN_DAY; t.later=0; trnSave();
   trnStop();   /* from here power + shake is real again */
   try{ statsLogEvent('vol_practice_done'); }catch(e){}
   document.getElementById('trn-r').textContent=''; document.getElementById('trn-b').innerHTML='';
@@ -5023,7 +5023,7 @@ function trnHelpOpen(){
   return true;
 }
 /* ── a short practice again: a month after the first, then every 3 months ── */
-function trnDue(){ var t=trnState(); return !!window._pwrOK && pwrWanted() && !!t.pass && !t.off && (Date.now()>=(t.next||0) || ((window._volNativeVer||0)>=470 && t.rule!==2 && Date.now()>=(t.snooze||0))); }   /* 1229: app 470 wants a shake that goes on: practise that once */
+function trnDue(){ var t=trnState(); return !!window._pwrOK && pwrWanted() && !!t.pass && !t.off && Date.now()>=(t.next||0); }
 function trnRemindOpen(){
   if(!trnDue() || drillShabbatNow() || drillSuppressed()) return false;
   var d=trnCard(lsT('תרגול SOS','تمرين SOS','Practice SOS'),'<p>'+lsT('עדיין זוכרים? חצי דקה, ולא נשלח כלום.','هل ما زلتم تتذكرون؟ نصف دقيقة، ولن يُرسل شيء.','Still remember it? Half a minute, and nothing is sent.')+'</p>'

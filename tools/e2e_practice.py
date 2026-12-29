@@ -40,7 +40,6 @@ async def m():
         await attempt(True); await p.wait_for_timeout(300); await p.screenshot(path=f'{OUT}/{LANG}-4.png')
         ck('passed 3, window closed, saved',await E("__N.until===0&&!!SS.trn.pass&&!window._pwrTest"))
         ck('after passing 3 times it is on and REAL',(await E("pwrWanted()&&__N.gesture()"))=='REAL')
-        ck('the new app asks for one short practice of the longer shake, and stays on meanwhile',await E("(function(){var v=window._volNativeVer; window._volNativeVer=470; var a=trnDue()&&pwrWanted(); SS.trn.rule=2; var b=trnDue(); window._volNativeVer=v; SS.trn.rule=1; return a&&!b;})()"))
         ck('no longer due; reminder in ~30 days',await E("!pwrStepNeeded()&&!trnDue()&&Math.round((SS.trn.next-Date.now())/86400000)===30"))
         ck('nothing was sent or counted as an SOS',await E("sosPhase==='idle'&&!(SS.sosHistory||[]).length&&!(SS.sos.activeToday)"))
         await E("volTestClose()")
