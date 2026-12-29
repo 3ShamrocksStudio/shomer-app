@@ -41,7 +41,7 @@ if step == 'setup':
       try{ ['tp-bar','upd-modal','vol-test','vol-tip'].forEach(i=>{var e=document.getElementById(i);if(e)e.remove()}); }catch(e){}
       window.volPracticeMaybe=function(){}; window._volTest=false; window._volPractice=false;
       SS.onboarded=true; SS.volSos={enabled:true,v:3}; SS.lockSos={enabled:true,v:2}; SS.shakeReveal={enabled:true,v:2};
-      try{ SS.volPractice={passes:3,v:453,lock:1}; }catch(e){} saveStore();
+      try{ SS.volPractice={passes:3,v:453,lock:1}; SS.trn={pass:Date.now(),next:Date.now()+9e9,rule:2,v2:1}; }catch(e){} saveStore();
       const p=Capacitor.Plugins.ShomerNative;
       const cfg={enabled:true,test:false,lock:true,reveal:true,lang:'en',cd:10,pwr:true};
       const r=await p.setVolSosConfig(cfg);
@@ -52,6 +52,9 @@ elif step == 'ensure':
     print(ev(ws, """(()=>{ if(window.__sosHits===undefined){ window.__realTrigger=window.__realTrigger||triggerSOS; window.__sosHits=0;
       window.triggerSOS=function(t){ window.__sosHits++; console.log('TEST triggerSOS '+t); }; window.volPracticeMaybe=function(){};
       ['vol-test','vol-tip','upd-modal'].forEach(i=>{var e=document.getElementById(i);if(e)e.remove()}); return 'stub re-armed'; } return 'stub ok web='+APP_VER; })()"""))
+elif step in ('never', 'practised'):   # through the page's own switch, as a user's phone does it
+    print(ev(ws, """(async()=>{ SS.pwrShake={}; SS.trn=%s; saveStore(); volSosSync(); await new Promise(r=>setTimeout(r,1500));
+      const r=await Capacitor.Plugins.ShomerNative.setVolSosConfig({enabled:true,lock:true,reveal:true,cd:10}); return '%s: power + shake on in the app: '+r.pwrOn; })()""" % ("{v2:1}" if step == 'never' else "{pass:Date.now(),next:Date.now()+9e9,rule:2,v2:1}", step)))
 elif step == 'setpin':
     print(ev(ws, "(()=>{ SS.security=SS.security||{}; SS.security.pin='1234'; saveStore(); return 'cancel code set: '+_pinHas(); })()"))
 elif step == 'lang':

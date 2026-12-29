@@ -124,6 +124,42 @@ def shade(i):
     xy = node('Need help'); 
     if not xy: return False
     sh('input tap %d %d' % xy); time.sleep(1)
+# ── 29 Dec: 264 against no-false-alarm-1229 (NEW=1). "picked" = tries that set off 264's rule in the model ──
+NEW = os.environ.get('NEW') == '1'
+def pyd(*a): return subprocess.run(['timeout', '100', 'python3', '-u', os.path.join(os.path.dirname(__file__), 'locksos.py'), *a], capture_output=True, text=True).stdout.strip()[-160:]
+def note(t): return lambda i: (time.sleep(1.5), print('   banner "Need help? Tap SOS":', 'shown' if 'reveal posted' in log() else 'not shown', '| app opened instead' if 'SHOMER opened' in log() else '', flush=True))[0]
+def use(i): key('KEYCODE_WAKEUP'); time.sleep(11)
+def tapon(t, wake=True):
+    def g(i):
+        key('KEYCODE_WAKEUP'); time.sleep(1.5)
+        if sys.argv[1] == 'no': sh('cmd statusbar expand-notifications'); time.sleep(1.5)
+        xy = node('Need help')
+        if t == 'SOS' and not node('SOS"'):
+            if not xy: return False
+            sh('input swipe %d %d %d %d 300' % (xy[0], xy[1], xy[0], xy[1] + 500)); time.sleep(1.2)
+        xy = node('SOS"') if t == 'SOS' else xy
+        if not xy: return False
+        sh('input tap %d %d' % xy); time.sleep(1.5)
+    return g
+def practised(on):
+    def g(i):
+        if i == 0: key('KEYCODE_WAKEUP'); print('  ', pyd('practised' if on else 'never'), flush=True); key('KEYCODE_HOME'); off()
+    return g
+def cases29():
+    case('A screen lit by itself, tossed on a bed (picked)', False, seq(lambda i: key('KEYCODE_WAKEUP'), m('ltoss', 5), note('')), 5)
+    case('A pressed, dropped on the floor (picked)', False, seq(press, z(.4), m('drop', 5), note('')), 5)
+    case('A pressed, lively hands (picked)', False, seq(press, z(.4), m('live', 5), note('')), 5)
+    case('A pressed, dropped on the floor (as drawn)', False, seq(press, z(.4), m('dropany', 6)), 6)
+    case('A pressed, lively hands (as drawn)', False, seq(press, z(.4), m('liveany', 6)), 6)
+    case('A SOS: press + shake until the countdown', True, seq(press, z(.4), m('keep', 12)), 12)
+    case('SOS: press + shake', True, seq(press, z(.4), real), 12)
+    case('A press + three quick shakes, then nothing', not NEW, seq(press, z(.4), m('three', 4), note('')), 4)
+    case('A shaken hard with no press, phone in use', False, seq(use, m('keep', 3), note('')), 3)
+    if sys.argv[1] != 'no': case('A shaken hard with no press, locked', False, seq(m('keep', 3), note('')), 2)
+    case('A one tap on "Need help? Tap here", ' + ('lock screen' if sys.argv[1] != 'no' else 'phone in use'), sys.argv[1] != 'no' or not NEW, seq(tapon('body'), note('')), 4)
+    case('A one tap on SOS in that notice', True, tapon('SOS'), 3)
+    case('A never practised: press + shake', not NEW, seq(practised(False), press, z(.4), m('keep', 12)), 4)
+    case('A practised: press + shake', True, seq(practised(True), press, z(.4), m('keep', 12)), 3)
 print('locked phone' if LOCK else 'phone without a lock', '| call test:', flush=True)
 case('call over, arm down, phone tossed on a bed', False, seq(c(ear), c(hang), c(down), m('toss', 5)), 10)
 case('call over, arm down, lively hands', False, seq(c(ear), c(hang), c(down), m('hands', 5)), 10)
@@ -138,5 +174,6 @@ case('SOS: press + shake', True, seq(press, z(.4), real), 10)
 case('SOS: right after a call, two presses + shake', True, seq(c(ear), c(hang), c(down), z(1), press, z(1.2), press, z(.4), real), 12)
 case('SOS: in a call, phone still near, press + shake', True, seq(c(ear), press, z(.4), real), 12)
 case('SOS: phone turned sideways after a call, two presses + shake', True, seq(c(ear), c(hang), c(down), z(1), press, z(1.2), press, z(.4), lambda i: move(('hard5', 'firm8', 'hard9')[i % 3])), 9)
+cases29()
 print('banner sideways', len(SIDE)); print('countdown window sizes seen', SEEN); print('=== RESULT', 'locked' if LOCK else 'no lock')
 for (n, w), (t, f, k, x) in R.items(): print('%-62s tries %2d | countdowns %2d | wanted %2d%s%s' % (n, t, f, t if w else 0, ' | stopped by the first tap %d of %d' % (k, f) if f else '', ' | not run %d' % x if x else ''))
