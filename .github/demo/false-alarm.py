@@ -131,10 +131,10 @@ NEW = os.environ.get('NEW') == '1'
 def pyd(*a): return subprocess.run(['timeout', '100', 'python3', '-u', os.path.join(os.path.dirname(__file__), 'locksos.py'), *a], capture_output=True, text=True).stdout.strip()[-160:]
 def note(t): return lambda i: (time.sleep(1.5), print('   banner "Need help? Tap SOS":', 'shown' if 'reveal posted' in log() else 'not shown', '| app opened instead' if 'SHOMER opened' in log() else '', flush=True))[0]
 def use(i): key('KEYCODE_WAKEUP'); time.sleep(11)
-def tapon(t, wake=True):
+def tapon(t, used=False):
     def g(i):
         key('KEYCODE_WAKEUP'); time.sleep(1.5)
-        if sys.argv[1] == 'no': sh('cmd statusbar expand-notifications'); time.sleep(1.5)
+        if sys.argv[1] == 'no' or used: time.sleep(1); sh('wm dismiss-keyguard' if used else 'true'); time.sleep(5); sh('cmd statusbar expand-notifications'); time.sleep(1.5)
         xy = node('Need help')
         if t == 'SOS' and not node('SOS"'):
             if not xy: return False
@@ -160,6 +160,7 @@ def cases29():
     case('A shaken hard with no press, phone in use', False, seq(use, m('keep', 3), note('')), 3)
     if sys.argv[1] != 'no': case('A shaken hard with no press, locked', False, seq(m('keep', 3), note('')), 2)
     case('A one tap on "Need help? Tap here", ' + ('lock screen' if sys.argv[1] != 'no' else 'phone in use'), sys.argv[1] != 'no' or not NEW, seq(tapon('body'), note('')), 4)
+    if sys.argv[1] == 'swipe': case('A one tap on "Need help? Tap here", opened and in use', not NEW, seq(tapon('body', True), note('')), 4)
     case('A one tap on SOS in that notice', True, tapon('SOS'), 3)
     case('A never practised: press + shake', not NEW, seq(practised(False), press, z(.4), m('keep', 12)), 4)
     case('A practised: press + shake', True, seq(practised(True), press, z(.4), m('keep', 12)), 3)
