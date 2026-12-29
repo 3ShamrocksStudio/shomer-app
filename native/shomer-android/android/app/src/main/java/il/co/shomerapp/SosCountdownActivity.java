@@ -139,7 +139,7 @@ public class SosCountdownActivity extends Activity {
     try {
       if (!getIntent().getBooleanExtra(EXTRA_BODY, false) || NotifCountdown.running()) return false;
       KeyguardManager km = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
-      if (km == null || km.isKeyguardLocked()) return false;
+      if (km == null || km.isKeyguardLocked() || !LockSos.inUse(SystemClock.elapsedRealtime())) return false;
       startActivity(new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
       LockSos.log("notification tapped on an unlocked phone: SHOMER opened, no countdown");
       return true;

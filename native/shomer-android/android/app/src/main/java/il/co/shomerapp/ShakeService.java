@@ -193,6 +193,7 @@ public class ShakeService extends Service implements SensorEventListener {
     volSessionSync();   // v448: SOS by pressing volume 5 times
     revealSync();       // v454: shake to reveal the lock-screen SOS button
     pwrSync();          // v461: one power press + a hard shake, screen off or locked
+    watchOpen();         // 270: since when the phone is open, for a tap on the notification
     try { BeatTask.start(this); } catch (Throwable e) {}   // keep this phone visible on the dashboard while the app is off-screen
     return START_STICKY;
   }
@@ -796,6 +797,26 @@ public class ShakeService extends Service implements SensorEventListener {
     try { registerReceiver(pwrRx, f); LockSos.log("power + shake listening (broadcast)"); } catch (Throwable e) { pwrRx = null; }
   }
 
+  private BroadcastReceiver openRx = null;
+  /** Keeps LockSos.sOpenSince, with power + shake on or off. Unknown stays 0, and then a tap on the notification is an SOS. */
+  private void watchOpen() {
+    if (openRx != null) return;
+    LockSos.sOpenSince = 0;
+    openRx = new BroadcastReceiver() {
+      @Override public void onReceive(Context c, Intent i) {
+        LockSos.sOpenSince = Intent.ACTION_USER_PRESENT.equals(i.getAction()) ? android.os.SystemClock.elapsedRealtime() : 0;
+      }
+    };
+    IntentFilter f = new IntentFilter(Intent.ACTION_USER_PRESENT);
+    f.addAction(Intent.ACTION_SCREEN_OFF);
+    try {
+      registerReceiver(openRx, f);
+      android.app.KeyguardManager km = (android.app.KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
+      PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+      if (km != null && !km.isKeyguardLocked() && pm != null && pm.isInteractive()) LockSos.sOpenSince = android.os.SystemClock.elapsedRealtime();
+    } catch (Throwable e) { openRx = null; }
+  }
+
   private void stopPwr() {
     try { if (pwrRx != null) unregisterReceiver(pwrRx); } catch (Throwable e) {}
     pwrRx = null;
@@ -897,6 +918,8 @@ public class ShakeService extends Service implements SensorEventListener {
   public void onDestroy() {
     stopReveal();          // v454
     stopPwr();             // v461
+    try { if (openRx != null) unregisterReceiver(openRx); } catch (Throwable e) {}
+    openRx = null; LockSos.sOpenSince = 0;
     unlisten();
     if (sInst == this) sInst = null;   // v446
     // v366: NEVER silence a sounding alarm on the way out. On a locked phone AlarmPlayer IS the
