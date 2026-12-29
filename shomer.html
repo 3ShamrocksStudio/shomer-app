@@ -6324,7 +6324,7 @@ function obInvClose(send){
  if(!window._obInv) return; window._obInv=false; clearInterval(_obInvT);
  var ob=document.getElementById('ob'); if(ob){ ob.classList.add('out'); setTimeout(function(){ ob.style.display='none'; },420); }
  [60,450].forEach(function(ms){ setTimeout(function(){ try{ if(MAP) MAP.invalidateSize(false); }catch(e){} },ms); });
- if(!send) setTimeout(function(){ try{ ageAskMaybe(); }catch(e){} },500);   /* the age question first, then the tour, as before */
+ if(!send){ window._obAge=true; setTimeout(function(){ window._obAge=false; try{ ageAskMaybe(); }catch(e){} },500); }   /* the age question first, then the tour, as before */
  if(send){ window._obInvGo=true; setTimeout(function(){ window._obInvGo=false; try{ if(!_emergencyBusy()) shareInvite(); }catch(e){} },450); }
 }
 /* The invite's own cards are open: nothing else may open over them. */
@@ -6642,7 +6642,7 @@ function popupBusy(){
   try{
     if(_emergencyBusy()) return true;
     if(document.querySelector('.in-sos')) return true;
-    if(inviteFlowOpen()) return true;   /* v471 */
+    if(inviteFlowOpen()||window._obAge) return true;   /* v471; v476: the tour could slip in just before the age question */
     var ob=document.getElementById('ob'); if(ob && getComputedStyle(ob).display!=='none' && !(SS&&SS.onboarded)) return true;
     var acc=document.getElementById('gd-accept'); if(acc && acc.getAttribute('aria-hidden')==='false') return true;
     var con=document.getElementById('gd-consent'); if(con && con.getAttribute('aria-hidden')==='false') return true;
