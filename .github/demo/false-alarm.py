@@ -142,6 +142,7 @@ def tapon(t, wake=True):
         xy = node('SOS"') if t == 'SOS' else xy
         if not xy: return False
         sh('input tap %d %d' % xy); time.sleep(1.5)
+        print('   tap at', xy, '| locked', 'isKeyguardShowing=true' in sh('dumpsys window'), '|', re.findall(r'mCurrentFocus=.*', sh('dumpsys window'))[:1], flush=True)
     return g
 def practised(on):
     def g(i):

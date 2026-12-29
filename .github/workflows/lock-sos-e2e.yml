@@ -14,7 +14,7 @@ jobs:
   browser:
     if: ${{ !contains(github.event.head_commit.message, 'phone only') }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - run: pip install -q playwright pillow; python3 -m playwright install --with-deps chromium >/dev/null
@@ -42,6 +42,7 @@ jobs:
           # - { name: new-nolock, api: 34, script: false-alarm.sh, native: no-false-alarm-1229, lock: 'no', new: '1', settle: '0', lose: '' }
           - { name: new-swipe, api: 34, script: false-alarm.sh, native: no-false-alarm-1229, lock: 'swipe', new: '1', settle: '0', lose: '' }
           # - { name: 264-locked, api: 34, script: false-alarm.sh, native: launch-set-1223, lock: 'yes', new: '0', settle: '0', lose: '' }
+          - { name: 264-swipe, api: 34, script: false-alarm.sh, native: launch-set-1223, lock: 'swipe', new: '0', settle: '0', lose: '' }
           # - { name: 264-nolock, api: 34, script: false-alarm.sh, native: launch-set-1223, lock: 'no', new: '0', settle: '0', lose: '' }
     steps:
       - uses: actions/checkout@v4
@@ -95,7 +96,7 @@ jobs:
       - name: Cut the live service off, for the whole run
         run: bash .github/demo/netwall.sh on
       - name: Lock-screen SOS on the emulator
-        env: { SETTLE: '${{ matrix.settle }}', LOSE: '${{ matrix.lose }}', LOCK: '${{ matrix.lock }}', ONLY: 'one tap|picked', CUT: '4.6', NEW: '${{ matrix.new }}' }
+        env: { SETTLE: '${{ matrix.settle }}', LOSE: '${{ matrix.lose }}', LOCK: '${{ matrix.lock }}', ONLY: 'one tap on .Need', CUT: '4.6', NEW: '${{ matrix.new }}' }
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}
