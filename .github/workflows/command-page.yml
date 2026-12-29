@@ -1,0 +1,14 @@
+name: Command page look (test only)
+on: { push: { branches: ['locksos-e2e-scan'] } }
+permissions: { contents: read }
+jobs:
+  look:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          git clone -q --filter=blob:none --no-checkout https://github.com/3ShamrocksStudio/3shamrocksstudio.github.io site
+          cd site; git sparse-checkout set shomer-command assets 3sds; git checkout -q 947dbe615b868e115785f120fc1563d71736ae60; git apply ../.github/demo/command-page.patch; git diff --stat
+      - run: pip install -q playwright pillow; python3 -m playwright install --with-deps chromium >/dev/null
+      - run: bash .github/demo/netwall.sh on && python3 -u .github/demo/command_page.py && bash .github/demo/netwall.sh report
