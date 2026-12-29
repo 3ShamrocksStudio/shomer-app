@@ -707,7 +707,7 @@ public class ShakeService extends Service implements SensorEventListener {
   };
 
   static boolean pwrOn(Context c) {
-    try { return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(PREF_PWR, false); }   // 270: off until the app says the user practised it catch (Throwable e) { return false; }
+    try { return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(PREF_PWR, false); }   /* 270: off until the app says the user practised it */ catch (Throwable e) { return false; }
   }
   private boolean pwrTesting() {
     try { long left = getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(PREF_PWR_TEST, 0) - android.os.SystemClock.elapsedRealtime(); return left > 0 && left <= 180000L; } catch (Throwable e) { return false; }   // 253: elapsedRealtime restarts at boot, so a value from before a restart must never keep practice on and swallow a real SOS
