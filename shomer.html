@@ -19229,7 +19229,9 @@ function isReviewAccount(){ try{ var p=(typeof user!=='undefined'&&user&&user.ph
 /* 1229: one place for the code screen's status line, so a refusal is never a small grey line under "we sent a code". */
 function otpStatus(msg,kind){
  try{ var el=document.getElementById('ob-sms-status'); if(!el) return;
-  el.textContent=msg;
+  var _em='support@shomer-app.co.il', _i=msg.indexOf(_em);
+  if(_i>=0){ el.textContent=''; el.appendChild(document.createTextNode(msg.slice(0,_i))); var _b=document.createElement('bdi'); _b.style.whiteSpace='nowrap'; _b.textContent=_em; el.appendChild(_b); el.appendChild(document.createTextNode(msg.slice(_i+_em.length))); }
+  else el.textContent=msg;
   el.style.fontSize=(kind==='err'||kind==='stop')?'13.5px':'11.5px';
   el.style.fontWeight=(kind==='err'||kind==='stop')?'700':'';
   el.style.color=(kind==='err'||kind==='stop')?'#ffb4b4':(kind==='ok'?'#7ee2a8':'');
@@ -19239,7 +19241,7 @@ function otpStatus(msg,kind){
    if(kind==='ok') sub.firstChild.textContent=(lang==='he'?'שלחנו קוד בן 6 ספרות אל: ':lang==='ar'?'أرسلنا رمزًا من 6 أرقام إلى: ':'We sent a 6-digit code to: ');
    if(kind==='stop') sub.firstChild.textContent=(lang==='he'?'לא נשלח קוד אל: ':lang==='ar'?'لم يُرسَل رمز إلى: ':'No code was sent to: ');
   }
-  if(kind==='stop'){ ['ob-code-inp','ob-verify-twilio-btn','ob-resend-btn','ob-sms-valid'].forEach(function(id){ var e=document.getElementById(id); if(e) e.style.display='none'; }); }
+  if(kind==='stop'){ ['ob-code-inp','ob-verify-twilio-btn','ob-resend-btn','ob-sms-valid','ob-sms-noget','ob-verify-err'].forEach(function(id){ var e=document.getElementById(id); if(e) e.style.display='none'; }); }
  }catch(e){}
 }
 async function sendTwilioOTP(channel){
@@ -19376,7 +19378,7 @@ function showSMSCodeScreen(){
    ${lbl.verify}
   </button>
   <div id="ob-verify-err" role="alert" style="font-size:11.5px;color:#ef4444;min-height:14px;margin-bottom:2px"></div>
-  <div style="font-size:12px;color:var(--tx3,#6b7a99);margin-top:10px">${he?"לא הגיע הקוד?":ar?"لم يصل الرمز؟":"Didn't get the code?"}</div>
+  <div id="ob-sms-noget" style="font-size:12px;color:var(--tx3,#6b7a99);margin-top:10px">${he?"לא הגיע הקוד?":ar?"لم يصل الرمز؟":"Didn't get the code?"}</div>
   <button onclick="sendTwilioOTP()" id="ob-resend-btn"
    style="background:transparent;border:none;padding:5px 14px;color:var(--gold,#C9A84C);font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;text-decoration:underline;text-underline-offset:3px">
    ${lbl.resend}
