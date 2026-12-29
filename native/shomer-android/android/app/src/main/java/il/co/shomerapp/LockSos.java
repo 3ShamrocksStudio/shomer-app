@@ -131,6 +131,15 @@ final class LockSos {
     return PendingIntent.getActivity(c, 54, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
   }
 
+  /** 270: a tap anywhere on the always-there notification. On a locked phone: the countdown, as before. On an unlocked
+   *  phone it sits among other notifications and is easy to hit by mistake, so there it opens SHOMER with its SOS
+   *  button (SosCountdownActivity decides when it opens). The "SOS" action on the notification always starts the countdown. */
+  static PendingIntent bodyIntent(Context c) {
+    Intent i = new Intent(c, SosCountdownActivity.class).putExtra(SosCountdownActivity.EXTRA_BODY, true);
+    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+    return PendingIntent.getActivity(c, 55, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+  }
+
   static NotificationCompat.Action sosAction(Context c) {
     NotificationCompat.Action.Builder b = new NotificationCompat.Action.Builder(0,
         t(c, "SOS לעזרה", "SOS", "SOS للمساعدة"), countdownIntent(c));

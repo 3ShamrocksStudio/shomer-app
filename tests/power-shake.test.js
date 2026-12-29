@@ -50,7 +50,7 @@ const cases = [
   { name: 'press 3 s after the last one, then shake: SOS', ev: merge([['p', 0, 0], ['p', 3000, 1]], samples(shake(3500, 5000), 0, 8000), polls(0, 9000)), fires: 1 },
   { name: 'long shaking after a press: one SOS only', ev: merge([['p', 0, 1]], samples(shake(300, 4800), 0, 5000), polls(0, 6000)), fires: 1 },
   { name: 'v467: shake 1.3 g, just under the 1.5 g rule: nothing', ev: merge([['p', 0, 1]], samples(shake(500, 3000, 1.3), 0, 5000), polls(0, 6000)), fires: 0 },
-  { name: 'v467: wrist shake, 3.6 g side to side with a 3 g sideways pull: SOS', ev: merge([['p', 0, 1]], samples(t => (t >= 500 && t < 3000) ? [3.6 * G * Math.sin(2 * Math.PI * 3 * (t - 500) / 1000), 3.0 * G * Math.abs(Math.cos(2 * Math.PI * 3 * (t - 500) / 1000)), G] : [0, 0, G], 0, 6000), polls(0, 7000)), fires: 1 },
+  { name: 'v467: wrist shake, 3.6 g side to side with a 3 g sideways pull: SOS', ev: merge([['p', 0, 1]], samples(t => (t >= 500 && t < 4000) ? [3.6 * G * Math.sin(2 * Math.PI * 3 * (t - 500) / 1000), 3.0 * G * Math.abs(Math.cos(2 * Math.PI * 3 * (t - 500) / 1000)), G] : [0, 0, G], 0, 6000), polls(0, 7000)), fires: 1 },
   { name: 'v467: gentle shake 1.1 g after a press: nothing', ev: merge([['p', 0, 1]], samples(shake(500, 3000, 1.1), 0, 5000), polls(0, 6000)), fires: 0 },
   { name: 'v467: phone moved calmly 0.8 g at 1 Hz after a press: nothing', ev: merge([['p', 0, 1]], samples(shake(300, 5000, 0.8, 1), 0, 6000), polls(0, 7000)), fires: 0 },
   { name: 'v467: firm slow shake 2.2 g at 1.6 Hz (missed by v466): SOS', ev: merge([['p', 0, 1]], samples(shake(500, 3500, 2.2, 1.6), 0, 7000), polls(0, 8000)), fires: 1 },
@@ -61,6 +61,12 @@ const cases = [
   { name: 'v467: running in a pocket 2.8 Hz, 5 g strikes: nothing', ev: merge([['p', 0, 1]], samples(gait(2.8, 4.0), 0, 6500), polls(0, 7000)), fires: 0 },
   { name: 'v467: phone dropped on the floor after a press: nothing', ev: merge([['p', 0, 1]], samples(drop(1000), 0, 6000), polls(0, 7000)), fires: 0 },
   { name: 'v467: sensor that reads only 2 g, firm shake: SOS', range: 2 * G, ev: merge([['p', 0, 1]], samples(clip(shake(500, 3500, 3.0, 2), 2 * G), 0, 7000), polls(0, 8000)), fires: 1 },
+  /* 270: a shake opens the countdown only when the hand goes on shaking */
+  { name: '270: three quick shakes, then stop: no SOS, the one-tap button instead', ev: merge([['p', 0, 1]], samples(shake(500, 1500, 2.6, 3), 0, 6000), polls(0, 11000)), fires: 0, short: 1 },
+  { name: '270: shake, stop, shake again 1.5 s later: SOS', ev: merge([['p', 0, 1]], samples(t => t < 2500 ? shake(500, 1500, 2.6, 3)(t) : shake(3000, 4200, 2.6, 3)(t), 0, 7000), polls(0, 11000)), fires: 1 },
+  { name: '270: the screen times out in the middle of the shake: SOS', ev: merge([['p', 0, 1], ['p', 5000, 0]], samples(shake(3800, 6500, 2.6, 2.5), 0, 8000), polls(0, 11000)), fires: 1 },
+  { name: '270: the screen times out before any shake, then a shake: nothing', ev: merge([['p', 0, 1], ['p', 4000, 0]], samples(shake(4500, 7000, 2.6, 2.5), 0, 8000), polls(0, 11000)), fires: 0 },
+  { name: '270: shake starts late in the window and goes on past it: SOS', ev: merge([['p', 0, 1]], samples(shake(4500, 8000, 2.6, 2.5), 0, 9000), polls(0, 11000)), fires: 1 },
 ];
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pwrshake-'));
@@ -68,29 +74,30 @@ fs.writeFileSync(path.join(dir, 'Run.java'), `package il.co.shomerapp;
 import java.io.*;
 public class Run { public static void main(String[] a) throws Exception {
   BufferedReader r = new BufferedReader(new InputStreamReader(System.in)); String l; StringBuilder out = new StringBuilder();
-  PowerShake ps = null; StringBuilder at = new StringBuilder();
+  PowerShake ps = null; int shorts = 0; StringBuilder at = new StringBuilder();
   while ((l = r.readLine()) != null) {
     String[] p = l.split(" "); int res = 0; long t = p.length > 1 && !p[0].equals("N") ? Long.parseLong(p[1]) : 0;
     switch (p[0]) {
-      case "N": ps = new PowerShake(); if (p.length > 1) ps.setStroke(1.5, Double.parseDouble(p[1])); at.setLength(0); break;
+      case "N": ps = new PowerShake(); if (p.length > 1) ps.setStroke(1.5, Double.parseDouble(p[1])); at.setLength(0); shorts = 0; break;
       case "p": res = ps.press(t, p[2].equals("1")); break;
       case "s": res = ps.sample(t, Double.parseDouble(p[2]), Double.parseDouble(p[3]), Double.parseDouble(p[4])); break;
       case "t": res = ps.poll(t); break;
-      case "E": out.append(at.length() == 0 ? "-" : at.toString()).append('\\n'); break;
+      case "E": out.append(at.length() == 0 ? "-" : at.toString()).append(" ").append(shorts).append('\\n'); break;
     }
+    if (res == PowerShake.SHORT) shorts++;
     if (res == PowerShake.FIRE) { if (at.length() > 0) at.append(','); at.append(t); }
   }
   System.out.print(out);
 } }`);
-cp.execFileSync('javac', ['-d', dir, path.join(ROOT, J, 'ShakeReveal.java'), path.join(ROOT, J, 'StrokeShake.java'), path.join(ROOT, J, 'PowerShake.java'), path.join(dir, 'Run.java')], { stdio: ['ignore', 'ignore', 'inherit'] });
+cp.execFileSync('javac', ['-d', dir, path.join(ROOT, J, 'ShakeReveal.java'), path.join(ROOT, J, 'StrokeShake.java'), path.join(ROOT, J, 'KeepShaking.java'), path.join(ROOT, J, 'PowerShake.java'), path.join(dir, 'Run.java')], { stdio: ['ignore', 'ignore', 'inherit'] });
 let input = '';
 for (const c of cases) input += 'N' + (c.range ? ' ' + c.range : '') + '\n' + c.ev.map(e => e.join(' ')).join('\n') + '\nE\n';
 const out = cp.execFileSync('java', ['-cp', dir, 'il.co.shomerapp.Run'], { input, maxBuffer: 1 << 26 }).toString().trim().split('\n');
 let fail = 0;
 console.log('Power + shake (one press that turns the screen on, then a hard shake within 5 s; no multi-press)');
 cases.forEach((c, i) => {
-  const at = out[i] === '-' ? [] : out[i].split(',').map(Number);
-  let ok = at.length === c.fires;
+  const [o, sh] = out[i].split(' '), at = o === '-' ? [] : o.split(',').map(Number);
+  let ok = at.length === c.fires && (c.short === undefined || +sh === c.short);
   if (ok && c.fires && c.minAt !== undefined) ok = at[0] >= c.minAt && at[0] <= c.maxAt;
   if (!ok) fail++;
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${c.name}  -> SOS ${at.length}${at.length ? ' at ' + at.join(',') + ' ms' : ''}`);

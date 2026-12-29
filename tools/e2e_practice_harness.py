@@ -8,7 +8,7 @@ window.__sent=[];
  var P={ setVolSosConfig:function(c){ c=JSON.parse(JSON.stringify(c)); N.calls.push(c);
    if('pwr' in c) N.pwr=c.pwr===true;
    if('pwrTest' in c){ N.until=c.pwrTest===true?Date.now()+180000:0; if(c.pwrTest===true) N.hits=0; }
-   return new Promise(function(r){ setTimeout(function(){ r({ok:true,version:468,fsi:true,fsiAllowed:true,notif:true,lock:true,reveal:true,tile:true,tileAsk:true,samsung:false,pwr:true,pwrOn:N.pwr,cancels:N.cancels}); },5); }); },
+   return new Promise(function(r){ setTimeout(function(){ r({ok:true,version:(N.ver||468),fsi:true,fsiAllowed:true,notif:true,lock:true,reveal:true,tile:true,tileAsk:true,samsung:false,pwr:true,pwrOn:N.pwr,cancels:N.cancels}); },5); }); },
   pwrTestStatus:function(){ return new Promise(function(r){ setTimeout(function(){ r({hits:N.hits,on:N.until>Date.now()}); },5); }); },
   setShakeConfig:function(c){ N.shake=c; return Promise.resolve({ok:true,version:468,btnGate:true}); },
   openSosCountdown:function(){ N.cd=(N.cd||0)+1; return Promise.resolve(); },
@@ -17,7 +17,7 @@ window.__sent=[];
   cancelPreAlarm:function(){return Promise.resolve();}, stopAlarm:function(){return Promise.resolve();}, startAlarm:function(){return Promise.resolve();}, enableBackgroundShake:function(){return Promise.resolve();}, disableBackgroundShake:function(){return Promise.resolve();} };
  window.Capacitor={isNativePlatform:function(){return true;},getPlatform:function(){return 'android';},Plugins:{ShomerNative:P},registerPlugin:function(){return P;}};
  /* the gesture as the phone does it: a practice hit while the window is open, otherwise the REAL countdown */
- N.gesture=function(){ if(!N.pwr) return 'off'; if(N.until>Date.now()){ N.hits++; return 'practice'; } N.real=(N.real||0)+1; return 'REAL'; };
+ N.gesture=function(){ if(N.until>Date.now()){ N.hits++; return 'practice'; } if(!N.pwr) return 'off'; N.real=(N.real||0)+1; return 'REAL'; };
  var hid=false; Object.defineProperty(document,'hidden',{get:function(){return hid;},configurable:true}); Object.defineProperty(document,'visibilityState',{get:function(){return hid?'hidden':'visible';},configurable:true});
  N.lock=function(){ hid=true; document.dispatchEvent(new Event('visibilitychange')); }; N.unlock=function(){ hid=false; document.dispatchEvent(new Event('visibilitychange')); };
 })();

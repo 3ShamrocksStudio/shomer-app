@@ -625,7 +625,7 @@ public class ShakeService extends Service implements SensorEventListener {
         .setSmallIcon(R.drawable.ic_stat_shomer)
         .setStyle(lock ? new NotificationCompat.BigTextStyle().bigText(lockBody()) : null)   // v460: the whole sentence when expanded
         .setOngoing(true)
-        .setContentIntent(lock ? LockSos.countdownIntent(this) : pi)
+        .setContentIntent(lock ? LockSos.bodyIntent(this) : pi)
         .setPriority(NotificationCompat.PRIORITY_DEFAULT)
         .build();
   }
@@ -646,6 +646,9 @@ public class ShakeService extends Service implements SensorEventListener {
         LockSos.log("shake detected");
         if (BeatTask.webForeground && !locked()) { LockSos.log("reveal skipped: SHOMER on screen"); return; }
         if (android.os.SystemClock.elapsedRealtime() - pwrArmedAt < 9000) { LockSos.log("reveal skipped: power + shake window"); return; }   // v461   // behind the lock screen it is not on screen
+        /* 270: only over a lock screen. On an unlocked phone the banner dropped over whatever app was in use, under the
+           thumb, and one stray tap on it started the countdown. SOS there: the app, its notification or the tile. */
+        if (!locked()) { LockSos.log("reveal skipped: phone is unlocked"); return; }
         if (AlarmForegroundService.isPlaying() || AlarmPlayer.isPlaying()) return;   // an SOS or an alert is already sounding
         LockSos.reveal(ShakeService.this);
       } catch (Throwable t) {}
@@ -704,7 +707,7 @@ public class ShakeService extends Service implements SensorEventListener {
   };
 
   static boolean pwrOn(Context c) {
-    try { return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(PREF_PWR, true); } catch (Throwable e) { return false; }
+    try { return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(PREF_PWR, false); }   // 270: off until the app says the user practised it catch (Throwable e) { return false; }
   }
   private boolean pwrTesting() {
     try { long left = getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(PREF_PWR_TEST, 0) - android.os.SystemClock.elapsedRealtime(); return left > 0 && left <= 180000L; } catch (Throwable e) { return false; }   // 253: elapsedRealtime restarts at boot, so a value from before a restart must never keep practice on and swallow a real SOS
@@ -815,6 +818,7 @@ public class ShakeService extends Service implements SensorEventListener {
     pwrH.removeCallbacks(pwrPoll);
     pwrH.postDelayed(pwrPoll, PowerShake.MULTI_MS + 30);
     pwrH.postDelayed(pwrPoll, PowerShake.WINDOW_MS + 60);
+    pwrH.postDelayed(pwrPoll, PowerShake.WINDOW_MS + KeepShaking.UNTIL_MS + 60);   // 270: a shake seen at the very end, then nothing
   }
 
   private void pwrSensorOff() {
@@ -826,6 +830,12 @@ public class ShakeService extends Service implements SensorEventListener {
   private void pwrResult(int r, String why) {
     if (r == PowerShake.DISARM) { pwrSensorOff(); LockSos.log("power window closed, no shake"); }
     else if (r == PowerShake.FIRE) { pwrSensorOff(); pwrFire(); }
+    else if (r == PowerShake.SHORT) {   // 270: a shake that stopped at once: no alarm; a locked phone offers the one-tap button
+      pwrSensorOff(); LockSos.log("power + shake: the shake stopped, no countdown");
+      if (pwrTesting() || !pwrOn(this) || !LockSos.revealOn(this) || !locked()) return;
+      if (AlarmForegroundService.isPlaying() || AlarmPlayer.isPlaying() || SosCountdownActivity.sLive != null || NotifCountdown.running()) return;
+      LockSos.reveal(this);
+    }
   }
 
   private void pwrFire() {

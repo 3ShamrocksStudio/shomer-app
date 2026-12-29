@@ -16,18 +16,23 @@ package il.co.shomerapp;
  *  - A shake without a press, or a press without a shake, does nothing.
  *  - v467: inside the window a shake also counts when StrokeShake sees it (4 reversing hand strokes
  *    after gravity is removed). A real locked phone missed firm shakes with the raw-magnitude rule alone.
+ *  - 270 (29 Dec 2026, Dave: no alarm may go off on its own): the shake opens the countdown only if the hand goes on
+ *    shaking (KeepShaking). A phone tossed or dropped stops; so does a lively gesture. A shake that stopped too soon
+ *    is SHORT: nothing starts, and a locked phone shows the one-tap SOS button instead. Once a shake was seen, the
+ *    screen going dark no longer ends the window (it can time out in the middle of a real shake).
  * (c) 2026 3Shamrocks Studio (Dave Markovich). All rights reserved.
  */
 final class PowerShake {
   static final long WINDOW_MS = 6000, MULTI_MS = 2000, WAKE_REPEAT_MS = 1200;
   static final double PWR_THR_G = 2.4; static final long PWR_GAP_MAX = 300;
-  static final int NONE = 0, ARM = 1, DISARM = 2, FIRE = 3;
+  static final int NONE = 0, ARM = 1, DISARM = 2, FIRE = 3, SHORT = 4;
 
-  private long armedAt = -1, shakeAt = -1, lastOnPress = Long.MIN_VALUE / 4, lastOffPress = Long.MIN_VALUE / 4;
+  private long armedAt = -1, shakeAt = -1, goAt = -1, lastOnPress = Long.MIN_VALUE / 4, lastOffPress = Long.MIN_VALUE / 4;
   private ShakeReveal det = new ShakeReveal(PWR_THR_G, PWR_GAP_MAX);
   // v467: a second detector that takes the shakes real hands make (see StrokeShake); either one fires
   private double strokeG = 1.5, maxRange = 0;
   private StrokeShake strokes = new StrokeShake(strokeG, maxRange);
+  private KeepShaking keep = new KeepShaking(strokeG, maxRange);
 
   /** v467: {@code g} the stroke threshold (the shake sensitivity), {@code range} the sensor's range in m/s^2
    *  (0 = unknown). Used from the next press on. */
@@ -41,33 +46,37 @@ final class PowerShake {
     if (screenOn) lastOnPress = t; else lastOffPress = t;
     if (armedAt >= 0) {
       if (t - armedAt < 150) return NONE;               // the same press reported twice (display + broadcast)
+      if (!screenOn && shakeAt >= 0 && t - armedAt > MULTI_MS) return NONE;   // 270: the screen timed out in the middle of a shake
       clear(); return DISARM;                           // a second press ends the window
     }
     if (!screenOn || multi) return NONE;
     armedAt = t; shakeAt = -1; det = new ShakeReveal(PWR_THR_G, PWR_GAP_MAX); strokes = new StrokeShake(strokeG, maxRange);
+    goAt = -1; keep = new KeepShaking(strokeG, maxRange);
     return ARM;
   }
 
   /** One accelerometer sample (ms on the same clock as the presses). FIRE, DISARM (window over) or NONE. */
   synchronized int sample(long t, double x, double y, double z) {
     if (armedAt < 0) return NONE;
+    if (keep.push(t, x, y, z) && goAt < 0) goAt = t;
     if (shakeAt < 0 && t - armedAt <= WINDOW_MS) {
       boolean a = det.push(t, x, y, z), b = strokes.push(t, x, y, z);   // both always see every sample
-      if (a || b) shakeAt = t;
+      if (a || b) { shakeAt = t; keep.ask(t); }
     }
     return poll(t);
   }
 
-  /** Time passing without samples (a timer): FIRE once 2 s have gone by after the press if the shake
-   *  is already there; DISARM when the window closes without one. */
+  /** Time passing without samples (a timer): FIRE once 2 s have gone by after the press if a shake that went on
+   *  is already there; SHORT when a shake was seen but stopped; DISARM when the window closes without one. */
   synchronized int poll(long t) {
     if (armedAt < 0) return NONE;
-    if (shakeAt >= 0 && t - armedAt >= MULTI_MS) { clear(); return FIRE; }
+    if (goAt >= 0 && t - armedAt >= MULTI_MS) { clear(); return FIRE; }
+    if (goAt < 0 && keep.over(t)) { clear(); return SHORT; }
     if (t - armedAt > WINDOW_MS && shakeAt < 0) { clear(); return DISARM; }
     return NONE;
   }
 
   synchronized boolean armed() { return armedAt >= 0; }
   synchronized long armedAt() { return armedAt; }
-  private void clear() { armedAt = -1; shakeAt = -1; }
+  private void clear() { armedAt = -1; shakeAt = -1; goAt = -1; }
 }
