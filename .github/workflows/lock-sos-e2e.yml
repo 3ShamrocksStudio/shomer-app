@@ -22,9 +22,9 @@ jobs:
         run: bash .github/demo/netwall.sh on
       - name: Practice, first use and numbers on the branch's page
         run: |
-          git fetch -q --depth=1 origin no-false-alarm-1229 && git checkout FETCH_HEAD -- shomer.html index.html sw.js version.json img tools
-          k=0; for t in "e2e_practice en" "e2e_onboarding he" "e2e_onboarding en" "e2e_onboarding he" "e2e_onboarding ar"; do k=$((k+1)); set -- $t; (mkdir -p /tmp/o$k; timeout 420 python3 -u tools/$1.py $2 $((8840+k)) /tmp/o$k > /tmp/o$k/log 2>&1) & done; wait
-          for k in 1 2 3 4 5; do echo "== $k"; grep -aE "^FAIL|Error|/ [0-9]+$" /tmp/o$k/log | cut -c1-300; tail -2 /tmp/o$k/log | cut -c1-300; done; true
+          git fetch -q --depth=1 origin launch-set-1229 && git checkout FETCH_HEAD -- shomer.html index.html sw.js version.json img tools
+          k=0; for t in "e2e_practice en" "e2e_practice he" "e2e_practice ar" "e2e_onboarding he" "e2e_onboarding en" "e2e_onboarding ar" "e2e_onboarding he" "e2e_onboarding ar" "e2e_onboarding en" "e2e_emergency_numbers he"; do k=$((k+1)); set -- $t; (mkdir -p /tmp/o$k; timeout 600 python3 -u tools/$1.py $2 $((8840+k)) /tmp/o$k > /tmp/o$k/log 2>&1) & done; wait
+          for k in 1 2 3 4 5 6 7 8 9 10; do echo "== $k"; grep -aE "^FAIL|Error|/ [0-9]+$" /tmp/o$k/log | cut -c1-300; tail -2 /tmp/o$k/log | cut -c1-300; done; true
           python3 -c "
           import base64,io
           from PIL import Image
@@ -38,9 +38,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: new-locked, api: 34, script: false-alarm.sh, native: no-false-alarm-1229, lock: 'yes', new: '1', settle: '0', lose: '' }
-          - { name: new-nolock, api: 34, script: false-alarm.sh, native: no-false-alarm-1229, lock: 'no', new: '1', settle: '0', lose: '' }
-          - { name: new-swipe, api: 34, script: false-alarm.sh, native: no-false-alarm-1229, lock: 'swipe', new: '1', settle: '0', lose: '' }
+          - { name: new-locked, api: 34, script: false-alarm.sh, native: launch-set-1229, lock: 'yes', new: '1', settle: '0', lose: '' }
+          - { name: new-nolock, api: 34, script: false-alarm.sh, native: launch-set-1229, lock: 'no', new: '1', settle: '0', lose: '' }
+          - { name: new-swipe, api: 34, script: false-alarm.sh, native: launch-set-1229, lock: 'swipe', new: '1', settle: '0', lose: '' }
           # - { name: 264-locked, api: 34, script: false-alarm.sh, native: launch-set-1223, lock: 'yes', new: '0', settle: '0', lose: '' }
           # - { name: 264-swipe, api: 34, script: false-alarm.sh, native: launch-set-1223, lock: 'swipe', new: '0', settle: '0', lose: '' }
           # - { name: 264-nolock, api: 34, script: false-alarm.sh, native: launch-set-1223, lock: 'no', new: '0', settle: '0', lose: '' }
@@ -96,7 +96,7 @@ jobs:
       - name: Cut the live service off, for the whole run
         run: bash .github/demo/netwall.sh on
       - name: Lock-screen SOS on the emulator
-        env: { SETTLE: '${{ matrix.settle }}', LOSE: '${{ matrix.lose }}', LOCK: '${{ matrix.lock }}', ONLY: 'one tap on', CUT: '4.6', NEW: '${{ matrix.new }}' }
+        env: { SETTLE: '${{ matrix.settle }}', LOSE: '${{ matrix.lose }}', LOCK: '${{ matrix.lock }}', ONLY: '^A |^SOS: press . shake$', CUT: '4.6', NEW: '${{ matrix.new }}' }
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}
