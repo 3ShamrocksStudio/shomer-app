@@ -15,9 +15,11 @@ def rd():
     except Exception: return ''
 def emu(c): con.sendall((c + '\n').encode()); time.sleep(.15); return rd()
 time.sleep(.5); rd(); emu('auth ' + open(os.path.expanduser('~/.emulator_console_auth_token')).read().strip())
+CUT = float(os.environ.get('CUT', '9'))   # stop a movement early, so that there is time left to press Cancel in the countdown
 def move(name):
     t0 = time.time()
     for i, (x, y, z) in enumerate(M[name]):
+        if i > 50 * CUT and re.match('keep|three|live|hard|firm', name): break
         d = t0 + .02 * i - time.time()
         if d > 0: time.sleep(d)
         con.sendall(b'sensor set acceleration %.1f:%.1f:%.1f\n' % (x, y, z))
@@ -154,6 +156,8 @@ def cases29():
     case('A SOS: press + shake until the countdown', True, seq(press, z(.4), m('keep', 12)), 12)
     case('SOS: press + shake', True, seq(press, z(.4), real), 12)
     case('A press + three quick shakes, then nothing', not NEW, seq(press, z(.4), m('three', 4), note('')), 4)
+    case('B a real shake that stopped after 2 seconds (the one missed before)', True, seq(press, z(.4), lambda i: move('firm2'), note('')), 3)
+    case('B three quick shakes, a second of rest, then again', True, seq(press, z(.4), lambda i: move('three%d' % i), z(.1), lambda i: move('keep%d' % i)), 2)
     case('A shaken hard with no press, phone in use', False, seq(use, m('keep', 3), note('')), 3)
     if sys.argv[1] != 'no': case('A shaken hard with no press, locked', False, seq(m('keep', 3), note('')), 2)
     case('A one tap on "Need help? Tap here", ' + ('lock screen' if sys.argv[1] != 'no' else 'phone in use'), sys.argv[1] != 'no' or not NEW, seq(tapon('body'), note('')), 4)
