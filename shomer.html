@@ -6022,9 +6022,9 @@ function obSignIn(){
   var raw=(document.getElementById('si-phone')||{}).value||'';
   var ccEl=document.getElementById('si-cc');
   var cc=(ccEl&&ccEl.value)||myDial();
-  if(!String(raw).replace(/\D/g,'')){ toast(he?'נא להזין מספר טלפון נייד':'Please enter a mobile number','amb'); shakeField('si-phone'); return; }
+  if(!String(raw).replace(/\D/g,'')){ toast(obTx('נא להזין מספר טלפון נייד','Please enter a mobile number','يرجى إدخال رقم هاتف محمول'),'amb'); shakeField('si-phone'); return; }
   var canon=phoneCanon(raw,cc);
-  if(!phoneIsValid(canon)){ toast(he?'מספר לא תקין - כלול/י קידומת מדינה':'Invalid number - include your country code','amb'); shakeField('si-phone'); return; }
+  if(!phoneIsValid(canon)){ toast(obTx('המספר לא נראה תקין. בדקו את הספרות ואת קידומת המדינה.','That number doesn’t look right. Check the digits and the country code.','الرقم لا يبدو صحيحًا. تحققوا من الأرقام ومن رمز الدولة.'),'amb'); shakeField('si-phone'); return; }
   /* no name is collected - completeRegistration() restores it from the registry */
   _obvName=(he?'שומר':'Shomer');
   user={name:_obvName,phone:canon,city:''};
@@ -6038,10 +6038,10 @@ function obStep0(){
  const cc=(ccEl&&ccEl.value)||myDial();
  const name=(document.getElementById("ob-name").value||"").trim().substring(0,40)||pickRandomName();
  _obvName=name;
- if(!String(raw||"").replace(/\D/g,"")){toast(he?"נא להזין מספר טלפון נייד":"Please enter a mobile number","amb");shakeField("ob-phone");return;}
+ if(!String(raw||"").replace(/\D/g,"")){toast(obTx('נא להזין מספר טלפון נייד','Please enter a mobile number','يرجى إدخال رقم هاتف محمول'),'amb');shakeField("ob-phone");return;}
  /* GLOBAL: any country. E.164 canonical digits - the same hash on every continent. */
  const canon=phoneCanon(raw,cc);
- if(!phoneIsValid(canon)){toast(he?"מספר לא תקין - כלול/י קידומת מדינה":"Invalid number - include your country code","amb");shakeField("ob-phone");return;}
+ if(!phoneIsValid(canon)){toast(obTx('המספר לא נראה תקין. בדקו את הספרות ואת קידומת המדינה.','That number doesn’t look right. Check the digits and the country code.','الرقم لا يبدو صحيحًا. تحققوا من الأرقام ومن رمز الدولة.'),'amb');shakeField("ob-phone");return;}
  if(SS){ var _bn=document.getElementById("ob-cc-btn"); SS.country=(_bn&&_bn.getAttribute("data-cc"))||myCountry(); try{saveStore();}catch(e){} }
  user={name:name,phone:canon,city:""};
  enterAppAnonymously();

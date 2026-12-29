@@ -282,7 +282,7 @@ async def run(b,lang):
     await p.goto(U+'shomer.html',wait_until='domcontentloaded'); await p.wait_for_timeout(3500)
     t=await p.evaluate("""()=>{ var out=[]; var old=window.toast; window.toast=function(m){ out.push(String(m)); try{ old&&old.apply(this,arguments); }catch(e){} };
        var ph=document.getElementById('ob-phone'); if(!ph) return {err:'no field'}; ph.value='123'; try{ obStep0(); }catch(e){ out.push('ERR '+e.message); } return {msgs:out, screen:!!document.getElementById('ob-sms-panel')}; }""")
-    ck(lang,'sign-up form: a too-short number is refused with a message and no code screen',t.get('msgs') and not t.get('screen') and not any(m.startswith('ERR') for m in t['msgs']),t)
+    ck(lang,'sign-up form: a too-short number is refused with a message and no code screen',t.get('msgs') and not t.get('screen') and not any(m.startswith('ERR') for m in t['msgs']) and (lang=='en' or 'Invalid' not in t['msgs'][0]),t)
     await c.close()
     # 4. iPhone on the landing page
     p=await fresh(b,lang,IPHONE); await p.goto(U+'index.html',wait_until='domcontentloaded'); await p.wait_for_timeout(2500)
