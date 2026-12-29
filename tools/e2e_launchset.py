@@ -268,9 +268,9 @@ async def run(b,lang):
     await E("()=>{ _otpSends=4; window._otpSending=false; window._lastOtpSend=0; sendTwilioOTP(); }"); await p.wait_for_timeout(300); o=await E(READ)
     ck(lang,'sign-up: many tries in a row shows a plain message',plain(o['st']),o)
     fp=await E("()=>{ FOUNDER_PHONE='972549990000'; return FOUNDER_PHONE; }")   # a made-up number stands in for the founder's, so no real number is on the picture
+    o=await case('founder',fp,'ok'); ck(lang,'founder number: no request is sent, the screen says no code was sent and why, code box hidden',SVC['sent']==0 and plain(o['st']) and 'support@' in o['st'] and not o['inputShown'] and o['stVisible'] and o['fs']=='13.5px',{k:v for k,v in o.items() if k!='sub'})
     nw=await E("()=>{ var b=document.querySelector('#ob-sms-status bdi'); var n=document.getElementById('ob-sms-noget'); return {emailOneLine: !!b && b.getClientRects().length===1, nogetHidden: !n || !n.offsetParent}; }")
     ck(lang,'founder screen: the email stays on one line and the no-code line is hidden',nw['emailOneLine'] and nw['nogetHidden'],nw)
-    o=await case('founder',fp,'ok'); ck(lang,'founder number: no request is sent, the screen says no code was sent and why, code box hidden',SVC['sent']==0 and plain(o['st']) and 'support@' in o['st'] and not o['inputShown'] and o['stVisible'] and o['fs']=='13.5px',{k:v for k,v in o.items() if k!='sub'})
     await p.screenshot(path=f'{OUT}/{lang}-11-signup-founder.png')
     await E("()=>{ sessionStorage.setItem('shomerFounderOk','?founder=1'); }"); o=await case('founder-link',fp,'ok')
     ck(lang,'founder number with the private link: the code is requested',SVC['sent']==1,None)
