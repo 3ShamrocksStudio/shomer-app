@@ -18,7 +18,7 @@ package il.co.shomerapp;
  *    after gravity is removed). A real locked phone missed firm shakes with the raw-magnitude rule alone.
  *  - 270 (29 Dec 2026, Dave: no alarm may go off on its own): the shake opens the countdown only if the hand goes on
  *    shaking (KeepShaking). A phone tossed or dropped stops; so does a lively gesture. A shake that stopped too soon
- *    is SHORT: nothing starts, and a locked phone shows the one-tap SOS button instead. Once a shake was seen, the
+ *    is SHORT: nothing starts, and the phone buzzes and shows the one-tap SOS button instead. Once a shake was seen, the
  *    screen going dark no longer ends the window (it can time out in the middle of a real shake).
  * (c) 2026 3Shamrocks Studio (Dave Markovich). All rights reserved.
  */

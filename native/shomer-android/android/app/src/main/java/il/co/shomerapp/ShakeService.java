@@ -830,9 +830,9 @@ public class ShakeService extends Service implements SensorEventListener {
   private void pwrResult(int r, String why) {
     if (r == PowerShake.DISARM) { pwrSensorOff(); LockSos.log("power window closed, no shake"); }
     else if (r == PowerShake.FIRE) { pwrSensorOff(); pwrFire(); }
-    else if (r == PowerShake.SHORT) {   // 270: a shake that stopped at once: no alarm; a locked phone offers the one-tap button
+    else if (r == PowerShake.SHORT) {   // 270: pressed and shaken, but it stopped at once: no alarm, a buzz and the one-tap button instead
       pwrSensorOff(); LockSos.log("power + shake: the shake stopped, no countdown");
-      if (pwrTesting() || !pwrOn(this) || !LockSos.revealOn(this) || !locked()) return;
+      if (pwrTesting() || !pwrOn(this) || !LockSos.revealOn(this)) return;
       if (AlarmForegroundService.isPlaying() || AlarmPlayer.isPlaying() || SosCountdownActivity.sLive != null || NotifCountdown.running()) return;
       LockSos.reveal(this);
     }
