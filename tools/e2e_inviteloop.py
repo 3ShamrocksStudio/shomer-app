@@ -17,8 +17,8 @@ def tok(u): t=int(time.time()); return b64({'alg':'none','typ':'JWT'})+'.'+b64({
 def page_src():
     s=open(ROOT+'/shomer.html',encoding='utf8').read()
     for a,b in ((r"databaseURL: '[^']+'","databaseURL: 'http://127.0.0.1:9000'"),(r'const TWILIO_BASE="[^"]+"','const TWILIO_BASE="%s"'%U[:-1]),(r'const INVITE_BASE="[^"]+"','const INVITE_BASE="%s"'%U[:-1]),
-        (r'window\.firebase\.initializeApp\(window\.SHOMER_FB\);',"window.firebase.initializeApp(window.SHOMER_FB); window.firebase.auth().useEmulator('%s',{disableWarnings:true});"%U[:-1])):
-        s,n=re.subn(a,lambda m:b,s); assert n==1,(n,a)
+        (r'window\.firebase\.initializeApp\(window\.SHOMER_FB\);',"{ window.firebase.initializeApp(window.SHOMER_FB); window.firebase.auth().useEmulator('%s',{disableWarnings:true}); }"%U[:-1])):
+        s,n=re.subn(a,lambda m:b,s); assert n>=1,a
     return s.encode()
 SRC=page_src(); N=[0]
 class H(http.server.SimpleHTTPRequestHandler):
