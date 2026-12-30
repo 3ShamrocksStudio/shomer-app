@@ -31,7 +31,7 @@ async def m():
         for l in ('he','ar','en',LANG): await E("setLang('%s')"%l)
         ck('language change keeps the step',await E("document.getElementById('ob-h2').textContent")==TT[0])
         await p.click('#ob-inv-later'); await p.wait_for_timeout(900); ck('Later: on the map, sign-up gone',await E("getComputedStyle(document.getElementById('ob')).display==='none'&&document.getElementById('app').classList.contains('on')&&!window._obInv"))
-        await p.wait_for_timeout(4500); ck('then the age question alone, as before',await E("ageAskIsOpen()&&!document.querySelector('.tour-ov.on')"),await E("[ageAskIsOpen(),!!document.querySelector('.tour-ov.on'),document.body.className,!!document.getElementById('vol-test'),sosPhase]")); await p.screenshot(path=f'{OUT}/{LANG}-ob3.png')
+        await p.wait_for_timeout(4500); ck('then the age question alone, as before',await E("ageAskIsOpen()&&!document.querySelector('.tour-ov.on')")); await p.screenshot(path=f'{OUT}/{LANG}-ob3.png')
         ck('Later sent nothing',not [x for x in await E("__w") if 'invites/' in x or x=='SOS'] and not await E("__open.length"),await E("__w")); ck('no page errors',not p.errs,p.errs); await p.b.close()
         # 2. Send invite: the existing flow, up to the WhatsApp button
         p,E=await fresh(pw,U); await E("document.getElementById('ob-agree-chk').checked=true; document.getElementById('geo-skip-btn').click()"); await p.wait_for_timeout(1000); await p.click('#ob-inv-go'); await p.wait_for_timeout(900)

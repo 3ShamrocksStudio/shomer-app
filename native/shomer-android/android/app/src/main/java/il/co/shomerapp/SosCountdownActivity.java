@@ -57,7 +57,6 @@ public class SosCountdownActivity extends Activity {
       TX0 = 0xFFF0F4FF, TX1 = 0xFFC8D4E8;   // 205: BRAND.md tokens only, no green
   static final String EXTRA_CANCEL = "shomer_cd_cancel";
   static final String EXTRA_TRIGGER = "shomer_cd_trigger";   // v459: "button" = the in-app SOS button
-  static final String EXTRA_BODY = "shomer_cd_body";         // 270: a tap on the body of the always-there notification
   private static final int NOTIF_ID = 12;
   private static final String CH = "shomer_countdown_v2";   // v459: default importance - no heads-up over this screen
 
@@ -90,7 +89,6 @@ public class SosCountdownActivity extends Activity {
       LockSos.log("countdown over the lock screen: " + (km != null && km.isKeyguardLocked()));
     } catch (Throwable e) {}
     if (cancelIntent(getIntent())) { finish(); return; }   // a stale cancel tap with nothing running
-    if (openAppInstead()) { finish(); return; }
     LockSos.clearReveal(this);
     try { if ("button".equals(getIntent().getStringExtra(EXTRA_TRIGGER))) trigger = "button"; } catch (Throwable e) {}
     cd = new SosCountdown(LockSos.seconds(this));
@@ -132,18 +130,6 @@ public class SosCountdownActivity extends Activity {
     h.post(frame);   // colour and flash run on the countdown's own clock
     LockSos.log("countdown start (" + cd.SECONDS + " s, " + LockSos.lang(this) + ", " + trigger + ")");
     tick.run();
-  }
-
-  /** 270: see LockSos.bodyIntent. Anything unclear, or the app not opening = the countdown, as before. */
-  private boolean openAppInstead() {
-    try {
-      if (!getIntent().getBooleanExtra(EXTRA_BODY, false) || NotifCountdown.running()) return false;
-      KeyguardManager km = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
-      if (km == null || km.isKeyguardLocked() || !LockSos.inUse(SystemClock.elapsedRealtime())) return false;
-      startActivity(new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-      LockSos.log("notification tapped on an unlocked phone: SHOMER opened, no countdown");
-      return true;
-    } catch (Throwable e) { return false; }
   }
 
   private boolean cancelIntent(Intent i) { return i != null && i.getBooleanExtra(EXTRA_CANCEL, false); }

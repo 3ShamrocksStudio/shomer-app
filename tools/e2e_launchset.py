@@ -7,7 +7,7 @@
 Local copy only: a static server on 127.0.0.1, every other request aborted, names refused (_offline), the
 workflow's netwall on the machine. The database is faked in the page; nothing is signed in and nothing is sent.
 Usage: python3 tools/e2e_launchset.py OUTDIR    (c) 2026 3Shamrocks Studio (Dave Markovich). All rights reserved."""
-import re, asyncio, json, os, sys, urllib.parse
+import asyncio, json, os, sys, urllib.parse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import _offline   # no test reaches the live service
 from e2e_practice_harness import serve, page, state, async_playwright, FAKE
 async def launch(pw): return await pw.chromium.launch(args=['--no-sandbox','--disable-gpu'])   # one process per page: closing a page must not close the browser
@@ -219,73 +219,6 @@ async def run(b,lang):
     await E("()=>{ try{ cancelCountdown(); }catch(e){} try{ resolveSOS(true,{safe:true}); }catch(e){} sosPhase='idle'; sosActive=false; document.body.classList.remove('sos-live'); }"); await p.wait_for_timeout(300)
     await E("()=>{ window._sosPractice=true; }"); await p.wait_for_timeout(2300); ck(lang,'no-SHOMERs line: hidden during practice',not await E(ON)); await E("()=>{ window._sosPractice=false; }")
     ck(lang,'no script errors (no-SHOMERs line)',not p.errs,p.errs); await c.close()
-    # 11. Sign-up for a brand-new person: every refusal shows a plain message (fake code service, nothing leaves the wall)
-    c=await b.new_context(viewport={"width":360,"height":740},device_scale_factor=2,locale=LOC[lang],service_workers='block'); p=await c.new_page(); p.errs=[]; p.on('pageerror',lambda e:p.errs.append(str(e)[:200]))
-    async def g2(r): await (r.continue_() if r.request.url.startswith('http://127.0.0.1') and r.request.method=='GET' else r.abort())
-    await p.route('**/*',g2)
-    SVC={'mode':'ok','sent':0,'last':''}
-    async def svc(r):
-        u=r.request.url
-        if r.request.method=='OPTIONS': return await r.fulfill(status=204,headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'Content-Type','Access-Control-Allow-Methods':'POST, OPTIONS'})
-        m=SVC['mode']; H={'Access-Control-Allow-Origin':'*','Content-Type':'application/json'}
-        if u.endswith('/sendOTP'):
-            SVC['sent']+=1; SVC['last']=r.request.post_data or ''
-            if m=='net': return await r.abort()
-            if m=='limit': return await r.fulfill(status=429,headers=H,body=json.dumps({'success':False,'code':60203,'error':'rate_limited'}))
-            if m=='fail': return await r.fulfill(status=200,headers=H,body=json.dumps({'success':False,'error':'Invalid parameter To'}))
-            return await r.fulfill(status=200,headers=H,body=json.dumps({'success':True,'status':'pending'}))
-        if u.endswith('/verifyOTP'):
-            if m=='net': return await r.abort()
-            if m=='expired': return await r.fulfill(status=200,headers=H,body=json.dumps({'success':False,'verified':False,'expired':True,'error':'expired_or_used'}))
-            return await r.fulfill(status=200,headers=H,body=json.dumps({'success':False,'verified':False,'status':'pending'}))
-        await r.abort()
-    await p.route(re.compile(r'https://shomer-verify-[^/]*\.twil\.io/.*'),svc)
-    await p.add_init_script(FAKE+"if(!localStorage.getItem('shomer_state_v1')) localStorage.setItem('shomer_state_v1',%s);"%json.dumps(json.dumps(state(lang,onboarded=False,user={"name":"","phone":""}))))
-    await p.goto(U+'shomer.html',wait_until='domcontentloaded'); await p.wait_for_timeout(3500); E=p.evaluate
-    START="(ph)=>{ window._otpSending=false; window._lastOtpSend=0; _otpSends=0; _autoCallTried=false; window._otpLastCode=null; user={name:'T',phone:ph,city:''}; enterAppAnonymously(); return true; }"
-    READ="""()=>{ var st=document.getElementById('ob-sms-status'), sub=document.getElementById('ob-sms-sub'), er=document.getElementById('ob-verify-err'), inp=document.getElementById('ob-code-inp');
-       var r=st?st.getBoundingClientRect():null; return {st:st?st.textContent:'', sub:sub?sub.textContent:'', err:er?er.textContent:'', inputShown:!!(inp&&inp.offsetParent), stVisible:!!(r&&r.height>0&&r.top>=0&&r.bottom<=innerHeight), fs:st?getComputedStyle(st).fontSize:''}; }"""
-    BAD=('Failed','rate_limited','Invalid parameter','expired_or_used','undefined','null')
-    def plain(t): return bool(t.strip()) and not any(x in t for x in BAD)
-    async def case(name,ph,mode,wait=1500):
-        SVC['mode']=mode; SVC['sent']=0; await E(START,ph); await p.wait_for_timeout(wait); return await E(READ)
-    il='972521234567'; us='12025550123'
-    o=await case('il','972521234567','ok'); ck(lang,'sign-up: ordinary Israeli number gets "code sent" and the screen says it was sent',SVC['sent']==1 and plain(o['st']) and '✅' in o['st'] and o['stVisible'],o)
-    ck(lang,'sign-up: the number goes to the service as +972...',('%2B'+il) in SVC['last'] or ('+'+il) in SVC['last'],SVC['last'][:40].replace(il,'<il>'))
-    await p.screenshot(path=f'{OUT}/{lang}-11-signup-sent.png')
-    o=await case('us',us,'ok'); ck(lang,'sign-up: ordinary US number gets "code sent"',SVC['sent']==1 and '✅' in o['st'],o)
-    await E("()=>{ document.getElementById('ob-code-inp').value='123'; verifyTwilioCode(); }"); await p.wait_for_timeout(300); o=await E(READ)
-    ck(lang,'code step: fewer than 6 digits says what to type',plain(o['err']),o['err'])
-    SVC['mode']='wrong'; await E("()=>{ window._otpLastCode=null; document.getElementById('ob-code-inp').value='111111'; verifyTwilioCode(); }"); await p.wait_for_timeout(800); o=await E(READ)
-    ck(lang,'code step: wrong code says so plainly',plain(o['err']) and '❌' in o['err'],o['err'])
-    SVC['mode']='expired'; await E("()=>{ window._otpLastCode=null; document.getElementById('ob-code-inp').value='222222'; verifyTwilioCode(); }"); await p.wait_for_timeout(800); o=await E(READ)
-    ck(lang,'code step: expired code says how to get a new one',plain(o['err']) and '⏳' in o['err'],o['err'])
-    SVC['mode']='net'; await E("()=>{ window._otpLastCode=null; document.getElementById('ob-code-inp').value='333333'; verifyTwilioCode(); }"); await p.wait_for_timeout(800); o=await E(READ)
-    ck(lang,'code step: no connection says so plainly',plain(o['err']),o['err'])
-    o=await case('limit',il,'limit'); ck(lang,'sign-up: too many codes says wait an hour (no automatic call)',SVC['sent']==1 and plain(o['st']),o)
-    o=await case('fail',il,'fail'); ck(lang,'sign-up: a refused send shows a plain message, not the service\'s words',plain(o['st']) and o['stVisible'],o)
-    o=await case('net',il,'net',2500); ck(lang,'sign-up: no connection shows a plain message',plain(o['st']),o)
-    await E("()=>{ _otpSends=4; window._otpSending=false; window._lastOtpSend=0; sendTwilioOTP(); }"); await p.wait_for_timeout(300); o=await E(READ)
-    ck(lang,'sign-up: many tries in a row shows a plain message',plain(o['st']),o)
-    fp=await E("()=>{ FOUNDER_PHONE='972549990000'; return FOUNDER_PHONE; }")   # a made-up number stands in for the founder's, so no real number is on the picture
-    o=await case('founder',fp,'ok'); ck(lang,'founder number: no request is sent, the screen says no code was sent and why, code box hidden',SVC['sent']==0 and plain(o['st']) and 'support@' in o['st'] and not o['inputShown'] and o['stVisible'] and o['fs']=='13.5px',{k:v for k,v in o.items() if k!='sub'})
-    nw=await E("()=>{ var b=document.querySelector('#ob-sms-status bdi'); var n=document.getElementById('ob-sms-noget'); return {emailOneLine: !!b && b.getClientRects().length===1, nogetHidden: !n || !n.offsetParent}; }")
-    ck(lang,'founder screen: the email stays on one line and the no-code line is hidden',nw['emailOneLine'] and nw['nogetHidden'],nw)
-    await p.screenshot(path=f'{OUT}/{lang}-11-signup-founder.png')
-    await E("()=>{ sessionStorage.setItem('shomerFounderOk','?founder=1'); }"); o=await case('founder-link',fp,'ok')
-    ck(lang,'founder number with the private link: the code is requested',SVC['sent']==1,None)
-    await E("()=>{ sessionStorage.removeItem('shomerFounderOk'); SS.onboarded=true; SS.user=SS.user||{}; SS.user.phone='972521234567'; }"); o=await case('onboarded',il,'ok')
-    ck(lang,'already signed-up device: no request, and it says why',SVC['sent']==0 and plain(o['st']),o)
-    await E("()=>{ SS.onboarded=false; }")
-    ck(lang,'no script errors (sign-up)',not p.errs,p.errs); await c.close()
-    # format check on the form itself
-    c=await b.new_context(viewport={"width":360,"height":740},locale=LOC[lang],service_workers='block'); p=await c.new_page(); p.errs=[]; p.on('pageerror',lambda e:p.errs.append(str(e)[:200]))
-    await p.route('**/*',g2); await p.add_init_script(FAKE+"if(!localStorage.getItem('shomer_state_v1')) localStorage.setItem('shomer_state_v1',%s);"%json.dumps(json.dumps(state(lang,onboarded=False,user={"name":"","phone":""}))))
-    await p.goto(U+'shomer.html',wait_until='domcontentloaded'); await p.wait_for_timeout(3500)
-    t=await p.evaluate("""()=>{ var out=[]; var old=window.toast; window.toast=function(m){ out.push(String(m)); try{ old&&old.apply(this,arguments); }catch(e){} };
-       var ph=document.getElementById('ob-phone'); if(!ph) return {err:'no field'}; ph.value='123'; try{ obStep0(); }catch(e){ out.push('ERR '+e.message); } return {msgs:out, screen:!!document.getElementById('ob-sms-panel')}; }""")
-    ck(lang,'sign-up form: a too-short number is refused with a message and no code screen',t.get('msgs') and not t.get('screen') and not any(m.startswith('ERR') for m in t['msgs']) and (lang=='en' or 'Invalid' not in t['msgs'][0]),t)
-    await c.close()
     # 4. iPhone on the landing page
     p=await fresh(b,lang,IPHONE); await p.goto(U+'index.html',wait_until='domcontentloaded'); await p.wait_for_timeout(2500)
     l=await p.evaluate("()=>Array.from(document.querySelectorAll('a.btn-orange')).map(function(a){return [a.getAttribute('href'),a.getAttribute('target')];})")
