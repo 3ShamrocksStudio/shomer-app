@@ -124,11 +124,11 @@ async def main():
             # invented people, placed out at sea off the coast (no real address); one waiting invite
             JS="""()=>{ var n=Date.now(); var ms=SS.circleMembers||[]; var g=gdState();
               ms.forEach(function(m,i){ if(i<2){ m.registered=true; m.live=true; m.seeThem=true; m.shareTo=true; m.ts=n; } else { m.awaitConfirm=true; m.registered=true; m.live=false; m.seeThem=false; m.ts=n; } });
-              try{ delete FB._peer['u2']; }catch(e){} SS.cmLeg={n:3,off:true};
+              (g.pairs||[]).forEach(function(p,i){ if(i>=2){ p.awaitConfirm=true; p.live=false; p.seeThem=false; } }); try{ delete FB._peer['u2']; }catch(e){} SS.cmLeg={n:3,off:true};
               try{saveStore()}catch(e){} op('sh-circles'); try{renderCircles()}catch(e){}
               return 'ok '+ms.length; }"""
             SCROLL="""()=>{ var r=document.querySelectorAll('#sh-circles .cm-row'); if(!r.length) return 'no rows'; r[r.length-1].scrollIntoView({block:'end'}); var sc=r[0].closest('.sh-body,.sh-scroll,.sheet,.sh'); return 'rows '+r.length; }"""
-            for L,ppl,fn in (("he",[("נועה",32.30,33.90,"fam"),("יוסי",32.31,33.91,"fam"),("מיכל",32.32,33.92,"frnd")],"s_he"),("en",[("Noa",32.30,33.90,"fam"),("Ben",32.31,33.91,"fam"),("Maya",32.32,33.92,"frnd")],"s_en")):
+            for L,ppl,fn in (("he",[("נועה",32.30,33.90,"fam"),("יוסי",32.31,33.91,"fam"),("טל",32.32,33.92,"frnd")],"s_he"),("en",[("Noa",32.30,33.90,"fam"),("Ben",32.31,33.91,"fam"),("Tal",32.32,33.92,"frnd")],"s_en")):
                 async def aft(pg,fn=fn,SCROLL=SCROLL):
                     r=await pg.evaluate(SCROLL); log(fn,"scroll",r); await pg.wait_for_timeout(900); await pg.screenshot(path=os.path.join(OUT,fn+"_rows.png")); log("shot",fn+"_rows")
                 await scene(b,fn,JS,2400,people=ppl,lang=L,vh=780,after=aft)
