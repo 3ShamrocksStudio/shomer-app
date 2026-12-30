@@ -8,7 +8,7 @@ TX={'he':['עזרו לקהילה שלכם להתחזק. הזמינו עוד שו
  'ar':['ساعدوا مجتمعكم على أن يصبح أقوى. ادعوا المزيد من الحرّاس.','ساعدونا على أن نكبر. كل من ينضم يقوّي مجتمعنا.','معًا نحن أقوى. ادعوا أشخاصًا تثقون بهم ليكونوا حرّاسكم.']}
 def mem(n,**k): return [dict({'id':'m%d'%i,'name':'Dana','partnerUid':'g%d'%i,'phoneCanon':'97250111223%d'%i},**k) for i in range(n)]
 def st(lang,g=None,members=2,**k):
-    now=time.time()*1000; s={'onboarded':True,'lang':lang,'user':{'name':'Tester','phone':'972500000041','inviteName':'Tester','ageBand':'18_39'},'ageAsked':True,'security':{'phoneVerified':True},'consent':{'share':True,'tos':True,'ts':1,'ver':'2026-07-10-draft'},'_lastVerSeen':'v480',
+    now=time.time()*1000; s={'onboarded':True,'lang':lang,'user':{'name':'Tester','phone':'972500000041','inviteName':'Tester','ageBand':'18_39'},'ageAsked':True,'security':{'phoneVerified':True},'consent':{'share':True,'tos':True,'ts':1,'ver':'2026-07-10-draft'},'_lastVerSeen':'v481',
      'volPractice':{'passes':3,'v':453,'lock':1,'ls':1,'fsi':1},'circleMembers':members if isinstance(members,list) else mem(members),'loop':{'ts':now-20*D,'day':'2026-12-10','q':[],'done':{'new':1,'src':1,'had24':1},'step':1},'grow':dict({'first':now-20*D},**(g or {}))}
     s.update(k); return s
 async def opn(b,lang,s,shabbat=False):
