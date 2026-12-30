@@ -1,0 +1,60 @@
+name: People adding people on three simulated phones
+# v479: A invites B, B joins and invites C, an SOS from each (tools/e2e_inviteloop.py), against a database emulator on this machine with
+# the repo's own rules, new and old. Behind the test wall: the live service is refused for the whole run. Nothing is published or deployed.
+# (c) 2026 3Shamrocks Studio (Dave Markovich). All rights reserved.
+on:
+  push:
+    branches: ['invite-loop-*']
+permissions:
+  contents: read
+jobs:
+  loop:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix: { rules: [new, old] }
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q playwright pillow; python3 -m playwright install --with-deps chromium >/dev/null
+      - name: The emulator and the sign-in library, before the wall goes up
+        run: |
+          mkdir -p /tmp/sdk; cd /tmp/sdk
+          curl -sSfo /tmp/db.jar https://storage.googleapis.com/firebase-preview-drop/emulator/firebase-database-emulator-v4.11.2.jar
+          for f in app auth; do curl -sSfO https://www.gstatic.com/firebasejs/10.12.2/firebase-$f-compat.js; done
+      - name: Cut the live service off, for the whole run
+        run: bash .github/demo/netwall.sh on
+      - name: Rules tests and the chain
+        run: |
+          bash .github/demo/netwall.sh check
+          (java -jar /tmp/db.jar --port 9000 >/tmp/emu.log 2>&1 &); sleep 8
+          RULES=database.rules.json
+          if [ ${{ matrix.rules }} = old ]; then RULES=tests/rules-before-loop.json; else for t in rules-loop rules-1212 rules; do node tests/$t.emulator.test.js | tail -1; done; fi
+          curl -s -X PUT -H "Authorization: Bearer owner" --data-binary @$RULES http://127.0.0.1:9000/.settings/rules.json; echo
+          rc=0; python3 -u tools/e2e_inviteloop.py out /tmp/sdk ${{ matrix.rules == 'old' && 'oldrules' || '' }} || rc=1
+          if [ ${{ matrix.rules }} = new ]; then python3 -u tools/e2e_grow.py out /tmp/sdk || rc=1; fi
+          bash .github/demo/netwall.sh report || rc=1; exit $rc
+      - name: Pictures, small, in the log
+        if: always() && matrix.rules == 'new'
+        run: |
+          python3 - <<'P'
+          import glob,io,base64,os
+          from PIL import Image
+          for f in sorted(glob.glob('out/*.png')):
+              im=Image.open(f).convert('RGB').resize((390,844)); b=io.BytesIO(); im.save(b,'WEBP',quality=80); print('PIC',os.path.basename(f)[:-4],base64.b64encode(b.getvalue()).decode())
+          P
+  same-as-before:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q playwright pillow; python3 -m playwright install --with-deps chromium >/dev/null
+      - name: Cut the live service off, for the whole run
+        run: bash .github/demo/netwall.sh on
+      - name: The launch set, practice, first use and numbers, as for v478
+        run: |
+          bash .github/demo/netwall.sh check
+          k=0; for t in "e2e_practice en" "e2e_practice he" "e2e_practice ar" "e2e_onboarding he" "e2e_onboarding en" "e2e_onboarding ar" "e2e_emergency_numbers he"; do k=$((k+1)); set -- $t; (mkdir -p /tmp/o$k; timeout 600 python3 -u tools/$1.py $2 $((8840+k)) /tmp/o$k > /tmp/o$k/log 2>&1) & done; wait
+          rc=0; python3 -u tools/e2e_launchset.py launchset-out > /tmp/ls.log 2>&1 || rc=1; grep -aE "^FAIL|rror" /tmp/ls.log | cut -c1-300 || true; echo "LAUNCH SET $(grep -c '^PASS' /tmp/ls.log) passed, $(grep -c '^FAIL' /tmp/ls.log || true) failed"
+          for k in 1 2 3 4 5 6 7; do echo "== $k"; grep -aE "^FAIL|Error" /tmp/o$k/log | cut -c1-300 || true; tail -1 /tmp/o$k/log | cut -c1-300; done
+          bash .github/demo/netwall.sh report || rc=1; exit $rc

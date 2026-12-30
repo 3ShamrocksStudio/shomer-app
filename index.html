@@ -17,6 +17,7 @@
 (function(){
   try{
     var _u=new URL(location.href);
+    try{ var _s=_u.searchParams.get('src')||_u.searchParams.get('utm_source'); if(_s&&!localStorage.getItem('shomer_src')) localStorage.setItem('shomer_src',_s.replace(/[^a-z0-9_]/gi,'').slice(0,24)); }catch(e){}   /* v479: which post or link brought them - counted at sign-up as a total, never with a name */
     var tok=_u.searchParams.get('g');
     if(!tok) return;
     var code=(_u.searchParams.get('c')||'').replace(/\D/g,'').slice(0,4);

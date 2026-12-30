@@ -11,6 +11,7 @@
   var u=new URL(location.href), t=u.searchParams.get('g');
   var c=(u.searchParams.get('c')||'').replace(/\D/g,'').slice(0,4);
   if(t){ try{ localStorage.setItem('shomer_pending_invite', JSON.stringify({tok:t, code:c, ts:Date.now()})); }catch(e){} }
+  try{ if(!localStorage.getItem('shomer_src')) localStorage.setItem('shomer_src','invite'); }catch(e){}   /* v479: counted at sign-up as a total */
   var gb=(u.searchParams.get('gb')||'').replace(/[^a-z0-9.]/gi,'').slice(0,200);
   location.replace('../shomer.html'+(t?('?g='+encodeURIComponent(t)+(gb?('&gb='+gb):'')+(c?('&c='+encodeURIComponent(c)):'')):''));
 }catch(e){ location.replace('../shomer.html'); } })();
