@@ -93,6 +93,7 @@ async def sos(who,phones,gets,k):
     if k=='1': 
         for n in gets: await phones[n].screenshot(path=f'{OUT}/sos-{who}-at-{n}-{phones[n].lang}.png')
     await p.evaluate("resolveSOS(true,{})"); gone=[await until(phones[n],"!document.getElementById('in-sos-%s')||/resolved|ok|בסדר|safe|بخير/i.test(document.getElementById('in-sos-%s').textContent)"%(u,u),20) for n in gets]; ck(f'{k} SOS from {who}: ends for everyone when it is stopped',all(gone),gone)
+BN='Alexander O\'Katzenelson'; CN='נועה (Noa) كوهين 2'   # 24 and 18 letters, three scripts
 async def chain(b,langs,k):
     db('','DELETE'); la,lb,lc=langs; day=time.strftime('%Y-%m-%d',time.gmtime())
     A=await phone(b,la,U+'index.html?src=whatsapp_testers'); await A.wait_for_timeout(1200); await A.goto(U+'shomer.html',wait_until='domcontentloaded')
@@ -104,19 +105,21 @@ async def chain(b,langs,k):
     B=await phone(b,lb,U+r[0],ua=ANDROID); await B.wait_for_timeout(900); ck(f'{k} B ({lb}) opens the link and lands on sign-up',await until(B,"location.pathname.endsWith('shomer.html')"))
     ck(f'{k} B on Android in a browser: Google Play is offered before signing up',await until(B,seen('ob-play'))); await B.evaluate("setLang('%s')"%lb); await B.wait_for_timeout(600); await B.screenshot(path=f'{OUT}/{lb}-play-invited.png')
     ck(f'{k} B: Google Play opens the right page',await B.evaluate("document.getElementById('ob-play-go').href")=='https://play.google.com/store/apps/details?id=il.co.shomerapp'); await B.click('#ob-play-x'); ck(f'{k} B: "Continue here" puts it away',not await B.evaluate(seen('ob-play')))
-    ck(f'{k} B signs up',await signup(B,'Bob','0500000012')); ck(f'{k} B sees who invited them and approves',await approve(B)); await until(B,"FB._authReady===true"); B.uid=await B.evaluate("FB.uid")
+    ck(f'{k} B signs up',await signup(B,BN,'0500000012')); ck(f'{k} B sees who invited them and approves',await approve(B)); await until(B,"FB._authReady===true"); B.uid=await B.evaluate("FB.uid")
     ok=await until(B,"window._obInv&&"+seen('step2'),15); d=await B.evaluate("[document.getElementById('ob-h2').textContent,document.getElementById('ob-inv-ok').textContent,ageAskIsOpen(),!!document.querySelector('.tour-ov.on')]"); ck(f'{k} B gets the same step right after approving',ok and d[0]==STEP[lb] and await B.evaluate(seen('ob-inv-ok')),d); ck(f'{k} B: nothing else opens over it',not d[2] and not d[3])
     await B.wait_for_timeout(3500); await B.screenshot(path=f'{OUT}/{lb}-step-joined.png'); ck(f'{k} B: it fits the phone',await B.evaluate("document.documentElement.scrollWidth<=innerWidth&&document.getElementById('ob-inv-later').getBoundingClientRect().bottom<=innerHeight"),await B.evaluate("document.getElementById('ob-inv-later').getBoundingClientRect().bottom"))
     ck(f'{k} before A confirms, nobody is linked',not await B.evaluate("sosReachCount()") and not await A.evaluate("sosReachCount()"))
-    ck(f'{k} A is asked "is this who you invited?"',await until(A,seen('invconf-bar'))); await A.wait_for_timeout(300); await A.screenshot(path=f'{OUT}/{la}-confirm.png'); ck(f'{k} the question is in {la}',(la=='en') or not re.search('[A-Za-z]{4,}',(await A.evaluate("document.getElementById('invconf-bar').innerText")).replace('SH✡MER','').replace('Bob','')),await A.evaluate("document.getElementById('invconf-bar').innerText")); ck(f'{k} A: no false "different number" warning about a group link',not await A.evaluate("/⚠️/.test(document.getElementById('invconf-bar').innerText)")); await A.evaluate("document.getElementById('invconf-yes').click()")
+    ck(f'{k} A is asked "is this who you invited?"',await until(A,seen('invconf-bar'))); await A.wait_for_timeout(300); await A.screenshot(path=f'{OUT}/{la}-confirm.png'); ck(f'{k} the question is in {la}',(la=='en') or not re.search('[A-Za-z]{4,}',(await A.evaluate("document.getElementById('invconf-bar').innerText")).replace('SH✡MER','').replace(BN,'')),await A.evaluate("document.getElementById('invconf-bar').innerText")); ck(f'{k} A: no false "different number" warning about a group link',not await A.evaluate("/⚠️/.test(document.getElementById('invconf-bar').innerText)")); ck(f'{k} A sees the name exactly as B typed it',await A.evaluate("document.querySelector('#invconf-bar b').textContent")==BN); await A.evaluate("document.getElementById('invconf-yes').click()")
     ck(f'{k} A and B are linked both ways',await until(A,"sosReachCount()===1") and await until(B,"sosReachCount()===1",30))
     r=await send(B); ck(f'{k} B sends an invite from that step',r and r[0],r and r[1]); 
     if not (r and r[0]): return
     ck(f'{k} the invite says when the alert arrives, in {lb}',OPEN[lb] in r[1])
     C=await phone(b,lc,U+r[0],ua=IPHONE); await C.wait_for_timeout(900); ck(f'{k} C ({lc}) on an iPhone: no Google Play box',await until(C,"typeof obPlayDue==='function'") and not await C.evaluate(seen('ob-play')))
-    ck(f'{k} C signs up',await signup(C,'Carol','0500000013')); ck(f'{k} C approves',await approve(C)); await until(C,"FB._authReady===true"); C.uid=await C.evaluate("FB.uid"); ck(f'{k} C gets the step too',await until(C,"window._obInv&&"+seen('ob-inv-ok'),15)); await C.wait_for_timeout(600); await C.screenshot(path=f'{OUT}/{lc}-step-joined.png')
+    ck(f'{k} C signs up',await signup(C,CN,'0500000013')); ck(f'{k} C approves',await approve(C)); await until(C,"FB._authReady===true"); C.uid=await C.evaluate("FB.uid"); ck(f'{k} C gets the step too',await until(C,"window._obInv&&"+seen('ob-inv-ok'),15)); cs=await C.evaluate("document.getElementById('ob-inv-ok').textContent"); ck(f'{k} C sees the whole name of B, kept apart from the sentence',('\u2068'+BN+'\u2069') in cs,cs); await C.wait_for_timeout(600); await C.screenshot(path=f'{OUT}/{lc}-step-joined.png')
     await C.click('#ob-inv-later'); ck(f'{k} C taps "Later" and is on the map',await until(C,"!window._obInv&&getComputedStyle(document.getElementById('ob')).display==='none'")); ck(f'{k} C: "Later" sent nothing',await C.evaluate("__open.length")==0)
-    ck(f'{k} B is asked about C and confirms',await until(B,seen('invconf-bar'))); await B.evaluate("document.getElementById('invconf-yes').click()"); ck(f'{k} B and C are linked both ways',await until(B,"sosReachCount()===2") and await until(C,"sosReachCount()===1",30))
+    ck(f'{k} B is asked about C and confirms',await until(B,seen('invconf-bar'))); ck(f'{k} B sees the name exactly as C typed it',await B.evaluate("document.querySelector('#invconf-bar b').textContent")==CN)
+    if k=='1': await B.wait_for_timeout(300); await B.screenshot(path=f'{OUT}/name-mixed-{lb}.png')
+    await B.evaluate("document.getElementById('invconf-yes').click()"); ck(f'{k} B and C are linked both ways',await until(B,"sosReachCount()===2") and await until(C,"sosReachCount()===1",30))
     P={'A':A,'B':B,'C':C}; pr=db('pairs') or {}; ck(f'{k} the server holds exactly A-B and B-C',{x:sorted(y for y in P if P[y].uid in (pr.get(P[x].uid) or {})) for x in P}=={'A':['B'],'B':['A','C'],'C':['B']})
     for q in P.values(): await until(q,"FB._pairedUids&&Object.keys(FB._pairedUids).length>0",20)
     await sos('A',P,['B'],k); await sos('C',P,['B'],k); await sos('B',P,['A','C'],k)
@@ -159,4 +162,4 @@ async def m():
                 await edges(b)
         except Exception as e: ck('the run itself',False,str(e)[:300])
     print(f'INVITE LOOP {"older rules " if OLD else ""}{sum(R)}/{len(R)}'); sys.exit(0 if all(R) and R else 1)
-asyncio.run(m())
+if __name__=='__main__': asyncio.run(m())
