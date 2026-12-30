@@ -19,6 +19,12 @@ async def m():
         T="document.querySelectorAll('#pwr-cks .vp-ck.on').length"
         ck('app up, plugin seen',await E("window._pwrOK===true&&sosPhase==='idle'"))
         ck('practice is due for a user who never passed',await E("pwrStepNeeded()"))
+        # 1229: power + shake is off until it has been practised, and nobody loses it quietly
+        ck('never practised: power + shake is off in the app',await E("!pwrWanted()&&__N.pwr===false")); ck('so a press and a shake start nothing',(await E("__N.gesture()"))=='off')
+        ck('someone who had put the practice off is asked again, once',await E("(function(){var k=JSON.stringify(SS.trn||{}); SS.trn={snooze:Date.now()+9e9,off:true,later:2}; var a=pwrStepNeeded(); SS.trn.snooze=Date.now()+9e9; var b=pwrStepNeeded(); SS.trn=JSON.parse(k); return a&&!b;})()"))
+        await E("op('sh-set')"); await p.wait_for_timeout(400); await E("pwrReflect();document.getElementById('pwr-row').scrollIntoView({block:'center'})"); await p.wait_for_timeout(300); await p.screenshot(path=f'{OUT}/{LANG}-0.png')
+        ck('Settings says it is off, and the switch is off',await E("!document.getElementById('pwr-tog').classList.contains('on')&&!document.getElementById('pwr-row').hidden"),await E("document.getElementById('pwr-sub').textContent"))
+        await E("togglePwr()"); await p.wait_for_timeout(900); ck('the switch opens the practice, still off',await E("!!document.getElementById('pwr-cks')&&!pwrWanted()")); await E("volTestClose(); __N.said=[]"); await p.wait_for_timeout(300)
         await E("pwrStepOpen()"); await p.wait_for_timeout(700); await p.screenshot(path=f'{OUT}/{LANG}-1.png')
         ck('focus on the title',await E("document.activeElement&&document.activeElement.id==='trn-t'"))
         ck('steps spoken once',await E("(__N.said||[]).length===1"),await E("__N.said"))
@@ -33,7 +39,7 @@ async def m():
         await E("document.getElementById('trn-show').click()"); ck('Show me shows the steps',await E("!!document.querySelector('.trn-s')"))
         await attempt(True); await p.wait_for_timeout(300); await p.screenshot(path=f'{OUT}/{LANG}-4.png')
         ck('passed 3, window closed, saved',await E("__N.until===0&&!!SS.trn.pass&&!window._pwrTest"))
-        ck('after passing, the gesture is REAL again',(await E("__N.gesture()"))=='REAL')
+        ck('after passing 3 times it is on and REAL',(await E("pwrWanted()&&__N.gesture()"))=='REAL')
         ck('no longer due; reminder in ~30 days',await E("!pwrStepNeeded()&&!trnDue()&&Math.round((SS.trn.next-Date.now())/86400000)===30"))
         ck('nothing was sent or counted as an SOS',await E("sosPhase==='idle'&&!(SS.sosHistory||[]).length&&!(SS.sos.activeToday)"))
         await E("volTestClose()")
@@ -77,7 +83,7 @@ async def m():
         await E("SS.trn={}; curSosTrigger='dms'; trnMistake(); curSosTrigger='manual'"); ck('a missed automatic check-in is not a mistake',await E("!(SS.trn.mis||[]).length"))
         await E("SS.lockSos.enabled=false; waysOpen(); document.getElementById('way-lock').click()"); await p.wait_for_timeout(100); ck('One tap on the lock screen switches it on',await E("lockSosWanted()")); await E("volTestClose()")
         await E("window.__s=drillShabbatNow; drillShabbatNow=function(){return true}; SS.trn={pass:1,next:1}"); ck('nothing opens on Shabbat',await E("!trnRemindOpen()&&!trnHelpDue()&&(SS.trn={},!pwrStepNeeded())")); await E("drillShabbatNow=window.__s")
-        await E("SS.trn={off:true}"); ck('No reminders also stops the first practice',await E("!pwrStepNeeded()"))
+        await E("SS.trn={off:true,v2:1}"); ck('No reminders also stops the first practice',await E("!pwrStepNeeded()"))
         for k,o in (('ways','waysOpen()'),('reminder',"SS.trn={pass:1,next:1}; trnRemindOpen()")):
             await E(o); await p.wait_for_timeout(120); ck('a real SOS button on the '+k+' card',await E("!!document.getElementById('trn-real')")); await E("volTestClose()")
         await E("SS.trn={}; practiceSOS(); cancelCountdown()"); ck('a cancelled practice is not a mistake',await E("!(SS.trn.mis||[]).length"))
