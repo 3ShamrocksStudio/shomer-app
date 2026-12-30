@@ -89,7 +89,10 @@ async function alarmNew(uid, id, a, slot) { const up = {}; up['alarms/' + id] = 
   await expect('subject\'s SHOMER can close the alert', 'ALLOW', req('PUT', 'palerts/' + pa(2) + '/status', 'guard', 'resolved'));
   await expect('subject can set resolvedTs', 'ALLOW', req('PUT', 'palerts/' + pa(2) + '/resolvedTs', 'subj', now));
   await expect('status outside active/resolved rejected', 'DENY', req('PUT', 'palerts/' + pa(2) + '/status', 'rep', '<img>'));
-  await expect('anyone signed in can still read alerts (feature)', 'ALLOW', req('GET', 'palerts', 'atk'));
+  await expect('the whole alert list, closed ones included, cannot be read', 'DENY', req('GET', 'palerts', 'atk'));
+  await expect('the council list cannot be read from outside', 'DENY', req('GET', 'dashfeed', null));
+  await expect('nor by a signed-in app', 'DENY', req('GET', 'dashfeed', 'atk'));
+  await expect('anyone signed in can still read OPEN alerts, as the app asks (feature)', 'ALLOW', fetch(EMU + '/palerts.json?ns=' + NS + '&auth=' + tok('atk') + '&orderBy="status"&equalTo="active"').then(async (r) => ({ok: r.ok, status: r.status, body: await r.text()})));
   await expect('nobody can read the rate stamps', 'DENY', req('GET', 'palast/rep', 'rep'));
 
   console.log('-- legacy alerts that still carry subjUid');
