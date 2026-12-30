@@ -1556,13 +1556,15 @@ function _liveMetaOld(e){
  if(e.type==='missing'||e.k==='missing') return {i:_liveSvg(_LIVE_IC.missing),t:(e.nm||'אדם נעדר'),c:'#6D4AFF'};
  var cc=CAT_META[e.t||e.type]; var ic=cc?_liveSvg(cc.i):_liveSvg(_LIVE_IC.missing); return {i:ic,t:(e.nm||catShort(e.t||e.type)||'דיווח'),c:(cc?cc.c:'#f2b705')};
 }
+function _approxDraw(lat,lng){ if(!MAP) return; if(window._approxC){ MAP.removeLayer(window._approxC); } window._approxC=L.circle([+lat,+lng],{radius:APPROX_M,color:'#E0A828',weight:2,fillColor:'#E0A828',fillOpacity:.14,interactive:false}).addTo(MAP); }
 function flyToLive(lat,lng,id){ try{ if(!MAP)return;
   if(window._autoFocus===false) return;
   try{ MAP.invalidateSize(false); }catch(_s){}
   /* open on a close ~0.3 km-radius view centred exactly on the event (fixed zoom is
      reliable here - the map panel is wide and short, so fitBounds of a square box
      under-zooms). zoom 16 ≈ 0.3 km radius vertically. */
-  try{ MAP.setView([+lat,+lng],16,{animate:true}); }catch(_e){ try{MAP.setView([+lat,+lng],16);}catch(_e2){} }
+  /* 30 Dec 2026: 14 shows the whole area the person can be in; 16 pointed at one street */
+  try{ MAP.setView([+lat,+lng],14,{animate:true}); }catch(_e){ try{MAP.setView([+lat,+lng],14);}catch(_e2){} }
   var mk=liveLayer&&liveLayer._byId&&liveLayer._byId[id]; if(mk){ setTimeout(function(){ try{mk.openPopup();}catch(e){} },850); }
   var it=document.querySelector('.feed .item[data-id="'+id+'"]'); if(it){ it.classList.remove('flash'); void it.offsetWidth; it.classList.add('flash'); }
  }catch(e){} }
@@ -1754,16 +1756,21 @@ function closeResponse(abandonOk){
     }
   }catch(e){}
   _respOpenId=null;
-  try{ emgLeave(); stripCalm(); }catch(_){} var p=document.getElementById('resp'); if(p){ p.classList.remove('on'); setTimeout(function(){try{p.remove();}catch(e){}},460); } try{ if(_respCircle){MAP.removeLayer(_respCircle);_respCircle=null;} }catch(e){} try{ var _rc=document.getElementById('rad-chip'); if(_rc)_rc.remove(); }catch(e){} }
+  try{ emgLeave(); stripCalm(); }catch(_){} var p=document.getElementById('resp'); if(p){ p.classList.remove('on'); setTimeout(function(){try{p.remove();}catch(e){}},460); } try{ if(_respCircle){MAP.removeLayer(_respCircle);_respCircle=null;} if(window._approxC){MAP.removeLayer(window._approxC);window._approxC=null;} }catch(e){} try{ var _rc=document.getElementById('rad-chip'); if(_rc)_rc.remove(); }catch(e){} }
+/* 30 Dec 2026: an event point is rounded (2 decimals), so it can sit up to about 750 m from the person. A street and a
+   house number taken from it were wrong. The board shows only the town or village, and says the place is approximate. */
+var APPROX_M=750, APPROX_TX='מיקום משוער, עד כ־750 מ׳ מהנקודה', _areaMemo={};
+function _areaOf(lat,lng){ var k=(+lat).toFixed(2)+','+(+lng).toFixed(2);
+ return _areaMemo[k]||(_areaMemo[k]=fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat='+(+lat).toFixed(2)+'&lon='+(+lng).toFixed(2)+'&zoom=14&addressdetails=1&accept-language=he',{headers:{'Accept':'application/json'}})
+  .then(function(r){ return r.ok?r.json():null; }).then(function(d){ var a=(d&&d.address)||{}; return a.city||a.town||a.village||a.hamlet||a.municipality||''; })
+  .catch(function(){ delete _areaMemo[k]; return ''; })); }
+function _areaTx(name){ return name?('באזור '+name):'אזור משוער'; }
+function _areaLL(lat,lng){ return (+lat).toFixed(2)+', '+(+lng).toFixed(2); }
 function stripGeocode(lat,lng){
  var box=document.getElementById('ls-addr-txt'); if(!box)return;
- if(CLIENT&&CLIENT.demo){ box.textContent='כתובת לדוגמה · '+lat.toFixed(3)+', '+lng.toFixed(3); return; }   /* demo: no outside geocoder call */
- try{
-  fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat='+lat+'&lon='+lng+'&zoom=17&addressdetails=1&accept-language=he')
-   .then(function(r){return r.ok?r.json():null;})
-   .then(function(d){ if(!d||!d.address){ box.textContent=lat.toFixed(4)+', '+lng.toFixed(4); return; } var a=d.address; var road=a.road||a.pedestrian||a.footway||''; var num=a.house_number?(' '+a.house_number):''; var nb=a.neighbourhood||a.suburb||a.quarter||''; var city=a.city||a.town||a.village||a.municipality||''; var parts=[]; if(road)parts.push(road+num); if(nb)parts.push(nb); if(city)parts.push(city); box.textContent=parts.join(' \u00b7 ')||(city||(lat.toFixed(4)+', '+lng.toFixed(4))); })
-   .catch(function(){ box.textContent=lat.toFixed(4)+', '+lng.toFixed(4); });
- }catch(e){}
+ if(CLIENT&&CLIENT.demo){ box.textContent='אזור לדוגמה, כקילומטר'; return; }   /* demo: no outside geocoder call */
+ box.textContent=APPROX_TX;
+ _areaOf(lat,lng).then(function(n){ var b=document.getElementById('ls-addr-txt'); if(b) b.textContent=(n?_areaTx(n)+' · ':'')+APPROX_TX; });
 }
 /* ══ v427 · SH✡MER SOUND KIT ═══════════════════════════════════════════════
    One interval is the whole identity: a PERFECT FOURTH on A. Every sound in the product is that
@@ -1925,7 +1932,7 @@ function _flNotified(F){ var n=(F.v.notify||{}).v; return Array.isArray(n)?n:[];
 /* the steps of one stage, for this event */
 function _flItems(o,F,s){ var k=_flKind(o), I=[];
  if(s===0){
-  I.push({k:'loc',t:'המיקום אומת',ty:'choice',opts:['אומת מול המדווח','אומת מהמפה ומהמערכת'],h:'בודקים שהנקודה במפה היא המקום הנכון, לפני ששולחים מישהו.',loc:true});
+  I.push({k:'loc',t:'המיקום אומת',ty:'choice',opts:['אומת מול המדווח','אומת בשטח'],h:'הנקודה במפה מסמנת אזור של כקילומטר, לא כתובת. בררו איפה בדיוק, לפני ששולחים מישהו.',loc:true});
   I.push({k:'cb',t:'מספר טלפון לחזרה',ty:'text',ph:'למשל 050-1234567',dir:'ltr',h:'אם השיחה תתנתק, צריך לדעת לאן לחזור.',na:['מספר מאומת באפליקציה','המדווח לא השאיר מספר']});
   I.push({k:'who',t:'מי מדווח',ty:'text',ph:'שם המדווח',na:['מדווח אנונימי','דיווח אוטומטי מהמערכת']});
   I.push({k:'nat',t:'מה קורה, במשפט אחד',ty:'text',ph:'למשל: אישה קוראת לעזרה ליד הגן',min:4});
@@ -2012,7 +2019,7 @@ function _flSet(id,k,val,label){ var o=_liveEvents[id]; if(!o) return; var F0=_f
  if(_flMiss) _flMiss=_flMiss.filter(function(x){ return x!==k; });
  _flRender(id); _flFocusNext(); }
 function flChoose(id,k,i){ var o=_liveEvents[id]; if(!o) return; var F=_flGet(id), it=null; for(var s=0;s<4&&!it;s++) it=_flItems(o,F,s).filter(function(z){ return z.k===k; })[0];
- if(!it) return; var v=it.opts[i]; if(k==='loc'&&v==='אומת מהמפה ומהמערכת') try{ flyToLive(+o.e.lat,+o.e.lng,id); }catch(e){}
+ if(!it) return; var v=it.opts[i];
  _flSet(id,k,{v:v}); }
 function flText(id,k){ var el=document.getElementById('fl-in-'+k), v=String((el||{}).value||'').trim().slice(0,200), o=_liveEvents[id]; if(!o) return;
  var F=_flGet(id), it=null; for(var s=0;s<4&&!it;s++) it=_flItems(o,F,s).filter(function(z){ return z.k===k; })[0];
@@ -2059,7 +2066,7 @@ function _flItemHtml(o,id,F,it,s){ var x=F.v[it.k], ok=_flOk(it,o,F), q=_jsq(id)
  h+='<div class="fl-ctl">';
  var cur=x&&x.v;
  if(it.ty==='choice') h+='<div class="fl-chips" role="group" aria-label="'+ESC(it.t)+'">'+it.opts.map(function(op,i){ var on=(cur===op); return '<button type="button" aria-pressed="'+on+'" class="'+(on?'on':'')+'" onclick="flChoose(\''+q+'\',\''+it.k+'\','+i+')">'+ESC(op)+'</button>'; }).join('')+'</div>';
- if(it.loc) h+='<div class="fl-row fl-sub"><button type="button" class="fl-b2" onclick="flyToLive('+(+o.e.lat)+','+(+o.e.lng)+',\''+q+'\')">זום לרחוב</button><button type="button" class="fl-b2" onclick="flCopyLoc(this,'+(+o.e.lat)+','+(+o.e.lng)+',\''+q+'\')">העתקת הנ״צ</button></div>';
+ if(it.loc) h+='<div class="fl-row fl-sub"><button type="button" class="fl-b2" onclick="flyToLive('+(+o.e.lat)+','+(+o.e.lng)+',\''+q+'\')">האזור במפה</button><button type="button" class="fl-b2" onclick="flCopyLoc(this,'+(+o.e.lat)+','+(+o.e.lng)+',\''+q+'\')">העתקת האזור</button></div>';
  if(it.ty==='text'){ var tv=(x&&x.v)?String(x.v):''; if(!tv&&it.k==='nat') tv=(o.m&&o.m.t)||'';
   h+='<div class="fl-row"><input id="fl-in-'+it.k+'" '+(it.dir?'dir="'+it.dir+'"':'dir="auto"')+' maxlength="200" value="'+ESC(tv)+'" placeholder="'+ESC(it.ph||'')+'" aria-label="'+ESC(it.t)+'" onkeydown="if(event.key===\'Enter\'){event.preventDefault();flText(\''+q+'\',\''+it.k+'\');}">'
    +'<button type="button" class="fl-b" onclick="flText(\''+q+'\',\''+it.k+'\')">'+(it.b||'שמירה')+'</button></div>';
@@ -2229,8 +2236,8 @@ function _flTeamPaint(){ try{ var fl=(_boardLoad().flow)||{}, say=[];
    if(open){ var el=document.getElementById('fl-tls-'+u); if(el&&el.textContent!==tx){ el.textContent=tx; el.className='fl-tls '+d[0]; } } });
   if(open){ var dn=document.querySelector('#fl-it-team .fl-done'); if(dn){ dn.classList.toggle('warn',_flTeamWarn(x.v)); var fv=dn.querySelector('.fl-v'), sm=(x.na?'לא רלוונטי: '+x.na+'. ':'')+_flTeamSum(x.v); if(fv&&fv.textContent!==sm) fv.textContent=sm; } } });
  if(say.length) _flSay(say.join('. ')); try{ if(TEAM.ready&&!window._flTmPings) _flTmPingsLoad(); }catch(e){} }catch(e){} }
-function flCopyLoc(btn,lat,lng,id){ var t=(+lat).toFixed(5)+', '+(+lng).toFixed(5);
- function done(ok){ btn.textContent=ok?'הנ״צ הועתק':'הנ״צ: '+t; _flSay(ok?'הנ״צ הועתק':'הנ״צ: '+t); if(ok) try{ respLog(id,'הנ״צ הועתק: '+t); }catch(e){} }
+function flCopyLoc(btn,lat,lng,id){ var t=APPROX_TX+': '+_areaLL(lat,lng);
+ function done(ok){ btn.textContent=ok?'האזור הועתק':t; _flSay(ok?'האזור הועתק':t); if(ok) try{ respLog(id,'האזור הועתק: '+t); }catch(e){} }
  try{ navigator.clipboard.writeText(t).then(function(){ done(true); },function(){ done(false); }); }catch(e){ done(false); } }
 /* answers arrive through the team panel's own refresh: paint them into the flow, redraw the step once the team
    connects or its first leader joins, check every 15 s for alerts that passed 2 minutes with no answer, reconnect
@@ -2329,13 +2336,14 @@ function openResponse(id){
   var lat=+e.lat, lng=+e.lng;
   try{ flyToLive(lat,lng,id); }catch(_){}
   try{ if(_respCircle){MAP.removeLayer(_respCircle);} _respLatLng=[lat,lng]; _respCircle=L.circle(_respLatLng,{radius:_respRadius*1000,color:'#4fc3e8',weight:2,fillColor:'#4fc3e8',fillOpacity:.08,dashArray:'7 6'}).addTo(MAP); _radChip(); }catch(_e){}
+  try{ _approxDraw(lat,lng); }catch(_a){}
   var old=document.getElementById('resp'); if(old)old.remove();
   var now=Date.now(); var mn=Math.round((now-(e.ts||now))/60000); var ago=mn<1?'עכשיו':mn<60?('לפני '+mn+' דק׳'):('לפני '+Math.round(mn/60)+' שע׳');
   var hh=ilHM(e.ts||now);
   var groups=_respGroups(e);
   var gHtml=groups.map(function(g){return '<b onclick="respToggle(\''+g.k+'\',this)">'+g.i+' '+g.t+'</b>';}).join('');
-  var coord=lat.toFixed(4)+', '+lng.toFixed(4);
-  var accTxt=o.demo?'מיקום מקורב · נתוני הדגמה':'מיקום מרשת שומרים · קואורדינטות מעובדות';
+  var coord=_areaLL(lat,lng);
+  var accTxt=o.demo?'מיקום מקורב · נתוני הדגמה':'רשת SH✡MER';
   var p=document.createElement('div'); p.id='resp'; p.className='resp';
   var natBtns = isIntl(curC())
     ? '<div class="rcall"><a href="tel:112"><b>112</b>חירום</a><a href="tel:911"><b>911</b>חירום (ארה״ב)</a></div>'
@@ -2345,7 +2353,7 @@ function openResponse(id){
    +'<div class="resp-b">'
    /* the one fact that must never scroll away */
    +'  <div class="rkey"><div class="rkey-l">מקום האירוע</div>'
-   +'    <div class="rkey-a" id="resp-addr"><span class="rloc-sp"></span>מאתר כתובת מדויקת…</div>'
+   +'    <div class="rkey-a" id="resp-addr"><span class="rloc-sp"></span>מאתר אזור…</div>'
    +'    <div class="rkey-m"><span dir="ltr">'+coord+'</span> · נרשם <span dir="ltr">'+hh+'</span> · '+accTxt+'</div></div>'
 
    /* v460: emergency numbers stay one tap away above the stages; the flow never blocks a call */
@@ -2396,9 +2404,9 @@ function _respMenim(e,m){
   return '<div class="rloc" style="border-color:rgba(79,195,232,.25)"><div class="rloc-a" style="color:#cfe8ff">'+men.d+'</div><div class="rloc-acc"><a href="'+men.u+'" target="_blank" rel="noopener" style="color:#7fd0f0">מקור: '+men.s+' ↗</a></div></div>';
 }
 var _shareSel={};
-function _locText(lat,lng){ var b=document.getElementById('resp-addr'), parts=[]; if(b){ var h=b.querySelector('b'); if(h){ var t0=(h.textContent||'').replace('📍','').trim(); if(t0&&!/לדוגמה/.test(t0)) parts.push(t0); } [].forEach.call(b.querySelectorAll('.rloc-sub'),function(s){ var t=(s.textContent||'').trim(); if(t&&!/הדגמה|מקורבת|\d+\.\d+,\s*\d/.test(t)) parts.push(t); }); } return (parts.length?parts.join(', ')+' · ':'')+(+lat).toFixed(5)+', '+(+lng).toFixed(5); }
+function _locText(lat,lng){ var b=document.querySelector('#resp-addr b'), n=b?(b.textContent||'').replace('📍','').trim():''; return (n&&!/לדוגמה|משוער/.test(n)?n+' · ':'')+APPROX_TX+': '+_areaLL(lat,lng); }
 function _copyLoc(btn,id){ var t=btn.getAttribute('data-t')||'', lv=document.getElementById('share-live');
-  var done=function(ok){ btn.textContent=ok?'✓ הועתק':'לא הועתק. הכתובת מופיעה למעלה לסימון ידני'; if(lv) lv.textContent=ok?'הכתובת והקואורדינטות הועתקו':'ההעתקה לא הצליחה'; if(ok){ try{ respLog(id,'📋 כתובת וקואורדינטות הועתקו'); }catch(e){} } };
+  var done=function(ok){ btn.textContent=ok?'✓ הועתק':'לא הועתק. האזור מופיע למעלה לסימון ידני'; if(lv) lv.textContent=ok?'האזור הועתק':'ההעתקה לא הצליחה'; if(ok){ try{ respLog(id,'📋 האזור הועתק'); }catch(e){} } };
   try{ if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(t).then(function(){ done(true); },function(){ done(false); }); } else { done(false); } }catch(e){ done(false); } }
 function closeShare(){ var o=document.getElementById('share-ov'); if(o)o.remove(); var r=window._shareRet; window._shareRet=null; try{ if(r&&r.focus&&document.body.contains(r)) r.focus(); }catch(e){} }
 function _shareToggle(k,el){ _shareSel[k]=!_shareSel[k]; if(el){ el.classList.toggle('on'); el.setAttribute('aria-pressed',_shareSel[k]?'true':'false'); } _shareUpdateCount(); }
@@ -2434,7 +2442,7 @@ function respShareLoc(lat,lng,id){
       +'<div style="margin:14px 0 4px;font-size:12px;color:#9aa6bd;font-weight:700">רדיוס התראה <span id="share-radv" style="color:#f0c75a">'+window._shareRad.toFixed(1)+' ק"מ</span></div>'
       +'<input class="resp-slider" type="range" min="0.2" max="5" step="0.1" value="'+window._shareRad+'" oninput="_shareRad(this.value)">'
       +'<button class="resp-send" style="margin-top:12px" onclick="respSendAlert(\''+id+'\')">📝 תיעוד ביומן: למי הועבר המיקום</button>'
-      +'<div class="resp-two" style="margin-top:9px"><button type="button" class="resp-bc" data-t="'+ESC(locTxt)+'" onclick="_copyLoc(this,\''+id+'\')">📋 העתקת כתובת וקואורדינטות</button>'+'</div>'
+      +'<div class="resp-two" style="margin-top:9px"><button type="button" class="resp-bc" data-t="'+ESC(locTxt)+'" onclick="_copyLoc(this,\''+id+'\')">📋 העתקת האזור</button>'+'</div>'
       +'<div class="acct-note">התיעוד וההעתקה נרשמים ביומן האירוע ובדוח.</div>'
       +'<div class="acct-note">ראשי צוות שמחוברים ל-SH✡MER מקבלים התראה לטלפון מחלון הצוות. <button type="button" class="resp-bc" style="padding:4px 10px;border-radius:8px;font-family:inherit;cursor:pointer" onclick="closeShare();openTeam()">פתיחת הצוות</button></div>'
       +'</div>';
@@ -2450,23 +2458,9 @@ function respShareLoc(lat,lng,id){
 }
 function respGeocode(lat,lng,demo){
  var box=document.getElementById('resp-addr'); if(!box) return;
- if(demo){ box.innerHTML='<b>📍 כתובת לדוגמה</b><span class="rloc-sub" style="color:#6d7893">בהדגמה לא נשלחת בקשה לשירות כתובות · '+lat.toFixed(3)+', '+lng.toFixed(3)+'</span>'; return; }
- try{
-  fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat='+lat+'&lon='+lng+'&zoom=17&addressdetails=1&accept-language=he',{headers:{'Accept':'application/json'}})
-   .then(function(r){ return r.ok?r.json():null; })
-   .then(function(d){
-     if(!d||!d.address){ box.textContent='כתובת לא זמינה · ראה קואורדינטות'; return; }
-     var a=d.address;
-     var road=a.road||a.pedestrian||a.footway||a.path||'';
-     var num=a.house_number?(' '+a.house_number):'';
-     var nb=a.neighbourhood||a.suburb||a.quarter||a.city_district||'';
-     var city=a.city||a.town||a.village||a.municipality||a.county||'';
-     var line1=(road?road+num:(nb||city||'אזור'));
-     var rest=[]; if(nb&&nb!==line1)rest.push(nb); if(city&&city!==line1&&city!==nb)rest.push(city);
-     box.innerHTML='<b>📍 '+ESC(line1)+'</b>'+(rest.length?'<span class="rloc-sub">'+ESC(rest.join(' · '))+'</span>':'')+(demo?'<span class="rloc-sub" style="color:#6d7893">כתובת מקורבת (נתוני הדגמה)</span>':'');
-   })
-   .catch(function(){ box.textContent='כתובת לא זמינה · ראה קואורדינטות'; });
- }catch(e){ box.textContent='כתובת לא זמינה · ראה קואורדינטות'; }
+ if(demo){ box.innerHTML='<b>📍 אזור לדוגמה</b><span class="rloc-sub">בלוח מוצג אזור של כקילומטר, לא כתובת.</span>'; return; }
+ var put=function(n){ var b=document.getElementById('resp-addr'); if(!b||b!==box) return; b.innerHTML='<b>📍 '+ESC(_areaTx(n))+'</b><span class="rloc-sub">'+APPROX_TX+'. זו לא כתובת: בררו איפה בדיוק לפני ששולחים מישהו.</span>'; };
+ put(''); _areaOf(lat,lng).then(put);
 }
 /* ===== events board · examples + operator review (status / outcome note) =====
    Stored ONLY in this browser (localStorage, every access in try/catch) - never written to Firebase.
@@ -2663,7 +2657,7 @@ function openEvEdit(id){
    :('<div class="ev-who"><span class="ev-ic" style="color:'+r.m.c+'">'+r.m.i+'</span><div><b>'+ESC(r.m.t)+'</b><span>'+_evWhen(e.ts||Date.now())+', '+(r.demo?'הדגמה':'רשת שומרים')+'</span></div></div>'
      +'<div class="ev-guide">בחרו מה המצב עכשיו. מתחת יופיע הצעד הבא, ורק השדות שצריך במצב הזה.</div>');
  var rec=ex?'':('<details class="ev-more"><summary>פרטי הרישום'+(lg.length?' והיסטוריית עדכונים ('+lg.length+')':'')+'</summary><div class="ev-rec"><div><span>נרשם</span><b dir="ltr">'+ilFull(e.ts||Date.now())+'</b> שעון ישראל</div>'
-     +((e.lat!=null&&e.lng!=null)?'<div><span>מיקום</span><b dir="ltr">'+(+e.lat).toFixed(4)+', '+(+e.lng).toFixed(4)+'</b></div>':'')
+     +((e.lat!=null&&e.lng!=null)?'<div><span>אזור משוער</span><b dir="ltr">'+_areaLL(e.lat,e.lng)+'</b></div>':'')
      +'<div><span>מזהה</span><b dir="ltr" style="font-size:11px">'+ESC(id)+'</b></div>'
      +(lg.length?('<div class="ev-hist"><span>היסטוריית עדכונים</span>'+lg.map(function(x){ return '<i><b dir="ltr">'+ilFull(x.ts)+'</b>, '+ESC(ST_LBL[x.st]||x.st)+(x.note?', '+ESC(x.note):'')+'</i>'; }).join('')+'</div>'):'')
      +'</div></details>');
@@ -2780,7 +2774,7 @@ function renderLive(c,list,opts){
          +'<div class="ls-beacon"><span class="ls-live">● אירוע חי</span></div>'
          +'<div class="ls-main">'
          +'<div class="ls-t">'+m0.i+' '+ESC(m0.t)+'</div>'
-         +'<div class="ls-addr"><span id="ls-addr-txt">מאתר כתובת…</span></div>'
+         +'<div class="ls-addr"><span id="ls-addr-txt">מאתר אזור…</span></div>'
          /* v430: these two counts sat here AND in the facts grid 200px below, labelled better there.
             The strip is the identity of the event (what/where); the counts are facts, so they live
             in one place only - the grid. */
@@ -2800,7 +2794,7 @@ function renderLive(c,list,opts){
          fx.innerHTML=_f('נפתח',_op)
            +_f('סוג',ESC(m0.t))
            +_f('מקור',demo?'נתוני הדגמה':'רשת SH✡MER')
-           +_f('נ.צ.',(+e0.lat).toFixed(4)+', '+(+e0.lng).toFixed(4))
+           +_f('אזור משוער','<bdi dir="ltr">'+_areaLL(e0.lat,e0.lng)+'</bdi>')
            +_f('שומרים ברדיוס',g)
            +_f('מתנדבי חירום',(demo?(pol+med+fire):'-'));
        }catch(e){}
@@ -3196,7 +3190,7 @@ function buildReportHtml(){
    +evRows.map(function(r){ var st=(r.live&&r.status==='open')?'<b style="color:#b3202d">חי · פתוח</b>':ST_LBL[r.status]; var note=[r.note,_evDetTxt(r.id),evLog(r)].filter(Boolean).join(' · ');
      var _rv=(_boardLoad().reviews||{})[r.id]||{}, _hist=(_rv.log||[]).map(function(x){ return dt(x.ts)+' '+(ST_LBL[x.st]||x.st)+(x.note?' - '+x.note:''); }).join(' | ');
      if(_hist) note=[note,'היסטוריה: '+_hist].filter(Boolean).join(' · ');
-     var _loc=(r.e.lat!=null&&r.e.lng!=null)?((+r.e.lat).toFixed(4)+', '+(+r.e.lng).toFixed(4)):'-';
+     var _loc=(r.e.lat!=null&&r.e.lng!=null)?(_areaLL(r.e.lat,r.e.lng)+' (משוער)'):'-';
      return '<tr><td class="nw">'+dt(r.e.ts)+'</td><td>'+ESC(r.m.t)+'</td><td class="nw" dir="ltr">'+_loc+'</td><td class="nw">'+st+'</td><td>'+(note?ESC(note):'<span class="mut">אין הערה</span>')+'</td><td class="nw">'+(_rv.at?dt(_rv.at):'-')+'</td><td class="nw">'+(r.demo?'<span class="flag">הדגמה</span>':'רשת SH✡MER')+'</td><td class="nw" style="font-size:9px" dir="ltr">'+ESC(r.id)+'</td></tr>'; }).join('')+'</tbody></table>')
    :'<p>לא נרשמו אירועי רשת עד 18 ק״מ ממרכז העיר ב-30 הימים האחרונים'+(netOk?'':' (נתוני הרשת לא היו זמינים בעת היצוא)')+'.</p>';
  var liveOpen=evRows.filter(function(r){return r.live&&r.status==='open';}).length;
