@@ -428,6 +428,7 @@ body.emg .c-map{animation:emgIn .22s cubic-bezier(.2,.8,.3,1)}
 .rloc{background:rgba(79,195,232,.06);border:1px solid #27425a;border-radius:11px;padding:11px 12px}
 .rloc-a{font-size:14px;color:#f2f5fb;line-height:1.45;min-height:20px;display:flex;flex-direction:column;gap:2px}
 .rloc-a b{font-size:15px;font-weight:800}
+.fd-down{margin:6px 10px;padding:8px 12px;border-radius:8px;background:#5a1420;color:#fff;font-weight:800;font-size:13px}
 .rloc-sub{font-size:11.5px;color:#9aa6bd;font-weight:500}
 .rloc-c{font-size:12px;color:#9aa6bd;margin-top:7px}
 .rloc-acc{font-size:10.5px;color:#6d7893;margin-top:3px}
@@ -2876,6 +2877,7 @@ function _feedCopy(win){
   Object.keys(R).forEach(function(k){ var v=R[k]; if(!v) return; if(typeof v.ts==='number'&&v.ts<win){ delete R[k]; return; } var o={}; for(var f in v) o[f]=v[f]; out[k]=o; });
   return out;
 }
+function _feedWarn(ok){ var h=document.getElementById('live-strip'), w=document.getElementById('fd-down'); if(ok){ if(w) w.remove(); return; } if(!h) return; if(!w){ w=document.createElement('div'); w.id='fd-down'; w.className='fd-down'; w.setAttribute('role','alert'); h.parentNode.insertBefore(w,h); } w.textContent='אין קשר לשרת. '+(window._feedOk?'מוצג המצב מ־'+ilHM(window._feedOk):'אי אפשר לדעת אם יש אירוע')+'. ממשיכים לנסות.'; }
 function loadLive(c){
   _curCityObj=c;
   var demo=!!(CLIENT&&CLIENT.demo);
@@ -2937,7 +2939,8 @@ function loadLive(c){
       var _allP=!!(CLIENT&&(CLIENT.live||!CLIENT.demo)), _seenD={}; (_allP?presAll:presTerr).forEach(function(e){ _seenD[_presDev(e,e.id)]=1; });
       var _dayL=Object.keys(dayDev).filter(function(d){ return !_seenD[d]&&(_allP||dayDev[d].t); }).map(function(d){ return dayDev[d]; });
       try{ renderPresenceLayer(_allP?presAll:presTerr, (CLIENT&&CLIENT.live)?presTerr:null, _dayL); }catch(e){}
-      renderLive(c,evList,{demo:false,initial:initial}); _liveInitDone=true;
+      if(obj||!window._lastLive||window._lastLive.c!==c){ window._feedOk=obj?now:0; renderLive(c,evList,{demo:false,initial:initial}); _liveInitDone=true; }   /* 30 Dec 2026: one failed read used to wipe a live SOS off the board and stop the alarm. Now the last picture stays, with a warning. */
+      try{ _feedWarn(!!obj); }catch(e){}
     }
     try{ updateLiveBanner(); }catch(e){}
     try{ if(!_focus) buildAnalysis(DATA._idx,null); }catch(e){}
