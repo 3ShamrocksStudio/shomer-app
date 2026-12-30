@@ -123,8 +123,8 @@ async def main():
         if SET=="shomers":
             # invented people, placed out at sea off the coast (no real address); one waiting invite
             JS="""()=>{ var n=Date.now(); var ms=SS.circleMembers||[]; var g=gdState();
-              ms.forEach(function(m,i){ if(i<2){ m.registered=true; m.live=true; m.seeThem=true; m.shareTo=true; m.ts=n; } else { m.pending=true; m.registered=false; m.live=false; m.partnerUid=null; m.lat=null; m.lng=null; } });
-              (g.pairs||[]).forEach(function(p,i){ if(i>=2){ p.pending=true; p.linked=false; p.partnerUid=null; p.live=false; } });
+              ms.forEach(function(m,i){ if(i<2){ m.registered=true; m.live=true; m.seeThem=true; m.shareTo=true; m.ts=n; } else { m.pending=true; m.via='link'; m.registered=false; m.live=false; m.partnerUid=null; m.lat=null; m.lng=null; } });
+              (g.pairs||[]).forEach(function(p,i){ if(i>=2){ p.pending=true; p.via='link'; p.linked=false; p.partnerUid=null; p.live=false; } }); try{ delete FB._peer['u2']; }catch(e){}
               try{saveStore()}catch(e){} op('sh-circles'); try{renderCircles()}catch(e){}
               return 'ok '+ms.length; }"""
             SCROLL="""()=>{ var r=document.querySelectorAll('#sh-circles .cm-row'); if(!r.length) return 'no rows'; r[r.length-1].scrollIntoView({block:'end'}); var sc=r[0].closest('.sh-body,.sh-scroll,.sheet,.sh'); return 'rows '+r.length; }"""
