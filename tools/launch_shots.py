@@ -10,6 +10,7 @@ from playwright.async_api import async_playwright
 BASE="http://127.0.0.1:8899/shomer.html"; OUT=sys.argv[1] if len(sys.argv)>1 else "out"; os.makedirs(OUT,exist_ok=True)
 BLOCKED=[0,0]
 NOLABELS=[True]
+VW=[360]  # viewport width in css px; 412 for the My SHOMERs rows (a common Android width) so status chips are not cut
 LOG=open(os.path.join(OUT,"log.txt"),"w")
 def log(*a): print(*a); LOG.write(" ".join(str(x) for x in a)+"\n"); LOG.flush()
 ME=(32.0779,34.7740)  # Dizengoff Square, Tel Aviv: a public spot, demo only
@@ -33,7 +34,7 @@ SEED="""(arg)=>{ const now=Date.now(); const g=gdState();
  try{ if(typeof MAP!=='undefined'&&MAP){ MAP.setView([arg.me[0]-0.0004,arg.me[1]],17,{animate:false}); window._shotView=[arg.me[0]-0.0004,arg.me[1]]; } }catch(e){}
  return 'ok '+g.pairs.length; }"""
 async def page(b, lang="he", video=None, people=None, vh=640):
-    kw=dict(service_workers="block",viewport={"width":360,"height":vh},device_scale_factor=3,locale="he-IL" if lang=="he" else "en-US",
+    kw=dict(service_workers="block",viewport={"width":VW[0],"height":vh},device_scale_factor=3,locale="he-IL" if lang=="he" else "en-US",
             geolocation={"latitude":ME[0],"longitude":ME[1],"accuracy":10},permissions=["geolocation"],timezone_id="Asia/Jerusalem")
     if video: kw.update(record_video_dir=video,record_video_size={"width":1080,"height":1920})
     ctx=await b.new_context(**kw); pg=await ctx.new_page()
@@ -121,6 +122,7 @@ async def main():
             await scene(b,"e5_lock","()=>{window._pwrOK=true; try{pwrStepOpen()}catch(e){return 'err '+e.message} return 'ok'}",2500,people=far,vh=780,lang=L)
             await scene(b,"e6_countdown","()=>{try{practiceSOS()}catch(e){return 'err '+e.message} setTimeout(function(){try{document.querySelectorAll('#toasts .toast').forEach(function(d){var x=d.querySelector('button'); if(x) x.click();});}catch(e){}},900); return 'ok'}",2300,people=P,lang=L)
         if SET=="shomers":
+            VW[0]=412
             # invented people, placed out at sea off the coast (no real address); one waiting invite
             JS="""()=>{ var n=Date.now(); var ms=SS.circleMembers||[]; var g=gdState();
               ms.forEach(function(m,i){ if(i<2){ m.registered=true; m.live=true; m.seeThem=true; m.shareTo=true; m.ts=n; } else { m.awaitConfirm=true; m.registered=true; m.live=false; m.seeThem=false; m.ts=n; } });
