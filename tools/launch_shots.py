@@ -105,7 +105,7 @@ async def scene(b,name,js=None,wait=1800,video=False,after=None,people=None,vh=6
         if video: await pg.wait_for_timeout(800); await cast_stop(st,name)
         await ctx.close()
     except Exception as e: log(name,"FAILED",str(e)[:300])
-SET="he2"   # "inc" = the two alert screens only, people spread (23 Dec 13:30); "he" = Hebrew store set (23 Dec, runs 1 to 4), "en" = English store set
+SET="shomers"   # "shomers" = My SHOMERs rows, 2 mutual + 1 waiting (30 Dec); "he2" = alert screens from the launch set; "inc", "he", "en" = older sets
 async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(args=["--no-sandbox","--disable-dev-shm-usage","--autoplay-policy=no-user-gesture-required"])
@@ -120,6 +120,18 @@ async def main():
             await scene(b,"e4_cpr_step4","()=>{op('sh-guide'); openGuideTopic('cpr'); setTimeout(function(){try{gdStepGo(3)}catch(e){} try{var e=document.getElementById('gd-sp'); if(e) e.scrollIntoView({block:'start'});}catch(e){}},700); return (typeof gdStepGo)}",3200,people=P,lang=L)
             await scene(b,"e5_lock","()=>{window._pwrOK=true; try{pwrStepOpen()}catch(e){return 'err '+e.message} return 'ok'}",2500,people=far,vh=780,lang=L)
             await scene(b,"e6_countdown","()=>{try{practiceSOS()}catch(e){return 'err '+e.message} setTimeout(function(){try{document.querySelectorAll('#toasts .toast').forEach(function(d){var x=d.querySelector('button'); if(x) x.click();});}catch(e){}},900); return 'ok'}",2300,people=P,lang=L)
+        if SET=="shomers":
+            # invented people, placed out at sea off the coast (no real address); one waiting invite
+            JS="""()=>{ var n=Date.now(); var ms=SS.circleMembers||[]; var g=gdState();
+              ms.forEach(function(m,i){ if(i<2){ m.registered=true; m.live=true; m.seeThem=true; m.shareTo=true; m.ts=n; } else { m.pending=true; m.registered=false; m.live=false; m.partnerUid=null; m.lat=null; m.lng=null; } });
+              (g.pairs||[]).forEach(function(p,i){ if(i>=2){ p.pending=true; p.linked=false; p.partnerUid=null; p.live=false; } });
+              try{saveStore()}catch(e){} op('sh-circles'); try{renderCircles()}catch(e){}
+              return 'ok '+ms.length; }"""
+            SCROLL="""()=>{ var r=document.querySelectorAll('#sh-circles .cm-row'); if(!r.length) return 'no rows'; r[r.length-1].scrollIntoView({block:'end'}); var sc=r[0].closest('.sh-body,.sh-scroll,.sheet,.sh'); return 'rows '+r.length; }"""
+            for L,ppl,fn in (("he",[("נועה",32.30,33.90,"fam"),("יוסי",32.31,33.91,"fam"),("מיכל",32.32,33.92,"frnd")],"s_he"),("en",[("Noa",32.30,33.90,"fam"),("Ben",32.31,33.91,"fam"),("Maya",32.32,33.92,"frnd")],"s_en")):
+                async def aft(pg,fn=fn,SCROLL=SCROLL):
+                    r=await pg.evaluate(SCROLL); log(fn,"scroll",r); await pg.wait_for_timeout(900); await pg.screenshot(path=os.path.join(OUT,fn+"_rows.png")); log("shot",fn+"_rows")
+                await scene(b,fn,JS,2400,people=ppl,lang=L,vh=780,after=aft)
         if SET=="inc":
             # Noa up-right of me so the direct line and its label run clear of her; Ben left, Avi lower left; all clear of the SOS button
             NOA=(32.07918,34.77700)
