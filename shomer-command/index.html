@@ -4221,7 +4221,24 @@ function _perfCsv(mode){
  ];
  var LAST={sel:'#resp',h:'4 שלבים, מההתחלה עד הדוח',p:'קולטים ובודקים את הפרטים, מעריכים דחיפות, מטפלים ומתריעים לצוות, ובסוף סוגרים עם דוח אירוע (PDF). כל צעד נרשם ביומן עם השעה. נסו בעצמכם.',end:1};
  var i=0,ov=null,steps=S.concat([LAST]);
- function close(){ if(ov){ov.remove();ov=null;} window.removeEventListener('resize',place); }
+ /* Anonymous count, same as on 3shamrocks.com/shomer-command: one random number per page load, no name, cookie or lasting id.
+    Off for our own visits (?own=1), test robots, local copies and browsers that ask not to be tracked. A failed save changes nothing. */
+ var C=(function(){
+  var V=null,h=0,at=0,cur=0,URL_='https://otkvebgrdiayjnqrytrn.supabase.co/rest/v1/rpc/command_visit',KEY='sb_publishable_ZSMgkwuVwKwqrMgEIlG4Nw_-CmQ_Yct';
+  function own(){ try{ var o=/[?&]own=([01])/.exec(location.search); if(o){ if(o[1]==='1') localStorage.setItem('s3own','1'); else localStorage.removeItem('s3own'); } return localStorage.getItem('s3own')==='1'; }catch(e){ return false; } }
+  function time(){ var n=Date.now(); if(at&&cur!==null) V.s[cur]=(V.s[cur]||0)+(n-at)/1000; at=document.hidden?0:n; }
+  function send(){ if(!V) return; clearTimeout(h); h=0; time(); var s=[],k; for(k=0;k<V.s.length;k++) s.push(Math.min(1800,Math.round(V.s[k]||0)));
+   try{ fetch(URL_,{method:'POST',keepalive:true,headers:{'Content-Type':'application/json',apikey:KEY},body:JSON.stringify({p_v:V.id,p_page:'demo2',p_dev:V.dev,p_d:{f:V.f,l:V.l,s:s,e:V.e,b:V.b}})}).catch(function(){}); }catch(e){} }
+  function soon(){ if(!h) h=setTimeout(send,1500); }
+  return {
+   on:function(){ try{ if(V||!window.fetch||!window.crypto||!crypto.randomUUID||own()||navigator.webdriver||navigator.doNotTrack==='1'||navigator.globalPrivacyControl===true||/^(localhost|127\.)|-preview/.test(location.hostname+location.pathname)) return;
+     V={id:crypto.randomUUID(),dev:innerWidth<768?'phone':'computer',f:0,l:0,s:[0],e:0,b:[]}; at=document.hidden?0:Date.now(); soon();
+     document.addEventListener('visibilitychange',function(){ if(document.hidden) send(); else at=Date.now(); });
+     window.addEventListener('pagehide',function(){ if(!document.hidden) send(); }); }catch(e){ V=null; } },
+   step:function(n,end){ try{ if(!V) return; time(); cur=n; if(n===null) return; V.l=n; if(n>V.f) V.f=n; if(end) V.e=1; soon(); }catch(e){} },
+   btn:function(x){ try{ if(!V||V.b.indexOf(x)>=0) return; V.b.push(x); soon(); }catch(e){} } };
+ })();
+ function close(){ if(ov){ov.remove();ov=null; C.step(null); if(!steps[i].end) C.btn('explore');} window.removeEventListener('resize',place); }
  function place(){
   if(!ov) return; var d=steps[i], el=document.querySelector(d.sel), spot=ov.querySelector('#tour-spot'), bub=ov.querySelector('#tour-bub');
   var vw=innerWidth, vh=innerHeight, r=el?el.getBoundingClientRect():null;
@@ -4234,11 +4251,12 @@ function _perfCsv(mode){
  }
  function show(){
   if(!ov){ ov=document.createElement('div'); ov.id='tour-ov'; ov.innerHTML='<div id="tour-spot"></div><div id="tour-bub" role="dialog" aria-label="סיור מודרך"></div>'; document.body.appendChild(ov); window.addEventListener('resize',place); }
-  var d=steps[i], bub=ov.querySelector('#tour-bub');
+  var d=steps[i], bub=ov.querySelector('#tour-bub'); C.step(i+1,!!d.end);
   bub.innerHTML='<h3></h3><p></p><div class="tr-f"><span class="tr-n">'+(i+1)+' מתוך '+steps.length+'</span></div>';
   bub.querySelector('h3').textContent=d.h; bub.querySelector('p').textContent=d.p; var f=bub.querySelector('.tr-f');
+  if(i===0){ var pn=document.createElement('p'); pn.style.cssText='margin-top:8px;font-size:12.5px;color:#5a6478'; pn.appendChild(document.createTextNode('הספירה כאן אנונימית: שלבים, זמן ולחיצות, ')); var pa=document.createElement('a'); pa.href='https://3shamrocks.com/shomer-command/#privacy-note'; pa.target='_blank'; pa.rel='noopener'; pa.textContent='בלי שמות'; pa.style.cssText='padding:0;border:0;background:none;font:inherit;color:inherit;text-decoration:underline'; pn.appendChild(pa); pn.appendChild(document.createTextNode('.')); f.parentNode.insertBefore(pn,f); }
   function btn(t,c,fn){ var b=document.createElement('button'); b.textContent=t; if(c)b.className=c; b.onclick=fn; f.appendChild(b); return b; }
-  if(d.end){ var l=document.createElement('a'); l.className='go'; l.href='https://3shamrocks.com/shomer-pilot.html'; l.target='_blank'; l.rel='noopener'; l.textContent='לפרטי הפיילוט'; f.appendChild(l); btn('להמשיך לבד','',close); }
+  if(d.end){ var l=document.createElement('a'); l.className='go'; l.href='https://3shamrocks.com/shomer-command/?from=demo#plans'; l.addEventListener('click',function(){ C.btn('view_plans-demo2'); }); l.target='_blank'; l.rel='noopener'; l.textContent='לפרטי הפיילוט'; f.appendChild(l); btn('להמשיך לבד','',close); }
   else if(d.act){ btn(d.act,'go',function(){ try{scDemo.fire();}catch(e){} i++; setTimeout(show,1400); }); btn('סגירה','',close); }
   else if(d.wait){ btn('פתחו בשבילי','go',function(){ var g=document.getElementById('sos-pop-go'); if(g){ g.click(); return; }
     try{ var sid=null; Object.keys(_liveEvents||{}).forEach(function(k){ var x=_liveEvents[k]; if(!sid&&x&&x.e&&/sos/i.test(x.e.type||x.e.t||'')) sid=k; }); if(!sid&&typeof _alarmId!=='undefined') sid=_alarmId; if(sid){ openResponse(sid); i=steps.length-1; setTimeout(show,700); } }catch(e){} }); btn('סגירה','',close); }   /* v468: touch screens had no way out of this step */
@@ -4249,7 +4267,7 @@ function _perfCsv(mode){
  }
  function start(){ i=0; try{ closeResponse(true); }catch(e){} try{ var p=document.getElementById('sos-pop'); if(p)p.remove(); }catch(e){} try{ scDemo.normal(); }catch(e){} show(); }
  window.shomerTour=start;
- function boot(){ if(window.top!==window) return; /* framed by the buyer demo (3shamrocks.com/shomer-command/demo/), which runs its own tour */ var b=document.createElement('button'); b.id='tour-btn'; b.className='tbtn'; b.setAttribute('aria-label','סיור מודרך'); b.innerHTML='<svg class="tb-i" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg><span class="tb-l">סיור מודרך</span>'; b.onclick=start; var tb=document.getElementById('trends-btn'); if(tb&&tb.parentNode){ tb.parentNode.insertBefore(b,tb); } else { document.body.appendChild(b); } if(/[?&]tour=1/.test(location.search)) setTimeout(start,1800); }
+ function boot(){ if(window.top!==window) return; C.on(); /* framed by the buyer demo (3shamrocks.com/shomer-command/demo/), which runs its own tour */ var b=document.createElement('button'); b.id='tour-btn'; b.className='tbtn'; b.setAttribute('aria-label','סיור מודרך'); b.innerHTML='<svg class="tb-i" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg><span class="tb-l">סיור מודרך</span>'; b.onclick=start; var tb=document.getElementById('trends-btn'); if(tb&&tb.parentNode){ tb.parentNode.insertBefore(b,tb); } else { document.body.appendChild(b); } if(/[?&]tour=1/.test(location.search)) setTimeout(start,1800); }
  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot); else boot();
  document.addEventListener('keydown',function(e){ if(e.key==='Escape') close(); });
 })();
