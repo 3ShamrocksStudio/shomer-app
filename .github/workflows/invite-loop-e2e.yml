@@ -42,3 +42,18 @@ jobs:
           for f in sorted(glob.glob('out/*.png')):
               im=Image.open(f).convert('RGB').resize((390,844)); b=io.BytesIO(); im.save(b,'WEBP',quality=80); print('PIC',os.path.basename(f)[:-4],base64.b64encode(b.getvalue()).decode())
           P
+  same-as-before:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q playwright pillow; python3 -m playwright install --with-deps chromium >/dev/null
+      - name: Cut the live service off, for the whole run
+        run: bash .github/demo/netwall.sh on
+      - name: The launch set, practice, first use and numbers, as for v478
+        run: |
+          bash .github/demo/netwall.sh check
+          k=0; for t in "e2e_practice en" "e2e_practice he" "e2e_practice ar" "e2e_onboarding he" "e2e_onboarding en" "e2e_onboarding ar" "e2e_emergency_numbers he"; do k=$((k+1)); set -- $t; (mkdir -p /tmp/o$k; timeout 600 python3 -u tools/$1.py $2 $((8840+k)) /tmp/o$k > /tmp/o$k/log 2>&1) & done; wait
+          rc=0; python3 -u tools/e2e_launchset.py launchset-out > /tmp/ls.log 2>&1 || rc=1; grep -aE "^FAIL|rror" /tmp/ls.log | cut -c1-300 || true; echo "LAUNCH SET $(grep -c '^PASS' /tmp/ls.log) passed, $(grep -c '^FAIL' /tmp/ls.log || true) failed"
+          for k in 1 2 3 4 5 6 7; do echo "== $k"; grep -aE "^FAIL|Error" /tmp/o$k/log | cut -c1-300 || true; tail -1 /tmp/o$k/log | cut -c1-300; done
+          bash .github/demo/netwall.sh report || rc=1; exit $rc

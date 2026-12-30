@@ -6371,12 +6371,14 @@ function obPlayPaint(){
   var a=document.getElementById('ob-play-go'); a.textContent='Google Play'; a.href='https://play.google.com/store/apps/details?id='+SHELL_PLAY_ID;
   a.onclick=function(){ try{ loopCount('play'); }catch(e){} };
   setText('ob-play-x',obTx('להמשיך כאן','Continue here','المتابعة هنا'));
-  b.style.display='block';
+  var tx=document.getElementById('ob-play-t'); tx.innerHTML=tx.textContent.replace(/(מ-|من )?Google Play/,'<span style="white-space:nowrap">$&</span>');   /* fixed words only */
+ b.style.display='block';
  }catch(e){}
 }
 function obPlayHide(){ try{ sessionStorage.setItem('shomer_play_no','1'); }catch(e){} obPlayPaint(); }
 /* The invite's own cards are open: nothing else may open over them. */
-function inviteFlowOpen(){ try{ if(window._obInv||window._obJoinHold||window._obInvGo||document.getElementById('invname-bar')||document.getElementById('invwho-bar')) return true; var c=document.getElementById('gd-consent'); return !!(c && c.getAttribute('aria-hidden')==='false'); }catch(e){ return false; } }
+function inviteFlowOpen(){ try{ if(localStorage.getItem('shomer_pending_invite')&&SS&&SS.onboarded) return true; var _ac=document.getElementById('gd-accept'); if(_ac&&_ac.getAttribute('aria-hidden')==='false') return true;   /* v479: the age question could open under an invite waiting for an answer */
+ if(window._obInv||window._obJoinHold||window._obInvGo||document.getElementById('invname-bar')||document.getElementById('invwho-bar')) return true; var c=document.getElementById('gd-consent'); return !!(c && c.getAttribute('aria-hidden')==='false'); }catch(e){ return false; } }
 function obFinishToSettings(){ obFinish(true); }
 /* ── Post-entry setup nudge - prominent but NEVER blocking; Enter is always fast ── */
 function showSetupPrompt(){
@@ -16418,7 +16420,8 @@ function gdConfirmAcceptance(p, inv, token, theirUid, codeOk){
     var bar=document.createElement('div'); bar.id='invconf-bar'; bar.className='nudge-bar'; bar.style.zIndex='100001'; bar.setAttribute('data-tok',token);
     /* a registry stamp is first-come, not proof of the number - never call it "verified" */
     var same=!!(verified&&p.toPh&&inv.acceptedPh===p.toPh);
-    var note=codeOk===true?(same?(he?'ℹ️ אותו מספר שהזמנת - לא מאומת (SH✡MER לא יכול להוכיח שהמספר שלהם)':ar?'ℹ️ نفس الرقم الذي دعوته - غير مُتحقَّق منه':'ℹ️ Same number you invited - unverified (SH✡MER cannot prove the number is theirs)'):inv.acceptedPh?(he?'⚠️ הקישור נפתח ממספר אחר מזה שהזמנת':ar?'⚠️ فُتح الرابط من رقم مختلف عن الذي دعوته':'⚠️ The link was opened from a different number than the one you invited'):(he?'⚠️ לא ניתן לאמת את המספר שלהם':'⚠️ Their number could not be verified'))
+    /* v479: a link sent to a group has no "number I invited" - it used to say "opened from a different number" about everyone who joined that way */
+    var note=(codeOk===true&&!p.toPh)?(he?'מכיר/ה את המספר הזה? בדוק/בדקי באנשי הקשר שלך.':ar?'هل تعرف هذا الرقم؟ تحقق من جهات اتصالك.':'Do you know this number? Check your contacts.'):codeOk===true?(same?(he?'ℹ️ אותו מספר שהזמנת - לא מאומת (SH✡MER לא יכול להוכיח שהמספר שלהם)':ar?'ℹ️ نفس الرقم الذي دعوته - غير مُتحقَّق منه':'ℹ️ Same number you invited - unverified (SH✡MER cannot prove the number is theirs)'):inv.acceptedPh?(he?'⚠️ הקישור נפתח ממספר אחר מזה שהזמנת':ar?'⚠️ فُتح الرابط من رقم مختلف عن الذي دعوته':'⚠️ The link was opened from a different number than the one you invited'):(he?'⚠️ לא ניתן לאמת את המספר שלהם':'⚠️ Their number could not be verified'))
                           :(he?'⚠️ לא הוזן הקוד שלך - ייתכן שזה לא הם':ar?'⚠️ لم يُدخل رمزك - قد لا يكون هذا هو الشخص':'⚠️ Your code was not entered - this may not be them');
     bar.innerHTML='<span class="nudge-tx" style="font-weight:800">'+(he?'מישהו אישר את ההזמנה שלך':ar?'وافق أحدهم على دعوتك':'Someone accepted your invite')+'</span>'
       +'<span class="nudge-tx"><b>'+ESC(inv.acceptedName||(he?'ללא שם':ar?'بلا اسم':'No name'))+'</b>'+(ph?(' · <span dir="ltr">+'+ESC(ph)+'</span>'):'')+(p.name?('<br><small>'+(he?'הזמנת את: ':ar?'دعوت: ':'You invited: ')+ESC(p.name)+'</small>'):'')+'<br><small>'+note+'</small></span>'
