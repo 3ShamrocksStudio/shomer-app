@@ -105,7 +105,7 @@ async def scene(b,name,js=None,wait=1800,video=False,after=None,people=None,vh=6
         if video: await pg.wait_for_timeout(800); await cast_stop(st,name)
         await ctx.close()
     except Exception as e: log(name,"FAILED",str(e)[:300])
-SET="shomers"   # "shomers" = My SHOMERs rows, 2 mutual + 1 waiting (30 Dec); "he2" = alert screens from the launch set; "inc", "he", "en" = older sets
+SET="shomers"   # "shomers" = My SHOMERs rows, 2 mutual + 1 waiting for confirmation, legend dismissed (30 Dec); "he2" = alert screens from the launch set; "inc", "he", "en" = older sets
 async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(args=["--no-sandbox","--disable-dev-shm-usage","--autoplay-policy=no-user-gesture-required"])
@@ -123,8 +123,8 @@ async def main():
         if SET=="shomers":
             # invented people, placed out at sea off the coast (no real address); one waiting invite
             JS="""()=>{ var n=Date.now(); var ms=SS.circleMembers||[]; var g=gdState();
-              ms.forEach(function(m,i){ if(i<2){ m.registered=true; m.live=true; m.seeThem=true; m.shareTo=true; m.ts=n; } else { m.pending=true; m.via='link'; m.registered=false; m.live=false; m.partnerUid=null; m.lat=null; m.lng=null; } });
-              (g.pairs||[]).forEach(function(p,i){ if(i>=2){ p.pending=true; p.via='link'; p.linked=false; p.partnerUid=null; p.live=false; } }); try{ delete FB._peer['u2']; }catch(e){}
+              ms.forEach(function(m,i){ if(i<2){ m.registered=true; m.live=true; m.seeThem=true; m.shareTo=true; m.ts=n; } else { m.awaitConfirm=true; m.registered=true; m.live=false; m.seeThem=false; m.ts=n; } });
+              try{ delete FB._peer['u2']; }catch(e){} SS.cmLeg={n:3,off:true};
               try{saveStore()}catch(e){} op('sh-circles'); try{renderCircles()}catch(e){}
               return 'ok '+ms.length; }"""
             SCROLL="""()=>{ var r=document.querySelectorAll('#sh-circles .cm-row'); if(!r.length) return 'no rows'; r[r.length-1].scrollIntoView({block:'end'}); var sc=r[0].closest('.sh-body,.sh-scroll,.sheet,.sh'); return 'rows '+r.length; }"""
