@@ -1,0 +1,96 @@
+"""Is "connected" true on both phones? Every way a link can be one-sided, and whether an SOS gets through in each.
+Dad = the one who invites, Son = the one who opens the invite. Real taps, database emulator, live rules.
+Usage: python3 tools/ft/link.py he|en|ar   (c) 2026 3Shamrocks Studio (Dave Markovich)."""
+import asyncio, sys, time, traceback
+from ft_lib import *
+L=sys.argv[1]; ONLY=sys.argv[2:]
+T=lambda he,en,ar:{'he':he,'en':en,'ar':ar}[L]
+CONN=re.compile(T(r'אתם מחוברים|כבר מחובר|כבר שומרים',r'You are connected|are connected$|Already connected|already guard',r'متصلان|متصل بالفعل'),re.M)
+WAITC=T('ממתין לאישור של','Waiting for','بانتظار تأكيد'); GONE=T('אין חיבור','Not connected','لا يوجد ربط'); HALF=T('לא מחוברים','Not connected','غير متصلين'); NET=T('אין חיבור כרגע','No connection right now','لا يوجد اتصال')
+SENTROW=T('עוד אף אחד לא הצטרף','Nobody has joined yet','لم ينضم أحد بعد'); ASKROW=T('צריך את האישור שלך','waiting for your yes','بانتظار تأكيدك'); NONE=T('לא נשלחה התרעה לאף שומר','No SHOMER was alerted','لم يُنبَّه أي حارس')
+card=lambda who:"!!document.getElementById('in-sos-%s')"%uid(who)
+OK="Object.defineProperty(window,'confirm',{value:function(){return true}});"
+def state(me,ph,**k):
+    s=st(L,SHOMER={"myName":me,"myCode":"","pairs":[]},circles=[{"id":"c1","name":"Family","type":"family"}],circleMembers=[],user={"name":me,"phone":ph,"ageBand":"18_39"},sosSalt="salt"+me,partnerSalts={},sos={'countdown':5}); s['inviteName']=me; s.update(k); return s
+async def new(b,me,ph,key=None,url=None,**k):
+    p=await phone(b,L,me=key or me,state=state(me,ph),url=url,init=OK,geo=('ok',31.905,35.012,0),**k); await ready(p); await p.evaluate(CATCH); return p
+async def invite(D,named=None):
+    """Dad's own invite button, up to the WhatsApp message; gives back the link that went out"""
+    if named: await D.evaluate("invNameSave('Dad');shareInvite({name:%s,phone:'972500000222'})"%json.dumps(named))
+    else:
+        await D.evaluate("invNameSave('Dad');shareInvite({name:'',phone:'',batch:true,prep:true}).then(function(r){r.commit();window.__link=r.txt;renderCircles();})")
+    t=await until(D,"window.__link||(__open.filter(function(u){return u.indexOf('wa.me')>0}).slice(-1)[0])",12); await D.evaluate("window.__link=null;__open.length=0"); t=urllib.parse.unquote(t or ''); m=re.search(r'[?&#]g=([^&#\s]+)[^\s]*',t); q=m.group(0)
+    g=re.search(r'[?&#]g=([^&#\s]+)',q).group(1); c=re.search(r'[?&#]c=(\d{4})',q); gb=re.search(r'[?&#]gb=([a-z0-9.]+)',q); return {'tok':g,'c':c and c.group(1) or '','gb':gb and gb.group(1) or ''}
+async def openlink(S,i):
+    """what a tap on the link in WhatsApp does: the app opens with that invite"""
+    await S.evaluate("(i)=>{ document.querySelectorAll('.sheet.open').forEach(function(e){cl(e.id)}); gdClose('gd-accept'); localStorage.setItem('shomer_pending_invite',JSON.stringify({tok:i.tok,nm:'Dad',code:i.c,gb:i.gb,ts:Date.now()})); gdCheckInviteParam(); }",i); await until(S,"document.getElementById('gd-accept').getAttribute('aria-hidden')==='false'&&gdInviteMsg._kind!=='loading'",10); await S.wait_for_timeout(700); return await scr(S)
+async def scr(S): return await S.evaluate("(function(){ var a=document.getElementById('gd-accept'), on=a.getAttribute('aria-hidden')==='false'; return {on:on,kind:gdInviteMsg._kind||'',title:on?document.getElementById('gd-ident-n').textContent:'',ph:on?document.getElementById('gd-ident-p').textContent:'',text:on?document.getElementById('gd-ident-hint').textContent:'',approve:on&&document.getElementById('gd-accept-yes').offsetHeight>0,toasts:(window.__toasts||[]).map(function(t){return t[0]}).slice(-3)}; })()")
+def said(v): return '\n'.join([v['title'],v['text']]+v['toasts'])
+async def approve(S):
+    await S.evaluate("(function(){var i=document.getElementById('gd-my-invname'); if(!i.value) i.value='Son';})()"); r=await tap(S,'#gd-accept-yes'); await until(S,"gdState().pairs.some(function(p){return p.linked&&p.partnerUid})",10); await S.wait_for_timeout(900); return r
+async def confirm(D):
+    if not await until(D,"!!document.getElementById('invconf-yes')",15): return 'Dad is never asked'
+    await D.wait_for_timeout(400); r=await tap(D,'#invconf-yes'); await until(D,"gdState().pairs.some(function(p){return p.linked})",8); await D.wait_for_timeout(1500); return r
+async def rows(p): 
+    await p.evaluate("document.getElementById('gd-accept').getAttribute('aria-hidden')==='false'&&gdClose('gd-accept'); openCircles()"); await p.wait_for_timeout(1600); return await p.evaluate("Array.from(document.querySelectorAll('#circ-members .cm-row')).map(function(r){return r.innerText.replace(/\\s+/g,' ').trim();})")
+def srv(a,b): return bool(db('pairs/%s/%s'%(uid(a),uid(b))))
+async def sos(A,B,who):
+    """A sends a real SOS (emulator). Did B's phone show it, what did A's screen say"""
+    await A.evaluate("gdClose('gd-accept');document.querySelectorAll('.sheet.open').forEach(function(e){cl(e.id)});sosNativeCdOK=function(){return false};window._sosLastFire=0;triggerSOS('manual')"); await until(A,"sosPhase==='active'",12); got=bool(await until(B,card(who),14)); await A.wait_for_timeout(1500); tx=await A.evaluate("(document.querySelector('#sos-strobe .strobe-panel')||{innerText:''}).innerText.replace(/\\s+/g,' ')"); await tap(A,'.strobe-stop'); await until(A,"sosPhase==='idle'",8); await A.wait_for_timeout(2500); return got,tx
+async def both(S,D,n,want):
+    g1,t1=await sos(S,D,S.me); g2,t2=await sos(D,S,D.me)
+    print('REACH',n,'| the son\'s SOS reached dad:',g1,'| dad\'s SOS reached the son:',g2,'| son\'s screen:',t1[:110],'| dad\'s screen:',t2[:110],flush=True)
+    if want: ck(f'{n}: an SOS gets through both ways',g1 and g2,[g1,g2,t1,t2])
+    else: ck(f'{n}: an SOS does not get through, and both screens say so',not g1 and not g2 and NONE in t1 and NONE in t2,[g1,g2,t1,t2])
+async def shot(p,n): await p.screenshot(path=f'{OUT}/{L}-link-{n}.png')
+async def close(*ps):
+    for p in ps: ck('no page errors',not p.errs,p.errs[:3]); await p.context.close()
+async def couple(b,ok=True,named=None):
+    db('','DELETE'); D=await new(b,'Dad','972500000111'); i=await invite(D,named); S=await new(b,'Son','972500000222'); v=await openlink(S,i); r=await approve(S)
+    if ok: r2=await confirm(D); await until(S,"gdState().pairs.some(function(p){return p.linked&&!p.awaitConfirm})",15); await S.wait_for_timeout(2500); ck('a normal invite links both phones',r=='ok' and r2=='ok' and srv('Dad','Son') and srv('Son','Dad'),[v,r,r2,db('pairs')])
+    return D,S,i
+async def t_not_confirmed(b):
+    db('','DELETE'); D=await new(b,'Dad','972500000111'); i=await invite(D); q=await rows(D); await shot(D,'dad-invite-sent'); ck('dad sees that his invite went out and nobody joined yet',any(SENTROW in x for x in q),q); S=await new(b,'Son','972500000222'); v=await openlink(S,i); ck('the son sees who invites him',v['approve'] and v['title']=='Dad',v); await approve(S)
+    q=await rows(S); await shot(S,'son-waiting-list'); ck('son approved, dad not yet: his list says waiting, and that an SOS does not get through',any(WAITC in x and 'SOS' in x for x in q),q)
+    v=await openlink(S,i); await shot(S,'son-waiting'); ck('he opens the same link again: never "connected"',not CONN.search(said(v)),v); ck('it says who has to confirm, and what to tap',v['on'] and WAITC in v['title'] and 'Dad' in v['title'] and T('כן, חבר/י','Yes, connect','نعم، اربط') in v['text'],v)
+    q=await rows(D); await shot(D,'dad-asked'); a=await D.evaluate("(document.getElementById('invconf-bar')||{innerText:''}).innerText"); ck('dad is asked, in his language, and his list says someone waits for his yes',T('אישר את ההזמנה','accepted your invite','وافق شخص') in a and any(ASKROW in x and 'Son' in x for x in q),[a,q]); await both(S,D,'approved, not confirmed',False)
+    j=await invite(D); v=await openlink(S,j); ck('a second invite from dad: never "connected"',not CONN.search(said(v)),v)
+    await D.reload(wait_until='domcontentloaded'); await ready(D); await D.evaluate(CATCH); v=await openlink(S,i); r=await confirm(D); ok=await until(S,"gdInviteMsg._kind==='already'",15); v=await scr(S); await shot(S,'son-connected'); ck('dad says yes: the open screen turns to connected by itself, with his name and number',r=='ok' and ok and CONN.search(v['title']) and 'Dad' in v['title'] and '111' in v['ph'],[r,v]); await both(S,D,'confirmed',True); await close(D,S)
+async def t_removed(b):
+    D,S,i=await couple(b); q=await rows(D); await D.evaluate("removeMember(SS.circleMembers[0].id)"); await D.wait_for_timeout(1500); ck('dad removes the son: gone from his list and from the server',not await D.evaluate("SS.circleMembers.length") and not srv('Dad','Son'),q)
+    await S.reload(wait_until='domcontentloaded'); await ready(S); await S.evaluate(CATCH); await S.wait_for_timeout(3500); q=await rows(S); await shot(S,'son-one-sided-list'); ck('the son opens the app: his list says not connected, an SOS does not get through',any(HALF in x and 'SOS' in x for x in q),q); await S.wait_for_timeout(2500); ck('nobody was added back silently',not srv('Dad','Son') and not await D.evaluate("SS.circleMembers.length"))
+    await both(S,D,'dad removed the son',False); v=await openlink(S,i); await shot(S,'son-old-link'); ck('he opens the old link: never "connected"',not CONN.search(said(v)),v)
+    j=await invite(D); v=await openlink(S,j); await shot(S,'son-new-invite'); ck('a new invite from dad: he can approve it (the reported screen)',v['approve'] and v['title']=='Dad' and not CONN.search(said(v)),v)
+    if not v['approve']: await close(D,S); return
+    await approve(S); r=await confirm(D); await until(S,"gdState().pairs.some(function(p){return p.linked&&!p.awaitConfirm})",15); await S.wait_for_timeout(2500); q=[await rows(S),await rows(D)]; ck('linked again, one row on each phone',r=='ok' and srv('Dad','Son') and srv('Son','Dad') and len(q[0])==1 and len(q[1])==1 and HALF not in q[0][0],[r,q]); await both(S,D,'linked again by a new invite',True); await close(D,S)
+async def t_son_repairs(b):
+    D,S,i=await couple(b,named='Son'); await D.evaluate("removeMember(SS.circleMembers[0].id)"); await D.wait_for_timeout(1000); q=await rows(S); await until(S,"SS.circleMembers.some(function(m){return m.half})",8); await S.wait_for_timeout(600); await S.evaluate("document.querySelectorAll('#circ-members .cm-row').forEach(function(r){r.click()})"); await S.wait_for_timeout(500); await shot(S,'son-repair'); await S.evaluate("invNameSave('Son')"); r=await tap(S,'[data-a=reinvite]')
+    t=await until(S,"__open.filter(function(u){return u.indexOf('wa.me')>0}).slice(-1)[0]",10); t=urllib.parse.unquote(t or ''); m=re.search(r'[?&#]g=([^&#\s]+)',t); c=re.search(r'[?&#]c=(\d{4})',t); q=await rows(S); ck('one tap on "New invite" in the row opens a new invite to dad, nothing linked before he approves',r=='ok' and m and '972500000111' in t and len(q)==1 and not srv('Dad','Son') and not srv('Son','Dad'),[r,t[:200],q])
+    if not m: await close(D,S); return
+    v=await openlink(D,{'tok':m.group(1),'c':c and c.group(1) or '','gb':''}); await D.evaluate("document.getElementById('gd-my-invname').value='Dad'"); await tap(D,'#gd-accept-yes'); r=await confirm(S); await until(D,"gdState().pairs.some(function(p){return p.linked&&!p.awaitConfirm})",15); await D.wait_for_timeout(2500); q=[await rows(S),await rows(D)]; ck('dad approves, the son confirms: linked, one row on each phone',v['approve'] and r=='ok' and srv('Dad','Son') and srv('Son','Dad') and len(q[0])==1 and len(q[1])==1,[v,r,q,db('pairs')]); await both(S,D,'repaired from the son\'s phone',True); await close(D,S)
+async def t_reinstalled(b):
+    D,S,i=await couple(b); await D.context.close(); D=await new(b,'Dad','972500000111',key='Dad2'); q=await rows(D); ck('dad on a new phone: his list is empty',not q,q); await both(S,D,'dad reinstalled',None) if False else None
+    g,t=await sos(S,D,'Son'); print('REACH dad reinstalled | the son\'s SOS reached the new phone:',g,'| son\'s screen:',t[:120],flush=True); ck('the son\'s SOS does not reach the new phone (known: needs a new invite)',not g,[g,t])
+    j=await invite(D); v=await openlink(S,j); ck('a new invite from the new phone: he can approve it',v['approve'],v); await approve(S); r=await confirm(D); await until(S,"gdState().pairs.some(function(p){return p.linked&&!p.awaitConfirm})",15); await S.wait_for_timeout(2500); q=await rows(D); ck('linked with the new phone',r=='ok' and srv('Dad2','Son') and len(q)==1,[r,q]); await both(S,D,'new phone, new invite',True); await close(D,S)
+async def t_son_gone(b):
+    D,S,i=await couple(b); await S.evaluate("removeMember(SS.circleMembers[0].id)"); await S.wait_for_timeout(1200); await D.reload(wait_until='domcontentloaded'); await ready(D); await D.evaluate(CATCH); await D.wait_for_timeout(3500); q=await rows(D); ck('the son removed dad: dad\'s list says not connected',any(HALF in x for x in q),q); await both(S,D,'the son removed dad',False); ck('nobody was added back silently',not srv('Son','Dad')); await close(D,S)
+async def t_healthy(b):
+    D,S,i=await couple(b); v=await openlink(S,i); ck('really linked, same link again: says connected, and with whom',CONN.search(v['title'] or '') and 'Dad' in v['title'],v); j=await invite(D); v=await openlink(S,j); ck('really linked, another invite: says connected, and with whom',CONN.search(v['title'] or '') and 'Dad' in v['title'] and not v['approve'],v)
+    await S.context.set_offline(True); v=await openlink(S,i); await shot(S,'son-offline'); ck('no internet: says no connection, never "connected"',NET in v['title'] and not CONN.search(said(v)),v); await S.context.set_offline(False); await S.wait_for_timeout(9000); v=await scr(S); ck('internet back: the screen answers by itself',CONN.search(v['title'] or ''),v); v=await openlink(D,j); ck('dad opens his own link: his own invite',not CONN.search(said(v)),v)
+    q=[await rows(S),await rows(D)]; ck('both lists show a normal row, nothing about a broken link',len(q[0])==1 and HALF not in q[0][0] and not any(HALF in x for x in q[1]),q); await both(S,D,'really linked',True); await close(D,S)
+async def t_cancelled(b):
+    db('','DELETE'); D=await new(b,'Dad','972500000111'); i=await invite(D); await rows(D); r=await tap(D,'.inv-wait-b'); await D.wait_for_timeout(1500); q=await D.evaluate("document.querySelectorAll('#circ-members .cm-row').length"); S=await new(b,'Son','972500000222'); v=await openlink(S,i); ck('dad cancels his invite: the row goes, and the link says not found',r=='ok' and not q and not v['approve'] and not CONN.search(said(v)),[r,q,v]); await close(D,S)
+async def m():
+    import urllib.parse
+    start_server()
+    async with async_playwright() as pw:
+        b=await pw.chromium.launch(args=['--no-sandbox','--disable-gpu','--autoplay-policy=no-user-gesture-required'])
+        for n,f in list(globals().items()):
+            if not n.startswith('t_') or (ONLY and n[2:] not in ONLY): continue
+            print('---',n,flush=True)
+            try: await asyncio.wait_for(f(b),420)
+            except Exception as e: ck(n+' ran to the end',False,traceback.format_exc()[-500:])
+            for c in b.contexts: await c.close()
+        await b.close()
+import urllib.parse
+if __name__=='__main__': asyncio.run(m()); done('LINK '+L)

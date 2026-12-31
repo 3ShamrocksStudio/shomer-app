@@ -14,7 +14,7 @@ jobs:
     timeout-minutes: 30
     strategy:
       fail-fast: false
-      matrix: { lang: [he, en, ar], src: [live], part: [1, 2] }
+      matrix: { lang: [he, en, ar], src: [next], part: [1, 2] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -72,7 +72,7 @@ jobs:
     timeout-minutes: 45
     strategy:
       fail-fast: false
-      matrix: { lang: [he, en, ar], dev: [android, iphone], src: [live] }
+      matrix: { lang: [he, en, ar], dev: [android, iphone], src: [next] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -123,13 +123,31 @@ jobs:
           python3 -u tools/ft/site.py ${{ matrix.size }} 2>&1 | tee /tmp/log | grep -v '^PASS' || true
           echo "=== $(grep -c '^PASS' /tmp/log) passed"; bash .github/demo/netwall.sh report
       - *pics
+  link:   # "connected" only when both phones hold the link
+    if: contains(github.event.head_commit.message,'[link]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: { lang: [he, en, ar], src: [next, live] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: main, path: _live }
+      - *setup
+      - name: Linked on both sides, or not
+        env: { FT_ROOT: _live, FT_OUT: out }
+        run: |
+          python3 -u tools/ft/link.py ${{ matrix.lang }} 2>&1 | tee /tmp/log | grep -v '^PASS' || true
+          echo "=== $(grep -c '^PASS' /tmp/log) passed"; bash .github/demo/netwall.sh report
+      - *pics
   truth:   # what an SOS says about itself: only what really happened
     if: contains(github.event.head_commit.message,'[truth]')
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     strategy:
       fail-fast: false
-      matrix: { lang: [he, en, ar], src: [live] }
+      matrix: { lang: [he, en, ar], src: [next] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -147,7 +165,7 @@ jobs:
     timeout-minutes: 25
     strategy:
       fail-fast: false
-      matrix: { lang: [he, en, ar], dev: [android, iphone], src: [live] }
+      matrix: { lang: [he, en, ar], dev: [android, iphone], src: [next] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
