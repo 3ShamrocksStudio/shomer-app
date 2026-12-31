@@ -1391,6 +1391,7 @@ body.sos-live .rd-say-fab{display:none}
 .ga-btn b{display:block;font-size:15.5px;font-weight:900}.ga-btn small{display:block;font-size:12px;opacity:.9;margin-top:2px}
 .ga-bi{display:inline-flex;flex:0 0 auto}
 .ga-check{background:#1670E0}.ga-alert{background:#D98A00}.ga-alarm{background:#D93B3B}
+#ga-pick .ga-alert,#ga-pick .ga-alert b,#ga-pick .ga-alert small{color:#1A1204;opacity:1}#ga-pick .ga-check small{color:#fff;opacity:1}   /* full test, 31 Dec 2026: white on orange was 2.5:1 */
 .ga-stop{width:100%;margin-top:12px;padding:12px;border-radius:12px;border:1.5px solid var(--b2);background:transparent;color:var(--tx0);font-family:inherit;font-weight:800;cursor:pointer}
 .ga-ov{position:fixed;inset:0;z-index:9600;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(6,15,30,.92)}
 .ga-ov.lv-alert{background:rgba(120,70,0,.94);animation:gaPulse 1.2s infinite}
@@ -2111,7 +2112,7 @@ body.otp-active .ob-steps{display:none!important;}
  </button>
  <button class="ddr ddr-rep" onclick="navTo('rep');closeDD()" role="menuitem">
   <div class="dd-ic c-rep" style="color:#E05020" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2 2 0 0 0-3-3L5 17Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M14 7l3 3" fill="none" stroke="currentColor" stroke-width="2"/></svg></div>
-  <span id="dd-rep" data-he="דיווח SH✡MER" data-en="SH✡MER Report" style="color:#E05020;font-weight:700">דיווח SH✡MER</span>
+  <span id="dd-rep" data-he="דיווח SH✡MER" data-en="SH✡MER Report" style="color:#F2794A;font-weight:700">דיווח SH✡MER</span>
  </button>
  <div class="dd-sep"></div>
  <button class="ddr ddr-circ" onclick="op('sh-circles');closeDD()" role="menuitem">
@@ -5827,6 +5828,7 @@ function applyTranslations(){
      _d0.style.display='block'; } }catch(e){}
  const phone=document.getElementById('ob-phone');if(phone)phone.placeholder=T('ob_phone');
  const nmInp=document.getElementById('ob-name');if(nmInp)nmInp.placeholder=currentLang==='he'?'שם פרטי':currentLang==='ar'?'الاسم الأول':currentLang==='ru'?'Имя':currentLang==='fr'?'Prénom':currentLang==='am'?'የመጀመሪያ ስም':'First name';
+ const pinv=document.getElementById('prof-invname');if(pinv)pinv.placeholder=currentLang==='he'?'למשל: דוד מרקוביץ׳':currentLang==='ar'?'مثال: ديفيد ماركوفيتش':'For example: David Markovich';
  setText('name-hint-txt',currentLang==='he'?'נוצר אוטומטית - אפשר לערוך':'Auto-generated - tap to edit');
  setText('ob-why',T('ob_why'));
  setText('ob-h1',T('ob_h1')); setText('ob-d1',T('ob_d1'));
@@ -11302,7 +11304,7 @@ function renderArrivals(){
   var html='';
   for(var i=0;i<ARR_G;i++){
     var sel=A['g'+i]||{};
-    var opts='<option value="">'+(he?'בחר שומר':'Choose SHOMER')+'</option>'
+    var opts='<option value="">'+(he?'בחר שומר':currentLang==='ar'?'اختر حارسًا':'Choose SHOMER')+'</option>'
       + members.filter(function(m){ return _taken[m.id]==null||_taken[m.id]===i; }).map(function(m){
           return '<option value="'+m.id+'"'+(sel.mid===m.id?' selected':'')+'>'+ESC(m.name||'')+'</option>';
         }).join('');
@@ -11317,8 +11319,8 @@ function renderArrivals(){
          +  '</div>';
     }
     html+='<div class="arr-slot">'
-       +  '<div class="arr-hd"><span class="arr-lbl">'+(he?('שומר '+(i+1)):('SHOMER '+(i+1)))+'</span>'
-       +  '<select class="arr-sel" data-g="'+i+'">'+opts+'</select></div>'
+       +  '<div class="arr-hd"><span class="arr-lbl">'+((he?'שומר ':currentLang==='ar'?'حارس ':'SHOMER ')+(i+1))+'</span>'
+       +  '<select class="arr-sel" data-g="'+i+'" aria-label="'+(he?'בחירת שומר/ת':currentLang==='ar'?'اختيار حارس':'Choose a SHOMER')+'">'+opts+'</select></div>'
        +  '<div class="arr-rows">'+rows+'</div>'+'<button class="arr-add" type="button" data-g="'+i+'">'+(currentLang==='he'?'+ הוסף מיקום':currentLang==='ar'?'+ أضف موقعًا':'+ Add a place')+'</button>'
        +  '</div>';
   }
@@ -20423,7 +20425,8 @@ html[dir="rtl"] .sh-back svg{transform:scaleX(-1)}
    check-in note belong to the open card, where there is room to read them */
 #circ-members .cm-card:not(.open) .cm-rel,
 #circ-members .cm-card:not(.open) .cm-ga{display:none}
-#circ-members .cm-status{flex:0 1 auto;max-width:46%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#circ-members .cm-status{flex:0 1 auto;max-width:100%;white-space:normal}
+#circ-members .cm-main{flex-wrap:wrap;row-gap:3px}   /* full test, 31 Dec 2026: name and status were cut on a small phone; now the status drops to its own line */
 #circ-members .cm-card.open .cm-main{flex-wrap:wrap}
 #circ-members .cm-card.open .cm-status{max-width:100%}
 #circ-members .cm-chev{flex:0 0 auto;display:inline-flex;align-items:center;color:var(--tx3);
@@ -22119,6 +22122,7 @@ button,[role=button],.sos-btn,.smp-sos{touch-action:manipulation;}
    var t=AL[k]; if(!t) return;
    if(!el.hasAttribute('data-alk')) el.setAttribute('data-alk',k);
    var v=tr(t); if(el.getAttribute('aria-label')!==v) el.setAttribute('aria-label',v);
+   if(el.title&&(el._ttHe||/[\u0590-\u05FF]/.test(el.title))){ el._ttHe=1; if(el.title!==v) el.title=v; }   /* full test, 31 Dec 2026: the hover text stayed Hebrew */
   }catch(e){}
  }
  function nameIconButtons(root){
@@ -22135,6 +22139,9 @@ button,[role=button],.sos-btn,.smp-sos{touch-action:manipulation;}
   root.querySelectorAll('[aria-label],[data-alk]').forEach(labelEl);
   Object.keys(IDL).forEach(function(id){ var e=D.getElementById(id); if(e&&root.contains(e)) labelEl(e); });
   nameIconButtons(root);
+  /* full test, 31 Dec 2026: windows that a screen reader announced with no name */
+  var dl=Array.prototype.slice.call(root.querySelectorAll('[role=dialog],[role=alertdialog]')); if(root.nodeType===1&&/dialog$/.test(root.getAttribute('role')||'')) dl.push(root);
+  dl.forEach(function(d){ if(d._nm!==1&&(d.hasAttribute('aria-label')||d.hasAttribute('aria-labelledby'))) return; var h=d.querySelector('h1,h2,h3,.sh-ttl,.mng-hd span,[class*=ttl],[class*=title],b')||d, t=(h.textContent||'').replace(/\s+/g,' ').trim().slice(0,80); if(t){ d._nm=1; if(d.getAttribute('aria-label')!==t) d.setAttribute('aria-label',t); } });
   root.querySelectorAll('.lbtn[data-setlang],.olb[data-setlang]').forEach(function(b){ var c=b.getAttribute('data-setlang'); if(LANGN[c]) b.setAttribute('aria-label',LANGN[c]); b.setAttribute('aria-pressed',b.classList.contains('on')?'true':'false'); });
   root.querySelectorAll('.sh-ttl').forEach(function(h){ if(!h.hasAttribute('role')){ h.setAttribute('role','heading'); h.setAttribute('aria-level','2'); } });
   fixControls(root);
