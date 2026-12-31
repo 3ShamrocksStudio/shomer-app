@@ -14,19 +14,21 @@ def ck(n,ok,x=None): R.append((n,bool(ok))); print(('PASS ' if ok else 'FAIL ')+
 def note(n,x=None): print('NOTE '+n+('' if x is None else '  '+json.dumps(x,ensure_ascii=False)[:600]),flush=True)
 def b64(o): return base64.urlsafe_b64encode(json.dumps(o).encode()).decode().rstrip('=')
 def tok(u,life=3600): t=int(time.time()); return b64({'alg':'none','typ':'JWT'})+'.'+b64({'sub':u,'user_id':u,'iat':t,'auth_time':t,'exp':t+life,'aud':'shomergency','iss':'https://securetoken.google.com/shomergency','firebase':{'sign_in_provider':'anonymous','identities':{}}})+'.'
-def page_src():
-    s=open(ROOT+'/shomer.html',encoding='utf8').read()
+def page_src(f='shomer.html'):
+    s=open(ROOT+'/'+f,encoding='utf8').read()
     for a,b in ((r"databaseURL: '[^']+'","databaseURL: 'http://127.0.0.1:9000'"),(r'const TWILIO_BASE="[^"]+"','const TWILIO_BASE="%s"'%U[:-1]),(r'const INVITE_BASE="[^"]+"','const INVITE_BASE="%s"'%U[:-1]),
         (r'window\.firebase\.initializeApp\(window\.SHOMER_FB\);',"{ window.firebase.initializeApp(window.SHOMER_FB); window.firebase.auth().useEmulator('%s',{disableWarnings:true}); }"%U[:-1])):
         s,n=re.subn(a,lambda m:b,s); assert n>=1,a
     return s.encode()
-SRC=page_src(); N=[0]; LOCK=threading.Lock()
+SRC=page_src(); OLD=os.path.exists(ROOT+'/shomer-old.html') and page_src('shomer-old.html')   # the version before, for two phones that are not updated together
+N=[0]; LOCK=threading.Lock()
 class H(http.server.SimpleHTTPRequestHandler):
     def __init__(s,*a,**k): super().__init__(*a,directory=ROOT,**k)
     def log_message(s,*a): pass
     def out(s,b,t='application/json',c=200): s.send_response(c); s.send_header('Content-Type',t); s.send_header('Content-Length',str(len(b))); s.end_headers(); s.wfile.write(b)
     def do_GET(s):
         if s.path.split('?')[0]=='/shomer.html': return s.out(SRC,'text/html; charset=utf-8')
+        if OLD and s.path.split('?')[0]=='/shomer-old.html': return s.out(re.sub(rb"APP_VER ?= ?(['\"])v\d+",lambda m:b"APP_VER="+m.group(1)+re.search(rb"APP_VER ?= ?['\"](v\d+)",SRC).group(1),OLD),'text/html; charset=utf-8')
         super().do_GET()
     def do_POST(s):
         d=s.rfile.read(int(s.headers.get('Content-Length') or 0)).decode(); p=s.path
