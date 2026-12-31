@@ -1,5 +1,5 @@
 diff --git a/shomer.html b/shomer.html
-index 5b3f6cf..87b4488 100644
+index a0d9e20..0f2b67c 100644
 --- a/shomer.html
 +++ b/shomer.html
 @@ -1836,6 +1836,10 @@ body.otp-active .ob-steps{display:none!important;}
@@ -299,7 +299,7 @@ index 5b3f6cf..87b4488 100644
  }
  function showInvitePanel(name, phone, token, code, notOnApp){
    var he=currentLang==='he';
-@@ -14162,10 +14274,12 @@ function gdDeclineInvite(){
+@@ -14164,10 +14276,12 @@ function gdDeclineInvite(){
       doesn't sit on "waiting for approval" forever. */
    if(tok && !kind && FB.ready && FB._authReady){ try{ fbRestWrite('PATCH','invites/'+tok,{declinedBy:FB.uid,declinedTs:Date.now()}); }catch(e){} }
    gdAcceptInvite._tok=null;
@@ -313,7 +313,7 @@ index 5b3f6cf..87b4488 100644
    try{ toast(currentLang==='he'?'החיבור לא הושלם. בדוק/י חיבור לאינטרנט ופתח/י שוב את קישור ההזמנה.':currentLang==='ar'?'لم يكتمل الربط. تحقق من الإنترنت وافتح رابط الدعوة مجددًا.':'The link did not complete. Check your internet and open the invite link again.','amb'); }catch(e){} }
  function gdConnect(tok,nm,fromLink){
   if(!gdRequireConsent(()=>gdConnect(tok,nm,fromLink))) return; // explicit opt-in before sharing
-@@ -14177,13 +14291,14 @@ function gdConnect(tok,nm,fromLink){
+@@ -14179,13 +14293,14 @@ function gdConnect(tok,nm,fromLink){
   simLat:TLV[0]+(Math.random()-.5)*.02,simLng:TLV[1]+(Math.random()-.5)*.02}; g.pairs.push(p); }
   else { p.pending=false; if(nm&&!p.name)p.name=nm; }
   // real backend link: record the mutual pairing in RTDB (binds the two accounts)
@@ -330,7 +330,7 @@ index 5b3f6cf..87b4488 100644
  }
  /* ══ ADD MY SHOMER BY PHONE ══
     Only a real, registered SHOMER user can be added (verified via the hashed-phone
-@@ -14647,7 +14762,7 @@ function gdConsentAgree(){
+@@ -14649,7 +14764,7 @@ function gdConsentAgree(){
   toast(currentLang==='he'?'✓ הסכמת לשיתוף מיקום - ניתן לבטל בכל עת':'✓ Location sharing on - you can stop anytime','grn');
   const cb=_consentCb; _consentCb=null; if(cb)cb();
  }
@@ -339,7 +339,7 @@ index 5b3f6cf..87b4488 100644
  
  /* Static-label translations for the compliance UI (he/en). */
  function legalApplyI18n(){
-@@ -14657,7 +14772,7 @@ function legalApplyI18n(){
+@@ -14659,7 +14774,7 @@ function legalApplyI18n(){
   const obd=document.getElementById('ob-disclaimer-txt'); if(obd)obd.innerHTML=he
   ?'<strong>שומר אינו תחליף לשירותי חירום.</strong> זהו כלי לבטיחות אישית ושיתוף מיקום. במצב חירום אמיתי חייגו <b>100</b> (משטרה) · <b>101</b> (מד״א) · <b>102</b> (כבאות). שומר אינו מתקשר לרשויות עבורך.'
   :ar?'<strong>شومير ليس بديلاً عن خدمات الطوارئ.</strong> هو أداة للسلامة الشخصية ومشاركة الموقع. في حالة طوارئ حقيقية اتصل بـ <b>100</b> (الشرطة) · <b>101</b> (نجمة داوود الحمراء) · <b>102</b> (الإطفاء). شومير لا يتصل بالسلطات نيابةً عنك.'
@@ -348,7 +348,7 @@ index 5b3f6cf..87b4488 100644
   /* v274 GLOBAL: same sentence, local numbers when the user is outside Israel */
   try{ if(obd && !emIsIL()){ const _n=emergencyNums(), _a=emLabels().a; obd.innerHTML=obd.innerHTML.replace('<b>100</b>','<b>'+ESC(_n.p)+'</b>').replace('<b>101</b>','<b>'+ESC(_n.a)+'</b>').replace('<b>102</b>','<b>'+ESC(_n.f)+'</b>').replace(/\((MDA|מד״א|نجمة داوود الحمراء)\)/,'('+_a+')'); } }catch(_e){}
   const oba=document.getElementById('ob-agree-txt'); if(oba)oba.innerHTML=he
-@@ -14665,7 +14780,7 @@ function legalApplyI18n(){
+@@ -14667,7 +14782,7 @@ function legalApplyI18n(){
   :ar?'أوافق على <button type="button" class="lnk-inline" onclick="openLegal(\'tos\')">شروط الاستخدام</button> و<button type="button" class="lnk-inline" onclick="openLegal(\'privacy\')">سياسة الخصوصية</button>. مشاركة الموقع تتم بالموافقة فقط.'
   :'I agree to the <button type="button" class="lnk-inline" onclick="openLegal(\'tos\')">Terms of Service</button> and <button type="button" class="lnk-inline" onclick="openLegal(\'privacy\')">Privacy Policy</button>. Location sharing is consent-only.';
   /* SAFETY-CRITICAL - emergency dialing instruction; native-Arabic review required */
@@ -357,7 +357,7 @@ index 5b3f6cf..87b4488 100644
   setText('disc-ttl',he?' כתב ויתור חירום':' Emergency disclaimer');
   setText('tos-ttl',he?'תנאי שימוש':arTr('Terms of Service'));
   setText('priv-ttl',he?'מדיניות פרטיות':arTr('Privacy Policy'));
-@@ -16461,7 +16576,7 @@ function gdConfirmNext(){ var q=gdConfirmNext._q||[], t;
+@@ -16463,7 +16578,7 @@ function gdConfirmNext(){ var q=gdConfirmNext._q||[], t;
    while((t=q.shift())){ var pp=gdPairByToken(t); if(pp&&pp.pending&&!pp.linked) break; }   /* skip anyone already handled or removed */
    if(t) setTimeout(function(){ try{ fbWatchApproval._recheck(t); }catch(e){} }, 400); }
  function gdConfirmAcceptance(p, inv, token, theirUid, codeOk){
@@ -366,7 +366,7 @@ index 5b3f6cf..87b4488 100644
    fbWatchApproval._busy=fbWatchApproval._busy||{}; if(fbWatchApproval._busy[token]) return; fbWatchApproval._busy[token]=1;
    var ph=String(inv.acceptedPhone||'').replace(/\D/g,'');
    var show=function(verified){
-@@ -16476,13 +16591,14 @@ function gdConfirmAcceptance(p, inv, token, theirUid, codeOk){
+@@ -16478,13 +16593,14 @@ function gdConfirmAcceptance(p, inv, token, theirUid, codeOk){
      var bar=document.createElement('div'); bar.id='invconf-bar'; bar.className='nudge-bar'; bar.style.zIndex='100001'; bar.setAttribute('data-tok',token);
      /* a registry stamp is first-come, not proof of the number - never call it "verified" */
      var same=!!(verified&&p.toPh&&inv.acceptedPh===p.toPh);
@@ -388,7 +388,7 @@ index 5b3f6cf..87b4488 100644
      document.body.appendChild(bar);
      document.getElementById('invconf-yes').onclick=function(){ bar.remove(); delete fbWatchApproval._busy[token]; p.confirmedBy=inv.acceptedBy; saveStore(); fbWatchApproval._recheck(token); gdConfirmNext(); };
      document.getElementById('invconf-no').onclick=function(){ bar.remove(); delete fbWatchApproval._busy[token]; gdRejectAcceptance(p, inv, token, false); gdConfirmNext(); };
-@@ -16500,11 +16616,11 @@ function gdWatchConfirm(p){
+@@ -16502,11 +16618,11 @@ function gdWatchConfirm(p){
      if(!(FB.ready&&FB._authReady)||document.visibilityState==='hidden'){ setTimeout(tick,5000); return; }
      fbRestGet('presence/'+p.partnerUid).then(function(){
        if(!p.awaitConfirm) return;
@@ -402,7 +402,7 @@ index 5b3f6cf..87b4488 100644
        try{ pushNotify(' SHOMER',(he?'חוברת לשומר/ת':'SHOMER connected'),'gd-pair'); }catch(e){}
        try{ fbSendMySalt(p.partnerUid); sosWatchPartners(); fbListenSOS(); fbWatchGuardianPresence(); }catch(e){}
      }).catch(function(){ setTimeout(tick,5000); });
-@@ -17373,11 +17489,11 @@ function packFit(s){ s=String(s||''); return s.length<=BUS_MAX ? s : s.slice(0,B
+@@ -17375,11 +17491,11 @@ function packFit(s){ s=String(s||''); return s.length<=BUS_MAX ? s : s.slice(0,B
  function cut(s,n){ return String(s||'').replace(/\|/g,' ').trim().slice(0,n); }
  function co(v){ return (typeof v==='number' && isFinite(v)) ? v.toFixed(4) : ''; }
  
@@ -416,7 +416,7 @@ index 5b3f6cf..87b4488 100644
  function unpackInvite(s){
    var p=String(s||'').split('|');
    return { name:p[0]||'', phone:p[1]||'', code:p[2]||'', salt:p[3]||'' };
-@@ -17848,7 +17964,7 @@ function showIncomingSOS(puid, nm, v, oldTs){
+@@ -17850,7 +17966,7 @@ function showIncomingSOS(puid, nm, v, oldTs){
    var old=document.getElementById('in-sos-'+puid); if(old) old.remove();
    try{ var _gb=document.getElementById('sos-incoming'); if(_gb && _gb.classList.contains('on')) dismissSosBanner(); }catch(e){}
    /* v282: an SOS clears the informational daily-question / tip cards - they sat over the route (approval prompts stay) */
@@ -425,7 +425,7 @@ index 5b3f6cf..87b4488 100644
    var d=document.createElement('div');
    d.id='in-sos-'+puid; d.className='in-sos';
    var ar=currentLang==='ar', _om=oldTs?Math.round((Date.now()-oldTs)/60000):0;   /* v350: Arabic card */
-@@ -18871,6 +18987,7 @@ function showGetAppBanner(){
+@@ -18873,6 +18989,7 @@ function showGetAppBanner(){
      /* Only on Android (APK is Android). iOS users see nothing (no APK for them yet). */
      var isAndroid = /Android/i.test(navigator.userAgent||'');
      if(!isAndroid) return;
@@ -433,7 +433,7 @@ index 5b3f6cf..87b4488 100644
      /* Respect dismissal for 7 days. */
      try{ var d=localStorage.getItem('shomerGetAppDismissed'); if(d && (Date.now()-parseInt(d,10) < 7*24*60*60*1000)) return; }catch(e){}
      if(document.querySelector('.getapp-banner')) return;
-@@ -19176,6 +19293,43 @@ function statsInitAnalytics(){
+@@ -19178,6 +19295,43 @@ function statsInitAnalytics(){
      }).catch(function(e){ fbLog('analytics SDK load failed (non-fatal):',(e&&e.message)||e); });
    }catch(e){}
  }
@@ -477,7 +477,7 @@ index 5b3f6cf..87b4488 100644
  function statsLogEvent(name,params){ try{ if(FB._analytics)FB._analytics.logEvent(name,params||{}); }catch(e){} }
  
  /* ── Private stats dashboard - open  ?stats=<passphrase> . Live from RTDB. ── */
-@@ -19207,6 +19361,10 @@ function statsOpen(){
+@@ -19209,6 +19363,10 @@ function statsOpen(){
     +'<div id="stats-updated" style="font-size:11px;color:#8c9bbd;margin-bottom:16px;direction:ltr;text-align:'+(rtl?'right':'left')+'">…</div>'
     +statsCard('stats-today', TT('פעילים היום','نشطون اليوم','Active today'), TT('משתמשים ייחודיים היום (DAU)','مستخدمون فريدون اليوم (DAU)','distinct users today (DAU)'),'#f5cb45')
     +statsCard('stats-installs', TT('התקנות','التثبيتات','Installs'), TT('סה"כ התקנות (הורדות)','إجمالي التثبيتات (التنزيلات)','total app installs ("downloads")'),'#5aa9ff')
@@ -488,7 +488,7 @@ index 5b3f6cf..87b4488 100644
     +'<button id="stats-refresh" style="width:100%;margin-top:8px;padding:12px;border:1px solid #8c9bbd44;border-radius:12px;background:#122850;color:#f5cb45;font-size:14px;font-weight:800">'+TT('רענון','تحديث','Refresh')+'</button>'
     +'<div style="font-size:10.5px;color:#6b7a9c;margin-top:14px;line-height:1.6;text-align:center">'+TT('מתעדכן כל 15 שניות · מספרים חיים מ-Firebase','يتحدّث كل 15 ثانية · أرقام حيّة من Firebase','auto-refreshes every 15s · live numbers from Firebase')+'</div>'
     +'</div>';
-@@ -19233,7 +19391,15 @@ async function statsRefresh(){
+@@ -19235,7 +19393,15 @@ async function statsRefresh(){
         than relabelled: the first cannot be answered without reading everyone's live position,
         and the second only ever meant "rows in the phone-hash registry". What is left is what
         can be measured honestly - opened today, and installs. */
