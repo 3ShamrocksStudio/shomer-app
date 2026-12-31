@@ -1,0 +1,24 @@
+name: CPR share page test (local server, nothing sent)
+on:
+  push:
+    branches: [cpr-share-test-1231]
+permissions:
+  contents: write
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install playwright==1.49.1 && python -m playwright install --with-deps chromium webkit
+      - run: |
+          mkdir -p out; (python -m http.server 8899 --bind 127.0.0.1 >/dev/null 2>&1 &); sleep 2
+          python test.py | tee out/log.txt
+      - name: Save results to a branch
+        if: always()
+        run: |
+          cd out && git init -q && git checkout -q -b cpr-share-test-out-1231 && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m "CPR share page test results"
+          git push -f -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" cpr-share-test-out-1231
