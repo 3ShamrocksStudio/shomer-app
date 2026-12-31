@@ -16009,17 +16009,22 @@ function fbResolveSOS(id,safe){ if(FB.ready&&id&&FB._authReady&&!window._sosPrac
    no uid in key or row. Older rules: the old uid-keyed row. */
 function fbDashSos(type, lat, lng){
   if(lat==null||lng==null) return;
-  var _dsid=curSosId, _dl=SS.sosLive; if(FB._dashBusy===_dsid||(_dl&&_dl.id===_dsid&&_dl.fkOk)) return;   /* one council row per SOS, however often it is sent again */
-  FB._dashBusy=_dsid;
-  fbDashInit().then(function(){
-    if(sosEnded(_dsid)){ if(FB._dashBusy===_dsid) FB._dashBusy=null; return; }
-    if(FB._hb.mode!=='new'){ if(FB._dashBusy===_dsid) FB._dashBusy=null; return; }   /* v301: without an anonymous key, skip the public feed rather than key it by my account id */
-    var k=(SS.sosLive&&SS.sosLive.id===_dsid&&SS.sosLive.fk)||fbDashKey('sf_'); FB._sosFeedKey=k;
-    try{ if(SS.sosLive&&SS.sosLive.id===curSosId){ SS.sosLive.fk=k; saveStore(); } }catch(e){}   /* v268: a reload must still resolve THIS dashboard row */
-    fbRlPoint('sf',k).then(function(ok){ if(ok===false) throw new Error('sos marker limit'); return fbRestWrite('PUT','dashown/'+k, FB.uid); }).then(function(){   /* audit 1210: one new SOS marker per 60 s (rules) */
-      return fbRestWrite('PUT','dashfeed/'+k,{type:String(type||'sos'),lat:+(+lat).toFixed(2),lng:+(+lng).toFixed(2),ts:Date.now(),status:'active'});
-    }).then(function(){ if(FB._dashBusy===_dsid) FB._dashBusy=null; if(SS.sosLive&&SS.sosLive.id===_dsid){ SS.sosLive.fkOk=1; saveStore(); } if(sosEnded(_dsid)){ sosStopAdd({fks:[k]}); sosStopFlush(); } }).catch(function(){ if(FB._dashBusy===_dsid) FB._dashBusy=null; });
-  });
+  /* full test + Command thread, 31 Dec 2026: one lost request used to mean the council never saw this SOS. One row per SOS: the same
+     key and the same start time are tried again while it is live, also after a restart; if it ended meanwhile the row is closed. */
+  var sid=curSosId, L=SS.sosLive, n=0, live=function(){ return !!(SS.sosLive&&SS.sosLive.id===sid); };
+  if(!live()||L.fkOk||FB._dashBusy===sid) return; FB._dashBusy=sid; if(!L.fkTs) L.fkTs=Date.now();
+  var k=L.fk||null, done=function(){ if(FB._dashBusy===sid) FB._dashBusy=null; };
+  (function go(){
+    if(!live()){ done(); return; }
+    fbDashInit().then(function(){
+      if(FB._hb.mode!=='new'){ done(); return; }   /* v301: without an anonymous key, skip the public feed rather than key it by my account id */
+      if(!k) k=fbDashKey('sf_'); if(live()){ FB._sosFeedKey=k; L.fk=k; saveStore(); }   /* v268: a reload must still resolve THIS dashboard row */
+      return (L.fkStep>0?Promise.resolve():fbRlPoint('sf',k).then(function(ok){ if(ok===false) throw new Error('sos marker limit'); L.fkStep=1; }))   /* audit 1210: one new SOS marker per 60 s (rules) */
+        .then(function(){ return L.fkStep>1?null:fbRestWrite('PUT','dashown/'+k,FB.uid).then(function(){ L.fkStep=2; }); })
+        .then(function(){ return fbRestWrite('PUT','dashfeed/'+k,{type:String(type||'sos'),lat:+(+lat).toFixed(2),lng:+(+lng).toFixed(2),ts:L.fkTs,status:'active'}); })
+        .then(function(){ done(); if(live()){ L.fkOk=1; saveStore(); } else { sosStopAdd({fks:[k]}); sosStopFlush(); } });
+    }).catch(function(){ if(!live()){ done(); if(k){ sosStopAdd({fks:[k]}); sosStopFlush(); } return; } setTimeout(go,[3,5,10,20,40,61][Math.min(n++,5)]*1000); });
+  })();
 }
 /* Listen to MY SHOMERS' SOS records only (sos/<theirUid>) - never the whole tree, which
    exposed every SOS (with location) to any signed-in user. Called again whenever the
@@ -17604,13 +17609,14 @@ function sosRestore(id, ts){ try{ if(isReviewAccount()){ SS.sosLive=null; try{sa
   try{ trnClear(); }catch(e){}   /* v469: and the practice and help cards */
   sosPhase='active'; sosActive=true;
   try{ if(window.nativeSosTrackStart) nativeSosTrackStart(); }catch(e){}   /* v351: restored live SOS - background location again, for it only */
+  var _L0=(SS.sosLive&&SS.sosLive.id===id)?SS.sosLive:null;
   var _fk=(SS.sosLive&&SS.sosLive.id===id&&SS.sosLive.fk)||null;
   var _sil=!!(SS.sosLive&&SS.sosLive.id===id&&SS.sosLive.silent);
-  SS.sosLive={id:id, ts:ts||Date.now()}; if(_fk){ SS.sosLive.fk=_fk; FB._sosFeedKey=_fk; } if(_sil) SS.sosLive.silent=true; saveStore();
+  SS.sosLive={id:id, ts:ts||Date.now()}; if(_fk){ SS.sosLive.fk=_fk; FB._sosFeedKey=_fk; } ['fkTs','fkStep','fkOk'].forEach(function(x){ if(_L0&&_L0[x]) SS.sosLive[x]=_L0[x]; }); if(_fk&&!(_L0&&_L0.fkTs)) SS.sosLive.fkOk=1;   /* from the version before: that row is there */ if(_sil) SS.sosLive.silent=true; saveStore();
   window._sosSilent=_sil;
   /* an alarm that had not arrived before the restart goes out now, for a silent SOS too; one that is over 30 minutes old waits for "I still need help" */
   var _g0=SS.sosGa; if(_g0&&_g0.id&&!_g0.s){ _g0.s=id; _g0.left=[]; }   /* sent by the version before this one: it did arrive, never ring twice */
-  var _ring=function(){ try{ if(sosPhase!=='active'||curSosId!==id) return; if(SS.sosGa&&SS.sosGa.s===id) sosGaSend(); else fbAlertPairedSos(); }catch(e){} };
+  var _ring=function(){ try{ if(sosPhase!=='active'||curSosId!==id) return; if(SS.sosGa&&SS.sosGa.s===id) sosGaSend(); else fbAlertPairedSos(); if(userLat!=null) fbDashSos('sos',userLat,userLng); }catch(e){} };
   if(!(ts && (Date.now()-ts)>SOS_OLD_MS)) setTimeout(_ring,800);
   try{ if(!(SS.sosHistory||[]).some(function(e){return e.id===id;})) SS.sosHistory.push({id:id,ts:ts||Date.now(),lat:userLat,lng:userLng,trigger:'restored',resolution:'pending',broadcast:true,type:'unknown',typeState:'unclassified',classifiedBy:null}); saveStore(); }catch(e){}
   if(_sil){ var _o=ts && (Date.now()-ts)>SOS_OLD_MS; SOSBUS.live=true; SOSBUS.hbOff=!!_o; try{ sosWatchMyResponders(); }catch(e){} try{ sosWatchStandDown(); }catch(e){} if(!_o) sosHeartbeat(true); return; }   /* silent SOS survives a reload - still invisible */
@@ -17660,7 +17666,7 @@ function sosStopSave(safe){ try{
   try{ if(FB.uid&&FB._authReady) ch.push(sosChan(FB.uid,sosSalt())); if(SOSBUS.chan) ch.push(SOSBUS.chan); }catch(e){}
   /* someone this alarm never reached may still be ringing from the one before: that one is the one to stop */
   if(G&&G.id) (G.to||[]).forEach(function(u){ if((G.left||[]).indexOf(u)<0||!P[u]) ga[u]=G.id; });
-  sosStopAdd({ids:[curSosId||L.id],fks:[FB._sosFeedKey||L.fk],ch:ch,ga:ga,safe:!!safe}); return true;
+  sosStopAdd({ids:[curSosId||L.id],fks:[L.fk,FB._sosFeedKey],ch:ch,ga:ga,safe:!!safe}); return true;
 }catch(e){ return false; } }
 function sosStopFlush(){
   if(_sosStopRun) return _sosStopRun;
