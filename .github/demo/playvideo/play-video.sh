@@ -32,11 +32,11 @@ PY
 }
 # a real tap where the element is (so the touch shows), checked; a script click only if the tap missed
 WVTOP=0
-tapEl(){ local id=$1 cond=$2; read X Y IH <<< "$(py rect $id | tail -1)"
+tapEl(){ local id=$1 cond=$2; read X Y IH <<< "$(py rect "$id" | tail -1)"
   if [ -n "$Y" ] && [ "$X" != none ]; then adb shell input tap $X $((Y + WVTOP)); log "tap $id at $X $((Y + WVTOP))"; sleep 1.2; fi
   [ -z "$cond" ] && return 0
   [ "$(py is "$cond" | tail -1)" = true ] && return 0
-  log "tap on $id missed: script click"; py click $id; sleep 1; }
+  log "tap on $id missed: script click"; py click "$id"; sleep 1; }
 # the "Need help? Tap here" notification and the practice notification are ours; everything else is snoozed for the video
 quiet(){ adb shell dumpsys notification --noredact > $OUT/notif-dump.txt
   grep -oE 'key=[^ ]+' $OUT/notif-dump.txt | sed -E 's/^key=//; s/[:,)]+$//' | sort -u > $OUT/notif-keys.txt
