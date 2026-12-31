@@ -616,7 +616,7 @@ body.sheet-open #loc-bar{display:none;}   /* v471: "location is off" never cover
 .ss-type.sel{background:#fff;border-color:#fff;}
 .ss-type.sel .ic{color:var(--tc,#CC1426);}
 .ss-main{flex:1;min-width:0;}
-.ss-t{color:#fff;font-size:12px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ss-t{color:#fff;font-size:12px;line-height:1.25;font-weight:800;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .ss-s{color:rgba(255,255,255,.72);font-size:10px;margin-top:2px;}
 .ss-x{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.32);border-radius:var(--r8);padding:6px 13px;color:#fff;font-size:11px;font-weight:700;white-space:nowrap;flex-shrink:0;}
 .ss-x:hover{background:rgba(255,255,255,.28);}
@@ -3326,7 +3326,7 @@ body.otp-active .ob-steps{display:none!important;}
     <div class="gd-ident-av" id="gd-ident-av">?</div>
     <div class="gd-ident-n" id="gd-ident-n">-</div>
     <div class="gd-ident-p" id="gd-ident-p" dir="ltr"></div>
-    <div class="gd-ident-hint" id="gd-ident-hint">מכיר/ה את המספר הזה?</div>
+    <div class="gd-ident-hint" id="gd-ident-hint" data-he="מכיר/ה את המספר הזה?" data-en="Do you know this number?" data-ar="هل تعرف هذا الرقم؟">מכיר/ה את המספר הזה?</div>
     <div class="gd-code-wrap">
       <div class="gd-code-lbl" id="gd-code-lbl" data-he="לא בטוח/ה מי זה? התקשר/י אליהם ובקש/י את קוד האימות" data-en="Not sure who this is? Call them and ask for the code" data-ar="لست متأكدًا من هو؟ اتصل به واطلب رمز التحقق">לא בטוח/ה מי זה? התקשר/י אליהם ובקש/י את קוד האימות</div>
       <input class="gd-code-in" id="gd-code-in" dir="ltr" inputmode="numeric" maxlength="4" placeholder="----" aria-label="קוד אימות">
@@ -5620,7 +5620,7 @@ function renderProfession(){
  // Localize chip labels
  document.querySelectorAll('#prof-grid .pl').forEach(el=>{
  const k=el.getAttribute('data-pl');
- if(k==='none'){el.textContent=currentLang==='he'?'ללא':'None';return;}
+ if(k==='none'){el.textContent=currentLang==='he'?'ללא':arTr('None');return;}
  el.textContent=profLabel(k);
  });
  // Profile badge
@@ -12335,9 +12335,9 @@ function renderManage(){
     var box=document.createElement('div'); box.className='mng-circ';
     var ms=membersOf(cc.id);
     box.innerHTML='<div class="mng-crow">'
-      +'<button class="mng-ed" title="'+(he?'שנה שם':'Rename')+'">'
+      +'<button class="mng-ed" title="'+(he?'שנה שם':arTr('Rename'))+'">'
       +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>'
-      +'<span class="mng-nm">'+ESC(cc.name)+'</span>'
+      +'<span class="mng-nm">'+ESC(_circName(cc)||cc.name)+'</span>'
       +'<span class="mng-n">'+ms.length+'</span></div>';
     var list=document.createElement('div'); list.className='mng-list';
     if(!ms.length){
@@ -12353,7 +12353,7 @@ function renderManage(){
       row.innerHTML='<span class="mng-mn">'+ESC(memberLabel(m,he,true))+'</span>'
         + (m.pending?'<span class="mng-p">'+(he?'ממתין':arTr('pending'))+'</span>':'')
         + sel
-        + '<button class="mng-del" title="'+(he?'הסר':'Remove')+'">'
+        + '<button class="mng-del" title="'+(he?'הסר':arTr('Remove'))+'">'
         + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button>';
       row.querySelector('.mng-move').onchange=function(ev){
         m.cid=ev.target.value; saveStore(); renderManage();
