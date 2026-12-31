@@ -1,0 +1,97 @@
+name: Play review video, lock-screen SOS (emulator, nothing sent)
+
+# 31 Dec: a 30 to 60 s screen recording for Google Play's review of the lock-screen SOS, on a simulated Android 14
+# phone (API 34), debug build of main's native code (the same as Play file 1.0.269) with this branch's own web files.
+# Settings > Safety & SOS, practise power + shake (3 tries), the "Need help? Tap here" notification, then the locked
+# phone: one power press + shake (emulator accelerometer) opens the 10 s countdown, Cancel closes it; a tap on the
+# lock-screen notification does the same. No SOS can reach anyone: triggerSOS is a counter, the test wall refuses
+# the live service for the whole run, and this phone has no SHOMERs. The film is printed into the log as base64
+# (VIDB64 lines). Two audio routes are tried side by side (pulse null sink, emulator wav driver).
+# (c) 2026 3Shamrocks Studio (Dave Markovich). All rights reserved.
+on:
+  push:
+    branches:
+      - 'locksos-e2e-video-1231'
+
+jobs:
+  video:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 80
+    strategy:
+      fail-fast: false
+      matrix:
+        audio: [pulse, wav]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - uses: actions/setup-java@v4
+        with: { distribution: 'zulu', java-version: '21' }
+      - name: Build debug APK (same native code as the store build)
+        working-directory: native
+        run: |
+          npm install
+          node scripts/copy-web.js
+          # v454 test build: load THIS branch's web layer (bundled), not the live site, and drop the
+          # hop back to the live site, so native and web are tested together before deploying.
+          node -e "const f='capacitor.config.json',c=JSON.parse(require('fs').readFileSync(f));delete c.server.url;delete c.server.errorPath;require('fs').writeFileSync(f,JSON.stringify(c,null,2))"
+          sed -i '/var LIVE=.https:\/\/www.shomer-app.co.il\/shomer.html./d' www/index.html
+          grep -c "var LIVE=" www/index.html || true; grep -o "var APP_VER='v[0-9]*'" www/index.html
+          npx cap add android
+          cd android
+          sed -i -E 's/minSdkVersion *= *[0-9]+/minSdkVersion = 24/; s/compileSdkVersion *= *[0-9]+/compileSdkVersion = 36/; s/targetSdkVersion *= *[0-9]+/targetSdkVersion = 36/' variables.gradle
+          sed -i -E 's#com\.android\.tools\.build:gradle:[0-9.]+#com.android.tools.build:gradle:8.11.1#' build.gradle
+          sed -i -E 's#gradle-[0-9.]+-all\.zip#gradle-8.13-all.zip#' gradle/wrapper/gradle-wrapper.properties
+          cd ..
+          npx cap sync android
+          SRC=shomer-android/android/app/src/main/java/il/co/shomerapp; DST=android/app/src/main/java/il/co/shomerapp
+          mkdir -p "$DST" && cp -v "$SRC"/*.java "$DST"/
+          mkdir -p android/app/src/main/res/raw && cp -v shomer-android/android/app/src/main/res/raw/* android/app/src/main/res/raw/ || true
+          mkdir -p android/app/src/main/res/drawable && cp -v shomer-android/android/app/src/main/res/drawable/ic_stat_shomer.xml android/app/src/main/res/drawable/ || true
+          cp -v android-config/google-services.json android/app/google-services.json || true
+          for d in xml values values-iw values-ar drawable-nodpi font; do mkdir -p android/app/src/main/res/$d; cp -v shomer-android/android/app/src/main/res/$d/shomer_* android/app/src/main/res/$d/ 2>/dev/null || true; done   # v455: a11y service config + strings
+          SHOMER_PLAYSAFE=1 node scripts/apply-manifest.js   # v458: test the play-safe build
+          grep -n "TTS_SERVICE\|SosCountdownActivity\|showWhenLocked" android/app/src/main/AndroidManifest.xml
+          cd android && ./gradlew assembleDebug --stacktrace
+          ls -la app/build/outputs/apk/debug/
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - run: pip install websocket-client pillow
+      - name: Tools (ffmpeg, and the audio sink for the pulse route)
+        run: |
+          mkdir -p video-out
+          sudo apt-get update -qq
+          if [ "${{ matrix.audio }}" = pulse ]; then
+            sudo apt-get install -y -qq ffmpeg pulseaudio pulseaudio-utils
+            pulseaudio --start --exit-idle-time=-1 || true; sleep 2
+            pactl load-module module-null-sink sink_name=shomer; pactl set-default-sink shomer; pactl info | head -20
+          else
+            which ffmpeg || sudo apt-get install -y -qq ffmpeg
+          fi
+      - name: Cut the live service off, for the whole run
+        run: bash .github/demo/netwall.sh on
+      - name: Film on the emulator
+        env:
+          AUDIO: ${{ matrix.audio }}
+          QEMU_AUDIO_DRV: ${{ matrix.audio == 'pulse' && 'pa' || 'wav' }}
+          QEMU_WAV_PATH: ${{ github.workspace }}/video-out/emu.wav
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          cores: 4
+          ram-size: 6144M
+          heap-size: 1024M
+          disable-animations: false
+          emulator-options: -no-window -no-snapshot -no-boot-anim -camera-back none -gpu guest -memory 6144
+          script: bash .github/demo/playvideo/play-video.sh
+      - name: Nothing got through
+        if: always()
+        run: bash .github/demo/netwall.sh report
+      - name: Print the film (base64)
+        if: always()
+        run: bash .github/demo/playvideo/print.sh
