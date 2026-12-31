@@ -8260,7 +8260,7 @@ function cancelCountdown(){
     cancel, so that a situation turning real right after a false alarm still sends - and the web
     side then dropped that report for twelve seconds, returning 'ok' so the native retry stopped
     too. Siren screaming, nobody notified. The mirror of the v370 fix, one layer up. */
- window._shakeFiredAt=0;
+ window._shakeFiredAt=0; setTimeout(sosRestoreSoon,600);
  const ov=document.getElementById('sos-cd');
  if(ov){ov.classList.remove('on');ov.setAttribute('aria-hidden','true');}
  const btn=document.getElementById('sos-btn');
@@ -8305,7 +8305,7 @@ function activateSOS(){
  curSosId='s'+Date.now();
  curSosType='unknown'; // SOS fires now; type is classified after, never blocking it
  /* v266: remember a REAL live SOS across an app kill / reload - it must come back on screen */
- try{ if(!practice){ SS.sosLive={id:curSosId, ts:Date.now()}; if(window._sosSilent) SS.sosLive.silent=true; SOSBUS.hbOff=false; window._sosNotSent=false; ciIntoSos(); } }catch(e){}
+ try{ if(!practice){ SS.sosLive={id:curSosId, ts:Date.now(), v:1}; if(window._sosSilent) SS.sosLive.silent=true; SOSBUS.hbOff=false; window._sosNotSent=false; ciIntoSos(); } }catch(e){}
  /* ⚠️ THE ALERT MUST LEAVE THE PHONE. Everything else is theatre without this. */
  try{ if(!practice) sosBroadcast(curSosId, curSosType); }catch(e){}
  // Log to persistent history. broadcast=false when rate-limited (alarm still helps the
@@ -8726,7 +8726,7 @@ function checkinMiss(){ var he=currentLang==='he'; SS.checkin.awaiting=false; sa
  try{pushNotify(he?'שומר - צ׳ק-אין הוחמץ':'SHOMER - missed check-in',he?'אפשר לשלוח SOS עבורם':'You can send an SOS on their behalf','checkin-miss');}catch(e){}
 }
 var _ciMissT=null, _ciMissBusy=false;
-function ciMissGot(M){ var ga={}; (M.all||[]).forEach(function(u){ if((M.to||[]).indexOf(u)<0) ga[u]=M.id; }); return ga; }
+function ciMissGot(M){ var ga={}; (M.all||[]).forEach(function(u){ if((M.to||[]).indexOf(u)<0||(M.maybe||{})[u]) ga[u]=M.id; }); return ga; }   /* maybe = the answer got lost on a live network: it may have arrived, so it is stopped too */
 function ciMissSay(k){ var M=SS.ciMiss; if(!M) return; setText('ci-miss-sub',k==='sent'?gaT('לא אישרת „הכל טוב?”. נשלחה התראה ל: '+M.names,'لم تؤكد «كل شيء بخير؟». أُرسل تنبيه إلى: '+M.names,'You didn\'t confirm. An alert was sent to '+M.names+'.'):gaT('אין חיבור. '+M.names+' עוד לא יודעים. מנסים שוב. אפשר גם להתקשר אליהם.','لا اتصال. '+M.names+' لا يعلمون بعد. نحاول مجددًا. يمكنك أيضًا الاتصال بهم.','No connection. '+M.names+' don\'t know yet. Trying again. You can also call them.')); }
 function ciMissSend(){ var M=SS.ciMiss; if(!M||!M.to||!M.to.length) return;
  if(!_ciMissT) _ciMissT=setInterval(function(){ if(SS.ciMiss&&SS.ciMiss.to&&SS.ciMiss.to.length) ciMissSend(); else { clearInterval(_ciMissT); _ciMissT=null; } },12000);
@@ -8734,7 +8734,7 @@ function ciMissSend(){ var M=SS.ciMiss; if(!M||!M.to||!M.to.length) return;
  if(Date.now()-(M.ts||0)>2*3600000){ if(Object.keys(ciMissGot(M)).length) M.to=[]; else delete SS.ciMiss; try{saveStore();}catch(e){} return; }
  if(typeof FB==='undefined'||!FB.ready||!FB._authReady||!FB.uid){ ciMissSay(); return; }
  _ciMissBusy=true; var left=[], got={}, slow=setTimeout(function(){ if(SS.ciMiss===M) ciMissSay(); },5000);
- Promise.all(M.to.map(function(u){ return gaWrite(u,{name:gaMyName(),ts:Date.now(),level:'alert',id:M.id,why:'checkin'}).then(function(){ got[u]=M.id; gaOut()[u]={id:M.id,level:'checkin',ts:Date.now(),st:'sent',name:(memberByPair(u)||{}).name||''}; },function(){ left.push(u); }); })).then(function(){ _ciMissBusy=false; clearTimeout(slow);
+ Promise.all(M.to.map(function(u){ return gaWrite(u,{name:gaMyName(),ts:Date.now(),level:'alert',id:M.id,why:'checkin'}).then(function(){ got[u]=M.id; gaOut()[u]={id:M.id,level:'checkin',ts:Date.now(),st:'sent',name:(memberByPair(u)||{}).name||''}; },function(e){ left.push(u); if((e&&e.code==='timeout')||navigator.onLine!==false){ (M.maybe=M.maybe||{})[u]=1; if(SS.ciMiss!==M) got[u]=M.id; } }); })).then(function(){ _ciMissBusy=false; clearTimeout(slow);
   if(SS.ciMiss!==M){ sosStopAdd({ga:got}); if(sosRealLive()) sosReassert(); else sosStopFlush(); return; }   /* "I'm OK" or an SOS came while it was going out */
   M.to=left; try{saveStore();}catch(e){} ciMissSay(left.length?'':'sent'); });
 }
@@ -8786,7 +8786,7 @@ function resolveSOS(skipPin,opt){
  var proceed=function(){
   var _kept=false; try{ _kept=sosStopSave(!!opt.safe)===true; }catch(e){}   // first of all: written down, so it is tried until it arrives
   try{ if(!window._sosPractice) sosClearBroadcast(_kept); }catch(e){}   // only after the cancel code passed - a thief tapping SOS must not stand the guardians down
-  try{ delete SS.sosLive; saveStore(); var _rs=document.getElementById('sos-restore-bar'); if(_rs) _rs.remove(); }catch(e){}
+  try{ if(!window._sosPractice) delete SS.sosLive; saveStore(); var _rs=document.getElementById('sos-restore-bar'); if(_rs) _rs.remove(); }catch(e){}
   try{ if(!window._sosPractice) fbStopPairedSosAlarm(_kept); }catch(e){}   // v468: stand down the locked-phone alarm sent with this SOS
   try{ if(!window._sosPractice&&!_kept) fbResolveSOS(curSosId, !!opt.safe); }catch(e){}   // v262: close sos/<me> now too - guardians' alerts follow it (not only after the "how did it end" choice)
   if(opt.safe && !window._sosPractice){ try{ fbAlertPairedSafe(); }catch(e){} }   // v337: "false alarm - I'm OK" to my SHOMERs
@@ -8801,7 +8801,7 @@ function resolveSOS(skipPin,opt){
   var btn=document.getElementById('sos-btn');
   if(btn){btn.classList.remove('active');btn.setAttribute('aria-pressed','false');}
   document.getElementById('sos-strip').classList.remove('on');
-  if(window._sosPractice){ resolveAs('test'); toast(currentLang==='he'?'✓ התרגול הסתיים. כך מבטלים SOS אמיתי.':currentLang==='ar'?'✓ انتهى التمرين.':'✓ Practice done. That is how you stop a real SOS.','grn'); return; }
+  if(window._sosPractice){ resolveAs('test'); setTimeout(sosRestoreSoon,600); toast(currentLang==='he'?'✓ התרגול הסתיים. כך מבטלים SOS אמיתי.':currentLang==='ar'?'✓ انتهى التمرين.':'✓ Practice done. That is how you stop a real SOS.','grn'); return; }
   if(opt.safe){ resolveAs('accidental',true); sosStopSay(); return; }
   sosStopFlush();
   var ov=document.getElementById('sos-resolve');
@@ -15327,7 +15327,7 @@ function fbMergeIn(root,path,data){
    silently on an expired token. */
 function fbRestFetch(path,opt){
   /* full test, 31 Dec 2026: connected but dead network - a write that carries an SOS, a stop or an alert gives up after 15 s so the next try can go out */
-  if(!/^(invites\/sos_|ping\/|sos\/|dashfeed\/|dashown\/)/.test(path)) return _fbRestFetch(path,opt);
+  if(!/^(invites\/sos_|ping\/|sos\/|dashfeed\/|dashown\/|rl\/)/.test(path)&&!(path===''&&opt&&/^\{"sos\//.test(opt.body||''))) return _fbRestFetch(path,opt);
   var ac=null; try{ ac=new AbortController(); opt=Object.assign({},opt,{signal:ac.signal}); }catch(e){}
   return new Promise(function(ok,no){ var t=setTimeout(function(){ var e=new Error('timeout'); e.code='timeout'; no(e); try{ ac&&ac.abort(); }catch(x){} },15000);
     _fbRestFetch(path,opt).then(function(v){ clearTimeout(t); ok(v); },function(e){ clearTimeout(t); no(e); }); });
@@ -17454,7 +17454,7 @@ async function _sosQueueFlush(q){
     if(ok){ sent++; } else { it.tries=(it.tries||0)+1; keep.push(it); }
   }
   sosQueueWrite(keep);
-  if(sent){ SOSBUS.chan=sosChan(FB.uid, sosSalt()); SOSBUS.live=true; SOSBUS.sentAt=Date.now(); if(sosPhase==='active'){ sosStripNet(true); try{ fbPublishSOS(); }catch(e){} try{ fbAlertPairedSos(); }catch(e){} } }   /* the other two ways out failed too while offline: send them now */
+  if(sent){ SOSBUS.chan=sosChan(FB.uid, sosSalt()); SOSBUS.live=true; SOSBUS.sentAt=Date.now(); if(!window._sosPractice) sosGot(); if(sosPhase==='active'){ sosStripNet(true); try{ fbPublishSOS(); }catch(e){} try{ fbAlertPairedSos(); }catch(e){} } }   /* the other two ways out failed too while offline: send them now */
   if(sent && !window._sosSilent){ try{ toast(he?'\u2713 התרעה שהמתינה נשלחה':'\u2713 Queued alert delivered','grn'); }catch(e){}
             try{ sosWatchMyResponders(); }catch(e){} }
   if(expired && !window._sosSilent){ try{ toast(he?'\u26A0 התרעה ישנה בוטלה - אם את/ה עדיין בסכנה לחצ/י SOS שוב':'\u26A0 Stale alert discarded - press SOS again if still in danger','sos'); }catch(e){} }
@@ -17469,6 +17469,8 @@ try{
 function sosStripNet(ok){ window._sosNotSent=!ok; try{ if(sosPhase!=='active'||window._sosSilent||window._sosPractice||!sosReachCount()) return; var he=currentLang==='he', ar=currentLang==='ar', pn=policeNum();
   if(ok){ setText('ss-t',he?' SOS פעיל · נשלח לשומרים שלך':ar?' SOS نشط · أُرسل إلى حُرّاسك':' SOS active · sent to your SHOMERs'); setText('ss-s',he?'ממתין לתגובה...':ar?'بانتظار الاستجابة...':'Waiting for response...'); }
   else { setText('ss-t',he?' SOS פעיל · עוד לא נשלח':ar?' SOS نشط · لم يُرسَل بعد':' SOS active · not sent yet'); setText('ss-s',he?('אין חיבור, מנסים שוב. התקשרו '+pn+' עכשיו.'):ar?('لا اتصال، نحاول مجددًا. اتصل بـ '+pn+' الآن.'):('No connection, trying again. Call '+pn+' now.')); } }catch(e){} }
+/* this SOS reached the SHOMERs' channel at least once: kept with it, so a restart says the truth */
+function sosGot(){ try{ if(SS.sosLive&&!SS.sosLive.got){ SS.sosLive.got=1; saveStore(); } }catch(e){} }
 /* true when the SOS this work belongs to was stopped (or replaced) while the work was waiting */
 function sosEnded(id){ return sosPhase!=='active'||(!!id&&curSosId!==id); }
 async function sosBroadcast(sosId, type){ try{ if(window._sosPractice||isReviewAccount()) return; }catch(e){}
@@ -17501,7 +17503,7 @@ async function sosBroadcast(sosId, type){ try{ if(window._sosPractice||isReviewA
   SOSBUS.chan=sosChan(FB.uid, sosSalt());
   SOSBUS.active=payload.sosId; SOSBUS.live=!!ok; SOSBUS.sentPos=p; SOSBUS.sentAt=Date.now();
   if(ok){
-    if(window._sosNotSent) sosStripNet(true);
+    sosGot(); if(window._sosNotSent) sosStripNet(true);
     var n=sosReachCount();
     if(window._sosSilent){ /* silent SOS: nothing visible on this phone */ }
     else if(n>0){ var _ar=currentLang==='ar';
@@ -17524,6 +17526,7 @@ function sosMaybeResendPos(){
     if(sp && distMeters(sp.lat,sp.lng,p.lat,p.lng)<40) return;
     var _first=!sp; SOSBUS.sentPos=p; SOSBUS.sentAt=now;
     var _w=busWrite(sosChan(FB.uid, sosSalt()), {fromUid:FB.uid, ts:now, name:packSOS(true,invName()||(SS.user&&SS.user.name)||'',p.lat,p.lng,FB.uid)});
+    var _pid=curSosId; if(_w&&_w.then) _w.then(function(ok){ if(ok&&sosEnded(_pid)&&!sosRealLive()){ sosStopAdd({ids:[_pid],ch:[sosChan(FB.uid,sosSalt())]}); sosStopFlush(); } });
     /* v348: the SOS went out without GPS - say so plainly once the location really reached the SHOMERs */
     if(_first && _w && _w.then) _w.then(function(ok){ if(!ok){ SOSBUS.sentPos=null; return; } if(window._sosSilent||sosPhase!=='active') return; var he=currentLang==='he', ar=currentLang==='ar';
       try{ toast(he?'\u2713 המיקום שלך נשלח לשומרים':ar?'\u2713 أُرسل موقعك إلى الحُرّاس':'\u2713 Your location reached your SHOMERs','grn'); }catch(e){} });
@@ -17541,7 +17544,10 @@ function sosHeartbeat(force){ try{ if(isReviewAccount()) return; }catch(_rv){}
     SOSBUS.hbAt=now; SOSBUS.live=true; SOSBUS.hbOff=false;
     var p=_myPos();
     var _hb=busWrite(sosChan(FB.uid, sosSalt()), {fromUid:FB.uid, ts:now, name:packSOS(true,invName()||(SS.user&&SS.user.name)||'',p?p.lat:null,p?p.lng:null,FB.uid)});
-    _hb.then(function(ok){ if(ok&&window._sosNotSent) sosStripNet(true); });
+    var _hid=curSosId; _hb.then(function(ok){
+      if(!ok){ SOSBUS.hbAt=Date.now()-225000; if(!sosEnded(_hid)&&!(SS.sosLive&&SS.sosLive.got)) sosStripNet(false); return; }   /* again in about 15 s, not in 4 minutes */
+      if(sosEnded(_hid)){ if(!sosRealLive()){ sosStopAdd({ids:[_hid],ch:[sosChan(FB.uid,sosSalt())]}); sosStopFlush(); } return; }   /* landed after Stop: take it back */
+      sosGot(); if(window._sosNotSent) sosStripNet(true); });
     SOSBUS.chan=sosChan(FB.uid, sosSalt());
     var up={ts:now, resolved:false}; if(p){ up.lat=p.lat; up.lng=p.lng; }
     fbRestGet('sos/'+FB.uid).then(function(sn){ var r=sn&&sn.val(); if(r&&r.uid===FB.uid&&r.id===curSosId) return fbRestWrite('PATCH','sos/'+FB.uid, up); if(p&&curSosId){ return fbSosWrite({uid:FB.uid,id:curSosId,lat:p.lat,lng:p.lng,type:curSosType||'unknown',typeState:'self',ts:now,resolved:false}); } }).catch(function(){});
@@ -17549,7 +17555,7 @@ function sosHeartbeat(force){ try{ if(isReviewAccount()) return; }catch(_rv){}
     return _hb;
   }catch(e){}
 }
-try{ setInterval(function(){ sosHeartbeat(false); }, 60000); }catch(e){}
+try{ setInterval(function(){ sosHeartbeat(false); }, 15000); }catch(e){}
 /* v266 RESTORE: the app was killed / reloaded during a live SOS. My SHOMERs still see it, so
    it must not vanish from MY screen: show "SOS active" with cancel-by-code. A fresh one keeps
    beating; one older than 30 min asks first (no surprise re-alarm for my SHOMERs). Also catches
@@ -17582,15 +17588,18 @@ function sosZombieClose(id, ts){
     return true;
   }catch(e){ return false; }
 }
+/* a real SOS that was waiting behind a practice or a countdown comes back on the screen */
+function sosRestoreSoon(){ if(SS.sosLive&&SS.sosLive.id&&sosPhase==='idle'){ sosRestoreOnStart._done=false; sosRestoreOnStart(); } }
 function sosRestoreOnStart(){
   try{
     if(sosRestoreOnStart._done||sosPhase!=='idle'||!FB._authReady||!FB.uid) return; sosRestoreOnStart._done=true;
     var L=SS.sosLive;
     fbRestGet('sos/'+FB.uid).then(function(sn){
+      if(sosPhase!=='idle'){ sosRestoreOnStart._done=false; return; }   /* full test, 31 Dec 2026: an SOS or a practice started while this was loading - an old record must not close it */
       var r=sn&&sn.val();
       /* what my SHOMERs see (the server record) decides the age; this phone's copy is the fallback */
-      var _rts=(r&&r.uid===FB.uid&&!r.resolved&&r.ts)?r.ts:((L&&L.ts)||0);
-      if(sosZombieClose((r&&r.id)||(L&&L.id), _rts)) return;
+      var _same=!L||!L.id||!r||r.id===L.id, _rts=(r&&_same&&r.uid===FB.uid&&!r.resolved&&r.ts)?r.ts:((L&&L.ts)||0);   /* the age of an older SOS says nothing about a newer one that never got out */
+      if(sosZombieClose((_same&&r&&r.id)||(L&&L.id), _rts)) return;
       var _S=SS.sosStop; if(_S&&!L&&_S.ids&&_S.ids.length&&(!r||r.resolved||r.uid!==FB.uid||sosStopMine(_S,r))){ sosStopFlush(); return; }   /* I already stopped it - it only has to reach the server */
       if(L&&L.id){ if(r&&r.id===L.id&&r.resolved){ delete SS.sosLive; saveStore(); return; } sosRestore(L.id, (r&&r.id===L.id&&r.ts)?r.ts:(L.ts||0)); return; }
       if(r&&r.uid===FB.uid&&!r.resolved&&r.id){ sosRestore(r.id, r.ts||0); return; }
@@ -17612,7 +17621,7 @@ function sosRestore(id, ts){ try{ if(isReviewAccount()){ SS.sosLive=null; try{sa
   var _L0=(SS.sosLive&&SS.sosLive.id===id)?SS.sosLive:null;
   var _fk=(SS.sosLive&&SS.sosLive.id===id&&SS.sosLive.fk)||null;
   var _sil=!!(SS.sosLive&&SS.sosLive.id===id&&SS.sosLive.silent);
-  SS.sosLive={id:id, ts:ts||Date.now()}; if(_fk){ SS.sosLive.fk=_fk; FB._sosFeedKey=_fk; } ['fkTs','fkStep','fkOk'].forEach(function(x){ if(_L0&&_L0[x]) SS.sosLive[x]=_L0[x]; }); if(_fk&&!(_L0&&_L0.fkTs)) SS.sosLive.fkOk=1;   /* from the version before: that row is there */ if(_sil) SS.sosLive.silent=true; saveStore();
+  SS.sosLive={id:id, ts:ts||Date.now()}; if(_fk){ SS.sosLive.fk=_fk; FB._sosFeedKey=_fk; } ['fkTs','fkStep','fkOk','got','v'].forEach(function(x){ if(_L0&&_L0[x]) SS.sosLive[x]=_L0[x]; }); if(_fk&&!(_L0&&_L0.fkTs)) SS.sosLive.fkOk=1;   /* from the version before: that row is there */ if(_sil) SS.sosLive.silent=true; saveStore();
   window._sosSilent=_sil;
   /* an alarm that had not arrived before the restart goes out now, for a silent SOS too; one that is over 30 minutes old waits for "I still need help" */
   var _g0=SS.sosGa; if(_g0&&_g0.id&&!_g0.s){ _g0.s=id; _g0.left=[]; }   /* sent by the version before this one: it did arrive, never ring twice */
@@ -17632,7 +17641,7 @@ function sosRestore(id, ts){ try{ if(isReviewAccount()){ SS.sosLive=null; try{sa
   var codeFree=ts && (Date.now()-ts)>SOS_ZOMBIE_MS;
   SOSBUS.live=true; SOSBUS.hbOff=!!old;
   try{ sosWatchMyResponders(); }catch(e){} try{ sosWatchStandDown(); }catch(e){}
-  var _wait=sosQueueRead().length>0; if(_wait) sosStripNet(false);   /* it never left this phone yet: do not say they can see it */
+  var _wait=sosQueueRead().length>0||!!(SS.sosLive&&SS.sosLive.v&&!SS.sosLive.got); if(_wait) sosStripNet(false);   /* it never left this phone yet: do not say they can see it */
   if(!old) sosHeartbeat(true);
   var b=document.getElementById('sos-restore-bar'); if(b) b.remove();
   b=document.createElement('div'); b.id='sos-restore-bar'; b.className='nudge-bar'; b.style.zIndex='100002';
@@ -17686,13 +17695,14 @@ async function _sosStopTry(){
   /* a newer real SOS wins: everything else waits until it is over (a practice is not an SOS) */
   var newer=function(){ return !!(SS.sosLive&&SS.sosLive.id&&S.ids.indexOf(SS.sosLive.id)<0); };
   S.n=(S.n||0)+1; var all=true, wrote=false;
-  /* the database answers 401 to a write it refuses for good (that SHOMER unlinked), and also when the sign-in is not back yet: so a refusal is final only after a few tries */
-  var put=async function(m,p,v){ try{ await fbRestWrite(m,p,v); return true; }catch(e){ var c=e&&e.code; return c==='http-400'||c==='http-404'||((c==='PERMISSION_DENIED'||c==='unauthenticated')&&S.n>5); } };
+  /* the database answers 401 to a write it refuses for good (that SHOMER unlinked), and also when the sign-in is not back yet */
+  var me=fbRestGet('sos/'+FB.uid), signed=me.then(function(){ return true; },function(){ return false; });   /* my own record can be read = the sign-in works, so a refused write is a final no */
+  var put=async function(m,p,v){ try{ await fbRestWrite(m,p,v); return true; }catch(e){ var c=e&&e.code; return c==='http-400'||c==='http-404'||((c==='PERMISSION_DENIED'||c==='unauthenticated')&&await signed); } };
   var jobs=S.fks.slice().map(async function(k){ if(await put('PATCH','dashfeed/'+k,{status:'resolved'})) S.fks.splice(S.fks.indexOf(k),1); else all=false; });
   if(!newer()){
     jobs=jobs.concat(S.ch.slice().map(async function(c){ wrote=true; if(await put('PUT','invites/'+c,{fromUid:FB.uid,ts:Date.now(),name:packSOS(false,'',null,null,FB.uid)})) S.ch.splice(S.ch.indexOf(c),1); else all=false; }));
     jobs=jobs.concat(Object.keys(S.ga).map(async function(u){ wrote=true; if(await put('PUT','ping/'+u+'/'+FB.uid,{name:gaMyName(),ts:Date.now(),level:'stop',id:S.ga[u]})) delete S.ga[u]; else all=false; }));
-    if(S.ids.length&&!S.rec) jobs.push((async function(){ try{ var sn=await fbRestGet('sos/'+FB.uid), r=sn&&sn.val();
+    if(S.ids.length&&!S.rec) jobs.push((async function(){ try{ var sn=await me, r=sn&&sn.val();
       if(r&&r.uid===FB.uid&&!r.resolved&&sosStopMine(S,r)){ if(newer()){ all=false; return; } wrote=true; var up={resolved:true,resolvedTs:Date.now()}; if(S.safe) up.safe=true; await fbRestWrite('PATCH','sos/'+FB.uid,up); }
       S.rec=1; }catch(e){ all=false; } })());
   } else if(S.ch.length||S.ids.length||Object.keys(S.ga).length) all=false;
@@ -17704,10 +17714,10 @@ async function _sosStopTry(){
 /* write the live SOS again on every way out. The alarm keeps its id, so a phone that already rang does not ring twice. */
 function sosReassert(){ try{ if(!sosRealLive()||SOSBUS.hbOff) return; sosHeartbeat(true); fbPublishSOS(); var G=SS.sosGa; if(G&&G.s===curSosId){ if(_sosGaBusy) G.again=1; else { G.left=(G.to||[]).slice(); sosGaSend(); } } }catch(e){} }
 /* runs told() once every stop has arrived, or wait() after 4 s, and then the "back online" line when it does arrive */
-function sosStopTell(told,wait){ var said=false, late=function(){ if(said) return; said=true; window._sosStopLate=true; wait(); };
+function sosStopTell(told,wait){ var said=false, late=function(){ if(said) return; said=true; window._sosStopLate=true; if(!sosRealLive()) wait(); };
   if(navigator.onLine===false) late(); var t=setTimeout(late,4000);
-  sosStopFlush().then(function(ok){ clearTimeout(t); if(!ok){ late(); return; } if(!said){ said=true; told(); } else sosStopLateDone(); }); }
-function sosStopLateDone(){ if(!window._sosStopLate) return; window._sosStopLate=false; toast(currentLang==='he'?'✓ החיבור חזר. השומרים שלך קיבלו: אני בסדר.':currentLang==='ar'?'✓ عاد الاتصال. تلقّى حُرّاسك: أنا بخير.':'✓ Back online. Your SHOMERs got: I\'m OK.','grn'); }
+  sosStopFlush().then(function(ok){ clearTimeout(t); if(!ok){ late(); return; } if(!said){ said=true; window._sosStopLate=false; if(!sosRealLive()) told(); } else sosStopLateDone(); }); }
+function sosStopLateDone(){ if(!window._sosStopLate||sosRealLive()) return;   /* never "I'm OK" over an SOS that is on */ window._sosStopLate=false; toast(currentLang==='he'?'✓ החיבור חזר. השומרים שלך קיבלו: אני בסדר.':currentLang==='ar'?'✓ عاد الاتصال. تلقّى حُرّاسك: أنا بخير.':'✓ Back online. Your SHOMERs got: I\'m OK.','grn'); }
 /* what the person is told after "Stop": only what really happened */
 function sosStopSay(){
   var he=currentLang==='he', ar=currentLang==='ar', n=0; try{ n=sosReachCount(); }catch(e){}
@@ -17716,7 +17726,7 @@ function sosStopSay(){
   sosStopTell(told,function(){ toast(he?'ה-SOS נעצר כאן, אבל אין חיבור. השומרים שלך יקבלו "אני בסדר" ברגע שהחיבור יחזור. אפשר גם להתקשר אליהם.':ar?'توقّف SOS هنا، لكن لا يوجد اتصال. سيتلقى حُرّاسك "أنا بخير" فور عودة الاتصال. يمكنك أيضًا الاتصال بهم.':'SOS stopped here, but there is no connection. Your SHOMERs get "I\'m OK" as soon as it is back. You can also call them.','amb'); });
 }
 function sosStopResume(){ if(!SS.sosStop) return; sosStopFlush().then(function(ok){ if(ok) sosStopLateDone(); }); }
-try{ window.addEventListener('online',function(){ setTimeout(sosStopResume,600); }); document.addEventListener('visibilitychange',function(){ if(!document.hidden) sosStopResume(); }); setInterval(function(){ if(SS.sosStop&&window._sosStopLate) sosStopResume(); },5000); setTimeout(function(){ if(SS.sosStop){ window._sosStopLate=true; sosStopResume(); } },4500); }catch(e){}
+try{ window.addEventListener('online',function(){ setTimeout(sosStopResume,600); }); document.addEventListener('visibilitychange',function(){ if(!document.hidden) sosStopResume(); }); setInterval(function(){ if(SS.sosStop&&window._sosStopLate) sosStopResume(); },5000); setTimeout(function(){ if(SS.sosStop){ window._sosStopLate=!!((SS.sosStop.ids||[]).length||Object.keys(SS.sosStop.ga||{}).length); sosStopResume(); } },4500); }catch(e){}
 async function sosClearBroadcast(local){
   try{ sosQueueWrite([]); }catch(e){}   /* a cancelled SOS must never be delivered later from the retry queue */
   SOSBUS.live=false;
@@ -18716,7 +18726,8 @@ function sosGaSend(){ var G=SS.sosGa; if(!G||!G.left||!G.left.length||sosPhase!=
   if(!_sosGaT) _sosGaT=setInterval(function(){ var g=SS.sosGa; if(sosPhase!=='active'||!g||!g.left||!g.left.length){ clearInterval(_sosGaT); _sosGaT=null; return; } sosGaSend(); },12000);
   if(_sosGaBusy||!FB.ready||!FB._authReady) return;
   _sosGaBusy=true; var left=[], got={};
-  Promise.all(G.left.map(function(uid){ return gaWrite(uid,{name:gaMyName(),ts:Date.now(),level:'alarm',id:G.id}).then(function(){ got[uid]=G.id; },function(e){ if(!e||(e.code!=='PERMISSION_DENIED'&&e.code!=='unauthenticated')||(G.no=(G.no||0)+1)<=6*G.to.length) left.push(uid); }); })).then(function(){ _sosGaBusy=false;
+  Promise.all(G.left.map(function(uid){ return gaWrite(uid,{name:gaMyName(),ts:Date.now(),level:'alarm',id:G.id}).then(function(){ got[uid]=G.id; },function(e){ if(!e||(e.code!=='PERMISSION_DENIED'&&e.code!=='unauthenticated')){ left.push(uid); return; }
+      return fbRestGet('sos/'+FB.uid).then(function(){},function(){ left.push(uid); }); }); })).then(function(){ _sosGaBusy=false;   /* refused while my sign-in works = they unlinked; refused without a sign-in = try again */
     G.left=G.again?G.to.slice():left; G.again=0;
     if(SS.sosGa===G){ if(SS.sosStop&&SS.sosStop.ga) Object.keys(got).forEach(function(u){ delete SS.sosStop.ga[u]; }); try{ saveStore(); }catch(e){} return; }   /* this alarm took the place of an older one there */
     sosStopAdd({ga:got});   /* stopped while it was going out */
