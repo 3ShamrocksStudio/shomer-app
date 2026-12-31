@@ -1410,6 +1410,7 @@ body.sos-live .rd-say-fab{display:none}
 .cm-status.oneway{background:rgba(192,120,8,.16);color:#C9A84C;}
 .cm-status.none{background:var(--n5);color:var(--tx3);}
 .cm-status.half{background:rgba(255,26,64,.2);color:#FF9AA5;}
+body.strobe-on #invconf-bar{display:none!important}
 .inv-wait{align-items:center;gap:10px} .inv-wait-b{flex:0 0 auto;min-height:44px;min-width:76px;padding:0 14px;border-radius:12px;border:1px solid rgba(224,168,40,.5);background:rgba(224,168,40,.12);color:var(--g3);font-size:14px;font-weight:800;cursor:pointer}
 .cm-status.paused{background:rgba(107,50,216,.18);color:#B98CFF;}
 .cm-status.sos{background:rgba(255,26,64,.2);color:#FF8089;}
@@ -11652,12 +11653,11 @@ var COT_OPEN=null;
 function invWaitRows(host){
   var seen={}, P=gdState().pairs||[];
   P.forEach(function(p){ if(!p||!p.pending||p.linked||!p.initiator) return; var ask=!!p.accName, k=p.batch||p.id;
-    if(!ask&&(!p.hidden||seen[k])) return; if(!ask) seen[k]=1;   /* a named invite has its own row already */
-    var nj=ask?0:P.filter(function(x){ return p.batch&&x.batch===p.batch&&x.linked; }).length;
+    if(!ask&&(!p.hidden||seen[k]||P.some(function(x){ return x.batch===p.batch&&(x.linked||x.accName); }))) return; if(!ask) seen[k]=1;   /* a named invite has its own row already */
     var d=new Date(p.addedTs||Date.now()), z=function(n){ return ('0'+n).slice(-2); }, w=z(d.getDate())+'/'+z(d.getMonth()+1)+' '+z(d.getHours())+':'+z(d.getMinutes()), an=p.accName==='?'?'':p.accName;
     var r=document.createElement('div'); r.className='cm-row pending inv-wait'; r.setAttribute('role','listitem');
     r.innerHTML='<div class="cm-main"><div class="cm-nm">'+ESC(ask?(an||gaT('ללא שם','بلا اسم','No name')):gaT('הזמנה בוואטסאפ · '+w,'دعوة عبر واتساب · '+w,'WhatsApp invite · '+w))+'</div><span class="cm-status wait">'
-      +ESC(ask?gaT('אישר/ה את ההזמנה שלך. עוד לא מחוברים, צריך את האישור שלך','وافق على دعوتك. لستما متصلين بعد، بانتظار تأكيدك','Accepted your invite. Not connected yet, waiting for your yes'):nj?gaT('הצטרפו '+nj+'. הקישור עדיין פתוח','انضم '+nj+'. الرابط لا يزال مفتوحًا',nj+' joined. The link is still open'):gaT('נשלחה. עוד אף אחד לא הצטרף','أُرسلت. لم ينضم أحد بعد','Sent. Nobody has joined yet'))+'</span></div>'
+      +ESC(ask?gaT('אישר/ה את ההזמנה שלך. עוד לא מחוברים, צריך את האישור שלך','وافق على دعوتك. لستما متصلين بعد، بانتظار تأكيدك','Accepted your invite. Not connected yet, waiting for your yes'):gaT('נשלחה. עוד אף אחד לא הצטרף','أُرسلت. لم ينضم أحد بعد','Sent. Nobody has joined yet'))+'</span></div>'
       +'<button type="button" class="inv-wait-b">'+ESC(ask?gaT('לאישור','للتأكيد','Confirm'):gaT('ביטול','إلغاء','Cancel'))+'</button>';
     r.querySelector('button').onclick=function(){ if(ask){ try{ if(!document.getElementById('invconf-bar')) delete (fbWatchApproval._busy||{})[p.token]; fbWatchApproval._recheck(p.token); }catch(e){} return; }
       if(!confirm(gaT('לבטל את ההזמנה? מי שיפתח את הקישור לא יחובר אליך.','إلغاء الدعوة؟ من يفتح الرابط لن يرتبط بك.','Cancel this invite? Anyone who opens the link will not be connected to you.'))) return;
@@ -16518,7 +16518,9 @@ function gdConfirmNext(){ var q=gdConfirmNext._q||[], t;
   if(t) setTimeout(function(){ try{ fbWatchApproval._recheck(t); }catch(e){} }, 400); }
 function gdConfirmAcceptance(p, inv, token, theirUid, codeOk){
   var he=currentLang==='he';
-  fbWatchApproval._busy=fbWatchApproval._busy||{}; if(fbWatchApproval._busy[token]) return; fbWatchApproval._busy[token]=1;
+  fbWatchApproval._busy=fbWatchApproval._busy||{}; if(fbWatchApproval._busy[token]) return;
+  if(_emergencyBusy()){ setTimeout(function(){ try{ fbWatchApproval._recheck(token); }catch(e){} },8000); return; }   /* v485: this question lay over the Stop button of a running SOS */
+  fbWatchApproval._busy[token]=1;
   var ph=String(inv.acceptedPhone||'').replace(/\D/g,'');
   var show=function(verified){
     var _an=String(inv.acceptedName||'').slice(0,24); if(p.accName!==(_an||'?')){ p.accName=_an||'?'; saveStore(); try{ renderCircles(); }catch(e){}
@@ -16619,8 +16621,8 @@ function pairAdopt(p){ try{ if(!p||!p.partnerUid) return; if(SS.unpair) delete S
   var old=(g.pairs||[]).filter(function(x){ return x!==p&&(x.partnerUid===p.partnerUid||(k&&x.initiator&&x.pending&&!x.linked&&!x.accName&&phKey(x.ph)===k)); });   /* also my other unanswered invites to the same number */
   old.forEach(function(x){ if(x.pending&&!x.linked) inviteKill(x.token); }); var ids=old.map(function(x){ return x.id; }).concat(p.id);
   g.pairs=(g.pairs||[]).filter(function(x){ return old.indexOf(x)<0; }); p.half=false;
-  var M=SS.circleMembers||[], R=M.filter(function(m){ return ids.indexOf(m.pairId)>=0||m.partnerUid===p.partnerUid; }), keep=R.filter(function(m){ return m.partnerUid===p.partnerUid; })[0]||R[0]; if(!keep) return;
-  R.forEach(function(m){ if(!keep.name) keep.name=m.name; if(!keep.phoneCanon) keep.phoneCanon=m.phoneCanon; }); keep.pairId=p.id; keep.partnerUid=p.partnerUid; keep.registered=true; rowSync(keep);
+  var M=SS.circleMembers||[], R=M.filter(function(m){ return ids.indexOf(m.pairId)>=0||m.partnerUid===p.partnerUid||(k&&(phKey(m.phoneCanon||m.ph)===k||rowPairs(m).some(function(x){ return x.linked&&phKey(x.ph)===k; }))); }), keep=R.filter(function(m){ return m.partnerUid===p.partnerUid; })[0]||R[0]; if(!keep) return;
+  R.forEach(function(m){ if(!keep.name) keep.name=m.name; if(!keep.phoneCanon) keep.phoneCanon=m.phoneCanon; }); keep.pairId=p.id; keep.partnerUid=p.partnerUid; keep.registered=true; if(!keep.phoneCanon&&k) keep.phoneCanon=String(p.ph).replace(/\D/g,''); rowSync(keep);
   SS.circleMembers=M.filter(function(m){ return m===keep||R.indexOf(m)<0; });
 }catch(e){} }
 /* Accepter side: if the inviter says "not them" (or the invite was bound to someone else),
