@@ -3345,6 +3345,7 @@ body.otp-active .ob-steps{display:none!important;}
    <p class="gd-warn" id="gd-accept-warn" data-i18n-html="1" data-he="⚠️ אשר/י <b>רק</b> אם את/ה מזהה את האדם הזה. באישור הם יוכלו לראות את מיקומך בזמן אמת." data-en="⚠️ Approve <b>only</b> if you recognise this person. Once you do, they can see your live location." data-ar="⚠️ وافق <b>فقط</b> إن كنت تعرف هذا الشخص. بعد الموافقة سيتمكن من رؤية موقعك المباشر.">⚠️ אשר/י <b>רק</b> אם את/ה מזהה את האדם הזה. באישור הם יוכלו לראות את מיקומך בזמן אמת.</p>
    <p style="font-size:11.5px;color:var(--tx2);line-height:1.6;margin-bottom:14px" id="gd-accept-sub">אפשר לעצור את השיתוף בכל רגע מתוך „השומרים שלי”.</p>
  <button class="cta-gold" onclick="gdAcceptInvite()" id="gd-accept-yes">✓ <span id="gd-accept-yes-lbl">אשר/י וחבר/י</span></button>
+ <button class="cta-gold" id="gd-nudge" style="display:none"></button>
  <button class="row-btn" style="margin-top:10px;justify-content:center;color:#FF7080" onclick="gdDeclineInvite()" id="gd-accept-no">דחה/י</button>
  </div>
  </div>
@@ -11651,13 +11652,16 @@ var COT_OPEN=null;
 /* v485: an invite sent on WhatsApp left no trace in the list until someone joined AND was confirmed. Now it shows: sent and waiting,
    or accepted and waiting for my yes. */
 function invWaitRows(host){
+  try{ if(SS.oldAcct&&SS.oldAcct===FB._myPhoneHash&&SS.oldAcctOk!==SS.oldAcct){ var o=document.createElement('div'); o.className='cm-row pending inv-wait inv-old'; o.setAttribute('role','listitem');
+    o.innerHTML='<div class="cm-main"><div class="cm-nm">'+gaT('המספר שלך כבר היה רשום ב-SH✡MER','رقمك كان مسجّلًا في SH✡MER من قبل','Your number was already on SH✡MER')+'</div><span class="cm-status wait">'+gaT('כנראה מטלפון אחר או מהתקנה קודמת. מי שהיה מחובר אליך שם לא מחובר לכאן, ו-SOS ביניכם לא יגיע. הזמינו אותם שוב','ربما من هاتف آخر أو تثبيت سابق. من كان متصلًا بك هناك غير متصل هنا، ولن يصل SOS بينكما. ادعُهم مجددًا','Probably from another phone or an earlier install. People connected to you there are not connected here, and an SOS between you won\'t get through. Invite them again')+'</span></div><button type="button" class="inv-wait-b">'+gaT('הבנתי','فهمت','Got it')+'</button>';
+    o.querySelector('button').onclick=function(){ SS.oldAcctOk=SS.oldAcct; saveStore(); renderCircles(); }; host.appendChild(o); } }catch(e){}
   var seen={}, P=gdState().pairs||[];
   P.forEach(function(p){ if(!p||!p.pending||p.linked||!p.initiator) return; var ask=!!p.accName, k=p.batch||p.id;
     if(!ask&&(!p.hidden||seen[k]||P.some(function(x){ return x.batch===p.batch&&(x.linked||x.accName); }))) return; if(!ask) seen[k]=1;   /* a named invite has its own row already */
     var d=new Date(p.addedTs||Date.now()), z=function(n){ return ('0'+n).slice(-2); }, w=z(d.getDate())+'/'+z(d.getMonth()+1)+' '+z(d.getHours())+':'+z(d.getMinutes()), an=p.accName==='?'?'':p.accName;
     var r=document.createElement('div'); r.className='cm-row pending inv-wait'; r.setAttribute('role','listitem');
     r.innerHTML='<div class="cm-main"><div class="cm-nm">'+ESC(ask?(an||gaT('ללא שם','بلا اسم','No name')):gaT('הזמנה בוואטסאפ · '+w,'دعوة عبر واتساب · '+w,'WhatsApp invite · '+w))+'</div><span class="cm-status wait">'
-      +ESC(ask?gaT('אישר/ה את ההזמנה שלך. עוד לא מחוברים, צריך את האישור שלך','وافق على دعوتك. لستما متصلين بعد، بانتظار تأكيدك','Accepted your invite. Not connected yet, waiting for your yes'):gaT('נשלחה. עוד אף אחד לא הצטרף','أُرسلت. لم ينضم أحد بعد','Sent. Nobody has joined yet'))+'</span></div>'
+      +ESC(ask?gaT('אישר/ה את ההזמנה שלך. עוד לא מחוברים, צריך את האישור שלך','وافق على دعوتك. لستما متصلين بعد، بانتظار تأكيدك','Accepted your invite. Not connected yet, waiting for your yes'):gaT('נשלחה. עוד אף אחד לא הצטרף. כשיצטרפו, נבקש כאן את האישור שלך','أُرسلت. لم ينضم أحد بعد. عند انضمامهم سنطلب تأكيدك هنا','Sent. Nobody has joined yet. When they do, we ask for your yes here'))+'</span></div>'
       +'<button type="button" class="inv-wait-b">'+ESC(ask?gaT('לאישור','للتأكيد','Confirm'):gaT('ביטול','إلغاء','Cancel'))+'</button>';
     r.querySelector('button').onclick=function(){ if(ask){ try{ if(!document.getElementById('invconf-bar')) delete (fbWatchApproval._busy||{})[p.token]; fbWatchApproval._recheck(p.token); }catch(e){} return; }
       if(!confirm(gaT('לבטל את ההזמנה? מי שיפתח את הקישור לא יחובר אליך.','إلغاء الدعوة؟ من يفتح الرابط لن يرتبط بك.','Cancel this invite? Anyone who opens the link will not be connected to you.'))) return;
@@ -11675,23 +11679,24 @@ function agoTxt(ts,he){
 }
 function statusOf(m,he){
  if(m.sos)return{cls:'sos',txt:he?' SOS פעיל':' SOS active'};
- if(m.awaitConfirm) return {cls:'wait', txt: he?('ממתין לאישור של '+(m.name||'השולח/ת')+'. עד אז SOS ביניכם לא יגיע. בקש/י מהם לפתוח את SH✡MER'):currentLang==='ar'?('بانتظار تأكيد '+(m.name||'المرسل')+'. حتى ذلك الحين لن يصل SOS بينكما. اطلب منهم فتح SH✡MER'):('Waiting for '+(m.name||'the sender')+' to confirm. Until then an SOS between you won\'t get through. Ask them to open SH✡MER')};
+ if(m.awaitConfirm) return {cls:'wait', txt: pairWaitLong(m)+(he?('ממתין לאישור של '+(m.name||'השולח/ת')+'. עד אז SOS ביניכם לא יגיע. בקש/י מהם לפתוח את SH✡MER'):currentLang==='ar'?('بانتظار تأكيد '+(m.name||'المرسل')+'. حتى ذلك الحين لن يصل SOS بينكما. اطلب منهم فتح SH✡MER'):('Waiting for '+(m.name||'the sender')+' to confirm. Until then an SOS between you won\'t get through. Ask them to open SH✡MER'))};
+ if(m.partnerUid&&!m.pending&&pairStale(m)) return {cls:'half', txt: pairStaleTxt(m)};
  if(m.half&&!m.pending) return {cls:'half', txt: gaT('לא מחוברים. SOS ביניכם לא יגיע. שלחו הזמנה חדשה','غير متصلين. لن يصل SOS بينكما. أرسل دعوة جديدة','Not connected. An SOS between you won\'t get through. Send a new invite')};
  /* An invite that has not been delivered is NOT "pending approval" - it is not sent. Say so. */
- if(m.pending && (m.via||(_pairOf(m)||{}).via)==='link') return {cls:'wait', txt: gaT('ממתין/ה להצטרפות · השם והטלפון יופיעו אוטומטית','بانتظار الانضمام · يظهر الاسم والهاتف تلقائيًا','Waiting to join · name and phone appear automatically')};   /* v269 */
+ if(m.pending && (m.via||(_pairOf(m)||{}).via)==='link') return {cls:'wait', txt: gaT('ההזמנה נשלחה. עוד לא הצטרפו','أُرسلت الدعوة. لم ينضموا بعد','Invite sent. Not joined yet')};   /* v269 */
  if(m.pending) return {cls:'wait', txt: he?'לא נשלח עדיין - הקש/י „שלח/י בקשה”':arTr('Not sent yet - tap "Send request"')};
  /* Honest state: if they are not live, say when they were last seen - not "waiting". */
  if(m.registered && !m.live){
-   if(m.ts && posShowable(m.lat,m.lng,m.ts)) return {cls:'wait', txt: (he?('נראה/תה '+agoTxt(m.ts,he)):('seen '+agoTxt(m.ts,he)))};   /* v280: recent but not live */
+   if(m.ts && posShowable(m.lat,m.lng,m.ts)) return {cls:'wait', txt: gaT('מחוברים · ','متصلان · ','Connected · ')+(he?('נראה/תה '+agoTxt(m.ts,he)):('seen '+agoTxt(m.ts,he)))};   /* v280: recent but not live */
    var seen=(m.ts&&(Date.now()-m.ts)<86400000)?(function(d){ return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2); })(new Date(m.ts)):agoTxt(m.ts, he);   /* v268: HH:MM today */
-   return {cls:'none', txt: (he?('לא משתף/ת מיקום · נראה/תה לאחרונה: '+seen):currentLang==='ar'?('لا يشارك الموقع · آخر ظهور: '+seen):('not sharing location · last seen: '+seen))};
+   return {cls:'none', txt: gaT('מחוברים · ','متصلان · ','Connected · ')+(m.ts?(he?('נראה/תה לאחרונה: '+seen):currentLang==='ar'?('آخر ظهور: '+seen):('last seen: '+seen)):gaT('עוד לא ראינו את המיקום שלהם','لم نرَ موقعهم بعد','no location from them yet'))};
  }
  /* v392: an approved SHOMER can read my presence - that is what pairing IS. So sharing is ON
     unless ghost mode pauses it for everyone. Only an explicit false (legacy rows) reads as off. */
  var _sh=(m.shareTo!==false);
  if(SS.circleGhost&&_sh)return{cls:'paused',txt:he?' שיתוף מושהה':' sharing paused'};
- if(_sh&&m.seeThem)return{cls:'mutual',txt:he?'הדדי':currentLang==='ar'?'متبادل':'Mutual'};
- if(_sh&&!m.seeThem)return{cls:'oneway',txt:he?'אני משתף/ת בלבד':currentLang==='ar'?'أنا أشارك فقط':'I share only'};
+ if(_sh&&m.seeThem)return{cls:'mutual',txt:gaT('מחוברים','متصلان','Connected')};
+ if(_sh&&!m.seeThem)return{cls:'oneway',txt:gaT('מחוברים · לא על המפה שלך','متصلان · ليس على خريطتك','Connected · not on your map')};
  if(!_sh&&m.seeThem)return{cls:'oneway',txt:he?'אני רואה בלבד':currentLang==='ar'?'أنا أرى فقط':'I see only'};
  return{cls:'none',txt:he?'ללא שיתוף':'No sharing'};
 }
@@ -11740,7 +11745,7 @@ function buildMemberRow(m,he){
  /* _mn is for dialogs and toasts (plain text); _mnH is for HTML attributes only */
  const seeOn = !!m.seeThem, _mn=memberLabel(m,he,true), _mnH=ESC(_mn);
  acts.innerHTML=`
-  ${(m.half&&!m.pending) ? `<button class="cm-act warn" data-a="reinvite"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4Z"/></svg><span>${gaT('הזמנה חדשה','دعوة جديدة','New invite')}</span></button>` : (m.pending||m.awaitConfirm) ? '' : `<button class="cm-act ${seeOn?'on':''}" data-a="see" role="switch" aria-checked="${seeOn}" title="${he?('הצג/י את '+_mnH+' על המפה שלך'):currentLang==='ar'?('أظهِر '+_mnH+' على خريطتك'):('Show '+_mnH+' on your map')}">
+  ${(m.half&&!m.pending) ? `<button class="cm-act warn" data-a="reinvite"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4Z"/></svg><span>${gaT('הזמנה חדשה','دعوة جديدة','New invite')}</span></button>` : m.awaitConfirm&&!m.pending ? `<button class="cm-act warn" data-a="nudge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4Z"/></svg><span>${gaT('תזכורת','تذكير','Remind')}</span></button>` : m.pending ? '' : `${pairStale(m)?`<button class="cm-act warn" data-a="reinvite"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4Z"/></svg><span>${gaT('הזמנה חדשה','دعوة جديدة','New invite')}</span></button>`:''}<button class="cm-act ${seeOn?'on':''}" data-a="see" role="switch" aria-checked="${seeOn}" title="${he?('הצג/י את '+_mnH+' על המפה שלך'):currentLang==='ar'?('أظهِر '+_mnH+' على خريطتك'):('Show '+_mnH+' on your map')}">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.6"/></svg>
     <span>${he?'רואה':currentLang==='ar'?'أرى':'I see'}</span></button>
   <button class="cm-act on" data-a="ping">
@@ -11782,6 +11787,7 @@ function buildMemberRow(m,he){
      if(a==='ping'){ gaOpen(m.id); return; }   /* v308: "All good?" now really asks - plus Alert / Alarm */
      if(a==='resend'){ resendInvite(m.id); return; }
      if(a==='reinvite'){ pairReinvite(m.id); return; }
+     if(a==='nudge'){ pairNudge(m.phoneCanon||m.ph||(_pairOf(m)||{}).ph); return; }
      if(a==='cancel'){ if(confirm(gaT('לבטל את ההזמנה? גם אם הקישור ייפתח - לא תחוברו.','إلغاء الدعوة؟ حتى إن فُتح الرابط، لن ترتبطا.','Cancel this invite? Even if the link is opened, you will not be connected.'))) removeMember(m.id); return; }
      if(a==='locate'){ flyToMember(m.id); return; }
      if(a==='move'){   /* v312: tap → pick a circle → moved. Two taps. */
@@ -11835,7 +11841,7 @@ function buildMemberRow(m,he){
     Someone in SOS is never collapsed. ── */
  const body=document.createElement('div'); body.className='cm-body';
  body.appendChild(acts); body.appendChild(more);
- const openNow=!!m.sos;
+ const openNow=!!m.sos||(!m.pending&&(!!m.half||!!m.awaitConfirm||pairStale(m)));   /* v485: a link that isn't complete shows its one button without a tap */
  wrap.className='cm-card'+(openNow?' open':'');
  row.setAttribute('tabindex','0'); row.setAttribute('aria-expanded',String(openNow));
  row.setAttribute('aria-label',(he?'פרטים ופעולות עבור ':currentLang==='ar'?'تفاصيل وإجراءات لـ':'Details and actions for ')+_mn);
@@ -12243,8 +12249,9 @@ async function shareInvite(who){
      in the packed invite record. */
   var link='https://www.shomer-app.co.il/i/?g='+encodeURIComponent(tok)+(who.batch&&_toks.length>1?('&gb='+_toks.slice(1).map(encodeURIComponent).join('.')):'')+'&c='+encodeURIComponent(linkCode);
   var txt=he
-    ? ('הצטרף/י למעגל השומרים שלי ב-SH\u2721MER - אפליקציית בטיחות קהילתית חינמית. אם יקרה לי משהו, תדע/י איפה אני.\n'+link)
-    : ('Join my SH\u2721MER SHOMER circle - a free community safety app. If something happens to me, you will know where I am.\n'+link);
+    ? ('הצטרף/י למעגל השומרים שלי ב-SH\u2721MER - אפליקציית בטיחות קהילתית חינמית. אם יקרה לי משהו, תדע/י איפה אני.\nפותחים את הקישור ומאשרים. אחר כך גם אני אאשר, ורק אז אנחנו מחוברים.\n'+link)
+    : currentLang==='ar' ? ('انضم إلى دائرة حُرّاسي في SH\u2721MER - تطبيق سلامة مجتمعي مجاني. إذا حدث لي شيء، ستعرف أين أنا.\nافتح الرابط ووافق. بعدها أؤكّد أنا أيضًا، وعندها فقط نكون متصلين.\n'+link)
+    : ('Join my SH\u2721MER SHOMER circle - a free community safety app. If something happens to me, you will know where I am.\nOpen the link and approve. Then I confirm too, and only then are we connected.\n'+link);
   try{ syncPairsToCircles(); renderCircles(); }catch(e){}
   if(who.batch&&who.prep) return {link:link, txt:txt, commit:_commit};   /* v280: the popup opens WhatsApp itself, on the tap (popup blockers need the tap) */
   if(who.batch){ try{ toast(he?'בחר/י בוואטסאפ איש קשר אחד או כמה. כל מי שיצטרף יופיע כאן עם השם והטלפון שלו':'Pick one or more chats in WhatsApp. Everyone who joins appears here with their name and phone','grn'); }catch(e){}
@@ -14140,9 +14147,11 @@ function gdInviteMsg(kind,nm,ph){
   ['gd-code-wrap','gd-my-invname','gd-my-invname-lbl','gd-my-invname-sub','gd-accept-warn','gd-accept-sub','gd-accept-yes'].forEach(function(id){
     var el=document.getElementById(id)||document.querySelector('#gd-accept .'+id); if(el) el.style.display=(kind==='loading')?'':'none'; });
   var no=document.getElementById('gd-accept-no'); if(no){ no.textContent=(kind==='loading')?(he?'דחה/י':ar?'رفض':'Decline'):(he?'סגור':ar?'إغلاق':'Close'); no.style.color=(kind==='loading')?'#FF7080':''; }
+  var nb=document.getElementById('gd-nudge'); if(nb){ nb.style.display=(kind==='waiting')?'':'none'; nb.textContent=T3('שליחת תזכורת בוואטסאפ','Remind them on WhatsApp','إرسال تذكير عبر واتساب'); nb.onclick=function(){ pairNudge(ph); }; }
   gdInviteMsg._kind=kind;
 }
 function gdInviteShowAll(){
+  try{ document.getElementById('gd-nudge').style.display='none'; }catch(e){}
   ['gd-code-wrap','gd-my-invname','gd-my-invname-lbl','gd-my-invname-sub','gd-accept-warn','gd-accept-sub','gd-accept-yes'].forEach(function(id){
     var el=document.getElementById(id)||document.querySelector('#gd-accept .'+id); if(el) el.style.display=''; });
   var he=currentLang==='he', ar=currentLang==='ar';
@@ -15688,7 +15697,11 @@ async function fbRegisterMe(){
     var canon=phoneCanon(phone); if(!phoneIsValidIL(canon)) return;
     var h=await sha256Hex(canon); if(!h) return;
     FB._myPhoneHash=h;
-    FB.db.ref('registry/'+h).set({ uid:FB.uid, name:(SS.user&&SS.user.name)||'', ts:Date.now() });
+    var _reg=function(n){ return FB.db.ref('registry/'+h).set({ uid:FB.uid, name:(SS.user&&SS.user.name)||'', ts:Date.now() }).then(function(){ if(SS.oldAcct){ SS.oldAcct=''; saveStore(); } },function(e){
+      if(!e||e.code!=='PERMISSION_DENIED'||FB._myPhoneHash!==h) return; if(n<1){ setTimeout(function(){ _reg(n+1); },6000); return; }
+      if(SS.oldAcct===h) return; SS.oldAcct=h; saveStore(); try{ renderCircles(); }catch(_){}   /* v485: this number belongs to an older account (another phone, or the app was removed and set up again): the SHOMERs linked there are not linked here */
+      if(!_emergencyBusy()) toast(gaT('⚠️ המספר שלך היה רשום בטלפון אחר או בהתקנה קודמת. הזמינו שוב את השומרים שלכם.','⚠️ رقمك كان مسجّلًا على هاتف آخر أو تثبيت سابق. ادعُ حُرّاسك مجددًا.','⚠️ Your number was on another phone or an earlier install. Invite your SHOMERs again.'),'amb'); }); };
+    _reg(0);
     fbLog('registry published (hashed phone → uid)');
   }catch(e){ fbLog('registry write failed (non-fatal):',(e&&e.message)||e); }
 }
@@ -16590,6 +16603,22 @@ function _pairCheck(uid,again){
       return fbRestWrite('PUT',mine,{name:String(p.name||'').slice(0,40),token:p.token||'',ts:Date.now(),via:'heal'}).then(function(){ return fbRestGet(mine); }).then(function(s2){ if(s2&&s2.val&&s2.val()){ if(FB._pairedUids) FB._pairedUids[uid]=s2.val(); return 'yes'; } return 'net'; });
     }); });
 }
+/* v485: a phone that was replaced, or an app that was removed, never says goodbye: its old account keeps the link, so the server still
+   says "connected". So every app leaves its SHOMERs one small sign a day (the record they already share, only its time), and a SHOMER
+   with no sign for a week is shown as "check with them". PAIR_REL: older versions left no sign, so nothing is counted before it. */
+var PAIR_REL=Date.UTC(2027,0,2), PAIR_QUIET=7*864e5;
+function pairBeat(){ try{ if(!FB.ready||!FB._authReady||!FB.uid||_emergencyBusy()||Date.now()-(SS.pairBeat||0)<20*36e5) return;
+  var P=(gdState().pairs||[]).filter(function(p){ return p.partnerUid&&p.linked&&!p.pending&&!p.awaitConfirm&&!p.half&&!p.demo; }); if(!P.length) return; SS.pairBeat=Date.now(); saveStore(); P.forEach(function(p){ fbSendMySalt(p.partnerUid); }); }catch(e){} }
+function pairSign(uid,ts){ try{ ts=+ts||0; (gdState().pairs||[]).forEach(function(p){ if(p.partnerUid===uid&&ts>(p.signTs||0)){ p.signTs=ts; saveStore(); } }); }catch(e){} }
+function pairSeen(m){ var t=Math.max(PAIR_REL,+m.ts||0); rowPairs(m).forEach(function(p){ if(p.partnerUid===m.partnerUid) t=Math.max(t,p.signTs||0,+p.ts||0,p.acceptedTs||0,p.addedTs||0); }); return t; }
+function pairStale(m){ return !!(m&&m.partnerUid&&!m.pending&&!m.half&&!m.awaitConfirm&&!m.demo&&!m.live&&Date.now()-pairSeen(m)>PAIR_QUIET); }
+function pairStaleTxt(m){ var d=Math.floor((Date.now()-pairSeen(m))/864e5), n=m.name||'';
+  return gaT('SH✡MER לא נפתח אצל '+(n||'השומר/ת')+' כבר '+d+' ימים. אם החליפו טלפון או התקינו מחדש, SOS לא יגיע. בדקו איתם, או שלחו הזמנה חדשה','لم يُفتح SH✡MER لدى '+(n||'الحارس')+' منذ '+d+' يومًا. إذا غيّروا الهاتف أو أعادوا التثبيت فلن يصل SOS. تحقق معهم أو أرسل دعوة جديدة',(n||'This SHOMER')+' has not opened SH✡MER for '+d+' days. If they changed phone or set it up again, an SOS won\'t reach them. Check with them, or send a new invite'); }
+function pairWaitLong(m){ var p=_pairOf(m)||{}, d=Math.floor((Date.now()-(p.acceptedTs||p.addedTs||Date.now()))/864e5); return d<2?'':gaT('כבר '+d+' ימים. ','منذ '+d+' أيام. ',d+' days now. '); }
+/* the person who still has to say yes gets a ready WhatsApp message */
+function pairNudge(ph){ ph=String(ph||'').replace(/\D/g,''); if(ph.length<8) ph='';
+  var t=gaT('אישרתי את ההזמנה שלך ל-SH✡MER. נשאר רק האישור שלך: לפתוח את SH✡MER וללחוץ „כן, חבר/י”. עד אז SOS בינינו לא יגיע.','وافقت على دعوتك إلى SH✡MER. بقي تأكيدك فقط: افتح SH✡MER واضغط «نعم، اربط». حتى ذلك الحين لن يصل SOS بيننا.','I approved your SH✡MER invite. Only your yes is missing: open SH✡MER and tap "Yes, connect". Until then an SOS between us won\'t get through.')+'\nhttps://www.shomer-app.co.il/';
+  try{ window.open('https://wa.me/'+ph+'?text='+encodeURIComponent(t),'_blank'); }catch(e){} }
 function phKey(v){ var d=String(v||'').replace(/\D/g,''); return d.length>=9?d.slice(-9):''; }
 function pairRank(p){ return (!p.linked||p.pending)?0:p.half?1:p.awaitConfirm?2:3; }
 /* one person can have more than one record (a new phone, a new invite): the row in the list always shows the best one, never a dead one */
@@ -16615,7 +16644,7 @@ function pairAudit(){ try{
   var q=(gdState().pairs||[]).filter(function(p){ return p&&p.partnerUid&&p.linked&&!p.pending&&!p.awaitConfirm&&!p.demo; }); pairAudit._on=1;
   (function next(){ var p=q.shift(); if(!p||_emergencyBusy()){ pairAudit._on=0; return; } pairCheck(p.partnerUid).then(function(r){ pairMark(p,r); next(); },next); })();   /* one at a time, never beside an SOS */
 }catch(e){ pairAudit._on=0; } }
-setInterval(function(){ if(Date.now()-(pairAudit._t||0)>300000) pairAudit(); },30000);
+setInterval(function(){ if(Date.now()-(pairAudit._t||0)>300000) pairAudit(); pairBeat(); },30000);
 try{ document.addEventListener('visibilitychange',function(){ if(!document.hidden) setTimeout(pairAudit,1500); }); }catch(e){}
 /* one person, one link: a new approved link takes the place of an older one with the same phone, and of its row */
 function pairAdopt(p){ try{ if(!p||!p.partnerUid) return; if(SS.unpair) delete SS.unpair[p.partnerUid]; var g=gdState(), k=phKey(p.ph||p.phoneCanon);
@@ -16630,7 +16659,7 @@ function pairAdopt(p){ try{ if(!p||!p.partnerUid) return; if(SS.unpair) delete S
    undo my side so I don't sit on a connection that doesn't exist. Watched for 7 days. */
 function gdWatchMyAcceptance(p){
   if(!p||!p.token||p.initiator||!FB.ready) return;
-  if(p.acceptedTs && (Date.now()-p.acceptedTs)>7*86400000) return;
+  if(p.acceptedTs && !p.awaitConfirm && (Date.now()-p.acceptedTs)>7*86400000) return;   /* v485: still waiting = still watching */
   FB._myAcc=FB._myAcc||{}; if(FB._myAcc[p.token]) return; FB._myAcc[p.token]=1;
   FB.db.ref('invites/'+p.token).on('value', function(snap){
     var inv=snap&&snap.val?snap.val():null;
@@ -17931,6 +17960,7 @@ function sosWatchPartners(){
       FB.db.ref('invites/salt_'+puid.slice(0,16)+'_'+FB.uid.slice(0,16)).on('value', function(snap){
         var raw=snap&&snap.val?snap.val():null;
         if(raw&&raw.fromUid&&raw.fromUid!==puid) raw=null;      // a salt record squatted by someone else must not redirect me to a fake channel
+        if(raw&&raw.ts) pairSign(puid, raw.ts);
         if(raw&&raw.name){ var np=String(raw.name).split('|'); if(np[0]==='S'&&np[2]){
           if(np[2]!==guardianSalt(puid)){ setGuardianSalt(puid, np[2]); delete SOSBUS.watchers[puid]; sosWatchPartners(); }
         }}
