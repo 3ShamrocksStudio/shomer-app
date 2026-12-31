@@ -8046,7 +8046,7 @@ function beginSOS(trigger){
     Left open it would cover the countdown and its Cancel (z-index 100040 over 9700) and swallow
     an in-app shake into the test path, which skips the silent-SOS-turns-loud rule. */
  try{ if(window._shakeTest) shakeTestClose(); }catch(e){}
- try{ ['upd-modal','imp-modal'].forEach(function(i){ var m=document.getElementById(i); if(m) m.remove(); }); }catch(e){}   /* full test, 31 Dec 2026: an open notice would cover the countdown and its Cancel */
+ try{ ['upd-modal','imp-modal'].forEach(function(i){ var m=document.getElementById(i); if(m) m.remove(); }); cl2('sos-resolve'); }catch(e){}   /* full test, 31 Dec 2026: an open notice would cover the countdown and its Cancel */
  window._sosSilent=false;
  sosPhase='countdown'; sosActive=true; curSosTrigger=trigger||'manual';
  try{ document.body.classList.add('sos-live'); }catch(e){}   /* v411: the quiet button steps aside */
@@ -8821,7 +8821,8 @@ function resolveSOS(skipPin,opt){
 function resolveAs(kind,quiet){
  try{ if(kind==='accidental' && !quiet && !window._sosPractice) trnMistake(); }catch(e){}
  const he=currentLang==='he';
- try{ fbResolveSOS(curSosId); }catch(e){} // clear the live cross-device alert for others
+ if(sosRealLive()){ const o1=document.getElementById('sos-resolve'); if(o1){o1.classList.remove('on');o1.setAttribute('aria-hidden','true');} return; }   /* full test, 31 Dec 2026: "how did it end?" about the last SOS must never close a new one */
+ try{ if(!(SS.sosStop&&(SS.sosStop.ids||[]).indexOf(curSosId)>=0)) fbResolveSOS(curSosId); }catch(e){} // clear the live cross-device alert for others
  const ev=SS.sosHistory.find(e=>e.id===curSosId);
  if(ev)ev.resolution=kind;
  try{if(SS.sos.trust[kind]!=null)SS.sos.trust[kind]++;}catch(e){}
@@ -16011,13 +16012,13 @@ function fbDashSos(type, lat, lng){
   var _dsid=curSosId, _dl=SS.sosLive; if(FB._dashBusy===_dsid||(_dl&&_dl.id===_dsid&&_dl.fkOk)) return;   /* one council row per SOS, however often it is sent again */
   FB._dashBusy=_dsid;
   fbDashInit().then(function(){
-    if(sosEnded(_dsid)){ FB._dashBusy=null; return; }
-    if(FB._hb.mode!=='new'){ FB._dashBusy=null; return; }   /* v301: without an anonymous key, skip the public feed rather than key it by my account id */
+    if(sosEnded(_dsid)){ if(FB._dashBusy===_dsid) FB._dashBusy=null; return; }
+    if(FB._hb.mode!=='new'){ if(FB._dashBusy===_dsid) FB._dashBusy=null; return; }   /* v301: without an anonymous key, skip the public feed rather than key it by my account id */
     var k=(SS.sosLive&&SS.sosLive.id===_dsid&&SS.sosLive.fk)||fbDashKey('sf_'); FB._sosFeedKey=k;
     try{ if(SS.sosLive&&SS.sosLive.id===curSosId){ SS.sosLive.fk=k; saveStore(); } }catch(e){}   /* v268: a reload must still resolve THIS dashboard row */
     fbRlPoint('sf',k).then(function(ok){ if(ok===false) throw new Error('sos marker limit'); return fbRestWrite('PUT','dashown/'+k, FB.uid); }).then(function(){   /* audit 1210: one new SOS marker per 60 s (rules) */
       return fbRestWrite('PUT','dashfeed/'+k,{type:String(type||'sos'),lat:+(+lat).toFixed(2),lng:+(+lng).toFixed(2),ts:Date.now(),status:'active'});
-    }).then(function(){ FB._dashBusy=null; if(SS.sosLive&&SS.sosLive.id===_dsid){ SS.sosLive.fkOk=1; saveStore(); } if(sosEnded(_dsid)){ sosStopAdd({fks:[k]}); sosStopFlush(); } }).catch(function(){ FB._dashBusy=null; });
+    }).then(function(){ if(FB._dashBusy===_dsid) FB._dashBusy=null; if(SS.sosLive&&SS.sosLive.id===_dsid){ SS.sosLive.fkOk=1; saveStore(); } if(sosEnded(_dsid)){ sosStopAdd({fks:[k]}); sosStopFlush(); } }).catch(function(){ if(FB._dashBusy===_dsid) FB._dashBusy=null; });
   });
 }
 /* Listen to MY SHOMERS' SOS records only (sos/<theirUid>) - never the whole tree, which
