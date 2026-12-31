@@ -87,15 +87,18 @@ lc
 # part 1: Settings > Safety & SOS, then the practice (3 tries, nothing is sent)
 noanr
 recStart part1
-py openset; sleep 3.5; shot 01-settings; mark "settings shown"
+py openset; sleep 2.5
+CAT="#sh-set .set-cat"
+[ "$(py is "document.querySelector('$CAT').classList.contains('collapsed')" | tail -1)" = true ] && tapEl "$CAT" "!document.querySelector('$CAT').classList.contains('collapsed')"
+sleep 1; py rect pwr-row; sleep 3; shot 01-settings; mark "settings shown"
 tapEl pwr-tog "!!document.getElementById('vol-test')"; sleep 4; shot 02-practice; py info; mark "practice card"
 for k in 1 2 3; do
   lc; mark "try $k"; off 2; press; sleep 0.7
   shakeUntil "practice\) detected" && log "try $k felt" || log "try $k NOT felt"
   mark "try $k felt"; sleep 2.5; shot 03-try$k-lock; unlockSwipe; sleep 2.5; py info; shot 04-try$k-app
 done
-mark "practice done"; sleep 2.5; tapEl pwr-done "!document.getElementById('vol-test')"; sleep 1
-py openset; sleep 3.5; py info; shot 05-settings-on; mark "settings on"
+mark "practice done"; sleep 3; py click pwr-done; sleep 1.5
+py openset; sleep 1; py rect pwr-row; sleep 3; py info; shot 05-settings-on; mark "settings on"
 recStop part1
 
 # part 2: the notification, then the locked phone
@@ -105,7 +108,7 @@ recStart part2
 adb shell cmd statusbar expand-notifications; sleep 4; shot 06-notification; mark "notification shown"
 adb shell cmd statusbar collapse; sleep 1.5
 adb shell locksettings set-pin 1234
-lc; quiet; mark "lock"; off 5; press; sleep 0.8; mark "power pressed"
+lc; mark "lock"; off 5; press; sleep 0.8; mark "power pressed"
 shakeUntil "countdown start|notification countdown start" && log "countdown opened by power + shake" || log "power + shake: NO countdown"
 mark "countdown A"; sleep 2.5; shot 07-countdown-A; sleep 1.5
 tapCancel; waitlog "cancelled at" 8 || { sleep 1; tapCancel; waitlog "cancelled at" 8; }; mark "cancel A"; sleep 3; shot 08-after-cancel-A
