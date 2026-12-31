@@ -64,7 +64,10 @@ if (base) {
 // 15. The link checks passed for exactly this version (see the top). --draft: work in progress on a branch, not a release.
 if (base && !process.argv.includes('--draft') && sh('git diff --name-only ' + base + ' HEAD').split('\n').some(f => f === 'shomer.html' || f === 'database.rules.json')) {
   let P = {}; try { P = JSON.parse(read('tools/ft/link-pass.json')); } catch (e) {}
-  const N = linkPrint(); if (P.app !== N.app || P.rules !== N.rules) fail('link-checks', 'the two-phone link checks have not passed for this app file: push it to release/<version> and wait for "Links gate"');
+  // going back in an emergency: the app file is a version that was already live, only its number is new
+  const bare = t => t.replace(/var APP_VER='v\d+'/, ''), cur = bare(app);
+  const back = sh("git log -n 8 --format=%H origin/main -- shomer.html").split('\n').filter(Boolean).some(c => { try { return bare(cp.execSync('git show ' + c + ':shomer.html', { cwd: ROOT, maxBuffer: 1 << 26 }).toString()) === cur; } catch (e) { return false; } });
+  const N = linkPrint(); if (back) warn('link-checks', 'going back to a version that was live before'); else if (P.app !== N.app || P.rules !== N.rules) fail('link-checks', 'the two-phone link checks have not passed for this app file: push it to release/<version> and wait for "Links gate"');
 }
 // 6. Web layer never ahead of native: features for a newer app must be gated on what the app reports.
 if (/var PLAY_LIVE_VER=(\d+)/.test(app) && !/VOL_SAFE_MIN=\d+/.test(app)) fail('native-gate', 'volume SOS lost its native version gate');
