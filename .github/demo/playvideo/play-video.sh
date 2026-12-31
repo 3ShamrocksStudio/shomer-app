@@ -58,7 +58,7 @@ press(){ adb shell input keyevent 26; log "power press"; }
 unlockSwipe(){ adb shell input swipe 540 1900 540 600 250; sleep 1.5; adb shell wm dismiss-keyguard; }
 tapCancel(){ local y=$(( $(scrH) - 347 )); log "cancel tapped at 540 $y"; adb shell input tap 540 $y; }
 REC=""
-recStart(){ mark "rec $1 start"; adb shell screenrecord --time-limit 175 --size 720x1600 --bit-rate 2500000 /sdcard/$1.mp4 & REC=$!; sleep 1; }
+recStart(){ mark "rec $1 start"; adb shell screenrecord --time-limit 175 --size 720x1600 --bit-rate 1600000 /sdcard/$1.mp4 & REC=$!; sleep 1; }
 recStop(){ sleep 1; adb shell pkill -INT screenrecord; sleep 3; wait $REC 2>/dev/null; mark "rec $1 stop"; timeout 120 adb pull /sdcard/$1.mp4 $OUT/$1.mp4; }
 
 # setup, not filmed
@@ -92,10 +92,13 @@ CAT="#sh-set .set-cat"
 [ "$(py is "document.querySelector('$CAT').classList.contains('collapsed')" | tail -1)" = true ] && tapEl "$CAT" "!document.querySelector('$CAT').classList.contains('collapsed')"
 sleep 1; py rect pwr-row; sleep 3; shot 01-settings; mark "settings shown"
 tapEl pwr-tog "!!document.getElementById('vol-test')"; sleep 4; shot 02-practice; py info; mark "practice card"
-for k in 1 2 3; do
-  lc; mark "try $k"; off 2; press; sleep 0.7
-  shakeUntil "practice\) detected" && log "try $k felt" || log "try $k NOT felt"
-  mark "try $k felt"; sleep 2.5; shot 03-try$k-lock; unlockSwipe; sleep 2.5; py info; shot 04-try$k-app
+# one try: lock, one press, wait for the app's "window open" (the press was heard), shake until it is felt.
+# The simulated phone is sometimes slow: a try it did not feel is done again (at most 7 tries for 3 hits).
+hits(){ py info | tail -1 | grep -oE '"checks":[0-9]' | cut -d: -f2; }
+n=0; while [ "${H:-0}" -lt 3 ] && [ $n -lt 7 ]; do n=$((n+1))
+  lc; mark "try $n"; off 2; press; waitlog "window open" 10 && log "press heard" || log "press NOT heard"
+  shakeUntil "practice\) detected" && log "try $n felt" || log "try $n NOT felt"
+  mark "try $n end"; sleep 2.5; shot 03-try$n-lock; unlockSwipe; sleep 2.5; H=$(hits); log "checks $H"; shot 04-try$n-app
 done
 mark "practice done"; sleep 3; py click pwr-done; sleep 1.5
 py openset; sleep 1; py rect pwr-row; sleep 3; py info; shot 05-settings-on; mark "settings on"
@@ -108,8 +111,11 @@ recStart part2
 adb shell cmd statusbar expand-notifications; sleep 4; shot 06-notification; mark "notification shown"
 adb shell cmd statusbar collapse; sleep 1.5
 adb shell locksettings set-pin 1234
-lc; mark "lock"; off 5; press; sleep 0.8; mark "power pressed"
-shakeUntil "countdown start|notification countdown start" && log "countdown opened by power + shake" || log "power + shake: NO countdown"
+for a in 1 2 3; do
+  lc; mark "lock $a"; off 5; press; waitlog "window open" 10 && log "press heard" || log "press NOT heard"; mark "power pressed $a"
+  if shakeUntil "countdown start|notification countdown start"; then log "countdown opened by power + shake (attempt $a)"; break; fi
+  log "power + shake: NO countdown (attempt $a)"; sleep 8; adb logcat -d -s ShomerLock:I | grep -q "countdown start" && break
+done
 mark "countdown A"; sleep 2.5; shot 07-countdown-A; sleep 1.5
 tapCancel; waitlog "cancelled at" 8 || { sleep 1; tapCancel; waitlog "cancelled at" 8; }; mark "cancel A"; sleep 3; shot 08-after-cancel-A
 # the lock-screen notification: "Need help? Tap here"
