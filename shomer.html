@@ -9894,7 +9894,7 @@ function op(id){ if(id==='sh-dms'||id==='sh-checkin'){ try{ dykUsed(id==='sh-dms
  if(id==='sh-set'){try{renderSetContacts();}catch(e){} try{setCatInit();}catch(e){} try{readOnSettingsOpen();}catch(e){}}
  try{ readAloudMount(id); }catch(e){}   /* v412 */
  if(id==='sh-rep'){ try{ var _sn=!!(SS.settings&&SS.settings.toggles&&SS.settings.toggles.p_showname); var _at=document.querySelector('#sh-rep .tog'); if(_at){ _at.classList.toggle('on',!_sn); _at.setAttribute('aria-checked',String(!_sn)); } }catch(e){} }   /* v293: Settings "show name on reports" sets the report's anonymous switch */   /* v284: sections fold/unfold from EVERY way into settings, not only the menu */
- if(id==='sh-circles'){ try{syncPairsToCircles();}catch(e){} try{renderCircles();}catch(e){} try{gdRenderList();}catch(e){} }   // was never re-rendered → circles list + toggles appeared empty
+ if(id==='sh-circles'){ try{ if(Date.now()-(pairAudit._t||0)>4000){ pairAudit._t=0; pairAudit(); } }catch(e){} /* v485: looked at = checked now */ try{syncPairsToCircles();}catch(e){} try{renderCircles();}catch(e){} try{gdRenderList();}catch(e){} }   // was never re-rendered → circles list + toggles appeared empty
  if(id==='sh-prof'){ try{syncPairsToCircles();}catch(e){} try{renderProfile();}catch(e){} try{renderProfile2();}catch(e){} try{renderCircles();}catch(e){} }
 }
 /* Settings → "Emergency contacts" renders the user's REAL paired SHOMERs (name + link status),
@@ -18885,7 +18885,7 @@ function fbListenPairs(){
         // creating a duplicate - covers both the link-invite and phone-invite flows).
         var ex=g.pairs.find(function(p){return p.partnerUid===uid;})
             || g.pairs.find(function(p){return !p.partnerUid && info.token && p.token===info.token;});
-        if(ex){ var ch=false; if(ex.partnerUid!==uid){ex.partnerUid=uid;ch=true;} if(!ex.linked){ex.linked=true;ch=true;} if(ex.pending){ex.pending=false;ch=true;} if(ex.sending){ ex.sending=false; ex.acceptedTs=ex.acceptedTs||Date.now(); ch=true; setTimeout(function(){ gdWatchMyAcceptance(ex); gdWatchConfirm(ex); },500); } var _in=String(info.name||'').split('|')[0]; if(_in&&(!ex.name||ex.name.indexOf('|')>=0)){ex.name=_in;ch=true;} if(ch)changed=true; }
+        if(ex){ var ch=false; if(ex.partnerUid!==uid){ex.partnerUid=uid;ch=true;} if(!ex.linked){ex.linked=true;ch=true;} if(ex.pending){ex.pending=false;ch=true;} if(ex.sending&&ex.awaitConfirm&&!ex.initiator){ ex.sending=false; ex.acceptedTs=ex.acceptedTs||Date.now(); ch=true; setTimeout(function(){ gdWatchMyAcceptance(ex); gdWatchConfirm(ex); },500); } var _in=String(info.name||'').split('|')[0]; if(_in&&(!ex.name||ex.name.indexOf('|')>=0)){ex.name=_in;ch=true;} if(ch)changed=true; }
         else { g.pairs.push({id:genId('g'),token:info.token||('p'+uid.slice(0,8)),name:String(info.name||'').split('|')[0],rel:'',shareToThem:true,seeThem:true,addedTs:Date.now(),initiator:false,pending:false,partnerUid:uid,linked:true,sending:true,color:GD_PALETTE[g.pairs.length%GD_PALETTE.length],lat:null,lng:null,ts:0,live:false}); changed=true; setTimeout(pairFinish,300); }   /* v485: a link only the server knew: checked on both sides before it is called connected */
         try{ fbListenPeerLoc(uid); }catch(e){}    // subscribe to the newly-discovered partner's location
       });
