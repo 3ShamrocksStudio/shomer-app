@@ -12575,7 +12575,8 @@ function removeMember(id){
   SS.circleMembers=(SS.circleMembers||[]).filter(x=>x.id!==id);
 
   // 4. stop listening for their SOS
-  try{ if(puid){ FB.db.ref('invites/sos_'+puid).off(); delete SOSBUS.watchers[puid]; delete SOSBUS.mine[puid]; try{updBdg();}catch(_){} } }catch(e){}
+  uids.forEach(function(u){ try{ var gs=guardianSalt(u); if(gs) FB.db.ref('invites/'+sosChan(u,gs)).off(); FB.db.ref('invites/salt_'+u.slice(0,16)+'_'+FB.uid.slice(0,16)).off(); }catch(e){}   /* v485: this closed a name without the salt, so it never closed */
+    try{ delete SOSBUS.watchers[u]; (SOSBUS.cut=SOSBUS.cut||{})[u]=1; onPartnerSOSClear(u,'rec'); onPartnerSOSClear(u,'bus'); }catch(e){} });
 
   if(mapLayers.circle[id]){ MAP&&MAP.removeLayer(mapLayers.circle[id]); delete mapLayers.circle[id]; }
   if(alertMemberId===id) clearCircleAlert();
@@ -17942,6 +17943,7 @@ function sosWatchPartners(){
    emergency resolved the cyan "needs a hand" ring came back on a person who had just been
    through one. Clearing on arrival is also the honest reading - they are past asking. */
 function onPartnerSOS(puid, v, src){
+  try{ if(SOSBUS.cut&&SOSBUS.cut[puid]){ if((gdState().pairs||[]).some(function(p){ return p.partnerUid===puid&&p.linked; })) delete SOSBUS.cut[puid]; else return; } }catch(e){}   /* v485: I removed them, and they are not back */
   try{ assistClearAsking(puid); }catch(e){}
   SOSBUS.src=SOSBUS.src||{}; (SOSBUS.src[puid]=SOSBUS.src[puid]||{})[src||'bus']=1;
   SOSBUS.lastV=SOSBUS.lastV||{};
