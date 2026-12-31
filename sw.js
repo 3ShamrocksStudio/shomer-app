@@ -8,7 +8,7 @@
 // (a) uses network-first for navigations so a stale shell can never trap the
 // user, and (b) deletes every cache it does not own on activate.
 
-const CACHE_NAME = 'shomer-ctapad-cache-v478';   // 29 Dec: power + shake off until practised, clearer sign-up messages
+const CACHE_NAME = 'shomer-ctapad-cache-v482';   // 31 Dec: first aid, CPR step 1 and the fainting breathing check show icons; spelling fix (v479 to v481 are taken by other branches)
 // Derived from CACHE_NAME so the two can never drift apart (a hard-coded 'v247' made every
 // page load think its worker was stale and fire a self-heal reload mid-connect).
 const SW_VERSION = CACHE_NAME.replace(/^.*-(v\d+)$/, '$1');
@@ -33,7 +33,7 @@ const urlsToCache = [
   'img/guide/drown.jpg?p=1222','img/guide/shock.jpg?p=1222','img/guide/faint.jpg?p=1222','img/guide/bone.jpg?p=1222','img/guide/call.jpg?p=1222',
   'img/guide/ptsd.jpg?p=1222','img/guide/selfdef.jpg?p=1222',
   // v467: first-aid step pictures (approved style) work offline
-  'cpr4f.js?v=469','fa-cards.js?v=471b',
+  'cpr4f.js?v=469','fa-cards.js?v=471c',
   'sound/cd_he.mp3','sound/cd_en.mp3','sound/cd_ar.mp3',   // v471: the countdown's voice works offline
   'img/cpr/fa-a2.webp?p=1222','img/cpr/fa-a1.webp?p=1222','img/cpr/fa-a5.webp?p=1222','img/cpr/fa-s1.webp?p=1222','img/cpr/fa-s4.webp?p=1222','img/cpr/fa-s5.webp?p=1222','img/cpr/fa-sh3.webp?p=1222','img/cpr/fa-sh5.webp?p=1222','img/cpr/fa-sh6.webp?p=1222','img/cpr/fa-z4.webp?p=1222','img/cpr/fa-z6.webp?p=1222','img/cpr/fa-b7.webp?p=1222','img/cpr/fa-f3.webp?p=1222','img/cpr/fa-o1.webp?p=1222','img/cpr/fa-o2.webp?p=1222','img/cpr/fa-o5.webp?p=1222','img/cpr/fa-z2.webp?p=1222','img/cpr/fa-z3.webp?p=1222','img/cpr/fa-b2.webp?p=1222','img/cpr/fa-b3.webp?p=1222','img/cpr/fa-b4.webp?p=1222','img/cpr/fa-b6.webp?p=1222','img/cpr/fa-c1.webp?p=1222','img/cpr/fa-c2.webp?p=1222','img/cpr/fa-c3.webp?p=1222','img/cpr/fa-c6.webp?p=1222','img/cpr/fa-c8.webp?p=1222','img/cpr/fa-c9.webp?p=1222','img/cpr/fa-call.webp?p=1222','img/cpr/fa-d1.webp?p=1222','img/cpr/fa-d2.webp?p=1222','img/cpr/fa-f1.webp?p=1222','img/cpr/fa-f5.webp?p=1222','img/cpr/fa-h1.webp?p=1222','img/cpr/fa-h2.webp?p=1222','img/cpr/fa-h4.webp?p=1222','img/cpr/fa-h5.webp?p=1222','img/cpr/fa-k1.webp?p=1222','img/cpr/fa-k2.webp?p=1222','img/cpr/fa-k3.webp?p=1222','img/cpr/fa-k5.webp?p=1222','img/cpr/fa-legs.webp?p=1222','img/cpr/fa-o3.webp?p=1222','img/cpr/fa-o4.webp?p=1222','img/cpr/fa-rec.webp?p=1222','img/cpr/fa-s2.webp?p=1222','img/cpr/fa-s3.webp?p=1222','img/cpr/fa-u1.webp?p=1222','img/cpr/fa-u2.webp?p=1222','img/cpr/fa-u3.webp?p=1222','img/cpr/fa-u4.webp?p=1222','img/cpr/fa-z1.webp?p=1222','img/cpr/step4f-sprite.webp','img/cpr/step4f.webp'
 ];
