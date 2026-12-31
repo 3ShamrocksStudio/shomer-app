@@ -83,7 +83,7 @@ jobs:
       - name: Every screen, every button
         env: { FT_ROOT: _live, FT_OUT: out }
         run: |
-          python3 -u tools/ft/crawl.py ${{ matrix.lang }} ${{ matrix.dev }} 2>&1 | tee /tmp/log | grep -v '^PASS' || true
+          FT_ONLY="${{ contains(github.event.head_commit.message,'[sosonly]') && 'sos-before-auto,sos-active,sos-active-map,sos-countdown,sos-received,arrival-reminder,map' || '' }}" python3 -u tools/ft/crawl.py ${{ matrix.lang }} ${{ matrix.dev }} 2>&1 | tee /tmp/log | grep -v '^PASS' || true
           echo "=== $(grep -c '^PASS' /tmp/log) passed"; bash .github/demo/netwall.sh report
       - *pics
   board:
