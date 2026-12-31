@@ -123,6 +123,24 @@ jobs:
           python3 -u tools/ft/site.py ${{ matrix.size }} 2>&1 | tee /tmp/log | grep -v '^PASS' || true
           echo "=== $(grep -c '^PASS' /tmp/log) passed"; bash .github/demo/netwall.sh report
       - *pics
+  truth:   # what an SOS says about itself: only what really happened
+    if: contains(github.event.head_commit.message,'[truth]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix: { lang: [he, en, ar], src: [next, live] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: main, path: _live }
+      - *setup
+      - name: What an SOS says
+        env: { FT_ROOT: _live, FT_OUT: out }
+        run: |
+          python3 -u tools/ft/truth.py ${{ matrix.lang }} 2>&1 | tee /tmp/log | grep -v '^PASS' || true
+          echo "=== $(grep -c '^PASS' /tmp/log) passed"; bash .github/demo/netwall.sh report
+      - *pics
   first:
     if: contains(github.event.head_commit.message,'[first]')
     runs-on: ubuntu-24.04
