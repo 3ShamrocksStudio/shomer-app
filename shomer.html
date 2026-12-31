@@ -8014,7 +8014,7 @@ function sosGoLoud(){
  var he=currentLang==='he';
  try{ var btn=document.getElementById('sos-btn'); if(btn){btn.classList.add('active');btn.setAttribute('aria-pressed','true');} }catch(e){}
  try{ startSosAlarm(); }catch(e){} try{ nativeAlarmStart(); }catch(e){}
- try{ document.getElementById('sos-strip').classList.add('on'); }catch(e){}
+ try{ document.getElementById('sos-strip').classList.add('on'); document.body.classList.add('sos-live'); }catch(e){}
  try{ acquireWake(); }catch(e){} try{ startMaxAttention(); }catch(e){}
  try{ addSOSPin(); }catch(e){} try{ sosPaintResponders(); sosPaintMyHelp(); }catch(e){}
  /* v407: the escalation path asserted "location shared" with no check at all - the same
@@ -17686,7 +17686,7 @@ function sosRestore(id, ts){ try{ if(isReviewAccount()){ SS.sosLive=null; try{sa
   try{ if(!(SS.sosHistory||[]).some(function(e){return e.id===id;})) SS.sosHistory.push({id:id,ts:ts||Date.now(),lat:userLat,lng:userLng,trigger:'restored',resolution:'pending',broadcast:true,type:'unknown',typeState:'unclassified',classifiedBy:null}); saveStore(); }catch(e){}
   if(_sil){ var _o=ts && (Date.now()-ts)>SOS_OLD_MS; SOSBUS.live=true; SOSBUS.hbOff=!!_o; try{ sosWatchMyResponders(); }catch(e){} try{ sosWatchStandDown(); }catch(e){} if(!_o) sosHeartbeat(true); return; }   /* silent SOS survives a reload - still invisible */
   var btn=document.getElementById('sos-btn'); if(btn){btn.classList.add('active');btn.setAttribute('aria-pressed','true');}
-  try{ document.getElementById('sos-strip').classList.add('on'); }catch(e){}
+  try{ document.getElementById('sos-strip').classList.add('on'); document.body.classList.add('sos-live'); }catch(e){}
   setText('ss-t',he?' SOS פעיל - השומרים שלך רואים אותו':ar?' SOS نشط - حُرّاسك يرونه':' SOS active - your SHOMERs can see it');
   setText('ss-s',he?'בסדר? לחצו "עצור - אני בסדר"':ar?'بخير؟ اضغط "أوقف - أنا بخير"':'OK? Tap "Stop - I\'m OK"');
   var _none=!sosReachCount(); if(_none){ var _pr=policeNum(); setText('ss-t',he?' SOS פעיל':ar?' SOS نشط':' SOS active'); setText('ss-s',he?('לא נשלחה התרעה לאף שומר. התקשרו '+_pr+'.'):ar?('لم يُنبَّه أي حارس. اتصل بـ '+_pr+'.'):('No SHOMER was alerted. Call '+_pr+'.')); }   /* it said "your SHOMERs can see it" with nobody linked */
