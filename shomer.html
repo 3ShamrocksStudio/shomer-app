@@ -18649,7 +18649,7 @@ function sosGaSend(){ var G=SS.sosGa; if(!G||!G.left||!G.left.length||_sosGaBusy
   if(!_sosGaT) _sosGaT=setInterval(function(){ var g=SS.sosGa; if(sosPhase!=='active'||!g||!g.left||!g.left.length){ clearInterval(_sosGaT); _sosGaT=null; return; } sosGaSend(); },12000);
   if(!FB.ready||!FB._authReady) return;
   _sosGaBusy=true; var left=[];
-  Promise.all(G.left.map(function(uid){ return gaWrite(uid,{name:gaMyName(),ts:Date.now(),level:'alarm',id:G.id}).catch(function(e){ if(!e||(e.code!=='PERMISSION_DENIED'&&e.code!=='unauthenticated')) left.push(uid); }); })).then(function(){ _sosGaBusy=false; G.left=left; try{ saveStore(); }catch(e){}
+  Promise.all(G.left.map(function(uid){ return gaWrite(uid,{name:gaMyName(),ts:Date.now(),level:'alarm',id:G.id}).catch(function(e){ if(!e||(e.code!=='PERMISSION_DENIED'&&e.code!=='unauthenticated')||(G.no=(G.no||0)+1)<=6*G.to.length) left.push(uid); }); })).then(function(){ _sosGaBusy=false; G.left=left; try{ saveStore(); }catch(e){}
     if(sosPhase!=='active') try{ G.to.forEach(function(uid){ gaWrite(uid,{name:gaMyName(),ts:Date.now(),level:'stop',id:G.id}).catch(function(){}); }); }catch(e){} });   /* stopped while it was going out */
 }
 try{ window.addEventListener('online',function(){ setTimeout(sosGaSend,500); }); }catch(e){}
