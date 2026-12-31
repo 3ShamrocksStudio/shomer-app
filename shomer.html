@@ -17487,7 +17487,7 @@ function sosComingTx(n){ var he=currentLang==='he', ar=currentLang==='ar'; retur
 /* [what happened, what to do] */
 function sosTruthTx(t){ var he=currentLang==='he', ar=currentLang==='ar', e=sosEmNums(), n=t.n;
   if(t.k==='practice') return he?['תרגול: אף אחד לא קיבל התראה','לסיום לחצו "עצור - אני בסדר".']:ar?['تمرين: لم يُبلَّغ أحد','للإنهاء اضغطوا "أوقف - أنا بخير".']:['Practice: nobody was notified','Tap "Stop - I\'m OK" to end it.'];
-  var np=!_myPos()&&(t.k==='sent'||t.k==='coming'), npx=!np?'':he?'המיקום שלך עוד לא ידוע. התקשרו אליהם ואמרו איפה אתם.':ar?'موقعكم غير معروف بعد. اتصلوا بهم وقولوا أين أنتم.':'Your location is not known yet. Call them and say where you are.';
+  var np=!_myPos()&&(t.k==='sent'||t.k==='coming'), npx=!np?'':he?'אין עדיין מיקום, אמרו להם איפה אתם.':ar?'لا موقع بعد، أخبروهم أين أنتم.':'No location yet, tell them where you are.';
   if(t.k==='coming') return [sosComingTx(t.r), t.who.join(' · ')+(np?(t.who.length?'. ':'')+npx:'')];
   if(t.k==='none') return he?['לא נשלחה התרעה לאף שומר','התקשרו '+e+' עכשיו.']:ar?['لم يُنبَّه أي حارس','اتصلوا بـ '+e+' الآن.']:['No SHOMER was alerted','Call '+e+' now.'];
   if(t.k==='wait') return he?['ה-SOS עוד לא נשלח','אין חיבור, מנסים שוב. התקשרו '+e+' עכשיו.']:ar?['لم يُرسَل SOS بعد','لا اتصال، نحاول مجددًا. اتصلوا بـ '+e+' الآن.']:['Your SOS has not been sent yet','No connection, trying again. Call '+e+' now.'];
@@ -20912,6 +20912,7 @@ body.simple-on .strobe-note{display:none}
 body.simple-on .strobe-stop{min-height:64px;font-size:22px}
 body.simple-on .strobe-min{font-size:18px;min-height:44px;margin-top:6px}
 @media(max-height:760px){body.simple-on .strobe-shield{display:none}}
+@media(max-height:700px){body.simple-on .sos-strobe{align-items:flex-start;padding-top:calc(env(safe-area-inset-top,0px) + 12px)} body.simple-on .strobe-sos{font-size:50px} body.simple-on .strobe-panel{padding:14px 14px 12px} body.simple-on .strobe-do{font-size:20px} body.simple-on .strobe-stop{margin-top:12px}}
 .smp-live b,.smp-live span,.strobe-sub,.strobe-do{text-wrap:balance}
 /* while an SOS is on, this screen holds three things: the button, what happened, and the call. The small notices repeat it and lay over the button. */
 #simple-home.live .smp-ok,#simple-home.live .smp-st,#simple-home.live .smp-map,#simple-home.live .smp-add{display:none}
