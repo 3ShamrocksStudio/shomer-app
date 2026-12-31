@@ -32,7 +32,7 @@ jobs:
         run: |
           python3 -u tools/ft/link.py ${{ matrix.lang }} 2>&1 | tee /tmp/log | grep -v '^PASS' || true
           bash .github/demo/netwall.sh report | tee /tmp/wall
-          grep -q "THROUGH 0" /tmp/wall && grep -Eq '^TOTAL LINK .*: [0-9]+ passed, 0 failed$' /tmp/log && [ "$(grep -c '^PASS' /tmp/log)" -ge 95 ] || { echo "::error::A link check failed: this version must not go live."; exit 1; }
+          grep -q "THROUGH 0" /tmp/wall && grep -Eq '^TOTAL LINK .*: [0-9]+ passed, 0 failed$' /tmp/log && [ "$(grep -c '^PASS' /tmp/log)" -ge 110 ] || { echo "::error::A link check failed: this version must not go live."; exit 1; }
   stamp:
     needs: links
     if: startsWith(github.ref_name,'release/')
