@@ -9,7 +9,7 @@ LANG=sys.argv[1]; PORT=int(sys.argv[2]); OUT=sys.argv[3] if len(sys.argv)>3 else
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NEW='https://shomer-verify-v2-9638.twil.io'; OLD='https://shomer-verify-8701-prod.twil.io'
 CORS={'Access-Control-Allow-Origin':'*'}; ME='12025550143'; REV='972500000000'
-HOUR={'he':'בעוד שעה','en':'an hour','ar':'بعد ساعة'}[LANG]; WRONG={'he':'קוד שגוי','en':'Wrong code','ar':'Wrong code'}[LANG]
+HOUR={'he':'בעוד שעה','en':'an hour','ar':'بعد ساعة'}[LANG]; WRONG={'he':'הקוד לא נכון','en':'That code isn','ar':'الرمز غير صحيح'}[LANG]
 def ck(n,ok,x=None): R.append(bool(ok)); print(('PASS ' if ok else 'FAIL ')+LANG+' '+n+('' if x is None else '  '+json.dumps(x,ensure_ascii=False)[:260]),flush=True)
 async def fresh(pw,U,phone,limit=None,tz='Asia/Jerusalem'):
     """limit: None = codes go out; a dict = the answer that comes with HTTP 429"""

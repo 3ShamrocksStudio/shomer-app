@@ -6090,8 +6090,8 @@ function obSignIn(){
   var ccEl=document.getElementById('si-cc');
   var cc=(ccEl&&ccEl.value)||myDial();
   if(!String(raw).replace(/\D/g,'')){ toast(obTx('נא להזין מספר טלפון נייד','Please enter a mobile number','يرجى إدخال رقم هاتف محمول'),'amb'); shakeField('si-phone'); return; }
-  var canon=phoneCanon(raw,cc);
-  if(!phoneIsValid(canon)){ toast(obTx('המספר לא נראה תקין. בדקו את הספרות ואת קידומת המדינה.','That number doesn’t look right. Check the digits and the country code.','الرقم لا يبدو صحيحًا. تحققوا من الأرقام ومن رمز الدولة.'),'amb'); shakeField('si-phone'); return; }
+  var canon=phoneCanon(raw,cc).replace(/^9720/,'972');
+  if(!phoneTyped(canon)){ toast(obTx('המספר לא נראה תקין. בדקו את הספרות ואת קידומת המדינה.','That number doesn’t look right. Check the digits and the country code.','الرقم لا يبدو صحيحًا. تحققوا من الأرقام ومن رمز الدولة.'),'amb'); shakeField('si-phone'); return; }
   /* no name is collected - completeRegistration() restores it from the registry */
   _obvName=(he?'שומר':'Shomer');
   user={name:_obvName,phone:canon,city:''};
@@ -6108,7 +6108,7 @@ function obStep0(){
  if(!String(raw||"").replace(/\D/g,"")){toast(obTx('נא להזין מספר טלפון נייד','Please enter a mobile number','يرجى إدخال رقم هاتف محمول'),'amb');shakeField("ob-phone");return;}
  /* GLOBAL: any country. E.164 canonical digits - the same hash on every continent. */
  const canon=phoneCanon(raw,cc).replace(/^9720/,'972');   /* +972 052... is a common way to write it */
- if(!phoneIsValid(canon)||(/^972/.test(canon)&&!/^972\d{8,9}$/.test(canon))){toast(obTx('המספר לא נראה תקין. בדקו את הספרות ואת קידומת המדינה.','That number doesn’t look right. Check the digits and the country code.','الرقم لا يبدو صحيحًا. تحققوا من الأرقام ومن رمز الدولة.'),'amb');shakeField("ob-phone");return;}
+ if(!phoneTyped(canon)){toast(obTx('המספר לא נראה תקין. בדקו את הספרות ואת קידומת המדינה.','That number doesn’t look right. Check the digits and the country code.','الرقم لا يبدو صحيحًا. تحققوا من الأرقام ومن رمز الدولة.'),'amb');shakeField("ob-phone");return;}
  if(SS){ var _bn=document.getElementById("ob-cc-btn"); SS.country=(_bn&&_bn.getAttribute("data-cc"))||myCountry(); try{saveStore();}catch(e){} }
  user={name:name,phone:canon,city:""};
  enterAppAnonymously();
@@ -13739,6 +13739,8 @@ function phoneCanon(raw, cc){
 }
 /* E.164: 7-15 digits, no leading zero. Deliberately permissive - the world is messy. */
 function phoneIsValid(canon){ return /^[1-9]\d{6,14}$/.test(canon||''); }
+/* a number someone types to get a code: an Israeli one has 8 or 9 digits after 972, so a short one is caught before it is sent */
+function phoneTyped(canon){ return phoneIsValid(canon)&&!(/^972/.test(canon)&&!/^972\d{8,9}$/.test(canon)); }
 function phoneIsValidIL(canon){ return phoneIsValid(canon); }   /* legacy call-sites */
 function phonePretty(canon){ return canon ? ('+'+canon) : ''; }
 
