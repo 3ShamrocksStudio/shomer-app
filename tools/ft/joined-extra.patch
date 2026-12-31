@@ -1,0 +1,507 @@
+diff --git a/shomer.html b/shomer.html
+index 5b3f6cf..87b4488 100644
+--- a/shomer.html
++++ b/shomer.html
+@@ -1836,6 +1836,10 @@ body.otp-active .ob-steps{display:none!important;}
+  <div class="ob-card">
+  <h3 id="ob-h0">יצירת חשבון שומר</h3>
+  <p class="desc" id="ob-d0" style="display:none"></p>
++ <div id="ob-play" role="note" style="display:none;margin:0 0 14px;padding:12px;border-radius:var(--r12);border:1px solid var(--b3);background:var(--n3);text-align:start">
++  <div style="display:flex;gap:10px;align-items:center;margin-bottom:10px"><img src="logo-192.png" alt="" style="width:36px;height:36px;border-radius:9px;flex-shrink:0"><p id="ob-play-t" style="margin:0;font-size:13.5px;font-weight:700;line-height:1.45;color:var(--tx1)"></p></div>
++  <div style="display:flex;gap:8px"><a id="ob-play-go" class="ob-cta" target="_blank" rel="noopener" style="flex:1;margin:0;padding:11px 8px;font-size:14px;text-decoration:none;display:flex;align-items:center;justify-content:center"></a><button type="button" id="ob-play-x" class="ob-cta" style="flex:1;margin:0;padding:11px 8px;font-size:14px;background:var(--n4);color:var(--tx1);box-shadow:none;border:1px solid var(--b2)" onclick="obPlayHide()"></button></div>
++ </div>
+  <div class="name-field-wrap">
+  <input class="ob-f" id="ob-name" type="text" autocomplete="given-name" maxlength="24" placeholder="שם פרטי" aria-label="שם פרטי" style="margin-bottom:6px">
+  <span class="name-edit-ic" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2 2 0 0 0-3-3L5 17Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M14 7l3 3" fill="none" stroke="currentColor" stroke-width="2"/></svg></span>
+@@ -1896,11 +1900,12 @@ body.otp-active .ob-steps{display:none!important;}
+  </div>
+ 
+  <!-- STEP 2 (v471): invite your SHOMERs. An SOS reaches only SHOMERs who joined, so a new user hears it before the map.
+-      "Later" always continues. Not shown to someone who arrived from an invite: they get the same card after they accept. -->
++      "Later" always continues. v479: someone who arrived from an invite gets this same step right after they approve it. -->
+  <div class="ob-panel" id="step2">
+  <div class="ob-card">
+  <h3 id="ob-h2">הזמינו את השומרים שלכם</h3>
+  <div class="geo-box"><div class="geo-ic" style="color:var(--g3)" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.1"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="9" r="2.3"/><path d="M15.6 14.4A4.6 4.6 0 0 1 20.5 19"/></svg></div></div>
++ <p class="desc" id="ob-inv-ok" role="status" style="display:none;background:var(--grn-b);border:1px solid var(--grn);border-radius:var(--r12);padding:9px 12px;color:var(--tx0);font-weight:700"></p>
+  <p class="desc" id="ob-d2">ה-SOS שלך מגיע רק לשומרים שלך שהצטרפו ל-SH✡MER. אפשר להזמין אדם אחד או כמה, עכשיו או אחר כך.</p>
+  <button class="ob-cta" id="ob-inv-go" onclick="obInvClose(true)"><span id="ob-inv-go-t">שלחו הזמנה</span></button>
+  <button class="ob-cta" style="background:var(--n4);color:var(--tx1);box-shadow:none;margin-top:8px;border:1px solid var(--b2);" id="ob-inv-later" onclick="obInvClose(false)"><span id="ob-inv-later-t">אחר כך</span></button>
+@@ -3451,7 +3456,7 @@ const LANGS={
+  },
+  en:{
+  dir:'ltr',font:"'Inter',sans-serif",
+- ob_h0:'Create your Shomer account',ob_d0:'Live safety map · SOS + instant alarm · mutual aid',
++ ob_h0:'Create your SH✡MER account',ob_d0:'Live safety map · SOS + instant alarm · mutual aid',
+  ob_phone:'Phone number *',ob_why:'* Your phone is used for verification and sending help. Never for marketing.',
+  ob_h1:'Location access',ob_d1:'Required to send SOS instantly to your SHOMERs.',
+  ob_h2:'Emergency settings',ob_d2:'Tap an alarm to hear it. It fires when you trigger SOS.',
+@@ -5821,7 +5826,7 @@ function applyTranslations(){
+  setText('ob-h0',T('ob_h0')); setText('ob-d0',T('ob_d0'));
+  /* 1223: someone opening an invite link sees who invited them before the sign-up form */
+  try{ var _pi=JSON.parse(localStorage.getItem('shomer_pending_invite')||'null'); var _d0=document.getElementById('ob-d0');
+-   if(_pi&&_pi.tok&&(Date.now()-(+_pi.ts||0))<864e5&&_d0){ var _pn=String(_pi.nm||'').replace(/[<>]/g,'').slice(0,24);
++   if(_pi&&_pi.tok&&(Date.now()-(+_pi.ts||0))<864e5&&_d0){ var _pn=String(_pi.nm||'').replace(/[<>]/g,'').slice(0,24); if(_pn) _pn=bidiIso(_pn);
+      _d0.textContent=currentLang==='he'?(_pn?(_pn+' הזמין/ה אותך להיות השומר/ת שלו/ה. הירשמו כדי לאשר.'):'הוזמנת ל-SH✡MER. הירשמו כדי לאשר את ההזמנה.')
+        :currentLang==='ar'?(_pn?(_pn+' دعاك لتكون حارسه. سجّل لتقبل الدعوة.'):'تمت دعوتك إلى SH✡MER. سجّل لتقبل الدعوة.')
+        :(_pn?(_pn+' invited you to be their SHOMER. Sign up to accept.'):'You were invited to SH✡MER. Sign up to accept the invitation.');
+@@ -5832,7 +5837,7 @@ function applyTranslations(){
+  setText('name-hint-txt',currentLang==='he'?'נוצר אוטומטית - אפשר לערוך':'Auto-generated - tap to edit');
+  setText('ob-why',T('ob_why'));
+  setText('ob-h1',T('ob_h1')); setText('ob-d1',T('ob_d1'));
+- obInvPaint();
++ obInvPaint(); obPlayPaint();
+  setText('ob-cta0-t',currentLang==='he'?'המשך':currentLang==='ar'?'متابعة':'Continue');
+  if(typeof obPaintSignIn==='function') obPaintSignIn();
+  setText('ob-settings-t',currentLang==='he'?'הגדרות':currentLang==='ar'?'الإعدادات':'Settings');
+@@ -6340,6 +6345,7 @@ function obFinish(goSettings){
+  try{stopPreview();}catch(e){}
+  user.name=user.name||pickRandomName();
+  // Persist onboarding so it never loops on reload.
++ try{ if(!SS.onboarded && !SS.loop) loopStart(); }catch(e){}
+  SS.onboarded=true;
+  SS.user={name:user.name,phone:user.phone||''};
+  SS.alarm.type=alarmType;
+@@ -6371,11 +6377,15 @@ function obInvPaint(){
+  setText('ob-d2',obTx('ה-SOS שלך מגיע רק לשומרים שלך שהצטרפו ל-SH✡MER. אפשר להזמין אדם אחד או כמה, עכשיו או אחר כך.','Your SOS reaches only your SHOMERs who joined SH✡MER. Invite one person or a few, now or later.','يصل نداء SOS الخاص بك فقط إلى حُرّاسك الذين انضموا إلى SH✡MER. يمكنك دعوة شخص واحد أو أكثر، الآن أو لاحقًا.'));
+  setText('ob-inv-go-t',obTx('שלחו הזמנה','Send invite','أرسلوا دعوة'));
+  setText('ob-inv-later-t',obTx('אחר כך','Later','لاحقًا'));
++ var ok=document.getElementById('ob-inv-ok'), j=window._obInvJoin;
++ if(ok){ var on=!!(j&&!j.none); ok.style.display=on?'block':'none'; ok.textContent=on?gdApprovedText(j.name):''; }
+ }
+ var _obInvT=null;
+-function obInvOpen(){
+- window._obInv=true; obInvPaint();
+- try{ enterApp(false); }catch(e){}
++function obInvOpen(join){
++ window._obInv=true; window._obInvJoin=join||null; obInvPaint();
++ try{ if(SS.loop){ SS.loop.step=Date.now(); saveStore(); } }catch(e){}
++ if(!join){ try{ enterApp(false); }catch(e){} }
++ else { var _o=document.getElementById('ob'); if(_o){ _o.classList.remove('out'); _o.style.display=''; } }
+  goStep(2); try{ document.getElementById('ob').scrollTop=0; }catch(e){}
+  clearInterval(_obInvT); _obInvT=setInterval(function(){ if(!window._obInv){ clearInterval(_obInvT); return; } if(_emergencyBusy()) obInvClose(false); },200);
+ }
+@@ -6386,8 +6396,49 @@ function obInvClose(send){
+  if(!send){ window._obAge=true; setTimeout(function(){ window._obAge=false; try{ ageAskMaybe(); }catch(e){} },500); }   /* the age question first, then the tour, as before */
+  if(send){ window._obInvGo=true; setTimeout(function(){ window._obInvGo=false; try{ if(!_emergencyBusy()) shareInvite(); }catch(e){} },450); }
+ }
++/* v479: a new person who just answered an invite gets the same step once, so each person can bring their own people.
++   Only for a sign-up from the last day; someone who has been here longer keeps the small card (invYoursQueue).
++   join = {name:the inviter} after "Approve"; {} when the invite could not be used and nobody is linked. */
++function obInvJoinDue(){ try{ return !!(SS&&SS.onboarded&&SS.loop&&!SS.loop.step&&Date.now()-SS.loop.ts<864e5); }catch(e){ return false; } }
++function obInvJoinHold(){ if(!obInvJoinDue()) return; window._obJoinHold=true; clearTimeout(obInvJoinHold._t); obInvJoinHold._t=setTimeout(function(){ window._obJoinHold=false; },8000); }   /* nothing else slips in while the approval is on its way */
++function obInvAfterJoin(name){
++ try{
++  window._obJoinHold=false; clearTimeout(obInvJoinHold._t);
++  if(!obInvJoinDue()||_emergencyBusy()||window._obInv||document.querySelector('[id^="in-sos-"]')) return false;
++  obInvOpen(name===null?{none:1}:{name:name||''});
++  try{ if(FB&&FB.uid){ localStorage.setItem('shomer_invyours_done_'+FB.uid,'1'); localStorage.removeItem('shomer_invyours_pending'); } }catch(e){}
++  return true;
++ }catch(e){ return false; }
++}
++function gdApprovedText(nm){ if(nm) nm=bidiIso(nm);   /* v480: a name in another script keeps its place in the sentence */
++ return obTx('✓ אישרת. ממתין לאישור של '+(nm||'השולח/ת')+'. בקשו שיפתחו את SH✡MER כדי לאשר.','✓ Approved. Waiting for '+(nm||'the sender')+' to confirm. Ask them to open SH✡MER.','✓ تمت الموافقة. بانتظار تأكيد '+(nm||'المرسل')+'. اطلب منه فتح SH✡MER للتأكيد.'); }
++/* v479: Android in a browser. The app keeps its own sign-in, so whoever joins here and installs later starts again
++   and their SHOMERs would need a new invite. So Google Play is offered BEFORE signing up, once, and never after. */
++function obPlayDue(){
++ try{
++  if(isRunningNative()||!/Android/i.test(navigator.userAgent||'')||statsIsInstalled()) return false;
++  if(SS&&SS.onboarded) return false;
++  return sessionStorage.getItem('shomer_play_no')!=='1';
++ }catch(e){ return false; }
++}
++function obPlayPaint(){
++ try{
++  var b=document.getElementById('ob-play'); if(!b) return;
++  if(!obPlayDue()){ b.style.display='none'; return; }
++  var inv=false; try{ inv=/[?&#]g=/.test(location.search+location.hash)||!!localStorage.getItem('shomer_pending_invite'); }catch(e){}
++  setText('ob-play-t',inv?obTx('באנדרואיד? התקינו את SH✡MER מ-Google Play, ואז לחצו שוב על קישור ההזמנה.','On Android? Install SH✡MER from Google Play, then tap the invite link again.','على أندرويد؟ ثبّتوا SH✡MER من Google Play، ثم اضغطوا رابط الدعوة مرة أخرى.')
++    :obTx('באנדרואיד? התקינו את SH✡MER מ-Google Play והירשמו שם.','On Android? Install SH✡MER from Google Play and sign up there.','على أندرويد؟ ثبّتوا SH✡MER من Google Play وسجّلوا هناك.'));
++  var a=document.getElementById('ob-play-go'); a.textContent='Google Play'; a.href='https://play.google.com/store/apps/details?id='+SHELL_PLAY_ID;
++  a.onclick=function(){ try{ loopCount('play'); }catch(e){} };
++  setText('ob-play-x',obTx('להמשיך כאן','Continue here','المتابعة هنا'));
++  var tx=document.getElementById('ob-play-t'); tx.innerHTML=tx.textContent.replace(/(מ-|من )?Google Play/,'<span style="white-space:nowrap">$&</span>');   /* fixed words only */
++ b.style.display='block';
++ }catch(e){}
++}
++function obPlayHide(){ try{ sessionStorage.setItem('shomer_play_no','1'); }catch(e){} obPlayPaint(); }
+ /* The invite's own cards are open: nothing else may open over them. */
+-function inviteFlowOpen(){ try{ if(window._obInv||window._obInvGo||document.getElementById('invname-bar')||document.getElementById('invwho-bar')) return true; var c=document.getElementById('gd-consent'); return !!(c && c.getAttribute('aria-hidden')==='false'); }catch(e){ return false; } }
++function inviteFlowOpen(){ try{ if(localStorage.getItem('shomer_pending_invite')&&SS&&SS.onboarded) return true; var _ac=document.getElementById('gd-accept'); if(_ac&&_ac.getAttribute('aria-hidden')==='false') return true;   /* v479: the age question could open under an invite waiting for an answer */
++ if(window._obInv||window._obJoinHold||window._obInvGo||document.getElementById('invname-bar')||document.getElementById('invwho-bar')) return true; var c=document.getElementById('gd-consent'); return !!(c && c.getAttribute('aria-hidden')==='false'); }catch(e){ return false; } }
+ function obFinishToSettings(){ obFinish(true); }
+ /* ── Post-entry setup nudge - prominent but NEVER blocking; Enter is always fast ── */
+ function showSetupPrompt(){
+@@ -6579,13 +6630,68 @@ function invYoursMaybeShow(){
+    +'<button class="nudge-cta" type="button">'+(he?'שלחו הזמנה':ar?'أرسلوا دعوة':'Send invite')+'</button>'
+    +'<button type="button" class="inv-later" style="background:none;border:0;color:#8a93a6;font-size:13.5px;font-weight:600;cursor:pointer;font-family:inherit;padding:2px 10px">'+(he?'אחר כך':ar?'لاحقًا':'Later')+'</button>';
+   (document.getElementById('app')||document.body).appendChild(bar);
+-  localStorage.setItem('shomer_invyours_done_'+u,'1'); localStorage.removeItem('shomer_invyours_pending');
++  localStorage.setItem('shomer_invyours_done_'+u,'1'); localStorage.removeItem('shomer_invyours_pending'); try{ growState().sent=Date.now(); saveStore(); }catch(e){}   /* asked today: the reminder waits */
+   var shut=function(ev){ document.removeEventListener('click',shut,true); var go=!!(ev&&ev.target&&ev.target.closest&&ev.target.closest('#inv-bar .nudge-cta')); try{ bar.remove(); }catch(e){} if(go){ try{ ev.preventDefault(); ev.stopPropagation(); }catch(e){} try{ shareInvite(); }catch(e){} } };
+   setTimeout(function(){ document.addEventListener('click',shut,true); },0);
+   return true;
+  }catch(e){}
+ }
+ 
++/* v480 "HELP YOUR COMMUNITY GROW STRONGER" (Dave, 30 Dec 2026): now and then a small card asks a person who already has a SHOMER to add more.
++   Stops for good at 5 confirmed SHOMERs, or after "Later" three times in a row. At most once in 14 days. Not in the first 3 days after
++   signing up or after an invite was sent, not within 48 hours of an SOS (mine or one I was called to), not within an hour of a countdown,
++   a check-in, practice or first aid, not on Shabbat, never over another card (popup scheduler). In the app only: no push, no text message.
++   With no SHOMERs at all the line on the map says it, so this card waits. SS.grow stays on the phone. */
++var GROW={max:5, gap:14*864e5, start:3*864e5, later:3, sos:48*36e5, soft:36e5};
++function growTexts(){ return [
++  obTx('עזרו לקהילה שלכם להתחזק. הזמינו עוד שומרים.','Help your community grow stronger. Invite more SHOMERs.','ساعدوا مجتمعكم على أن يصبح أقوى. ادعوا المزيد من الحرّاس.'),
++  obTx('עזרו לנו לגדול. כל מי שמצטרף מחזק את הקהילה שלנו.','Help us grow. Everyone who joins makes our community stronger.','ساعدونا على أن نكبر. كل من ينضم يقوّي مجتمعنا.'),
++  obTx('ביחד אנחנו חזקים יותר. הזמינו אנשים שאתם סומכים עליהם להיות השומרים שלכם.','Together we are stronger. Invite people you trust to be your SHOMERs.','معًا نحن أقوى. ادعوا أشخاصًا تثقون بهم ليكونوا حرّاسكم.') ]; }
++function growState(){ var g=SS.grow; if(!g||typeof g!=='object') g=SS.grow={}; if(!g.first) g.first=(SS.loop&&SS.loop.ts)||Date.now(); return g; }
++/* what is on right now: 2 = an SOS, 1 = a countdown, a check-in, practice or first aid, 0 = none */
++function growBusy(){
++  try{
++    var pr=!!window._sosPractice, ph=(typeof sosPhase!=='undefined'&&sosPhase)||'idle';
++    if((ph==='active'&&!pr)||document.querySelector('.in-sos,#sos-incoming.on')) return 2;
++    if(ph!=='idle'||pr||window._pwrTest||window._volTest||window._shakeTest||document.getElementById('vol-test')||_emergencyBusy()) return 1;
++    if(SS.checkin&&SS.checkin.awaiting) return 1;
++    if((typeof CPR!=='undefined'&&CPR&&CPR.on)||document.querySelector('#sh-guide.open,#checkin-prompt.open,#checkin-prompt.on')) return 1;
++  }catch(e){ return 1; }
++  return 0;
++}
++function growTick(){
++  try{
++    if(!SS||!SS.onboarded) return; var g=growState(), b=growBusy();
++    if(b){ var u=Date.now()+(b===2?GROW.sos:GROW.soft); if(u-(g.quiet||0)>60000){ g.quiet=u; saveStore(); } }
++    if(!g.off&&sosReachCount()>=GROW.max){ g.off=1; saveStore(); }
++  }catch(e){}
++}
++function growDue(){
++  try{
++    if(!SS||!SS.onboarded) return false; var g=growState(), now=Date.now(), n=sosReachCount();
++    if(g.off||n<1||n>=GROW.max||(g.later||0)>=GROW.later) return false;
++    if(now-g.first<GROW.start||now-(g.sent||0)<GROW.start||now-(g.last||0)<GROW.gap||now<(g.quiet||0)) return false;
++    if(growBusy()||popupBusy()||drillSuppressed()||drillShabbatNow()||nsLineDue()||document.getElementById('ns-line')) return false;
++    return true;
++  }catch(e){ return false; }
++}
++function growMaybeShow(){
++  try{
++    growTick(); if(!growDue()) return false;
++    if(!popupTurn('grow',2.5,growMaybeShow)) return;
++    var g=growState(), T=growTexts(), bar=document.createElement('div'); bar.id='grow-bar'; bar.className='nudge-bar';
++    bar.innerHTML='<span class="nudge-ic" aria-hidden="true">'+_nic(_NIC.people)+'</span><span class="nudge-tx" id="grow-tx">'+T[(g.i||0)%T.length]+'</span>'
++     +'<button class="nudge-cta" type="button" id="grow-go" style="min-height:44px">'+obTx('שלחו הזמנה','Send invite','أرسلوا دعوة')+'</button>'
++     +'<button type="button" class="inv-later" id="grow-later" style="background:none;border:0;color:var(--tx2);font-size:13.5px;font-weight:600;cursor:pointer;font-family:inherit;min-height:44px;padding:2px 18px">'+obTx('אחר כך','Later','لاحقًا')+'</button>';
++    (document.getElementById('app')||document.body).appendChild(bar);
++    g.i=((g.i||0)+1)%T.length; g.last=Date.now(); saveStore();
++    bar.querySelector('#grow-go').onclick=function(){ bar.remove(); g=growState(); g.later=0; saveStore(); try{ if(!_emergencyBusy()) shareInvite(); }catch(e){} };
++    bar.querySelector('#grow-later').onclick=function(){ bar.remove(); g=growState(); g.later=(g.later||0)+1; saveStore(); };
++    return true;
++  }catch(e){}
++}
++setInterval(growTick,2000); setInterval(function(){ try{ growMaybeShow(); }catch(e){} },5*60000);
++
+ /* 1223: someone who chose "Later" at the invite step is reminded, on the map, while nobody is linked.
+    Shown only when the app KNOWS: signed in, online, and the server has answered with the list of linked SHOMERs.
+    Never during an SOS, a countdown, practice, an incoming alert, onboarding, an invite, a sheet or an open legend. X = 24 h. */
+@@ -6633,7 +6739,7 @@ try{ window.addEventListener('offline',nsLineTick); window.addEventListener('onl
+    community nudges all used to fire on their own timers and stack on top of each other - and
+    on top of an invite waiting for approval. Rule: emergencies and invites come first; any
+    lower-priority card waits until the screen is clear, and is removed when an invite opens. */
+-var POPUP_LOW_IDS=['tp-bar','nudge-bar','dyk-bar','inv-bar','community-nudge','fsi-bar','imp-modal'],   /* v389: imp-modal must clear when an emergency starts */ POPUP_LOW_SEL='.a2hs,.ios-install,.getapp-banner';
++var POPUP_LOW_IDS=['tp-bar','nudge-bar','dyk-bar','inv-bar','grow-bar','community-nudge','fsi-bar','imp-modal'],   /* v389: imp-modal must clear when an emergency starts */ POPUP_LOW_SEL='.a2hs,.ios-install,.getapp-banner';
+ /* ══ v312 POPUP SCHEDULER - ONE gate for every nudge, tip and prompt (Dave, 3 Nov) ══
+    The shake-to-SOS card used to pop up while the person was typing a code. Now every nudge/tip
+    is queued here and shown only at an idle moment:
+@@ -6701,7 +6807,7 @@ function popupBusy(){
+   try{
+     if(_emergencyBusy()) return true;
+     if(document.querySelector('.in-sos')) return true;
+-    if(inviteFlowOpen()||window._obAge) return true;   /* v471; v476: the tour could slip in just before the age question */
++    if(inviteFlowOpen()||window._obAge) return true;   /* v471; v478: the tour could slip in just before the age question */
+     var ob=document.getElementById('ob'); if(ob && getComputedStyle(ob).display!=='none' && !(SS&&SS.onboarded)) return true;
+     var acc=document.getElementById('gd-accept'); if(acc && acc.getAttribute('aria-hidden')==='false') return true;
+     var con=document.getElementById('gd-consent'); if(con && con.getAttribute('aria-hidden')==='false') return true;
+@@ -6864,6 +6970,7 @@ function enterApp(returning){
+  try{ setTimeout(nudgeMaybeShow, 4500); }catch(e){}
+  try{ setTimeout(dykMaybeShow, 5*60000); }catch(e){}  /* DYK tip: show after 5 min of use */
+  setTimeout(function(){ try{ tpMaybeShow(); }catch(e){} }, 3500);   /* the daily card (drill + tester mission) - wrapped: it is defined in a later script block */
++ setTimeout(function(){ try{ growMaybeShow(); }catch(e){} }, 3000);   /* v480: before the daily card, but only once in 14 days */
+  setTimeout(function(){ try{ invYoursMaybeShow(); }catch(e){} }, 3000);   /* an "Invite your SHOMERs" card that could not show yet */
+  try{ setTimeout(scheduleRetentionNudges, 9000); }catch(e){}
+  try{ renderProfile2(); }catch(e){}
+@@ -9105,10 +9212,7 @@ function communityNudge(){
+         ar:'رأيتم شيئاً يجب أن يعرفه الآخرون؟ أنشئوا حدثاً وحذّروا المجتمع',
+         en:'Saw something others should know? Create an event and warn the community',
+         act:function(){ try{ if(typeof openReport==='function') openReport(); }catch(e){} } },
+-      { he:'הזמינו שכנים או חברים להיות שומרים - ככל שיותר עיניים, כולנו בטוחים יותר',
+-        ar:'ادعوا جاراً أو صديقاً ليصبح حارساً - كلما زادت العيون زاد أمان الجميع',
+-        en:'Invite a neighbour or friend to be a SHOMER - more eyes keep us all safer',
+-        act:function(){ try{ if(typeof openGuardians==='function') openGuardians(); }catch(e){} } }
++      /* v480: the line about inviting is gone from here - growCard is the one reminder to add SHOMERs, with its own limits */
+     ];
+     var n = nudges[opens % nudges.length];
+     popupSchedule('community',7,function(){ try{ localStorage.setItem('shomerLastNudge', String(Date.now())); }catch(e){} toast(he?n.he:((typeof currentLang!=='undefined'&&currentLang==='ar')?n.ar:n.en), '', n.act); return true; });   /* v312: shown by the popup scheduler at an idle moment */
+@@ -12033,7 +12137,8 @@ function invNameAsk(then){
+    +'<button class="nudge-cta">'+(he?'\u05e9\u05de\u05d5\u05e8 \u05d5\u05d4\u05de\u05e9\u05da':ar?'حفظ ومتابعة':'Save and continue')+'</button>'
+    +'<button class="nudge-x" aria-label="close">\u2715</button>';
+   (document.getElementById('app')||document.body).appendChild(bar);
+-  var inp=bar.querySelector('#invname-in'); setTimeout(function(){ try{inp.focus();}catch(e){} },120);
++  var inp=bar.querySelector('#invname-in'); try{ var _sn=((SS.user&&SS.user.name)||'').trim(); if(_sn&&!/^SH✡MER\d/.test(_sn)) inp.value=_sn.slice(0,24); }catch(e){}   /* v479: the name from signing up, ready to keep or change */
++  setTimeout(function(){ try{inp.focus();}catch(e){} },120);
+   bar.querySelector('.nudge-x').onclick=function(){ bar.remove(); };
+   bar.querySelector('.nudge-cta').onclick=function(){
+     var v=(inp.value||'').trim(); if(v.length<2){ try{inp.focus();}catch(e){} toast(he?'כתבו שם, לפחות 2 אותיות':ar?'اكتبوا اسمًا من حرفين على الأقل':'Type a name, at least 2 letters','amb'); try{ shakeField('invname-in'); }catch(e){} return; }
+@@ -12198,6 +12303,7 @@ async function shareInvite(who){
+     g.pairs.push({id:genId('g'),token:tok,code:linkCode,name:who.name||'',ph:who.phone||'',rel:'',shareToThem:true,seeThem:true,addedTs:Date.now(),initiator:true,pending:true,partnerUid:null,hidden:!!who.batch,batch:_bid,linked:false,cid:activeCircleId,color:'#C9A84C',lat:null,lng:null,ts:0,live:false,via:'link'});
+     saveStore();
+     fbWatchApproval(tok, null);
++    try{ loopSent(); }catch(e){}
+     };
+     if(!(who.batch&&who.prep)) _commit();
+   }catch(e){
+@@ -12213,9 +12319,11 @@ async function shareInvite(who){
+      that screen is the sender's name and verified phone number, which now travel
+      in the packed invite record. */
+   var link='https://www.shomer-app.co.il/i/?g='+encodeURIComponent(tok)+(who.batch&&_toks.length>1?('&gb='+_toks.slice(1).map(encodeURIComponent).join('.')):'')+'&c='+encodeURIComponent(linkCode);
+-  var txt=he
+-    ? ('הצטרף/י למעגל השומרים שלי ב-SH\u2721MER - אפליקציית בטיחות קהילתית חינמית. אם יקרה לי משהו, תדע/י איפה אני.\n'+link)
+-    : ('Join my SH\u2721MER SHOMER circle - a free community safety app. If something happens to me, you will know where I am.\n'+link);
++  var txt=currentLang==='ar'
++    ? ('انضم إلى دائرة حُرّاسي في SH\u2721MER - تطبيق أمان مجتمعي مجاني. إذا حدث لي شيء، ستعرف أين أنا.\n'+INV_OPEN_LINE()+'\n'+link)
++    : he
++    ? ('הצטרף/י למעגל השומרים שלי ב-SH\u2721MER - אפליקציית בטיחות קהילתית חינמית. אם יקרה לי משהו, תדע/י איפה אני.\n'+INV_OPEN_LINE()+'\n'+link)
++    : ('Join my SH\u2721MER SHOMER circle - a free community safety app. If something happens to me, you will know where I am.\n'+INV_OPEN_LINE()+'\n'+link);
+   try{ syncPairsToCircles(); renderCircles(); }catch(e){}
+   if(who.batch&&who.prep) return {link:link, txt:txt, commit:_commit};   /* v280: the popup opens WhatsApp itself, on the tap (popup blockers need the tap) */
+   if(who.batch){ try{ toast(he?'בחר/י בוואטסאפ איש קשר אחד או כמה. כל מי שיצטרף יופיע כאן עם השם והטלפון שלו':'Pick one or more chats in WhatsApp. Everyone who joins appears here with their name and phone','grn'); }catch(e){}
+@@ -12247,6 +12355,7 @@ async function sendInviteSMS(phone, name, token, code){
+     },12000);
+     var d=await r.json(); if(typeof d==='string'){ try{ d=JSON.parse(d); }catch(_){} }
+     if(d && d.success){
++      try{ loopSent(); }catch(e){}
+       toast(he?('\u2713 נשלחה בקשה ל'+(name||'')+' ב-SMS'):('\u2713 Invite texted to '+(name||'')),'grn');
+       /* also drop the invite into the recipient's inbox (indexed by their phone hash) so
+          they see it next time they open the app, even if they never tap the SMS link */
+@@ -12275,12 +12384,15 @@ async function sendInviteSMS(phone, name, token, code){
+   return false;
+ }
+ function inviteLinkFor(token, code){ return 'https://www.shomer-app.co.il/i/?g='+encodeURIComponent(token||'')+(code?('&c='+encodeURIComponent(code)):''); }
++/* v479: said in every invite, because it is what makes an SOS arrive */
++function INV_OPEN_LINE(){ return obTx('חשוב: ההתראה מגיעה מיד כש-SH\u2721MER פתוחה אצלך בטלפון.','Important: you get the alert at once while SH\u2721MER is open on your phone.','مهم: يصلك التنبيه فورًا حين يكون SH\u2721MER مفتوحًا على هاتفك.'); }
+ function inviteTextFor(name, token, code){
+   var he=currentLang==='he';
+   var link=inviteLinkFor(token, code);
++  if(currentLang==='ar') return 'مرحبًا '+(name||'')+'، أضفتك إلى دائرة حُرّاسي في SH\u2721MER - تطبيق أمان مجاني. وافق حتى يرى كل منا الآخر في حالة الطوارئ.\n'+INV_OPEN_LINE()+'\n'+link;
+   return he
+-    ? ('היי '+(name||'')+', הוספתי אותך למעגל השומרים שלי ב-SH\u2721MER - אפליקציית בטיחות חינמית. אשר/י כדי שנוכל לראות זה את זה במקרה חירום:\n'+link)
+-    : ('Hi '+(name||'')+", I added you to my SH\u2721MER SHOMER circle - a free safety app. Approve so we can see each other in an emergency:\n"+link);
++    ? ('היי '+(name||'')+', הוספתי אותך למעגל השומרים שלי ב-SH\u2721MER - אפליקציית בטיחות חינמית. אשר/י כדי שנוכל לראות זה את זה במקרה חירום.\n'+INV_OPEN_LINE()+'\n'+link)
++    : ('Hi '+(name||'')+", I added you to my SH\u2721MER SHOMER circle - a free safety app. Approve so we can see each other in an emergency.\n"+INV_OPEN_LINE()+"\n"+link);
+ }
+ function showInvitePanel(name, phone, token, code, notOnApp){
+   var he=currentLang==='he';
+@@ -14162,10 +14274,12 @@ function gdDeclineInvite(){
+      doesn't sit on "waiting for approval" forever. */
+   if(tok && !kind && FB.ready && FB._authReady){ try{ fbRestWrite('PATCH','invites/'+tok,{declinedBy:FB.uid,declinedTs:Date.now()}); }catch(e){} }
+   gdAcceptInvite._tok=null;
++  /* v479: new here, and this invite linked nobody (closed, expired or refused): the invite step still comes, once */
++  setTimeout(function(){ try{ if(!gdState().pairs.some(function(p){ return p&&!p.demo; })) obInvAfterJoin(null); }catch(e){} },350);
+ }
+ /* Create/confirm a pairing for a token, then start exchanging live position. */
+ /* v468: the invite could not be read (no connection, or the link expired) - leave no "waiting" entry that can never link */
+-function _gdAcceptFail(p){ try{ var _g=gdState(); _g.pairs=(_g.pairs||[]).filter(function(x){ return x!==p; }); SS.circleMembers=(SS.circleMembers||[]).filter(function(m){ return m.pairId!==p.id; }); saveStore(); try{ gdRenderList(); renderCircles(); }catch(e){} }catch(e){}
++function _gdAcceptFail(p){ window._obJoinHold=false; try{ var _g=gdState(); _g.pairs=(_g.pairs||[]).filter(function(x){ return x!==p; }); SS.circleMembers=(SS.circleMembers||[]).filter(function(m){ return m.pairId!==p.id; }); saveStore(); try{ gdRenderList(); renderCircles(); }catch(e){} }catch(e){}
+   try{ toast(currentLang==='he'?'החיבור לא הושלם. בדוק/י חיבור לאינטרנט ופתח/י שוב את קישור ההזמנה.':currentLang==='ar'?'لم يكتمل الربط. تحقق من الإنترنت وافتح رابط الدعوة مجددًا.':'The link did not complete. Check your internet and open the invite link again.','amb'); }catch(e){} }
+ function gdConnect(tok,nm,fromLink){
+  if(!gdRequireConsent(()=>gdConnect(tok,nm,fromLink))) return; // explicit opt-in before sharing
+@@ -14177,13 +14291,14 @@ function gdConnect(tok,nm,fromLink){
+  simLat:TLV[0]+(Math.random()-.5)*.02,simLng:TLV[1]+(Math.random()-.5)*.02}; g.pairs.push(p); }
+  else { p.pending=false; if(nm&&!p.name)p.name=nm; }
+  // real backend link: record the mutual pairing in RTDB (binds the two accounts)
++ obInvJoinHold();
+  fbAcceptInvite._tok=null; fbAcceptInvite._lost=false; try{ fbAcceptInvite(tok,(invName()||gdState().myName||(SS.user&&SS.user.name)||'')).then(function(fromUid){ if(!fromUid&&!fbAcceptInvite._lost){ _gdAcceptFail(p); return; } if(!fromUid&&fbAcceptInvite._lost){ var _g=gdState(); _g.pairs=_g.pairs.filter(function(x){ return x!==p; }); SS.circleMembers=(SS.circleMembers||[]).filter(function(m){ return m.pairId!==p.id; }); saveStore(); try{ gdRenderList(); renderCircles(); }catch(e){} return; }   /* v280: every place on the group link was taken - leave nothing behind */
+- if(fbAcceptInvite._tok&&fbAcceptInvite._tok!==p.token){ p.token=fbAcceptInvite._tok; saveStore(); } if(fromUid){ p.partnerUid=fromUid; p.linked=true; p.acceptedTs=Date.now(); p.awaitConfirm=true; try{ gdWatchMyAcceptance(p); }catch(e){} if(!p.name&&fbAcceptInvite._name)p.name=fbAcceptInvite._name; var mm=ensureMemberForPair(p); if(mm){ mm.partnerUid=fromUid; if(!mm.name)mm.name=p.name; if(!mm.phoneCanon&&fbAcceptInvite._phone&&fbAcceptInvite._phone.length>=8)mm.phoneCanon=fbAcceptInvite._phone; mm.awaitConfirm=true; } saveStore(); gdRenderList(); try{ renderCircles(); syncPairsToCircles(); }catch(e){} try{ gdWatchConfirm(p); }catch(e){} try{ invYoursQueue(); }catch(e){} } }, function(){ _gdAcceptFail(p); }); }catch(e){}
++ if(fbAcceptInvite._tok&&fbAcceptInvite._tok!==p.token){ p.token=fbAcceptInvite._tok; saveStore(); } if(fromUid){ p.partnerUid=fromUid; p.linked=true; p.acceptedTs=Date.now(); p.awaitConfirm=true; try{ gdWatchMyAcceptance(p); }catch(e){} if(!p.name&&fbAcceptInvite._name)p.name=fbAcceptInvite._name; var mm=ensureMemberForPair(p); if(mm){ mm.partnerUid=fromUid; if(!mm.name)mm.name=p.name; if(!mm.phoneCanon&&fbAcceptInvite._phone&&fbAcceptInvite._phone.length>=8)mm.phoneCanon=fbAcceptInvite._phone; mm.awaitConfirm=true; } saveStore(); gdRenderList(); try{ renderCircles(); syncPairsToCircles(); }catch(e){} try{ gdWatchConfirm(p); }catch(e){} try{ loopCount('joined'); }catch(e){} try{ if(!obInvAfterJoin(p.name)) invYoursQueue(); }catch(e){} } }, function(){ _gdAcceptFail(p); }); }catch(e){}
+  saveStore();
+  gdSend({type:'hello'}); gdBroadcast(); gdRenderMarkers(); gdRenderList();
+  if(document.getElementById('sh-circles')&&document.getElementById('sh-circles').classList.contains('open')){} else openCircles();
+  /* v265: not "connected" yet - the sender still has to confirm it is me */
+- toast(currentLang==='he'?('✓ אישרת. ממתין לאישור של '+(p.name||'השולח/ת')+'. בקשו שיפתחו את SH✡MER כדי לאשר.'):currentLang==='ar'?('✓ تمت الموافقة. بانتظار تأكيد '+(p.name||'المرسل')+'. اطلب منه فتح SH✡MER للتأكيد.'):('✓ Approved. Waiting for '+(p.name||'the sender')+' to confirm. Ask them to open SH✡MER.'),'grn');
++ toast(gdApprovedText(p.name),'grn');
+ }
+ /* ══ ADD MY SHOMER BY PHONE ══
+    Only a real, registered SHOMER user can be added (verified via the hashed-phone
+@@ -14647,7 +14762,7 @@ function gdConsentAgree(){
+  toast(currentLang==='he'?'✓ הסכמת לשיתוף מיקום - ניתן לבטל בכל עת':'✓ Location sharing on - you can stop anytime','grn');
+  const cb=_consentCb; _consentCb=null; if(cb)cb();
+ }
+-function gdConsentCancel(){ gdClose('gd-consent'); _consentCb=null; }
++function gdConsentCancel(){ gdClose('gd-consent'); _consentCb=null; window._obJoinHold=false; setTimeout(function(){ try{ if(!gdState().pairs.some(function(p){ return p&&!p.demo; })) obInvAfterJoin(null); }catch(e){} },350); }
+ 
+ /* Static-label translations for the compliance UI (he/en). */
+ function legalApplyI18n(){
+@@ -14657,7 +14772,7 @@ function legalApplyI18n(){
+  const obd=document.getElementById('ob-disclaimer-txt'); if(obd)obd.innerHTML=he
+  ?'<strong>שומר אינו תחליף לשירותי חירום.</strong> זהו כלי לבטיחות אישית ושיתוף מיקום. במצב חירום אמיתי חייגו <b>100</b> (משטרה) · <b>101</b> (מד״א) · <b>102</b> (כבאות). שומר אינו מתקשר לרשויות עבורך.'
+  :ar?'<strong>شومير ليس بديلاً عن خدمات الطوارئ.</strong> هو أداة للسلامة الشخصية ومشاركة الموقع. في حالة طوارئ حقيقية اتصل بـ <b>100</b> (الشرطة) · <b>101</b> (نجمة داوود الحمراء) · <b>102</b> (الإطفاء). شومير لا يتصل بالسلطات نيابةً عنك.'
+- :'<strong>Shomer is not a replacement for emergency services.</strong> It is a personal-safety & location-sharing tool. In a real emergency call <b>100</b> (Police) · <b>101</b> (MDA) · <b>102</b> (Fire). Shomer does not call authorities for you.';
++ :'<strong>SH✡MER is not a replacement for emergency services.</strong> It is a personal-safety & location-sharing tool. In a real emergency call <b>100</b> (Police) · <b>101</b> (MDA) · <b>102</b> (Fire). SH✡MER does not call authorities for you.';
+  /* v274 GLOBAL: same sentence, local numbers when the user is outside Israel */
+  try{ if(obd && !emIsIL()){ const _n=emergencyNums(), _a=emLabels().a; obd.innerHTML=obd.innerHTML.replace('<b>100</b>','<b>'+ESC(_n.p)+'</b>').replace('<b>101</b>','<b>'+ESC(_n.a)+'</b>').replace('<b>102</b>','<b>'+ESC(_n.f)+'</b>').replace(/\((MDA|מד״א|نجمة داوود الحمراء)\)/,'('+_a+')'); } }catch(_e){}
+  const oba=document.getElementById('ob-agree-txt'); if(oba)oba.innerHTML=he
+@@ -14665,7 +14780,7 @@ function legalApplyI18n(){
+  :ar?'أوافق على <button type="button" class="lnk-inline" onclick="openLegal(\'tos\')">شروط الاستخدام</button> و<button type="button" class="lnk-inline" onclick="openLegal(\'privacy\')">سياسة الخصوصية</button>. مشاركة الموقع تتم بالموافقة فقط.'
+  :'I agree to the <button type="button" class="lnk-inline" onclick="openLegal(\'tos\')">Terms of Service</button> and <button type="button" class="lnk-inline" onclick="openLegal(\'privacy\')">Privacy Policy</button>. Location sharing is consent-only.';
+  /* SAFETY-CRITICAL - emergency dialing instruction; native-Arabic review required */
+- emSetText('sos-cd-legal-txt',he?'שומר אינו מתקשר לרשויות. במצב חירום חייגו 100 / 101 / 102 בעצמכם.':ar?'شومير لا يتصل بالسلطات. في حالة الطوارئ اتصل بـ 100 / 101 / 102 بنفسك.':'Shomer does not call authorities. In an emergency, dial 100 / 101 / 102 yourself.');
++ emSetText('sos-cd-legal-txt',he?'שומר אינו מתקשר לרשויות. במצב חירום חייגו 100 / 101 / 102 בעצמכם.':ar?'شومير لا يتصل بالسلطات. في حالة الطوارئ اتصل بـ 100 / 101 / 102 بنفسك.':'SH✡MER does not call authorities. In an emergency, dial 100 / 101 / 102 yourself.');
+  setText('disc-ttl',he?' כתב ויתור חירום':' Emergency disclaimer');
+  setText('tos-ttl',he?'תנאי שימוש':arTr('Terms of Service'));
+  setText('priv-ttl',he?'מדיניות פרטיות':arTr('Privacy Policy'));
+@@ -16461,7 +16576,7 @@ function gdConfirmNext(){ var q=gdConfirmNext._q||[], t;
+   while((t=q.shift())){ var pp=gdPairByToken(t); if(pp&&pp.pending&&!pp.linked) break; }   /* skip anyone already handled or removed */
+   if(t) setTimeout(function(){ try{ fbWatchApproval._recheck(t); }catch(e){} }, 400); }
+ function gdConfirmAcceptance(p, inv, token, theirUid, codeOk){
+-  var he=currentLang==='he';
++  var he=currentLang==='he', ar=currentLang==='ar';
+   fbWatchApproval._busy=fbWatchApproval._busy||{}; if(fbWatchApproval._busy[token]) return; fbWatchApproval._busy[token]=1;
+   var ph=String(inv.acceptedPhone||'').replace(/\D/g,'');
+   var show=function(verified){
+@@ -16476,13 +16591,14 @@ function gdConfirmAcceptance(p, inv, token, theirUid, codeOk){
+     var bar=document.createElement('div'); bar.id='invconf-bar'; bar.className='nudge-bar'; bar.style.zIndex='100001'; bar.setAttribute('data-tok',token);
+     /* a registry stamp is first-come, not proof of the number - never call it "verified" */
+     var same=!!(verified&&p.toPh&&inv.acceptedPh===p.toPh);
+-    var note=codeOk===true?(same?(he?'ℹ️ אותו מספר שהזמנת - לא מאומת (SH✡MER לא יכול להוכיח שהמספר שלהם)':'ℹ️ Same number you invited - unverified (SH✡MER cannot prove the number is theirs)'):inv.acceptedPh?(he?'⚠️ הקישור נפתח ממספר אחר מזה שהזמנת':'⚠️ The link was opened from a different number than the one you invited'):(he?'⚠️ לא ניתן לאמת את המספר שלהם':'⚠️ Their number could not be verified'))
+-                          :(he?'⚠️ לא הוזן הקוד שלך - ייתכן שזה לא הם':'⚠️ Your code was not entered - this may not be them');
+-    bar.innerHTML='<span class="nudge-tx" style="font-weight:800">'+(he?'מישהו אישר את ההזמנה שלך':'Someone accepted your invite')+'</span>'
+-      +'<span class="nudge-tx"><b>'+ESC(inv.acceptedName||(he?'ללא שם':'No name'))+'</b>'+(ph?(' · <span dir="ltr">+'+ESC(ph)+'</span>'):'')+(p.name?('<br><small>'+(he?'הזמנת את: ':'You invited: ')+ESC(p.name)+'</small>'):'')+'<br><small>'+note+'</small></span>'
+-      +'<span class="nudge-tx" style="font-size:13px;opacity:.85">'+(he?'זה האדם שהזמנת? רק באישור שלך הוא יראה את המיקום שלך.':'Is this who you invited? Only if you confirm will they see your location.')+'</span>'
+-      +'<button class="nudge-cta" id="invconf-yes">'+(he?'כן, חבר/י':'Yes, connect')+'</button>'
+-      +'<button class="nudge-cta" id="invconf-no" style="background:transparent;border:1px solid rgba(255,112,128,.6);color:#FF9AA5">'+(he?'זה לא הם':'Not them')+'</button>';
++    /* v479: a link sent to a group has no "number I invited" - it used to say "opened from a different number" about everyone who joined that way */
++    var note=(codeOk===true&&!p.toPh)?(he?'מכיר/ה את המספר הזה? בדוק/בדקי באנשי הקשר שלך.':ar?'هل تعرف هذا الرقم؟ تحقق من جهات اتصالك.':'Do you know this number? Check your contacts.'):codeOk===true?(same?(he?'ℹ️ אותו מספר שהזמנת - לא מאומת (SH✡MER לא יכול להוכיח שהמספר שלהם)':ar?'ℹ️ نفس الرقم الذي دعوته - غير مُتحقَّق منه':'ℹ️ Same number you invited - unverified (SH✡MER cannot prove the number is theirs)'):inv.acceptedPh?(he?'⚠️ הקישור נפתח ממספר אחר מזה שהזמנת':ar?'⚠️ فُتح الرابط من رقم مختلف عن الذي دعوته':'⚠️ The link was opened from a different number than the one you invited'):(he?'⚠️ לא ניתן לאמת את המספר שלהם':'⚠️ Their number could not be verified'))
++                          :(he?'⚠️ לא הוזן הקוד שלך - ייתכן שזה לא הם':ar?'⚠️ لم يُدخل رمزك - قد لا يكون هذا هو الشخص':'⚠️ Your code was not entered - this may not be them');
++    bar.innerHTML='<span class="nudge-tx" style="font-weight:800">'+(he?'מישהו אישר את ההזמנה שלך':ar?'وافق أحدهم على دعوتك':'Someone accepted your invite')+'</span>'
++      +'<span class="nudge-tx"><b dir="auto" style="unicode-bidi:isolate">'+ESC(inv.acceptedName||(he?'ללא שם':ar?'بلا اسم':'No name'))+'</b>'+(ph?(' · <span dir="ltr">+'+ESC(ph)+'</span>'):'')+(p.name?('<br><small>'+(he?'הזמנת את: ':ar?'دعوت: ':'You invited: ')+bidiIso(ESC(p.name))+'</small>'):'')+'<br><small>'+note+'</small></span>'
++      +'<span class="nudge-tx" style="font-size:13px;opacity:.85">'+(he?'זה האדם שהזמנת? רק באישור שלך הוא יראה את המיקום שלך.':ar?'هل هذا من دعوته؟ لن يرى موقعك إلا إذا أكّدت.':'Is this who you invited? Only if you confirm will they see your location.')+'</span>'
++      +'<button class="nudge-cta" id="invconf-yes">'+(he?'כן, חבר/י':ar?'نعم، اربط':'Yes, connect')+'</button>'
++      +'<button class="nudge-cta" id="invconf-no" style="background:transparent;border:1px solid rgba(255,112,128,.6);color:#FF9AA5">'+(he?'זה לא הם':ar?'ليس هو':'Not them')+'</button>';
+     document.body.appendChild(bar);
+     document.getElementById('invconf-yes').onclick=function(){ bar.remove(); delete fbWatchApproval._busy[token]; p.confirmedBy=inv.acceptedBy; saveStore(); fbWatchApproval._recheck(token); gdConfirmNext(); };
+     document.getElementById('invconf-no').onclick=function(){ bar.remove(); delete fbWatchApproval._busy[token]; gdRejectAcceptance(p, inv, token, false); gdConfirmNext(); };
+@@ -16500,11 +16616,11 @@ function gdWatchConfirm(p){
+     if(!(FB.ready&&FB._authReady)||document.visibilityState==='hidden'){ setTimeout(tick,5000); return; }
+     fbRestGet('presence/'+p.partnerUid).then(function(){
+       if(!p.awaitConfirm) return;
+-      p.awaitConfirm=false; delete FB._cfw[p.id];
++      p.awaitConfirm=false; delete FB._cfw[p.id]; try{ loopCount('linked'); }catch(e){}
+       var mm=ensureMemberForPair(p); if(mm) mm.awaitConfirm=false;
+       saveStore(); try{ renderCircles(); gdRenderList(); }catch(e){}
+       var he=currentLang==='he';
+-      toast(he?('\u2713 '+(p.name||'השומר/ת')+' אישר/ה - אתם מחוברים'):currentLang==='ar'?('\u2713 '+(p.name||'')+' أكّد - أنتما متصلان'):('\u2713 '+(p.name||'Your SHOMER')+' confirmed - you are connected'),'grn');
++      toast(he?('\u2713 '+(p.name?bidiIso(p.name):'השומר/ת')+' אישר/ה - אתם מחוברים'):currentLang==='ar'?('\u2713 '+bidiIso(p.name||'')+' أكّد - أنتما متصلان'):('\u2713 '+(p.name?bidiIso(p.name):'Your SHOMER')+' confirmed - you are connected'),'grn');
+       try{ pushNotify(' SHOMER',(he?'חוברת לשומר/ת':'SHOMER connected'),'gd-pair'); }catch(e){}
+       try{ fbSendMySalt(p.partnerUid); sosWatchPartners(); fbListenSOS(); fbWatchGuardianPresence(); }catch(e){}
+     }).catch(function(){ setTimeout(tick,5000); });
+@@ -17373,11 +17489,11 @@ function packFit(s){ s=String(s||''); return s.length<=BUS_MAX ? s : s.slice(0,B
+ function cut(s,n){ return String(s||'').replace(/\|/g,' ').trim().slice(0,n); }
+ function co(v){ return (typeof v==='number' && isFinite(v)) ? v.toFixed(4) : ''; }
+ 
+-/* invite identity → "name|phone|code"  (fits: 18 + 15 + 4 + 2 separators = 39) */
++/* invite identity → "name|phone|code"  (v480: the whole name, 24 letters as typed; 24 + 14 + 3 separators = 41 of 60. It was cut to 14) */
+ /* v265: the record carries NO code and NO SOS salt any more - anyone holding the token could read
+    both. The code stays on the inviter's phone (and in the link); the salt is sent only after the
+    inviter confirms the pairing (fbSendMySalt). Field slots kept so older readers still parse it. */
+-function packInvite(nm, phone, code){ return packFit(cut(nm,14)+'|'+cut(phone,14)+'||'); }
++function packInvite(nm, phone, code){ return packFit(cut(nm,24)+'|'+cut(phone,14)+'||'); }
+ function unpackInvite(s){
+   var p=String(s||'').split('|');
+   return { name:p[0]||'', phone:p[1]||'', code:p[2]||'', salt:p[3]||'' };
+@@ -17848,7 +17964,7 @@ function showIncomingSOS(puid, nm, v, oldTs){
+   var old=document.getElementById('in-sos-'+puid); if(old) old.remove();
+   try{ var _gb=document.getElementById('sos-incoming'); if(_gb && _gb.classList.contains('on')) dismissSosBanner(); }catch(e){}
+   /* v282: an SOS clears the informational daily-question / tip cards - they sat over the route (approval prompts stay) */
+-  try{ document.querySelectorAll('#tp-bar,#nudge-bar,#dyk-bar').forEach(function(e){ e.remove(); }); }catch(e){}
++  try{ document.querySelectorAll('#tp-bar,#nudge-bar,#dyk-bar,#inv-bar,#grow-bar').forEach(function(e){ e.remove(); }); }catch(e){}
+   var d=document.createElement('div');
+   d.id='in-sos-'+puid; d.className='in-sos';
+   var ar=currentLang==='ar', _om=oldTs?Math.round((Date.now()-oldTs)/60000):0;   /* v350: Arabic card */
+@@ -18871,6 +18987,7 @@ function showGetAppBanner(){
+     /* Only on Android (APK is Android). iOS users see nothing (no APK for them yet). */
+     var isAndroid = /Android/i.test(navigator.userAgent||'');
+     if(!isAndroid) return;
++    if(gdState().pairs.some(function(p){ return p&&!p.demo; })||!SS.onboarded) return;   /* v479: the app starts a new sign-in - whoever has SHOMERs here, or sent invites, would lose them. Before signing up: obPlayPaint */
+     /* Respect dismissal for 7 days. */
+     try{ var d=localStorage.getItem('shomerGetAppDismissed'); if(d && (Date.now()-parseInt(d,10) < 7*24*60*60*1000)) return; }catch(e){}
+     if(document.querySelector('.getapp-banner')) return;
+@@ -19176,6 +19293,43 @@ function statsInitAnalytics(){
+     }).catch(function(e){ fbLog('analytics SDK load failed (non-fatal):',(e&&e.message)||e); });
+   }catch(e){}
+ }
++/* v479 PEOPLE ADDING PEOPLE - totals only (Dave, 30 Dec 2026): how many signed up, invites sent, invites approved, links confirmed, and
++   how many had a SHOMER within 24 hours. No name, number, uid or link between two people is kept: each count is "+1" on a daily total
++   (analytics/loop/<the sign-up day>/<what>, founders read it) and an event without details in Google Analytics.
++   The total needs the rules with "loop"; under older rules the write is refused once and dropped. SS.loop = {ts,day,q,done} stays on the phone. */
++var LOOP_SRC={invite:1,whatsapp:1,facebook:1,instagram:1,linkedin:1,play:1,direct:1,other:1};
++function loopSrcNorm(v){ v=String(v||'').toLowerCase(); return !v?'':/^(wa|whats)/.test(v)?'whatsapp':/^(fb|face)/.test(v)?'facebook':/^(ig|insta)/.test(v)?'instagram':/^(li$|linked)/.test(v)?'linkedin':LOOP_SRC[v]?v:'other'; }
++(function(){ try{   /* first touch wins; the front page and /i/ stash it the same way */
++  var u=new URL(location.href), t=u.searchParams.get('src')||u.searchParams.get('utm_source');
++  if(t&&!localStorage.getItem('shomer_src')) localStorage.setItem('shomer_src',loopSrcNorm(t));
++}catch(e){} })();
++function loopOff(){ try{ return navigator.webdriver||isReviewAccount(); }catch(e){ return false; } }
++function loopStart(){
++  var inv=false,src=''; try{ inv=/[?&#]g=/.test(location.search+location.hash)||!!localStorage.getItem('shomer_pending_invite'); src=localStorage.getItem('shomer_src')||''; }catch(e){}
++  SS.loop={ts:Date.now(),day:statsToday(),q:[],done:{}};
++  loopCount('new'); loopCount('src_'+(inv?'invite':loopSrcNorm(src)||(isRunningNative()?'play':'direct')));
++}
++function loopSent(){ try{ growState().sent=Date.now(); saveStore(); }catch(e){}  loopCount('sent'); if(SS.loop&&Date.now()-SS.loop.ts<864e5){ loopCount('sent24'); } }
++function loopCount(m){
++  if(loopOff()) return;
++  var L=SS.loop, once=/^(new|had24|src_)/.test(m);
++  if(L&&once){ L.done=L.done||{}; var k=m.indexOf('src_')===0?'src':m; if(L.done[k]) return; L.done[k]=1; }
++  var day=(L&&/^(new|sent24|had24|src_)/.test(m))?L.day:statsToday();
++  loopCount._q=loopCount._q||[]; if(!SS.loop) loopCount._q.push([day,m]); else { SS.loop.q=(SS.loop.q||[]).slice(-20); SS.loop.q.push([day,m]); }
++  try{ if(SS.onboarded) saveStore(); }catch(e){}
++}
++function loopTick(){
++  try{
++    if(loopOff()||_emergencyBusy()||navigator.onLine===false||!FB.ready||!FB._authReady||!FB.uid) return;
++    if(SS.loop&&!(SS.loop.done||{}).had24&&Date.now()-SS.loop.ts<864e5&&sosReachCount()>0) loopCount('had24');
++    var q=(SS.loop&&SS.loop.q&&SS.loop.q.length)?SS.loop.q:(loopCount._q||[]); if(!q.length||loopTick._b) return;
++    var it=q.shift(); if(SS.loop) saveStore();
++    statsLogEvent('loop_'+it[1]);
++    var up={}; up['analytics/loop/'+it[0]+'/'+it[1]]={'.sv':{increment:1}}; up['rl/'+FB.uid+'/lp/'+(it[1].indexOf('src_')===0?'src':it[1])]=FB_SV;
++    loopTick._b=1; fbRestWrite('PATCH','',up).then(function(){ loopTick._b=0; },function(){ loopTick._b=0; });
++  }catch(e){ loopTick._b=0; }
++}
++setInterval(loopTick,4000);
+ function statsLogEvent(name,params){ try{ if(FB._analytics)FB._analytics.logEvent(name,params||{}); }catch(e){} }
+ 
+ /* ── Private stats dashboard - open  ?stats=<passphrase> . Live from RTDB. ── */
+@@ -19207,6 +19361,10 @@ function statsOpen(){
+    +'<div id="stats-updated" style="font-size:11px;color:#8c9bbd;margin-bottom:16px;direction:ltr;text-align:'+(rtl?'right':'left')+'">…</div>'
+    +statsCard('stats-today', TT('פעילים היום','نشطون اليوم','Active today'), TT('משתמשים ייחודיים היום (DAU)','مستخدمون فريدون اليوم (DAU)','distinct users today (DAU)'),'#f5cb45')
+    +statsCard('stats-installs', TT('התקנות','التثبيتات','Installs'), TT('סה"כ התקנות (הורדות)','إجمالي التثبيتات (التنزيلات)','total app installs ("downloads")'),'#5aa9ff')
++   +statsCard('stats-l-new', TT('נרשמו ב-7 ימים','سجّلوا خلال 7 أيام','Signed up, 7 days'), TT('נרשמים חדשים','مسجّلون جدد','new sign-ups'),'#f5cb45')
++   +statsCard('stats-l-inv', TT('הזמנות לכל נרשם','دعوات لكل مسجّل','Invites per new user'), TT('הזמנות שנשלחו ב-24 השעות הראשונות','دعوات أُرسلت خلال أول 24 ساعة','invites sent in their first 24 hours'),'#5aa9ff')
++   +statsCard('stats-l-acc', TT('אישרו הזמנה','وافقوا على دعوة','Invites approved'), TT('אישורים מתוך הזמנות. קישור אחד יכול להביא עד 10 אנשים','الموافقات من الدعوات. رابط واحد قد يجلب حتى 10 أشخاص','approved out of sent. One link can bring up to 10 people'),'#f5cb45')
++   +statsCard('stats-l-24', TT('עם שומר אחד לפחות אחרי 24 שעות','لديهم حارس واحد على الأقل بعد 24 ساعة','With a SHOMER after 24 hours'), TT('מתוך הנרשמים','من المسجّلين','out of new sign-ups'),'#f5cb45')
+    +'<button id="stats-refresh" style="width:100%;margin-top:8px;padding:12px;border:1px solid #8c9bbd44;border-radius:12px;background:#122850;color:#f5cb45;font-size:14px;font-weight:800">'+TT('רענון','تحديث','Refresh')+'</button>'
+    +'<div style="font-size:10.5px;color:#6b7a9c;margin-top:14px;line-height:1.6;text-align:center">'+TT('מתעדכן כל 15 שניות · מספרים חיים מ-Firebase','يتحدّث كل 15 ثانية · أرقام حيّة من Firebase','auto-refreshes every 15s · live numbers from Firebase')+'</div>'
+    +'</div>';
+@@ -19233,7 +19391,15 @@ async function statsRefresh(){
+        than relabelled: the first cannot be answered without reading everyone's live position,
+        and the second only ever meant "rows in the phone-hash registry". What is left is what
+        can be measured honestly - opened today, and installs. */
+-    var res=await Promise.all([ rd('analytics/installs'), rd('analytics/seen/'+day) ]);
++    var res=await Promise.all([ rd('analytics/installs'), rd('analytics/seen/'+day), rd('analytics/loop') ]);
++    try{ var lt={},lp=res[2]; if(lp){ var from=new Date(now-6*864e5), f=from.getFullYear()+'-'+String(from.getMonth()+1).padStart(2,'0')+'-'+String(from.getDate()).padStart(2,'0');
++        Object.keys(lp).forEach(function(k){ if(k>=f) Object.keys(lp[k]||{}).forEach(function(m){ lt[m]=(lt[m]||0)+(+lp[k][m]||0); }); }); }
++      var dash='-', n=lt['new']||0;
++      statsSet('stats-l-new', lp===null?dash:n);
++      statsSet('stats-l-inv', lp===null||!n?dash:((lt.sent24||0)/n).toFixed(1));
++      statsSet('stats-l-acc', lp===null||!lt.sent?dash:Math.round(100*(lt.joined||0)/lt.sent)+'%');
++      statsSet('stats-l-24',  lp===null||!n?dash:Math.round(100*(lt.had24||0)/n)+'%');
++    }catch(e){}
+     /* A denied read returns null. Never coerce that to {} - it renders as a confident
+        "0", which is a fabricated number, not a measurement. Show '-' for unreadable. */
+     var inst=res[0], act=res[1];

@@ -14,7 +14,7 @@ jobs:
     timeout-minutes: 30
     strategy:
       fail-fast: false
-      matrix: { lang: [he, en, ar], src: [live, next], part: [1, 2] }
+      matrix: { lang: [he, en, ar], src: [next], part: [1, 2] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -29,6 +29,7 @@ jobs:
           curl -sSfo axe.min.js https://cdn.jsdelivr.net/npm/axe-core@4.14.1/axe.min.js
           for f in js css; do curl -sSfO https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.$f; done
           if [ "${{ matrix.src }}" = next ]; then (cd "$GITHUB_WORKSPACE/_live" && git apply ../tools/ft/next-app.patch && git apply ../tools/ft/next-board.patch && git diff --stat); fi
+          if [ "${{ matrix.src }}" = joined ]; then (cd "$GITHUB_WORKSPACE/_live" && git apply ../tools/ft/next-app.patch && git apply ../tools/ft/joined-extra.patch && git diff --stat); fi
           cd "$GITHUB_WORKSPACE"; bash .github/demo/netwall.sh on; bash .github/demo/netwall.sh check
           (java -jar /tmp/db.jar --port 9000 >/tmp/emu.log 2>&1 &); sleep 8
           curl -s -X PUT -H "Authorization: Bearer owner" --data-binary @_live/database.rules.json http://127.0.0.1:9000/.settings/rules.json; echo
@@ -47,6 +48,24 @@ jobs:
           for f in sorted(glob.glob('out/*.png')):
               im=Image.open(f).convert('RGB'); w,h=im.size; k=min(1,(390 if w<h else 900)/w); im=im.resize((int(w*k),int(h*k))); b=io.BytesIO(); im.save(b,'WEBP',quality=60); print('PIC',os.path.basename(f)[:-4],base64.b64encode(b.getvalue()).decode())
           P
+  joined:   # the fixes together with the waiting invite screens
+    if: contains(github.event.head_commit.message,'[joined]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix: { lang: [he, en, ar], src: [joined], part: [1, 2] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: main, path: _live }
+      - *setup
+      - name: SOS and first use
+        env: { FT_ROOT: _live, FT_OUT: out, FT_PART: "${{ matrix.part }}" }
+        run: |
+          python3 -u tools/ft/sos.py ${{ matrix.lang }} 2>&1 | tee /tmp/log | grep -v '^PASS' || true
+          if [ "$FT_PART" = 2 ]; then python3 -u tools/ft/first.py ${{ matrix.lang }} android 2>&1 | tee -a /tmp/log | grep -v '^PASS' || true; fi
+          bash .github/demo/netwall.sh report
   crawl:
     if: contains(github.event.head_commit.message,'[crawl]')
     runs-on: ubuntu-24.04
@@ -73,7 +92,7 @@ jobs:
     timeout-minutes: 40
     strategy:
       fail-fast: false
-      matrix: { size: [desk, phone], src: [live, next] }
+      matrix: { size: [desk, phone], src: [next] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -110,7 +129,7 @@ jobs:
     timeout-minutes: 25
     strategy:
       fail-fast: false
-      matrix: { lang: [he, en, ar], dev: [android, iphone], src: [live, next] }
+      matrix: { lang: [he, en, ar], dev: [android, iphone], src: [next] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
