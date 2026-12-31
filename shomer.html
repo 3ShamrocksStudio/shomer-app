@@ -1409,6 +1409,7 @@ body.sos-live .rd-say-fab{display:none}
 .cm-status.mutual{background:rgba(14,136,64,.16);color:#40C880;}
 .cm-status.oneway{background:rgba(192,120,8,.16);color:#C9A84C;}
 .cm-status.none{background:var(--n5);color:var(--tx3);}
+#circ-members .cm-status.wait,#circ-members .cm-status.half{font-size:13px;line-height:1.4;padding:5px 10px;border-radius:9px;display:block} #circ-members .cm-status.mutual{font-size:12.5px;padding:3px 9px}
 .cm-status.half{background:rgba(255,26,64,.2);color:#FF9AA5;}
 body.strobe-on #invconf-bar{display:none!important}
 .inv-wait{align-items:center;gap:10px} .inv-wait-b{flex:0 0 auto;min-height:44px;min-width:76px;padding:0 14px;border-radius:12px;border:1px solid rgba(224,168,40,.5);background:rgba(224,168,40,.12);color:var(--g3);font-size:14px;font-weight:800;cursor:pointer}
@@ -6570,6 +6571,7 @@ function invYoursMaybeShow(){
  try{
   var u=localStorage.getItem('shomer_invyours_pending'); if(!u) return false;
   if(localStorage.getItem('shomer_invyours_done_'+u)){ localStorage.removeItem('shomer_invyours_pending'); return false; }
+  if((SS.circleMembers||[]).some(function(m){ return m.half||m.awaitConfirm; })) return false;   /* v485: first finish the link that is waiting */
   if(!popupTurn('invyours',1,invYoursMaybeShow)) return;
   if(document.getElementById('inv-bar')) return false;
   var he=currentLang==='he', ar=currentLang==='ar';
@@ -11306,7 +11308,7 @@ function paintMapCount(){
       if(p && typeof p.lat==='number' && (now-(p.ts||0) < 15*60000)) live++;
     });
   }catch(e){}
-  var total=((SS.circleMembers||[]).filter(function(m){return !m.pending;})).length;
+  var total=((SS.circleMembers||[]).filter(function(m){return !m.pending&&!m.half&&!m.awaitConfirm;})).length;
   el.textContent = total ? (he?(live+' מתוך '+total+' משתפים מיקום'):currentLang==='ar'?(live+' من '+total+' يشاركون الموقع'):(live+' of '+total+' sharing location')) : '';
 }
 /* ══ התראות מיקום השומרים שלי ══
@@ -11552,7 +11554,7 @@ function renderCircles(){
     var list=circlesList();
 
     list.forEach(function(cc,i){
-      var ms=membersOf(cc.id);
+      var ms=membersOf(cc.id).filter(function(m){ return !m.pending&&!m.half&&!m.awaitConfirm; });   /* v485: only the ones who are really connected */
       var isOn  = ms.length>0;                  /* has SHOMERs → always ON */
       var b=document.createElement('button');
       b.className='bub '+(isOn?'bub-on':'bub-off');
@@ -11605,7 +11607,7 @@ function renderCircles(){
           var row=document.createElement('div');
           row.className='cot-mrow';
           row.innerHTML='<span class="cot-mn">'+ESC(memberLabel(mm,he,true))+'</span>'
-            +(mm.pending?'<span class="cot-pend">'+(he?'ממתין':arTr('pending'))+'</span>':'')
+            +((mm.pending||mm.awaitConfirm)?'<span class="cot-pend">'+(he?'ממתין':arTr('pending'))+'</span>':mm.half?'<span class="cot-pend">'+gaT('לא מחוברים','غير متصلين','Not connected')+'</span>':'')
             +'<button class="cot-x" aria-label="'+(he?'הסר':'Remove')+'">✕</button>';
           row.querySelector('.cot-x').onclick=function(ev){
             ev.stopPropagation();
@@ -11634,7 +11636,7 @@ function renderCircles(){
         if(!SS.cmLeg.off && SS.cmLeg.n<3){
           var lg=document.createElement('div'); lg.className='cm-leg';
           lg.innerHTML='<span><i style="background:#2ECC71"></i>'+(he?'פעיל/ה עכשיו':_ar?'نشط الآن':'Active now')+'</span>'
-            +'<span><i style="background:#5C6B82"></i>'+(he?'לא מחובר/ת':_ar?'غير متصل':'Offline')+'</span>'
+            +'<span><i style="background:#5C6B82"></i>'+(he?'לא פעיל/ה עכשיו':_ar?'غير نشط الآن':'Not active now')+'</span>'
             +'<span><i style="background:#E8182C"></i>'+(he?'SOS פעיל':_ar?'SOS نشط':'SOS active')+'</span>'
             +'<button aria-label="'+(he?'הבנתי':_ar?'فهمت':'Got it')+'">\u2715</button>';
           lg.querySelector('button').onclick=function(){ SS.cmLeg.off=true; try{saveStore();}catch(e){} lg.remove(); };
@@ -11687,16 +11689,16 @@ function statusOf(m,he){
  if(m.pending) return {cls:'wait', txt: he?'לא נשלח עדיין - הקש/י „שלח/י בקשה”':arTr('Not sent yet - tap "Send request"')};
  /* Honest state: if they are not live, say when they were last seen - not "waiting". */
  if(m.registered && !m.live){
-   if(m.ts && posShowable(m.lat,m.lng,m.ts)) return {cls:'wait', txt: gaT('מחוברים · ','متصلان · ','Connected · ')+(he?('נראה/תה '+agoTxt(m.ts,he)):('seen '+agoTxt(m.ts,he)))};   /* v280: recent but not live */
+   if(m.ts && posShowable(m.lat,m.lng,m.ts)) return {cls:'mutual', txt: '✓ '+gaT('מחוברים · ','متصلان · ','Connected · ')+(he?('נראה/תה '+agoTxt(m.ts,he)):('seen '+agoTxt(m.ts,he)))};   /* v280: recent but not live */
    var seen=(m.ts&&(Date.now()-m.ts)<86400000)?(function(d){ return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2); })(new Date(m.ts)):agoTxt(m.ts, he);   /* v268: HH:MM today */
-   return {cls:'none', txt: gaT('מחוברים · ','متصلان · ','Connected · ')+(m.ts?(he?('נראה/תה לאחרונה: '+seen):currentLang==='ar'?('آخر ظهور: '+seen):('last seen: '+seen)):gaT('עוד לא ראינו את המיקום שלהם','لم نرَ موقعهم بعد','no location from them yet'))};
+   return {cls:'mutual', txt: '✓ '+gaT('מחוברים · ','متصلان · ','Connected · ')+(m.ts?(he?('נראה/תה לאחרונה: '+seen):currentLang==='ar'?('آخر ظهور: '+seen):('last seen: '+seen)):gaT('עוד לא ראינו את המיקום שלהם','لم نرَ موقعهم بعد','no location from them yet'))};
  }
  /* v392: an approved SHOMER can read my presence - that is what pairing IS. So sharing is ON
     unless ghost mode pauses it for everyone. Only an explicit false (legacy rows) reads as off. */
  var _sh=(m.shareTo!==false);
  if(SS.circleGhost&&_sh)return{cls:'paused',txt:he?' שיתוף מושהה':' sharing paused'};
- if(_sh&&m.seeThem)return{cls:'mutual',txt:gaT('מחוברים','متصلان','Connected')};
- if(_sh&&!m.seeThem)return{cls:'oneway',txt:gaT('מחוברים · לא על המפה שלך','متصلان · ليس على خريطتك','Connected · not on your map')};
+ if(_sh&&m.seeThem)return{cls:'mutual',txt:'✓ '+gaT('מחוברים','متصلان','Connected')};
+ if(_sh&&!m.seeThem)return{cls:'oneway',txt:'✓ '+gaT('מחוברים · לא על המפה שלך','متصلان · ليس على خريطتك','Connected · not on your map')};
  if(!_sh&&m.seeThem)return{cls:'oneway',txt:he?'אני רואה בלבד':currentLang==='ar'?'أنا أرى فقط':'I see only'};
  return{cls:'none',txt:he?'ללא שיתוף':'No sharing'};
 }
@@ -11729,7 +11731,7 @@ function buildMemberRow(m,he){
  ${(function(){ /* v312: the circle IS a live status dot - real data only: red = their SOS is active now
     (SOSBUS.mine, set while the alert is open), green = live presence in the last 3 min, grey = offline / not sharing */
    var ar=currentLang==='ar', k=cmStKey(m);
-   var t=k==='sos'?(he?'SOS פעיל':ar?'SOS نشط':'SOS active'):k==='live'?(he?'פעיל/ה עכשיו':ar?'نشط الآن':'Active now'):(he?'לא מחובר/ת או לא משתף/ת':ar?'غير متصل أو لا يشارك':'Offline or not sharing');
+   var t=k==='sos'?(he?'SOS פעיל':ar?'SOS نشط':'SOS active'):k==='live'?(he?'פעיל/ה עכשיו':ar?'نشط الآن':'Active now'):(he?'לא פעיל/ה עכשיו או לא משתף/ת מיקום':ar?'غير نشط الآن أو لا يشارك الموقع':'Not active now or not sharing location');
    return '<div class="cm-av cm-st-'+k+'" data-mid="'+ESC(String(m.id))+'" role="img" aria-label="'+t+'" title="'+t+'"></div>'; })()}
  <div class="cm-main">
  <div class="cm-nm">${ESC(memberLabel(m,he))}${(typeof m.rk==='number'&&m.partnerUid)?(' '+drillRankBadge(m.rk)):''}</div>
@@ -15698,9 +15700,9 @@ async function fbRegisterMe(){
     var h=await sha256Hex(canon); if(!h) return;
     FB._myPhoneHash=h;
     var _reg=function(n){ return FB.db.ref('registry/'+h).set({ uid:FB.uid, name:(SS.user&&SS.user.name)||'', ts:Date.now() }).then(function(){ if(SS.oldAcct){ SS.oldAcct=''; saveStore(); } },function(e){
-      if(!e||e.code!=='PERMISSION_DENIED'||FB._myPhoneHash!==h) return; if(n<1){ setTimeout(function(){ _reg(n+1); },6000); return; }
-      if(SS.oldAcct===h) return; SS.oldAcct=h; saveStore(); try{ renderCircles(); }catch(_){}   /* v485: this number belongs to an older account (another phone, or the app was removed and set up again): the SHOMERs linked there are not linked here */
-      if(!_emergencyBusy()) toast(gaT('⚠️ המספר שלך היה רשום בטלפון אחר או בהתקנה קודמת. הזמינו שוב את השומרים שלכם.','⚠️ رقمك كان مسجّلًا على هاتف آخر أو تثبيت سابق. ادعُ حُرّاسك مجددًا.','⚠️ Your number was on another phone or an earlier install. Invite your SHOMERs again.'),'amb'); }); };
+      if(!e||(e.code!=='PERMISSION_DENIED'&&e.code!=='unauthenticated')||FB._myPhoneHash!==h) return; if(n<1){ setTimeout(function(){ _reg(n+1); },6000); return; }
+      return fbRestGet('ping/'+FB.uid).then(function(){ if(SS.oldAcct===h||FB._myPhoneHash!==h) return; SS.oldAcct=h; saveStore(); try{ renderCircles(); }catch(_){}   /* v485: this number belongs to an older account (another phone, or the app was removed and set up again): the SHOMERs linked there are not linked here */
+      if(!_emergencyBusy()) toast(gaT('⚠️ המספר שלך היה רשום בטלפון אחר או בהתקנה קודמת. הזמינו שוב את השומרים שלכם.','⚠️ رقمك كان مسجّلًا على هاتف آخر أو تثبيت سابق. ادعُ حُرّاسك مجددًا.','⚠️ Your number was on another phone or an earlier install. Invite your SHOMERs again.'),'amb'); }).catch(function(){}); }); };   /* my own row can be read = I am signed in, so the refusal is about the number */
     _reg(0);
     fbLog('registry published (hashed phone → uid)');
   }catch(e){ fbLog('registry write failed (non-fatal):',(e&&e.message)||e); }
@@ -16554,7 +16556,7 @@ function gdConfirmAcceptance(p, inv, token, theirUid, codeOk){
                           :gaT('⚠️ לא הוזן הקוד שלך - ייתכן שזה לא הם','⚠️ لم يُدخل رمزك - قد لا يكونون هم','⚠️ Your code was not entered - this may not be them');
     bar.innerHTML='<span class="nudge-tx" style="font-weight:800">'+gaT('מישהו אישר את ההזמנה שלך','وافق شخص على دعوتك','Someone accepted your invite')+'</span>'
       +'<span class="nudge-tx"><b>'+ESC(inv.acceptedName||gaT('ללא שם','بلا اسم','No name'))+'</b>'+(ph?(' · <span dir="ltr">+'+ESC(ph)+'</span>'):'')+(p.name?('<br><small>'+gaT('הזמנת את: ','دعوت: ','You invited: ')+ESC(p.name)+'</small>'):'')+'<br><small>'+note+'</small></span>'
-      +'<span class="nudge-tx" style="font-size:13px;opacity:.85">'+gaT('זה האדם שהזמנת? רק באישור שלך תהיו מחוברים: הוא יראה את המיקום שלך, ו-SOS יגיע ביניכם.','هل هذا من دعوته؟ فقط بتأكيدك ستتصلان: سيرى موقعك ويصل SOS بينكما.','Is this who you invited? Only if you confirm are you connected: they see your location, and an SOS reaches each of you.')+'</span>'
+      +'<span class="nudge-tx" style="font-size:13px;opacity:.85">'+gaT('זה האדם שהזמנת? רק אחרי האישור שלך תהיו מחוברים: הם יראו את המיקום שלך, ו-SOS יגיע ביניכם.','هل هذا من دعوته؟ فقط بتأكيدك ستتصلان: سيرى موقعك ويصل SOS بينكما.','Is this who you invited? Only if you confirm are you connected: they see your location, and an SOS reaches each of you.')+'</span>'
       +'<button class="nudge-cta" id="invconf-yes">'+gaT('כן, חבר/י','نعم، اربط','Yes, connect')+'</button>'
       +'<button class="nudge-cta" id="invconf-no" style="background:transparent;border:1px solid rgba(255,112,128,.6);color:#FF9AA5">'+gaT('זה לא הם','ليسوا هم','Not them')+'</button>';
     document.body.appendChild(bar);
