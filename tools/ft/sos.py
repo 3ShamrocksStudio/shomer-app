@@ -180,7 +180,11 @@ async def t_ci_restart(b):
 async def t_hang(b):
     A,(B,)=await pair(b); A.hang='/(invites|ping|sos|dashfeed|dashown)/'; await press(A); await active(A); await A.wait_for_timeout(7000); s_=await A.evaluate("document.getElementById('ss-t').textContent"); ck('connected but nothing gets through: the screen says it was not sent yet',re.search('not sent|עוד לא נשלח|لم يُرسَل',s_),s_); await A.wait_for_timeout(1500); A.hang=None; ck('connected but nothing gets through, then it does: the SOS arrives',await until(B,card('Ann'),45)); ck('and the locked-phone alarm too',bool(await alarmed(A,30)),ping()); A.hang='/(invites|ping|sos|dashfeed|dashown)/'; await stop(A); await idle(A); await A.wait_for_timeout(2500); A.hang=None; ck('Stop on a network that hangs still arrives',await ended(A,45),[ping(),bus('Ann'),rec('Ann')]); await close(A,B)
 async def t_slow_stop(b):
-    A,(B,)=await pair(b); await press(A); await active(A); await until(B,card('Ann'),20); a=await alarmed(A); await off(A,True); await stop(A); await idle(A); await A.wait_for_timeout(1000); await off(A,False); await A.wait_for_timeout(60); await press(A); await active(A); v=await alarmed(A,40,not_id=a.get('id')); await A.wait_for_timeout(20000); w=ping(); ck('an old stop on its way while a new SOS starts: the new SOS stays on everywhere',v and w.get('id')==v.get('id') and w.get('level')=='alarm' and bus('Ann') and (rec('Ann') or {}).get('resolved') is False,[a,v,w,bus('Ann'),rec('Ann')]); await stop(A); ck('and its own stop ends it all',await ended(A,30),[ping(),bus('Ann'),rec('Ann')]); await close(A,B)
+    A,(B,)=await pair(b); await press(A); await active(A); await until(B,card('Ann'),20); a=await alarmed(A); await off(A,True); await stop(A); await idle(A); await A.wait_for_timeout(1000); await off(A,False); await A.wait_for_timeout(60); await press(A); await active(A); v=await alarmed(A,40,not_id=a.get('id')); await A.wait_for_timeout(20000)
+    for _ in range(100):   # the database takes one new SOS record per minute from a person; the app asks again until it is in
+        if (rec('Ann') or {}).get('resolved') is False: break
+        await A.wait_for_timeout(700)
+    w=ping(); ck('an old stop on its way while a new SOS starts: the new SOS stays on everywhere',v and w.get('id')==v.get('id') and w.get('level')=='alarm' and bus('Ann') and (rec('Ann') or {}).get('resolved') is False,[a,v,w,bus('Ann'),rec('Ann')]); await stop(A); ck('and its own stop ends it all',await ended(A,30),[ping(),bus('Ann'),rec('Ann')]); await close(A,B)
 async def t_silent_restart(b):
     A,(B,)=await pair(b); await close(B); await off(A,True); await A.evaluate("silentSOS('duress')"); ck('silent SOS with no signal starts',await active(A)); await A.wait_for_timeout(1500); await off(A,False); await A.reload(wait_until='domcontentloaded'); v=await alarmed(A,40); ck('silent SOS, app closed and opened again: it goes out, locked phones too',bool(v) and bool(bus('Ann')),[v,bus('Ann')]); ck('and nothing shows on the phone',not await A.evaluate("document.getElementById('sos-strip').classList.contains('on')||!!document.getElementById('sos-restore-bar')")); await close(A)
 async def t_wiped_slot(b):
@@ -194,6 +198,21 @@ async def t_five_cards(b):
             r=await tap(A,'#in-sos-%s %s'%(uid(n),x)) if x=='.go' else await A.evaluate("""(q)=>{var e=document.querySelector(q);e.scrollIntoView({block:'center'});var r=e.getBoundingClientRect(),t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return t&&(t===e||e.contains(t))?'ok':'covered'}""",'#in-sos-%s %s'%(uid(n),x))
             if r!='ok': bad.append([n,x,r])
     await A.wait_for_timeout(500); ck('five SOS at once on a small phone: every one can be answered',not bad,bad); o=await A.evaluate("(function(){var L=Array.from(document.querySelectorAll('.in-sos')).map(function(e){return e.getBoundingClientRect()});for(var i=1;i<L.length;i++)if(L[i].top<L[i-1].bottom-1)return 'overlap '+i;return 'ok'})()"); ck('five SOS at once: no card lies on another, also after answering',o=='ok',o); await A.screenshot(path=f'{OUT}/{L}-five-sos.png'); await A.evaluate("document.querySelectorAll('.in-sos').forEach(function(e,i){if(i)e.remove()})"); await A.wait_for_timeout(400); ck('back to one: the normal card',await A.evaluate("document.querySelectorAll('.in-sos').length===1&&!document.getElementById('in-sos-stack')&&!document.querySelector('.in-sos').classList.contains('many')")); await close(A)
+def rows(): return {k:v for k,v in (db('dashfeed') or {}).items() if k.startswith('sf_')}
+async def t_council_row(b):
+    A,(B,)=await pair(b); A.block='/dashfeed/sf_'; await press(A); await active(A); await A.wait_for_timeout(6000); r0=rows(); A.block=None; ok=False
+    for _ in range(50):
+        r=rows()
+        if any(v.get('status')=='active' for v in r.values()): ok=True; break
+        await A.wait_for_timeout(500)
+    ck('the council row is lost at first: it is sent again while the SOS is on',ok and not r0,[r0,rows()]); await off(A,True); await A.wait_for_timeout(1500); await off(A,False); await A.wait_for_timeout(4000); ck('one council row per SOS',len(rows())==1,rows()); await A.reload(wait_until='domcontentloaded'); await until(A,"sosPhase==='active'",15); await A.wait_for_timeout(5000); ck('one council row, also after the app was opened again',len(rows())==1,rows())
+    A.block='/dashfeed/sf_'; r=await tap(A,'#sosr-cancel'); await idle(A); await A.wait_for_timeout(1500); A.block=None; ok=False
+    for _ in range(50):
+        if all(v.get('status')=='resolved' for v in rows().values()): ok=True; break
+        await A.wait_for_timeout(500)
+    ck('Stop is lost at first for the council: it is closed a moment later',r=='ok' and ok,[r,rows()]); await close(A,B)
+async def t_end_question(b):
+    A,(B,)=await pair(b); await press(A); await active(A); await until(B,card('Ann'),20); await A.wait_for_timeout(1000); await A.evaluate("resolveSOS(true)"); await A.wait_for_timeout(1200); q=await A.evaluate("document.getElementById('sos-resolve').classList.contains('on')"); await A.evaluate("beginSOS('shake')"); await active(A); await A.wait_for_timeout(3000); h=await A.evaluate("document.getElementById('sos-resolve').classList.contains('on')"); await A.evaluate("resolveAs('accidental')"); await A.wait_for_timeout(3000); ck('"How did it end?" about the last SOS never closes a new one',q and not h and await A.evaluate('sosPhase')=='active' and bus('Ann'),[q,h,await A.evaluate('sosPhase'),bus('Ann')]); await stop(A); await close(A,B)
 TESTS=[(k[2:],v) for k,v in list(globals().items()) if k.startswith('t_')]
 async def m():
     start_server()
