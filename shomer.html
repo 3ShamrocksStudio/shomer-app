@@ -19441,7 +19441,7 @@ var _otpSends=0,_otpCoolT=null,_autoCallTried=false;
 function _otpCooldown(btn,secs){
  if(!btn)return; var he=currentLang==="he"; btn.disabled=true; var s=secs;
  if(_otpCoolT)clearInterval(_otpCoolT);
- var lbl=function(){btn.textContent=(he?"שליחה חוזרת בעוד ":"Resend in ")+s+(he?" שנ׳":"s");};
+ var lbl=function(){btn.textContent=(he?"שליחה חוזרת בעוד ":currentLang==="ar"?"إعادة الإرسال خلال ":"Resend in ")+s+(he?" שנ׳":currentLang==="ar"?" ث":"s");};
  lbl();
  _otpCoolT=setInterval(function(){ s--; if(s<=0){clearInterval(_otpCoolT);_otpCoolT=null;btn.disabled=false;btn.textContent=he?"לא קיבלת/ה קוד? שלח/י שוב":"No code? Send again";}else lbl(); },1000);
 }
