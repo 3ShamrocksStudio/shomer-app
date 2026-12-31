@@ -7,7 +7,7 @@ from e2e_practice_harness import *
 LANG=sys.argv[1]; PORT=int(sys.argv[2]); OUT=sys.argv[3] if len(sys.argv)>3 else '/tmp'; R=[]
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 def ck(n,ok,x=None): R.append(bool(ok)); print(('PASS ' if ok else 'FAIL ')+LANG+' '+n+('' if x is None else '  '+json.dumps(x,ensure_ascii=False)[:260]),flush=True)
-TT={'he':('הזמינו את השומרים שלכם','שלחו הזמנה','אחר כך','לשומרים שלך'),'en':('Invite your SHOMERs','Send invite','Later','your SHOMERs'),'ar':('ادعوا حرّاسكم','أرسلوا دعوة','لاحقًا','حُرّاسك')}[LANG]
+TT={'he':('הזמינו את השומרים שלכם','שלחו הזמנה','אחר כך','לשומרים שלך','אין לך עדיין שומרים'),'en':('Invite your SHOMERs','Send invite','Later','your SHOMERs','You have no SHOMERs to alert yet'),'ar':('ادعوا حرّاسكم','أرسلوا دعوة','لاحقًا','حُرّاسك','ليس لديك حُرّاس')}[LANG]
 STUB="""window.__w=[];window.__open=[]; fbRestWrite=function(m,p,v){__w.push(m+' '+p);return Promise.resolve();}; window.open=function(u){__open.push(u);return {};};
  navigator.share=function(o){__open.push('share');return Promise.resolve();}; activateSOS=function(){__w.push('SOS');}; startSosAlarm=function(){};
  FB.ready=true; FB.uid='testuid'; FB._authReady=true; fbWatchApproval=function(){};"""
@@ -44,7 +44,7 @@ async def m():
         p,E=await fresh(pw,U); await E("gdState().pairs.push({id:'x',token:'t',name:'Dana',linked:true}); document.getElementById('ob-agree-chk').checked=true; document.getElementById('geo-skip-btn').click()"); await p.wait_for_timeout(900); ck('has a SHOMER already: straight to the map',await E("!window._obInv")); await p.b.close()
         # 4. an SOS during the step
         p,E=await fresh(pw,U); await E("document.getElementById('ob-agree-chk').checked=true; document.getElementById('geo-skip-btn').click()"); await p.wait_for_timeout(1000); await E("sosNativeCdOK=function(){return false}; triggerSOS('manual')"); await p.wait_for_timeout(900)
-        ck('an SOS during the step closes it and shows the countdown',await E("!window._obInv&&getComputedStyle(document.getElementById('ob')).display==='none'&&sosPhase==='countdown'"),await E("sosPhase")); await p.screenshot(path=f'{OUT}/{LANG}-ob6.png'); s=await E("document.getElementById('sos-cd-sub').textContent"); ck('the countdown says who gets it',TT[3] in s,s); await E("cancelCountdown('test')"); await p.wait_for_timeout(300); ck('cancelled, nothing sent',await E("sosPhase==='idle'") and 'SOS' not in await E("__w")); await p.b.close()
+        ck('an SOS during the step closes it and shows the countdown',await E("!window._obInv&&getComputedStyle(document.getElementById('ob')).display==='none'&&sosPhase==='countdown'"),await E("sosPhase")); await p.screenshot(path=f'{OUT}/{LANG}-ob6.png'); s=await E("document.getElementById('sos-cd-sub').textContent"); ck('the countdown says nobody is linked yet',TT[4] in s,s); await E("cancelCountdown('test')"); await p.wait_for_timeout(300); ck('cancelled, nothing sent',await E("sosPhase==='idle'") and 'SOS' not in await E("__w")); await p.b.close()
         # 5. the owner's phone test: no connection, Cancel missed. Stopping the SOS in the app empties the waiting alert
     async with async_playwright() as pw:
         p,E=await fresh(pw,U); await E("SS.onboarded=true; enterApp(true); busWrite=function(c){__w.push('bus '+c);return Promise.resolve(false);}; userLat=32;userLng=34.8"); await p.wait_for_timeout(800)
