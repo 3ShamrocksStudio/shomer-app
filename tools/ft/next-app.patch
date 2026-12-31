@@ -1,17 +1,18 @@
 diff --git a/shomer.html b/shomer.html
-index 40ed6ec..d914ef2 100644
+index 40ed6ec..6e97e76 100644
 --- a/shomer.html
 +++ b/shomer.html
-@@ -1409,6 +1409,8 @@ body.sos-live .rd-say-fab{display:none}
+@@ -1409,6 +1409,9 @@ body.sos-live .rd-say-fab{display:none}
  .cm-status.mutual{background:rgba(14,136,64,.16);color:#40C880;}
  .cm-status.oneway{background:rgba(192,120,8,.16);color:#C9A84C;}
  .cm-status.none{background:var(--n5);color:var(--tx3);}
 +.cm-status.half{background:rgba(255,26,64,.2);color:#FF9AA5;}
++body.strobe-on #invconf-bar{display:none!important}
 +.inv-wait{align-items:center;gap:10px} .inv-wait-b{flex:0 0 auto;min-height:44px;min-width:76px;padding:0 14px;border-radius:12px;border:1px solid rgba(224,168,40,.5);background:rgba(224,168,40,.12);color:var(--g3);font-size:14px;font-weight:800;cursor:pointer}
  .cm-status.paused{background:rgba(107,50,216,.18);color:#B98CFF;}
  .cm-status.sos{background:rgba(255,26,64,.2);color:#FF8089;}
  .cm-find{flex-shrink:0;width:38px;height:38px;border-radius:50%;background:var(--gd);border:1px solid var(--b3);display:flex;align-items:center;justify-content:center;font-size:17px;color:var(--g3);transition:all .15s;}
-@@ -8664,7 +8666,7 @@ function cl2(id){ var ov=document.getElementById(id); if(ov){ov.classList.remove
+@@ -8664,7 +8667,7 @@ function cl2(id){ var ov=document.getElementById(id); if(ov){ov.classList.remove
  function ciPick(kind,val,el){ el.parentNode.querySelectorAll('.dms-iv').forEach(function(b){b.classList.remove('sel');}); el.classList.add('sel'); if(kind==='freq')SS.checkin.freqMin=val; else SS.checkin.windowSec=val; saveStore(); }
  var CHECKIN_MAX=5;
  /* Saved SHOMERs the user can pick as check-in partners (source: SS.circleMembers, non-pending). */
@@ -20,7 +21,7 @@ index 40ed6ec..d914ef2 100644
  function checkinGuardianNames(){ var ids=(SS.checkin&&SS.checkin.SHOMERs)||[]; var names=checkinSavedShomers().filter(function(m){return ids.indexOf(m.id)>=0;}).map(function(m){return m.name||'';}).filter(Boolean); return names; }
  /* All reachable (paired) uids for the selected check-in SHOMERs. */
  function checkinGuardianUids(){ var ids=(SS.checkin&&SS.checkin.SHOMERs)||[]; var out=[];
-@@ -11281,7 +11283,7 @@ function visibleMembers(cid){return membersOf(cid).filter(m=>m.seeThem||m.sos);}
+@@ -11281,7 +11284,7 @@ function visibleMembers(cid){return membersOf(cid).filter(m=>m.seeThem||m.sos);}
  function openCircles(){
   seedCirclesIfEmpty(); renderCircles._legCounted=0;
   if(!activeCircleId||!SS.circles.some(c=>c.id===activeCircleId)) activeCircleId=(SS.circles[0]||{}).id||null;
@@ -29,7 +30,7 @@ index 40ed6ec..d914ef2 100644
   try{ gdApplyI18n(); gdRenderList(); }catch(e){}
   renderCircles();
  }
-@@ -11619,7 +11621,8 @@ function renderCircles(){
+@@ -11619,7 +11622,8 @@ function renderCircles(){
    if(host){
      host.innerHTML='';
      var ms3=(SS.circleMembers||[]);
@@ -39,7 +40,7 @@ index 40ed6ec..d914ef2 100644
        var e2=document.createElement('div');
        e2.style.cssText='text-align:center;color:var(--tx3);font-size:12.5px;padding:18px';
        e2.textContent=he?'עדיין אין שומרים - הוסף/י אנשים שאת/ה סומכ/ת עליהם.':currentLang==='ar'?'لا يوجد حُرّاس بعد - أضِف أشخاصاً تثق بهم.':'No SHOMERs yet - add people you trust.';
-@@ -11636,7 +11639,7 @@ function renderCircles(){
+@@ -11636,7 +11640,7 @@ function renderCircles(){
            host.appendChild(lg);
            if(!renderCircles._legCounted){ renderCircles._legCounted=1; SS.cmLeg.n++; try{saveStore();}catch(e){} }
          } }catch(e){}
@@ -48,7 +49,7 @@ index 40ed6ec..d914ef2 100644
          try{ var row=buildMemberRow(mm, he); if(row) host.appendChild(row); }catch(err){}
        });
      }
-@@ -11644,6 +11647,24 @@ function renderCircles(){
+@@ -11644,6 +11648,23 @@ function renderCircles(){
    try{ if(mapCircleId===activeCircleId) renderCircleMarkers(); }catch(e){}
  }
  var COT_OPEN=null;
@@ -57,12 +58,11 @@ index 40ed6ec..d914ef2 100644
 +function invWaitRows(host){
 +  var seen={}, P=gdState().pairs||[];
 +  P.forEach(function(p){ if(!p||!p.pending||p.linked||!p.initiator) return; var ask=!!p.accName, k=p.batch||p.id;
-+    if(!ask&&(!p.hidden||seen[k])) return; if(!ask) seen[k]=1;   /* a named invite has its own row already */
-+    var nj=ask?0:P.filter(function(x){ return p.batch&&x.batch===p.batch&&x.linked; }).length;
++    if(!ask&&(!p.hidden||seen[k]||P.some(function(x){ return x.batch===p.batch&&(x.linked||x.accName); }))) return; if(!ask) seen[k]=1;   /* a named invite has its own row already */
 +    var d=new Date(p.addedTs||Date.now()), z=function(n){ return ('0'+n).slice(-2); }, w=z(d.getDate())+'/'+z(d.getMonth()+1)+' '+z(d.getHours())+':'+z(d.getMinutes()), an=p.accName==='?'?'':p.accName;
 +    var r=document.createElement('div'); r.className='cm-row pending inv-wait'; r.setAttribute('role','listitem');
 +    r.innerHTML='<div class="cm-main"><div class="cm-nm">'+ESC(ask?(an||gaT('ללא שם','بلا اسم','No name')):gaT('הזמנה בוואטסאפ · '+w,'دعوة عبر واتساب · '+w,'WhatsApp invite · '+w))+'</div><span class="cm-status wait">'
-+      +ESC(ask?gaT('אישר/ה את ההזמנה שלך. עוד לא מחוברים, צריך את האישור שלך','وافق على دعوتك. لستما متصلين بعد، بانتظار تأكيدك','Accepted your invite. Not connected yet, waiting for your yes'):nj?gaT('הצטרפו '+nj+'. הקישור עדיין פתוח','انضم '+nj+'. الرابط لا يزال مفتوحًا',nj+' joined. The link is still open'):gaT('נשלחה. עוד אף אחד לא הצטרף','أُرسلت. لم ينضم أحد بعد','Sent. Nobody has joined yet'))+'</span></div>'
++      +ESC(ask?gaT('אישר/ה את ההזמנה שלך. עוד לא מחוברים, צריך את האישור שלך','وافق على دعوتك. لستما متصلين بعد، بانتظار تأكيدك','Accepted your invite. Not connected yet, waiting for your yes'):gaT('נשלחה. עוד אף אחד לא הצטרף','أُرسلت. لم ينضم أحد بعد','Sent. Nobody has joined yet'))+'</span></div>'
 +      +'<button type="button" class="inv-wait-b">'+ESC(ask?gaT('לאישור','للتأكيد','Confirm'):gaT('ביטול','إلغاء','Cancel'))+'</button>';
 +    r.querySelector('button').onclick=function(){ if(ask){ try{ if(!document.getElementById('invconf-bar')) delete (fbWatchApproval._busy||{})[p.token]; fbWatchApproval._recheck(p.token); }catch(e){} return; }
 +      if(!confirm(gaT('לבטל את ההזמנה? מי שיפתח את הקישור לא יחובר אליך.','إلغاء الدعوة؟ من يفتح الرابط لن يرتبط بك.','Cancel this invite? Anyone who opens the link will not be connected to you.'))) return;
@@ -334,8 +334,14 @@ index 40ed6ec..d914ef2 100644
    try{ fbWatchApproval(nt, null); }catch(e){}
    try{ sosRotateSalt(); }catch(e){}   /* v265: whoever was refused must not hold a working SOS channel key */
    try{ renderCircles(); }catch(e){}
-@@ -16472,6 +16521,8 @@ function gdConfirmAcceptance(p, inv, token, theirUid, codeOk){
-   fbWatchApproval._busy=fbWatchApproval._busy||{}; if(fbWatchApproval._busy[token]) return; fbWatchApproval._busy[token]=1;
+@@ -16469,9 +16518,13 @@ function gdConfirmNext(){ var q=gdConfirmNext._q||[], t;
+   if(t) setTimeout(function(){ try{ fbWatchApproval._recheck(t); }catch(e){} }, 400); }
+ function gdConfirmAcceptance(p, inv, token, theirUid, codeOk){
+   var he=currentLang==='he';
+-  fbWatchApproval._busy=fbWatchApproval._busy||{}; if(fbWatchApproval._busy[token]) return; fbWatchApproval._busy[token]=1;
++  fbWatchApproval._busy=fbWatchApproval._busy||{}; if(fbWatchApproval._busy[token]) return;
++  if(_emergencyBusy()){ setTimeout(function(){ try{ fbWatchApproval._recheck(token); }catch(e){} },8000); return; }   /* v485: this question lay over the Stop button of a running SOS */
++  fbWatchApproval._busy[token]=1;
    var ph=String(inv.acceptedPhone||'').replace(/\D/g,'');
    var show=function(verified){
 +    var _an=String(inv.acceptedName||'').slice(0,24); if(p.accName!==(_an||'?')){ p.accName=_an||'?'; saveStore(); try{ renderCircles(); }catch(e){}
@@ -343,7 +349,7 @@ index 40ed6ec..d914ef2 100644
      var old=document.getElementById('invconf-bar');
      if(old){ var _ot=old.getAttribute('data-tok');
        if(_ot&&_ot!==token){ /* v280: one prompt at a time - this person is asked right after the current one */
-@@ -16483,13 +16534,13 @@ function gdConfirmAcceptance(p, inv, token, theirUid, codeOk){
+@@ -16483,13 +16536,13 @@ function gdConfirmAcceptance(p, inv, token, theirUid, codeOk){
      var bar=document.createElement('div'); bar.id='invconf-bar'; bar.className='nudge-bar'; bar.style.zIndex='100001'; bar.setAttribute('data-tok',token);
      /* a registry stamp is first-come, not proof of the number - never call it "verified" */
      var same=!!(verified&&p.toPh&&inv.acceptedPh===p.toPh);
@@ -364,7 +370,7 @@ index 40ed6ec..d914ef2 100644
      document.body.appendChild(bar);
      document.getElementById('invconf-yes').onclick=function(){ bar.remove(); delete fbWatchApproval._busy[token]; p.confirmedBy=inv.acceptedBy; saveStore(); fbWatchApproval._recheck(token); gdConfirmNext(); };
      document.getElementById('invconf-no').onclick=function(){ bar.remove(); delete fbWatchApproval._busy[token]; gdRejectAcceptance(p, inv, token, false); gdConfirmNext(); };
-@@ -16518,6 +16569,60 @@ function gdWatchConfirm(p){
+@@ -16518,6 +16571,60 @@ function gdWatchConfirm(p){
    };
    tick();
  }
@@ -418,14 +424,14 @@ index 40ed6ec..d914ef2 100644
 +  var old=(g.pairs||[]).filter(function(x){ return x!==p&&(x.partnerUid===p.partnerUid||(k&&x.initiator&&x.pending&&!x.linked&&!x.accName&&phKey(x.ph)===k)); });   /* also my other unanswered invites to the same number */
 +  old.forEach(function(x){ if(x.pending&&!x.linked) inviteKill(x.token); }); var ids=old.map(function(x){ return x.id; }).concat(p.id);
 +  g.pairs=(g.pairs||[]).filter(function(x){ return old.indexOf(x)<0; }); p.half=false;
-+  var M=SS.circleMembers||[], R=M.filter(function(m){ return ids.indexOf(m.pairId)>=0||m.partnerUid===p.partnerUid; }), keep=R.filter(function(m){ return m.partnerUid===p.partnerUid; })[0]||R[0]; if(!keep) return;
-+  R.forEach(function(m){ if(!keep.name) keep.name=m.name; if(!keep.phoneCanon) keep.phoneCanon=m.phoneCanon; }); keep.pairId=p.id; keep.partnerUid=p.partnerUid; keep.registered=true; rowSync(keep);
++  var M=SS.circleMembers||[], R=M.filter(function(m){ return ids.indexOf(m.pairId)>=0||m.partnerUid===p.partnerUid||(k&&(phKey(m.phoneCanon||m.ph)===k||rowPairs(m).some(function(x){ return x.linked&&phKey(x.ph)===k; }))); }), keep=R.filter(function(m){ return m.partnerUid===p.partnerUid; })[0]||R[0]; if(!keep) return;
++  R.forEach(function(m){ if(!keep.name) keep.name=m.name; if(!keep.phoneCanon) keep.phoneCanon=m.phoneCanon; }); keep.pairId=p.id; keep.partnerUid=p.partnerUid; keep.registered=true; if(!keep.phoneCanon&&k) keep.phoneCanon=String(p.ph).replace(/\D/g,''); rowSync(keep);
 +  SS.circleMembers=M.filter(function(m){ return m===keep||R.indexOf(m)<0; });
 +}catch(e){} }
  /* Accepter side: if the inviter says "not them" (or the invite was bound to someone else),
     undo my side so I don't sit on a connection that doesn't exist. Watched for 7 days. */
  function gdWatchMyAcceptance(p){
-@@ -16525,15 +16630,20 @@ function gdWatchMyAcceptance(p){
+@@ -16525,15 +16632,20 @@ function gdWatchMyAcceptance(p){
    if(p.acceptedTs && (Date.now()-p.acceptedTs)>7*86400000) return;
    FB._myAcc=FB._myAcc||{}; if(FB._myAcc[p.token]) return; FB._myAcc[p.token]=1;
    FB.db.ref('invites/'+p.token).on('value', function(snap){
@@ -451,7 +457,7 @@ index 40ed6ec..d914ef2 100644
  }
  /* ══ ONE PERSON, ONE RECORD ══
     Connected people used to live only in gd.pairs, so they appeared in NO circle
-@@ -16580,11 +16690,11 @@ function ensureMemberForPair(p, cid){
+@@ -16580,11 +16692,11 @@ function ensureMemberForPair(p, cid){
    var _pk=_phKey(p.ph||p.phoneCanon);
    var m=arr.find(function(x){ return x.pairId===p.id || (p.partnerUid && x.partnerUid===p.partnerUid)
                                   || (_pk && _phKey(x.phoneCanon||x.ph)===_pk); });
@@ -466,7 +472,7 @@ index 40ed6ec..d914ef2 100644
           return m; }
    var palette=['#C9A84C','#2962FF','#00C853','#E91E8C','#9C27B0','#FF6A00'];
    var list=circlesList();
-@@ -17883,11 +17993,11 @@ function sosIncomingLocSync(puid, nm){
+@@ -17883,11 +17995,11 @@ function sosIncomingLocSync(puid, nm){
  }
  /* 1223: who an SOS really reaches, for what the screen says. Linked and confirmed only: a SHOMER still
     waiting for an invite to be confirmed is not counted. Display only; the sending path is unchanged. */
@@ -482,7 +488,7 @@ index 40ed6ec..d914ef2 100644
    if(G&&G.no&&G.s===curSosId) G.no.forEach(function(u){ delete o[u]; });   /* their phone refused this SOS: they removed me */
    }catch(e){} return Object.keys(o); }   /* 31 Dec 2026: a name in the list with no linked phone behind it receives nothing, and one person in two circles is one person */
  function sosReachCount(){ return sosReachUids().length; }
-@@ -18707,7 +18817,8 @@ function fbListenAllPeerLocs(){ try{ if(FB._presSnap)fbApplyPeerPresence(FB._pre
+@@ -18707,7 +18819,8 @@ function fbListenAllPeerLocs(){ try{ if(FB._presSnap)fbApplyPeerPresence(FB._pre
  function fbListenPairs(){
    if(!FB.ready)return;
    FB.db.ref('pairs/'+FB.uid).on('value',function(snap){
@@ -492,7 +498,7 @@ index 40ed6ec..d914ef2 100644
      try{ var g=gdState(), changed=false;
        Object.keys(all).forEach(function(uid){ var info=all[uid]||{};
          // Match an existing pair by partnerUid, OR reconcile a still-pending invite by
-@@ -18726,7 +18837,7 @@ function fbListenPairs(){
+@@ -18726,7 +18839,7 @@ function fbListenPairs(){
           missing and the link is still on this phone. Their side heals the same way when their app opens. */
        FB._pairHealed=FB._pairHealed||{};
        (g.pairs||[]).forEach(function(p){
@@ -501,7 +507,7 @@ index 40ed6ec..d914ef2 100644
          FB._pairHealed[p.partnerUid]=1;
          fbRestGet('pairs/'+FB.uid+'/'+p.partnerUid).then(function(sn){
            if(sn&&sn.val&&sn.val()) return;
-@@ -18794,8 +18905,10 @@ function sosGaSend(){ var G=SS.sosGa; if(!G||!G.left||!G.left.length||sosPhase!=
+@@ -18794,8 +18907,10 @@ function sosGaSend(){ var G=SS.sosGa; if(!G||!G.left||!G.left.length||sosPhase!=
    if(!_sosGaT) _sosGaT=setInterval(function(){ var g=SS.sosGa; if(sosPhase!=='active'||!g||!g.left||!g.left.length){ clearInterval(_sosGaT); _sosGaT=null; return; } sosGaSend(); },12000);
    if(_sosGaBusy||!FB.ready||!FB._authReady) return;
    _sosGaBusy=true; var left=[], got={};
@@ -514,7 +520,7 @@ index 40ed6ec..d914ef2 100644
      G.left=G.again?G.to.slice():left; G.again=0;
      if(SS.sosGa===G){ if(SS.sosStop&&SS.sosStop.ga) Object.keys(got).forEach(function(u){ delete SS.sosStop.ga[u]; }); try{ saveStore(); }catch(e){} return; }   /* this alarm took the place of an older one there */
      sosStopAdd({ga:got});   /* stopped while it was going out */
-@@ -21212,9 +21325,9 @@ function simpleOpenPlaces(){
+@@ -21212,9 +21327,9 @@ function simpleOpenPlaces(){
  }
  
  /* ── people ── */
