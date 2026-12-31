@@ -45,22 +45,23 @@
   }
   function bgLang(he, ar, en) { try { return currentLang === 'he' ? he : currentLang === 'ar' ? ar : en; } catch (e) { return en; } }
 
-  function noneLinked() { try { return typeof sosReachCount === 'function' && sosReachCount() === 0; } catch (e) { return false; } }   // never "your SHOMERs see it" with nobody linked
+  function silent() { try { return !!window._sosSilent; } catch (e) { return false; } }
   var watchdog = null;
   function startBackground() {
     if (watcherId || !BG || !sosLive()) return;           // no live SOS → no tracking
     BG.addWatcher(
       {
         // Android shows this while tracking - a safety app never tracks invisibly.
-        backgroundMessage: noneLinked() ? bgLang('SOS פעיל. לא נשלחה התרעה לאף שומר.', 'SOS نشط. لم يُنبَّه أي حارس.', 'SOS active. No SHOMER was alerted.') : bgLang('SOS פעיל - השומרים שלך רואים את המיקום שלך עד סיום ה-SOS.', 'SOS نشط - يرى حُرّاسك موقعك حتى انتهاء SOS.', 'SOS active - your SHOMERs see your location until the SOS ends.'),
-        backgroundTitle: 'SH\u2721MER - SOS',
+        // Set once, when the SOS starts: so it may not say who got it (nobody may have). A silent SOS isn't named at all.
+        backgroundMessage: silent() ? bgLang('המיקום פועל.', 'الموقع يعمل.', 'Location is on.') : bgLang('SOS פעיל. המיקום פועל עד סיום ה-SOS.', 'SOS نشط. الموقع يعمل حتى انتهاء SOS.', 'SOS active. Location is on until it ends.'),
+        backgroundTitle: silent() ? 'SH\u2721MER' : 'SH\u2721MER - SOS',
         requestPermissions: true,
         stale: false,
         distanceFilter: 25   // metres - enough to follow a person, easy on the battery
       },
       function (location, error) {
         if (error) {
-          if (error.code === 'NOT_AUTHORIZED') {
+          if (error.code === 'NOT_AUTHORIZED' && !silent()) {
             /* never a blocking confirm() during an SOS - it froze the alert flow (v287) */
             try { if (typeof toast === 'function') toast(bgLang('כדי שהשומרים יראו אותך גם כשהמסך כבוי בזמן SOS - אשר/י מיקום "תמיד"', 'ليراك حُرّاسك والشاشة مطفأة أثناء SOS - اسمح بالموقع "دائماً"', 'To keep your SHOMERs updated with the screen off during an SOS, allow "Always" location'), 'amb', function () { try { BG.openSettings(); } catch (_) {} }); } catch (e) {}
           }
