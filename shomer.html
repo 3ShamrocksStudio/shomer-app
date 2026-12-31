@@ -12036,7 +12036,7 @@ function invNameAsk(then){
   var inp=bar.querySelector('#invname-in'); setTimeout(function(){ try{inp.focus();}catch(e){} },120);
   bar.querySelector('.nudge-x').onclick=function(){ bar.remove(); };
   bar.querySelector('.nudge-cta').onclick=function(){
-    var v=(inp.value||'').trim(); if(v.length<2){ try{inp.focus();}catch(e){} return; }
+    var v=(inp.value||'').trim(); if(v.length<2){ try{inp.focus();}catch(e){} toast(he?'כתבו שם, לפחות 2 אותיות':ar?'اكتبوا اسمًا من حرفين على الأقل':'Type a name, at least 2 letters','amb'); try{ shakeField('invname-in'); }catch(e){} return; }
     invNameSave(v); try{ var pf=document.getElementById('prof-invname'); if(pf) pf.value=invName(); }catch(e){}
     bar.remove(); if(typeof then==='function') then();
   };
