@@ -2,7 +2,7 @@
 faked sign-in and text-message service, any number of simulated phones, and controls for the network, the location and the clock of the sign-in.
 Nothing leaves the machine: _offline refuses every other name and the workflow's netwall counts anything that tries.
 (c) 2026 3Shamrocks Studio (Dave Markovich). All rights reserved."""
-import base64, http.server, json, os, re, sys, threading, time, urllib.parse, urllib.request, urllib.error
+import asyncio, base64, http.server, json, os, re, sys, threading, time, urllib.parse, urllib.request, urllib.error
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')); import _offline   # no test reaches the live service
 from playwright.async_api import async_playwright
 ROOT=os.path.abspath(os.environ.get('FT_ROOT') or os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..')); SDK=os.environ.get('FT_SDK','/tmp/sdk'); OUT=os.environ.get('FT_OUT','out'); os.makedirs(OUT,exist_ok=True)
@@ -65,7 +65,7 @@ GEO="""(function(){ var G={mode:'%s',lat:%f,lng:%f,delay:%d}; window.__geo=G; va
  Object.defineProperty(navigator,'geolocation',{value:g,configurable:true}); })();"""
 async def phone(b,lang,me=None,state=None,ua=None,url=None,init='',geo=('ok',31.90,35.01,0),plugin=False,size=(390,844),tz='Asia/Jerusalem',sw='block',webdriver=False):
     c=await b.new_context(viewport={'width':size[0],'height':size[1]},device_scale_factor=2,locale=LOC[lang],service_workers=sw,timezone_id=tz,has_touch=True,**({'user_agent':ua} if ua else {}))
-    p=await c.new_page(); p.errs=[]; p.cons=[]; p.dead=False; p.lang=lang; p.me=me; p.dialogs=[]; p.nav=[]; p.block=None
+    p=await c.new_page(); p.errs=[]; p.cons=[]; p.dead=False; p.lang=lang; p.me=me; p.dialogs=[]; p.nav=[]; p.block=None; p.hang=None
     p.on('pageerror',lambda e:p.errs.append(str(e)[:240])); p.on('console',lambda m:p.cons.append(m.text[:240]) if m.type=='error' else None)
     async def dlg(d):
         p.dialogs.append(d.type+': '+d.message[:200])
@@ -75,6 +75,7 @@ async def phone(b,lang,me=None,state=None,ua=None,url=None,init='',geo=('ok',31.
     async def g(r):
         u=r.request.url
         if p.block and re.search(p.block,u): return await r.abort('internetdisconnected')
+        if p.hang and re.search(p.hang,u) and r.request.method!='GET': await asyncio.sleep(60); return await r.abort()   # connected, but nothing comes back
         if me and 'accounts:signUp' in u:
             i=uid(me); return await r.fulfill(status=200,content_type='application/json',headers={'Access-Control-Allow-Origin':'*'},body=json.dumps({'idToken':tok(i),'refreshToken':i,'expiresIn':'3600','localId':i}))
         if u.startswith('https://www.gstatic.com/firebasejs/'):

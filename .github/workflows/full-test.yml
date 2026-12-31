@@ -14,7 +14,7 @@ jobs:
     timeout-minutes: 30
     strategy:
       fail-fast: false
-      matrix: { lang: [he, en, ar], src: [live, next] }
+      matrix: { lang: [he, en, ar], src: [live, next], part: [1, 2] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -33,7 +33,7 @@ jobs:
           (java -jar /tmp/db.jar --port 9000 >/tmp/emu.log 2>&1 &); sleep 8
           curl -s -X PUT -H "Authorization: Bearer owner" --data-binary @_live/database.rules.json http://127.0.0.1:9000/.settings/rules.json; echo
       - name: SOS
-        env: { FT_ROOT: _live, FT_OUT: out }
+        env: { FT_ROOT: _live, FT_OUT: out, FT_PART: "${{ matrix.part }}" }
         run: |
           python3 -u tools/ft/sos.py ${{ matrix.lang }} 2>&1 | tee /tmp/log | grep -v '^PASS' || true
           echo "=== $(grep -c '^PASS' /tmp/log) passed"; bash .github/demo/netwall.sh report
@@ -53,7 +53,7 @@ jobs:
     timeout-minutes: 45
     strategy:
       fail-fast: false
-      matrix: { lang: [he, en, ar], dev: [android, iphone] }
+      matrix: { lang: [he, en, ar], dev: [android, iphone], src: [next] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
