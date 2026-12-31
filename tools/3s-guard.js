@@ -18,6 +18,15 @@ if (process.argv.includes('--install')) {
   process.exit(0);
 }
 
+// 15. 31 Dec 2026: a phone said "connected" to someone who had nobody in the list. The link checks (tools/ft/link.py, workflow "Links gate")
+//   must have passed for exactly this app file and these rules before it can be pushed to main.
+const linkPrint = () => { const h = f => require('crypto').createHash('sha256').update(fs.readFileSync(path.join(ROOT, f))).digest('hex'); return { app: h('shomer.html'), rules: h('database.rules.json') }; };
+if (process.argv.includes('--link-stamp')) {
+  const v = (read('shomer.html').match(/var APP_VER='(v\d+)'/) || [])[1];
+  fs.writeFileSync(path.join(ROOT, 'tools/ft/link-pass.json'), JSON.stringify(Object.assign({ version: v, run: process.argv[process.argv.indexOf('--link-stamp') + 1] || '' }, linkPrint()), null, 1) + '\n');
+  console.log('Link checks stamped for ' + v); process.exit(0);
+}
+
 const fails = [], warns = [];
 const fail = (rule, why) => fails.push(rule + ': ' + why);
 const warn = (rule, why) => warns.push(rule + ': ' + why);
@@ -52,6 +61,11 @@ if (base) {
   if (added.some(l => /[–—]/.test(l.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/g, '')))) warn('no-long-dash', 'added lines contain a long dash');
 }
 
+// 15. The link checks passed for exactly this version (see the top). --draft: work in progress on a branch, not a release.
+if (base && !process.argv.includes('--draft') && sh('git diff --name-only ' + base + ' HEAD').split('\n').some(f => f === 'shomer.html' || f === 'database.rules.json')) {
+  let P = {}; try { P = JSON.parse(read('tools/ft/link-pass.json')); } catch (e) {}
+  const N = linkPrint(); if (P.app !== N.app || P.rules !== N.rules) fail('link-checks', 'the two-phone link checks have not passed for this app file: push it to release/<version> and wait for "Links gate"');
+}
 // 6. Web layer never ahead of native: features for a newer app must be gated on what the app reports.
 if (/var PLAY_LIVE_VER=(\d+)/.test(app) && !/VOL_SAFE_MIN=\d+/.test(app)) fail('native-gate', 'volume SOS lost its native version gate');
 
