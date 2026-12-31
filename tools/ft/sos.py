@@ -109,13 +109,51 @@ async def t_checkin(b):
     sees=await B.evaluate("({t:__toasts.map(function(x){return x[0];}),ov:!!document.querySelector('#ga-ov,.in-sos,.as-card,#assist-card,[id^=assist]'),body:document.body.innerText.indexOf('Ann')>=0})"); al=db('alarms') or {}; ck('missed check-in: the SHOMER whose app is open sees something',sees['ov'] or len(sees['t'])>0,{'other phone':sees,'left on the server for a push service':len(al),'ping':db('ping'),'the phone told its owner':said}); await close(A,B)
 async def t_guardcheck(b):
     A,(B,)=await pair(b); await A.evaluate("gaOpen('mBen')"); await A.wait_for_timeout(400); r=await tap(A,'.ga-check'); ck('"All good?": asked with a tap',r=='ok',r); ck('"All good?": the other phone asks',await until(B,"!!document.querySelector('.ga-ok')",15)); await B.wait_for_timeout(300); await B.screenshot(path=f'{OUT}/{L}-allgood.png'); r=await tap(B,'.ga-ok'); ck('"All good?": the answer comes back',r=='ok' and await until(A,"__toasts.some(function(t){return /all good|הכל טוב|كل شيء بخير/i.test(t[0])&&/✓ Ben/.test(t[0]);})",15),[r,await A.evaluate('__toasts')]); await close(A,B)
+# ---- round 2: a connection that comes and goes, one alarm per SOS, check-in and the daily "I'm OK"
+WATCH="""(function(){ window.__rings=[]; var g=gaShow; gaShow=function(f,v){ __rings.push([v.level,v.id,v.why||'']); return g(f,v); }; window.__tko=0; var e=document.getElementById('sos-tko'),on=false; new MutationObserver(function(){ var n=e.classList.contains('on'); if(n&&!on) __tko++; on=n; }).observe(e,{attributes:true}); })()"""
+async def slots(A,B,secs,who='Ann',to='Ben'):
+    """every alarm id that ever stood in the SHOMER's inbox (what a locked Android phone reads once a minute)"""
+    ids=[]; t=time.time()
+    while time.time()-t<secs:
+        v=db('ping/%s/%s'%(uid(to),uid(who)))
+        if v and [v.get('level'),v.get('id')] not in ids: ids.append([v.get('level'),v.get('id')])
+        await A.wait_for_timeout(400)
+    return ids
+async def t_flap(b):
+    A,(B,)=await pair(b); await B.evaluate(WATCH); await A.context.set_offline(True); await press(A); await active(A); await A.wait_for_timeout(2500); ids=[]
+    for k in range(4): await A.context.set_offline(False); ids+=await slots(A,B,2.2); await A.context.set_offline(True); await A.wait_for_timeout(1500)
+    await A.context.set_offline(False); ok=await until(B,card('Ann'),40); ck('signal comes and goes at the start: the SHOMER gets the SOS',ok); ids+=await slots(A,B,16); alarm={x[1] for x in ids if x[0]=='alarm'}
+    ck('signal comes and goes: a locked phone is told once, with one alarm',len(alarm)==1,ids); r=await B.evaluate('({rings:__rings,tko:__tko})'); ck('signal comes and goes: the open phone is alarmed once',r['tko']==1 and len({x[1] for x in r['rings']})<=1,r)
+    ck('signal comes and goes: the full record is there',(rec('Ann') or {}).get('resolved') is False,rec('Ann'))
+    for k in range(2): await A.context.set_offline(True); await A.wait_for_timeout(1500); await A.context.set_offline(False); await A.wait_for_timeout(2500)
+    n=await B.evaluate('__tko'); ck('later drops during the SOS do not alarm anyone again',n==1 and len({x[1] for x in await slots(A,B,3) if x[0]=='alarm'}|alarm)==1,n)
+    await A.context.set_offline(True); await stop(A); await until(A,"sosPhase==='idle'",4); await A.wait_for_timeout(1500); await A.context.set_offline(False); await A.wait_for_timeout(300); await A.context.set_offline(True); await A.wait_for_timeout(1500); await A.context.set_offline(False)
+    ck('stopped while the signal comes and goes: it ends for the SHOMER',await until(B,'!'+card('Ann'),45)); await A.wait_for_timeout(14000); v=db('ping/%s/%s'%(uid('Ben'),uid('Ann'))) or {}; ck('stopped while the signal comes and goes: the locked-phone alarm is stood down and stays down',v.get('level')=='stop' and not bus('Ann') and (rec('Ann') or {}).get('resolved') is True,[v,bus('Ann'),rec('Ann')])
+    ck('signal comes and goes: no page errors',not A.errs and not B.errs,[A.errs[:3],B.errs[:3]]); await close(A,B)
+async def t_stop_then_new(b):
+    A,(B,)=await pair(b); await B.evaluate(WATCH); await press(A); await active(A); await until(B,card('Ann'),20); await A.context.set_offline(True); await stop(A); await until(A,"sosPhase==='idle'",4); await A.wait_for_timeout(1200); await press(A); ck('stopped offline, then a new SOS: it starts',await active(A)); await A.wait_for_timeout(1500); await A.context.set_offline(False); await A.wait_for_timeout(22000)
+    v=db('ping/%s/%s'%(uid('Ben'),uid('Ann'))) or {}; ck('stopped offline, then a new SOS: the old stop does not end the new one',await B.evaluate(card('Ann')) and bus('Ann') and v.get('level')=='alarm',[bus('Ann'),v,await B.evaluate(card('Ann'))]); await stop(A); ck('and its own stop ends it',await until(B,'!'+card('Ann'),20)); await close(A,B)
+async def t_stop_restart(b):
+    A,(B,)=await pair(b); await press(A); await active(A); await until(B,card('Ann'),20); await A.wait_for_timeout(1500); await A.context.set_offline(True); await stop(A); await until(A,"sosPhase==='idle'",4); await A.wait_for_timeout(800); await A.context.set_offline(False); await A.reload(wait_until='domcontentloaded'); ck('stopped offline, app closed at once and opened later: it ends for the SHOMER',await until(B,'!'+card('Ann'),45)); await A.wait_for_timeout(5000); ck('stopped offline, app reopened: no SOS comes back',await A.evaluate('sosPhase')=='idle',await A.evaluate('sosPhase')); await close(A,B)
+async def t_locked(b):
+    A,(B,)=await pair(b); await close(B); await press(A); await active(A); ids=await slots(A,None,5); ck('locked phone: one alarm is waiting for it',[x[0] for x in ids]==['alarm'],ids); await stop(A); ids=await slots(A,None,5); ck('locked phone: Stop stands it down',ids and ids[-1][0]=='stop',ids); await close(A)
+async def t_checkin2(b):
+    CI="SS.checkin={enabled:true,SHOMERs:['mBen'],freqMin:30,windowSec:3,due:0,awaiting:false}; checkinPrompt()"
+    A,(B,)=await pair(b); await B.evaluate(WATCH); await A.evaluate(CI); await until(A,"document.getElementById('checkin-miss').classList.contains('on')",10); ck('missed check-in: the SHOMER is alerted',await until(B,"!!document.getElementById('ga-ov')",15)); t=await B.evaluate("(document.getElementById('ga-ov')||{}).innerText||''"); note('missed check-in, what the SHOMER reads',t); await B.wait_for_timeout(300); await B.screenshot(path=f'{OUT}/{L}-checkin-received.png'); await A.screenshot(path=f'{OUT}/{L}-checkin-missed2.png')
+    said=await A.evaluate("document.getElementById('ci-miss-sub').textContent"); note('missed check-in, what the person reads',said); ids=await slots(A,B,14); ck('missed check-in: one alert, not several',len({x[1] for x in ids if x[0]=='alert'})<=1 and await B.evaluate("__rings.length")<=1,[ids,await B.evaluate('__rings')])
+    r=await tap(A,'#ci-miss-ok'); ck('missed check-in: "I am OK" takes a tap and the alert ends for the SHOMER',r=='ok' and await until(B,"!document.getElementById('ga-ov')",15),r); await close(A,B)
+    A,(B,)=await pair(b); await B.evaluate(WATCH); await A.context.set_offline(True); await A.evaluate(CI); await until(A,"document.getElementById('checkin-miss').classList.contains('on')",10); await A.wait_for_timeout(3000); said=await A.evaluate("document.getElementById('ci-miss-sub').textContent"); ck('missed check-in with no connection: the screen does not say they were alerted',not re.search('were alerted|was sent|קיבלו|נשלחה|أُرسل',said),said); await A.screenshot(path=f'{OUT}/{L}-checkin-offline.png')
+    await A.context.set_offline(False); ck('missed check-in, connection back: the SHOMER is alerted',await until(B,"!!document.getElementById('ga-ov')",30)); await A.wait_for_timeout(14000); ck('missed check-in, connection back: once',await B.evaluate("__rings.length")==1,await B.evaluate('__rings')); r=await tap(B,'#ga-ov .ga-ok'); ck('missed check-in: the SHOMER answers and the person sees it',r=='ok' and await until(A,"__toasts.some(function(t){return /Ben/.test(t[0]);})",15),[r,await A.evaluate('__toasts')]); await close(A,B)
+async def t_daily(b):
+    A,(B,)=await pair(b); await A.evaluate("simpleSet(true); SS.simple.hour=0; SS.simple.since='2020-01-01'; SS.simple.okDay=''; SS.simple.missDay=''; saveStore(); simpleTick()"); ok=await until(B,"__toasts.some(function(t){return /Ann/.test(t[0]);})",15); t=await B.evaluate('__toasts'); ck('Simple mode, no "I am OK" today: the SHOMER is told',ok,t); note('daily, what the SHOMER reads',t); await B.screenshot(path=f'{OUT}/{L}-daily-received.png')
+    await A.wait_for_timeout(1500); n=len(t); await A.evaluate("simpleTick()"); await A.wait_for_timeout(3000); ck('Simple mode: told once a day',len([x for x in await B.evaluate('__toasts') if 'Ann' in x[0]])==1,await B.evaluate('__toasts')); await A.evaluate("simpleOkTap()"); ck('Simple mode: a late "I am OK" reaches the SHOMER',await until(B,"__toasts.filter(function(t){return /Ann/.test(t[0]);}).length>1",15),await B.evaluate('__toasts')); ck('Simple mode daily: no page errors',not A.errs and not B.errs,[A.errs[:2],B.errs[:2]]); await close(A,B)
 TESTS=[(k[2:],v) for k,v in list(globals().items()) if k.startswith('t_')]
 async def m():
     start_server()
     async with async_playwright() as pw:
         b=await pw.chromium.launch(args=['--no-sandbox','--disable-gpu','--autoplay-policy=no-user-gesture-required'])
         for n,f in TESTS:
-            if ONLY and n not in ONLY: continue
+            if ONLY and n not in ONLY: continue   # names on the command line run only those
             t0=time.time()
             try: await asyncio.wait_for(f(b),240)
             except Exception as e: ck(n+': the test itself ran to the end',False,(str(e) or type(e).__name__)[:300]); traceback.print_exc(limit=2)

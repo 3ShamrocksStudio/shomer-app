@@ -104,3 +104,45 @@ jobs:
           python3 -u tools/ft/site.py ${{ matrix.size }} 2>&1 | tee /tmp/log | grep -v '^PASS' || true
           echo "=== $(grep -c '^PASS' /tmp/log) passed"; bash .github/demo/netwall.sh report
       - *pics
+  first:
+    if: contains(github.event.head_commit.message,'[first]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix: { lang: [he, en, ar], dev: [android, iphone], src: [live, next] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: main, path: _live }
+      - if: matrix.dev == 'iphone'
+        run: pip install -q playwright; python3 -m playwright install --with-deps webkit >/dev/null
+      - *setup
+      - name: First use
+        env: { FT_ROOT: _live, FT_OUT: out }
+        run: |
+          python3 -u tools/ft/first.py ${{ matrix.lang }} ${{ matrix.dev }} 2>&1 | tee /tmp/log | grep -v '^PASS' || true
+          echo "=== $(grep -c '^PASS' /tmp/log) passed"; bash .github/demo/netwall.sh report
+      - *pics
+  suites:
+    if: contains(github.event.head_commit.message,'[suites]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix: { src: [live, next] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: main, path: _live }
+      - *setup
+      - name: The tests the app already had
+        run: |
+          cd _live; mkdir -p /tmp/o; (python3 -m http.server 8899 --bind 127.0.0.1 >/dev/null 2>&1 &); sleep 1; node tools/gen_shake_traces.js > /tmp/traces.json 2>/dev/null || true; ls -la /tmp/traces.json
+          run(){ n=$1; shift; timeout 420 "$@" > /tmp/o/$n.txt 2>&1; echo "SUITE $n exit $? pass $(grep -ciE '^ *(PASS|ok|✓)' /tmp/o/$n.txt) fail $(grep -cE '^ *(FAIL|not ok|✗)' /tmp/o/$n.txt)"; grep -E '^ *(FAIL|not ok|✗)' /tmp/o/$n.txt | cut -c1-300 | head -12; }
+          p=8900; for l in he en ar; do for s in onboarding practice emergency_numbers signup_address; do p=$((p+1)); run $s-$l python3 tools/e2e_$s.py $l $p /tmp/o; done; done
+          run launchset python3 tools/e2e_launchset.py /tmp/o/ls
+          run simple_mode python3 tools/e2e_simple_mode.py http://127.0.0.1:8899/shomer.html /tmp/o; run danger_zones python3 tools/e2e_danger_zones.py http://127.0.0.1:8899/shomer.html /tmp/o; run shake_cancel python3 tools/e2e_shake_cancel.py /tmp/traces.json; run xss python3 tools/e2e_xss_guard.py; run returning python3 tools/e2e_returning.py; run signin_mode python3 tools/e2e_signin_mode.py; run simple_daily python3 tools/e2e_simple_daily.py
+          for t in tests/*.test.js; do run $(basename $t .test.js) node $t; done; run guard node tools/3s-guard.js
+          for f in simple_mode danger_zones returning signin_mode simple_daily xss shake_cancel; do echo "--- $f"; tail -4 /tmp/o/$f.txt | cut -c1-300; done
+          bash ../.github/demo/netwall.sh report
