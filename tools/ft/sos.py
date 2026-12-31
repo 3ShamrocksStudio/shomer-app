@@ -35,7 +35,7 @@ async def t_cancel(b):
     A,(B,)=await pair(b); await press(A); await until(A,"sosPhase==='countdown'",3); await A.wait_for_timeout(1500); r=await tap(A,'#sos-cd-cancel'); ck('cancel: a real tap on Cancel is taken',r=='ok',r); ck('cancel: back to idle',await until(A,"sosPhase==='idle'",3))
     await A.wait_for_timeout(9000); ck('cancel: nothing was ever sent',not rec('Ann') and not bus('Ann') and not db('ping') and not [k for k in (db('dashfeed') or {}) if not k.startswith('hb_')],[rec('Ann'),bus('Ann'),db('ping')]); ck('cancel: the other phone shows nothing',not await B.evaluate(card('Ann')))
     ck('cancel: the siren is off',await A.evaluate("!_alarmLoopTimer&&!_alarmVibeTimer"))
-    await press(A); await until(A,"sosPhase==='countdown'",3); await A.wait_for_timeout(300); r=await press(A); ck('cancel: a second tap on SOS during the countdown',True,[r,await A.evaluate('sosPhase')]); await close(A,B)
+    await press(A); await until(A,"sosPhase==='countdown'",3); await A.wait_for_timeout(300); r=await press(A); await A.wait_for_timeout(300); z=await A.evaluate('sosPhase'); ck('cancel: a second tap during the countdown does not send the SOS at once',z!='active',[r,z]); await close(A,B)
 async def t_stop_gps(b):
     A,(B,)=await pair(b,geo=('ok',31.90,35.01,6000)); await A.evaluate("userLat=null;userLng=null; __geo.delay=6000;"); await press(A); await active(A); await A.wait_for_timeout(900); r=await stop(A)
     ck('stop while the phone is still looking for its place: Stop is taken',r.endswith('ok') and await until(A,"sosPhase==='idle'",4),r); await A.wait_for_timeout(9000)

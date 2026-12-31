@@ -1,7 +1,16 @@
 diff --git a/dashboard.html b/dashboard.html
-index 9bfb73f..e175610 100644
+index 9bfb73f..37c2fb0 100644
 --- a/dashboard.html
 +++ b/dashboard.html
+@@ -293,7 +293,7 @@
+ @keyframes laIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+ </style>
+ <style id="resp-css">
+-.sos-pop{position:fixed;inset:0;z-index:99990;display:flex;align-items:center;justify-content:center;background:rgba(6,11,22,.55);font-family:Alef,system-ui,sans-serif;animation:rpf .2s ease}
++.sos-pop{position:fixed;inset:0;z-index:99992;display:flex;align-items:center;justify-content:center;background:rgba(6,11,22,.55);font-family:Alef,system-ui,sans-serif;animation:rpf .2s ease}
+ @keyframes rpf{from{opacity:0}to{opacity:1}}
+ .sos-pop-card{width:100%;max-width:340px;background:linear-gradient(180deg,#1a2131,#12151d);border:1px solid #3a2730;border-radius:20px;padding:22px;text-align:center;box-shadow:0 24px 70px rgba(0,0,0,.6)}
+ .sos-pop-ring{width:58px;height:58px;margin:0 auto 12px;border-radius:50%;background:#FF2D2D;animation:sosflash 1.8s ease-in-out infinite;display:flex;align-items:center;justify-content:center;font-size:28px}
 @@ -1119,6 +1119,8 @@ function clkTick(){ try{ var now=Date.now(), q=ilParts(now);
   }catch(e){} }
  setInterval(clkTick,1000); document.addEventListener('DOMContentLoaded',clkTick);
@@ -92,7 +101,22 @@ index 9bfb73f..e175610 100644
      _boundaryCache[c.city]=geo;
      if(_curCity&&_curCity.city!==c.city) return;   /* v293: the user already switched city while this boundary loaded - don't paint it on the new one */
    }
-@@ -1652,10 +1665,16 @@ function stripCalm(){ try{ var st=document.getElementById('live-strip'); if(st)
+@@ -1620,6 +1633,14 @@ function respDispatch(id){
+  respLog(id,'נרשם מי יוצא לאירוע: '+names+'. השיגור עצמו בקשר או בטלפון.');
+  try{ respStep(3); }catch(e){}   /* v412: dispatch done -> straight to tracking */
+ }
++/* 31 Dec 2026 (full test): the person stopped the SOS while its panel was open, and the panel kept saying "live" */
++function _respEndedSync(list){
++ var id=_respOpenId, p=document.getElementById('resp'); if(!id||!p) return; var o=_liveEvents[id]; if(!o||!o.m||!o.m.sos||o.demo) return;
++ var live=(list||[]).some(function(e){ return _evId(e)===id; }), end=!live&&(window._revReal||[]).some(function(e){ return _evId(e)===id&&e.status==='resolved'; });
++ var l=p.querySelector('.resp-live'), b=document.getElementById('resp-ended');
++ if(end){ if(l){ l.textContent='נעצר'; l.style.color='var(--tx2)'; l.style.animation='none'; } if(!b){ b=document.createElement('div'); b.id='resp-ended'; b.setAttribute('role','alert'); b.style.cssText='margin:0 0 10px;padding:10px 12px;border-radius:10px;border:1px solid var(--gold);color:var(--gold);font-weight:800;font-size:14px;line-height:1.4'; b.textContent='מי שקרא לעזרה עצר את ה־SOS ב־'+ilHM(Date.now())+'. כדאי לוודא מולו, ואז לסגור את האירוע.'; var bd=p.querySelector('.resp-b'); if(bd) bd.insertBefore(b,bd.firstChild); } }
++ else if(live&&b){ b.remove(); if(l){ l.textContent='● חי'; l.style.color=''; l.style.animation=''; } }
++}
+ function bigSosAlert(id){
+  try{ if(document.getElementById('sos-pop'))return; var o=_liveEvents[id]; var area=''; var ov=document.createElement('div'); ov.id='sos-pop'; ov.className='sos-pop';
+   ov.innerHTML='<div class="sos-pop-card"><div class="sos-pop-ring">🆘</div><h3>SOS חדש בטריטוריה</h3><p>קריאת מצוקה חיה · פתחו את ניהול האירוע</p><button class="sos-pop-go" id="sos-pop-go">ניהול אירוע ←</button><button class="sos-pop-x" id="sos-pop-x">סגור</button></div>';
+@@ -1652,10 +1673,16 @@ function stripCalm(){ try{ var st=document.getElementById('live-strip'); if(st)
  /* v430: the banner text lives in the demo's _scBanner(), which was held back, so the live board
     kept reading "no open emergency" during an open SOS. Three places decide that state - the live
     renderer's two branches and respFinish - so they share one writer and cannot disagree. */
@@ -111,7 +135,7 @@ index 9bfb73f..e175610 100644
    el.innerHTML='<span class="sc-dot"></span><b>'+(on?'\u05de\u05e6\u05d1 \u05d7\u05d9\u05e8\u05d5\u05dd':'\u05de\u05e6\u05d1 \u05e8\u05d2\u05d9\u05dc')+'</b>'
     +'<span class="sc-msg">'+(on?'\u05e7\u05e8\u05d9\u05d0\u05ea SOS \u05e4\u05ea\u05d5\u05d7\u05d4. \u05dc\u05d7\u05e6\u05d5 \u201c\u05e0\u05d9\u05d4\u05d5\u05dc \u05d0\u05d9\u05e8\u05d5\u05e2\u201d \u05dc\u05e8\u05e9\u05d9\u05de\u05ea \u05d4\u05e6\u05e2\u05d3\u05d9\u05dd.':'\u05d0\u05d9\u05df \u05d0\u05d9\u05e8\u05d5\u05e2 \u05d7\u05d9\u05e8\u05d5\u05dd \u05e4\u05ea\u05d5\u05d7. \u05d4\u05dc\u05d5\u05d7 \u05d1\u05de\u05e2\u05e7\u05d1.')+'</span>';
  }catch(e){} }
-@@ -2716,7 +2735,8 @@ function renderLive(c,list,opts){
+@@ -2716,7 +2743,8 @@ function renderLive(c,list,opts){
   var _topSos=list.filter(function(e){return _liveMeta(e).sos&&!/^(handled|closed)$/.test((B.reviews[_evId(e)]||{}).status||'');})[0];
   var _topSosId=_topSos?_evId(_topSos):null;
   var liveRows=[], revRows=[];
@@ -121,7 +145,7 @@ index 9bfb73f..e175610 100644
    var m=_liveMeta(e), id=_evId(e);
    _liveEvents[id]={e:e,m:m,demo:!!opts.demo};
    var _rs=(B.reviews[id]||{}).status;   /* v450: a handled or closed event is no longer drawn as live */
-@@ -2756,10 +2776,10 @@ function renderLive(c,list,opts){
+@@ -2756,10 +2784,10 @@ function renderLive(c,list,opts){
   window._demoLiveCount=opts.demo?liveRows.length:null;
   var openRev=revRows.filter(function(r){return r.status!=='closed';}).length;
   var h='<div class="fsec live fi">חי עכשיו · לטיפול מיידי<span class="sp"></span>'+liveRows.length+'</div>'
@@ -134,7 +158,36 @@ index 9bfb73f..e175610 100644
   var xb=document.getElementById('ex-clear'); if(xb) xb.style.display=B.examples.length?'':'none';
   try{ _fitFeed(); }catch(_ff){}
   try{ renderLegend(); }catch(_l){}
-@@ -2852,41 +2872,26 @@ function _presDay(e){ var m=String(e.status||'').match(/^d1:[0-9a-f]+:(\d{4}-\d{
+@@ -2807,17 +2835,17 @@ function renderLive(c,list,opts){
+          var ot=document.getElementById('emg-others');
+          if(!ot){ ot=document.createElement('div'); ot.id='emg-others'; ot.className='emg-others';
+                   var fxn=document.getElementById('emg-facts'); if(fxn) fxn.parentNode.insertBefore(ot,fxn.nextSibling); }
+-         var rest=ss.slice(1).concat(list.filter(function(e){ return !_liveMeta(e).sos; })).slice(0,6);
++         var rest=ss.slice(1).concat(list.filter(function(e){ return !_liveMeta(e).sos; })), restN=rest.length; rest=rest.slice(0,6);   /* 31 Dec 2026 (full test): with nine calls it said six - the number is now all of them */
+          if(!rest.length){ ot.innerHTML=''; ot.style.display='none'; }
+          else{
+            ot.style.display='';
+-           ot.innerHTML='<div class="eo-h">אירועים נוספים פתוחים · '+rest.length+'</div>'
++           ot.innerHTML='<div class="eo-h">אירועים נוספים פתוחים · '+restN+'</div>'
+              +rest.map(function(e){ var mm=_liveMeta(e), ii=_evId(e);
+                return '<button class="eo-i" onclick="event.stopPropagation();openResponse(\''+_jsq(ii)+'\')">'
+                  +'<span class="eo-d" style="background:'+(mm.sos?'#FF1A40':'#E0A828')+'"></span>'
+                  +'<span class="eo-t">'+ESC(mm.t)+'</span>'
+                  +'<span class="eo-w">'+(e.ts?_ago(+e.ts):'')+'</span></button>';
+-             }).join('');
++             }).join('')+(restN>6?'<div class="eo-h">ועוד '+(restN-6)+' בלוח האירועים למטה</div>':'');
+          }
+        }catch(e){}
+        /* v430: the live board had no emergency state at all - 'sc-emerg' was only ever set by the
+@@ -2834,6 +2862,7 @@ function renderLive(c,list,opts){
+      } else { strip.style.display='none'; strip.innerHTML=''; try{ document.body.classList.remove('sc-emerg'); }catch(e){} try{ _scLiveBanner(false); }catch(e){} try{var _fx=document.getElementById('emg-facts'); if(_fx) _fx.remove(); var _ot=document.getElementById('emg-others'); if(_ot) _ot.remove(); var _t2=document.getElementById('recs-ttl'); if(_t2) _t2.textContent='המלצות לפעולה';}catch(e){} stopAlarm(); _alarmId=null; }
+    }
+  }catch(e){}
++ try{ _respEndedSync(list); }catch(e){}
+  if(newSos){ _liveBeep(); flyToLive(newSos.lat,newSos.lng,newSos.id); bigSosAlert(newSos.id); }
+  /* the board feeds the KPI "אירועים חיים" (demo) and the open-items line in the recommendations */
+  try{ buildKPIs(DATA._idx); }catch(e){}
+@@ -2852,41 +2881,26 @@ function _presDay(e){ var m=String(e.status||'').match(/^d1:[0-9a-f]+:(\d{4}-\d{
  function _ilDay(ts){ try{ return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jerusalem',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(ts)); }catch(e){ return new Date(ts).toISOString().slice(0,10); } }
  /* sample network counts for demo mode only - labelled 'הדגמה' wherever shown */
  var DEMO_NET={onlineNow:38,activeToday:214,territoryActive:126,onlineTerr:21,activeEvents:0,reportersTerr:9,outTerr24:88,demo:true};
@@ -190,7 +243,7 @@ index 9bfb73f..e175610 100644
      if(_curCityObj!==reqC) return; /* territory changed while loading */
      var now=Date.now(), DAY=864e5, ONLINE=15e4; /* 150s = "online": the app beats every 30-40s on screen and its background service every 60s */
      var evList=[], revReal=[], presTerr=[], presAll=[], active24={}, onlineUsers={}, onlineTerrUsers={}, active24Terr={}, reps={};
-@@ -2913,7 +2918,7 @@ function loadLive(c){
+@@ -2913,7 +2927,7 @@ function loadLive(c){
          var dev=_presDev(e,id), mDay=_presDay(e), today=_ilDay(now);
          (perDay[mDay||_ilDay(_ts)]||(perDay[mDay||_ilDay(_ts)]={}))[dev]=1;
          if((mDay||_ilDay(_ts))===today){ active24[dev]=1; if(inTerr) active24Terr[dev]=1; else outTerr24[dev]=1; }   /* "today" = calendar day in Israel, kept by the daily markers */
@@ -199,7 +252,7 @@ index 9bfb73f..e175610 100644
          if(mDay){ if(mDay===today&&!dayDev[dev]) dayDev[dev]={lat:e.lat,lng:e.lng,t:inTerr}; return; }   /* daily markers are never "online"; today's ones draw as a coarse (~10 km) active-today dot */
          var fresh=(now-_ts)<=ONLINE;
          if(fresh){ onlineUsers[dev]=1; if(inTerr) onlineTerrUsers[dev]=1; }
-@@ -2923,11 +2928,21 @@ function loadLive(c){
+@@ -2923,11 +2937,21 @@ function loadLive(c){
        netEv.push({ts:_ts,t:inTerr?1:0,day:_ilDay(_ts)});
        if(!inTerr) return;
        e.id=id;
@@ -222,7 +275,7 @@ index 9bfb73f..e175610 100644
      var _dc={}, _d7=0, _peak=0, _peakDay=''; Object.keys(perDay).forEach(function(d){ var n=Object.keys(perDay[d]).length; _dc[d]=n; if(n>_peak||(n===_peak&&d>_peakDay)){ _peak=n; _peakDay=d; } });   /* a tie shows the latest day */
      var _t0=_ilDay(now), _b0=Date.UTC(+_t0.slice(0,4),+_t0.slice(5,7)-1,+_t0.slice(8,10),12);   /* step by calendar date (clock changes safe) */
      for(var _i=0;_i<7;_i++){ _d7+=_dc[new Date(_b0-_i*DAY).toISOString().slice(0,10)]||0; }
-@@ -2941,7 +2956,7 @@ function loadLive(c){
+@@ -2941,7 +2965,7 @@ function loadLive(c){
        var _dayL=Object.keys(dayDev).filter(function(d){ return !_seenD[d]&&(_allP||dayDev[d].t); }).map(function(d){ return dayDev[d]; });
        try{ renderPresenceLayer(_allP?presAll:presTerr, (CLIENT&&CLIENT.live)?presTerr:null, _dayL); }catch(e){}
        if(obj||!window._lastLive||window._lastLive.c!==c){ window._feedOk=obj?now:0; renderLive(c,evList,{demo:false,initial:initial}); _liveInitDone=true; }   /* 30 Dec 2026: one failed read used to wipe a live SOS off the board and stop the alarm. Now the last picture stays, with a warning. */
@@ -231,7 +284,7 @@ index 9bfb73f..e175610 100644
      }
      try{ updateLiveBanner(); }catch(e){}
      try{ if(!_focus) buildAnalysis(DATA._idx,null); }catch(e){}
-@@ -3326,7 +3341,7 @@ function impCompute(c){
+@@ -3326,7 +3350,7 @@ function impCompute(c){
   function avg(from,to){ var set={}, cnt=0; for(var k=from;k<=to;k++){ var d=dk(k); if(d<IMP_START) continue; cnt++; } if(!cnt) return null;
     (N.pres||[]).forEach(function(p){ var d=p.day; if(!p.t||!d||d<IMP_START) return; var kk=Math.round((base-Date.UTC(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10),12))/864e5); if(kk>=from&&kk<=to) set[d+'|'+p.dev]=1; });
     return Object.keys(set).length/cnt; }
@@ -240,7 +293,7 @@ index 9bfb73f..e175610 100644
   var cov=sameCity?avg(0,6):null, covPrev=(sameCity&&days>=14)?avg(7,13):null;
   var covChg=(cov!=null&&covPrev)?Math.round((cov-covPrev)/covPrev*100):null;
   var rows=((window._boardRows&&window._boardRows.all)||[]).filter(function(r){ return !r.ex&&!r.demo; });
-@@ -3602,7 +3617,7 @@ function unfocus(){ if(DATA&&DATA._idx!=null){ _focus=null; document.getElementB
+@@ -3602,7 +3626,7 @@ function unfocus(){ if(DATA&&DATA._idx!=null){ _focus=null; document.getElementB
  /* live-feed health: last /dashfeed read succeeded AND is recent (poll = 12s; stale after 60s) */
  function _feedLive(){ var N=window._net; return !!(N&&N.ok&&(Date.now()-N.at)<6e4); }
  function _syncLiveInd(){ try{ var on=_feedLive()&&!(CLIENT&&CLIENT.demo), el=document.getElementById('live-ind'); if(el){ el.classList.toggle('off',!on); el.title=on?'נתונים חיים - עודכנו בדקה האחרונה':'אין חיבור לנתונים חיים'; } var fs=document.getElementById('feed-src'); if(fs) fs.textContent=(CLIENT&&CLIENT.demo)?'נתוני הדגמה':(on?'רשת שומרים · חי':'רשת שומרים · אין חיבור'); }catch(e){} }
@@ -249,7 +302,7 @@ index 9bfb73f..e175610 100644
  function renderUserPanel(){
   var el=document.getElementById('user-panel'); if(!el)return;
   var org=(CLIENT&&CLIENT.org)||'-', terr=(CLIENT&&CLIENT.territory)||'-', demo=!!(CLIENT&&CLIENT.demo);
-@@ -3697,7 +3712,7 @@ function _trCmpSpec(c){
+@@ -3697,7 +3721,7 @@ function _trCmpSpec(c){
    footTip:'מקור: משטרת ישראל 2025 · data.gov.il'+(perK?' · אוכלוסייה: הערכת למ״ס (מעוגלת)':' · אין נתון אוכלוסייה לעיר - מוצג % מהעבירות')+' · אין במאגר נתוני שנה קודמת, לכן ההשוואה היא בין ערים'};
  }
  function _trNetSpec(c){
@@ -258,7 +311,7 @@ index 9bfb73f..e175610 100644
   var R=window._trRange||12, W=7*864e5, x=[], xf=[], a=[], t=[], ev=[];
   /* v280: weeks are 7 whole Israel calendar days ending today; device tags change daily, so a week shows
      the average number of devices active per day, over the days counted since 22.10.2026 */
-@@ -3868,9 +3883,11 @@ function onTerrChange(){ var ts=document.getElementById('terr-sel'); if(!ts||!DA
+@@ -3868,9 +3892,11 @@ function onTerrChange(){ var ts=document.getElementById('terr-sel'); if(!ts||!DA
  async function setIntlTerritory(q){
   var j=null; try{ var r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&polygon_geojson=1&addressdetails=1&limit=1&accept-language=he,en&q='+encodeURIComponent(q),{headers:{'Accept':'application/json'}}); j=r.ok?await r.json():null; }catch(e){ j=null; }
   var hit=j&&j[0];

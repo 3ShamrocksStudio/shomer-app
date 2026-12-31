@@ -14,14 +14,14 @@ async def signup(p,num='500000011'):
     await p.fill('#ob-name','Dana'); await p.fill('#ob-phone',num); return await tap(p,'#ob-submit-btn')
 async def t_numbers(b):
     p=await new(b); ck('a new person sees the sign-up',await p.evaluate(seen('ob-submit-btn'))); await shot(p,'start')
-    for n,num in (('empty',''),('too short','05012'),('letters','abcdef')):
+    for n,num in (('empty',''),('letters','abcdef'),('too short','05012')):
         k=len(await p.evaluate('__toasts')); await p.fill('#ob-name','Dana'); await p.fill('#ob-phone',num); r=await tap(p,'#ob-submit-btn'); await p.wait_for_timeout(700); t=(await p.evaluate('__toasts'))[k:]; ck(f'phone number {n}: stays, and says why',r=='ok' and t and not await p.evaluate("!!document.getElementById('ob-code-inp')"),[r,t]); 
         for x in t: ck(f'phone number {n}: the message is in the right language',mine(x[0]),x[0])
     ck('sign-up: no page errors',not p.errs,p.errs); await p.context.close()
 async def t_code(b):
     p=await new(b); r=await signup(p); ck('a good number leads to the code screen',r=='ok' and await until(p,"!!document.getElementById('ob-code-inp')",12),[r,await said(p)]); await p.wait_for_timeout(1500); await shot(p,'code')
     st_=await p.evaluate("document.getElementById('ob-sms-panel').innerText"); ck('code screen: one language only',mine(st_),st_[:300])
-    E="document.getElementById('ob-verify-err').textContent"
+    E="(document.getElementById('ob-verify-err')||{textContent:''}).textContent"
     for n,c in (('empty',''),('short','123'),('wrong','000000')):
         await p.fill('#ob-code-inp',c); r=await tap(p,'#ob-verify-twilio-btn'); await p.wait_for_timeout(1500); e=await p.evaluate(E); k=await said(p); ck(f'{n} code: does not go on, and says why',r=='ok' and (e or k) and await p.evaluate(seen('ob-code-inp')),[r,e,k]); ck(f'{n} code: message in the right language',mine(e),e)
     await shot(p,'code-wrong'); p.block='verifyOTP|sendOTP'; await p.fill('#ob-code-inp','123456'); await tap(p,'#ob-verify-twilio-btn'); await p.wait_for_timeout(3000); e=await p.evaluate(E); ck('code with no connection: says so, in the right language, and can be tried again',e and mine(e) and await p.evaluate("!document.getElementById('ob-verify-twilio-btn').disabled"),e); p.block=None
@@ -44,7 +44,9 @@ async def t_session(b):
     p=await phone(b,L,me='Ses',ua=UA,size=SIZE,state=st(L,**linked('Ses',['Ben']))); await ready(p); await p.evaluate(CATCH); await p.evaluate("(function(){ var u=FB.authUser; if(u){ window.__gt=0; var o=u.getIdToken.bind(u); u.getIdToken=function(f){ __gt++; return f?o(true):Promise.resolve('expired.token.x'); }; } })()"); B=await phone(b,L,me='Ben',state=st(L,**linked('Ben',['Ses']))); await ready(B)
     r=await tap(p,'#sos-btn'); await until(p,"sosPhase==='active'",20); ck('sign-in ran out while the app was open: the SOS still arrives',await until(B,"!!document.getElementById('in-sos-%s')"%uid('Ses'),30),[r,await said(p)]); await p.context.close(); await B.context.close()
 async def t_update(b):
-    p=await phone(b,L,me='Upd',ua=UA,size=SIZE,state=st(L,**linked('Upd',['Ben']))); await ready(p); await p.evaluate(CATCH); await tap(p,'#sos-btn'); await until(p,"sosPhase==='active'",20); await p.evaluate("updShowBanner('v999',false)"); await p.wait_for_timeout(1200); ck('a new version during an SOS: does not cover Stop, does not reload',await p.evaluate("sosPhase")=='active' and await p.evaluate("(function(){var e=document.querySelector('.strobe-stop'),r=e.getBoundingClientRect(),t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return t===e||e.contains(t)})()")); await shot(p,'update-in-sos'); await p.context.close()
+    p=await phone(b,L,me='Upd',ua=UA,size=SIZE,state=st(L,**linked('Upd',['Ben']))); await ready(p); await p.evaluate(CATCH); await tap(p,'#sos-btn'); await until(p,"sosPhase==='active'",20); await p.evaluate("updShowBanner('v999',false)"); await p.wait_for_timeout(4500); ck('a new version during an SOS: does not cover Stop, does not reload',await p.evaluate("sosPhase")=='active' and await p.evaluate("(function(){var e=document.querySelector('.strobe-stop'),r=e.getBoundingClientRect(),t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return t===e||e.contains(t)})()")); await shot(p,'update-in-sos'); await p.context.close()
+    p=await phone(b,L,me='Upe',ua=UA,size=SIZE,state=st(L,**linked('Upe',['Ben']))); await ready(p); await p.evaluate("updShowBanner('v999',false)"); await p.wait_for_timeout(900); up=await p.evaluate("!!document.getElementById('upd-modal')"); await p.evaluate("beginSOS('shake')"); await p.wait_for_timeout(700)
+    ck('an SOS that starts under an open update notice: the notice goes away',up and not await p.evaluate("!!document.getElementById('upd-modal')"),up); await p.context.close()
 TESTS=[(k[2:],v) for k,v in list(globals().items()) if k.startswith('t_')]
 async def m():
     start_server()
