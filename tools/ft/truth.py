@@ -84,6 +84,42 @@ async def t_regular(b):
     await off(A,False); await until(B,card('Ann'),45); await A.wait_for_timeout(2500); v=await says(A); await shot(A,'regular-sent'); one_=T('לשומר אחד','1 SHOMER','حارس واحد'); ck('regular screen, signal back: sent to 1, nobody on the way yet',one_ in v['strobe'] and one_ in v['notif'] and one_ in v['card'] and not COME.search(allof(v)),v)
     await tap(B,'#sos-tko .tk-b'); await B.wait_for_timeout(700); await tap(B,'#in-sos-%s .go'%uid('Ann')); got=await until(A,"Object.keys(SOSBUS.responders).length===1",25); await A.wait_for_timeout(1300); v=await says(A); await shot(A,'regular-coming'); one_=T('שומר אחד בדרך','1 SHOMER on the way','حارس واحد في الطريق'); ck('regular screen: on the way only after the tap, strip and full screen',got and one_ in v['strip'] and one_ in v['strobe'],v)
     await tap(B,'#in-sos-%s .stand'%uid('Ann')); await until(A,"Object.keys(SOSBUS.responders).length===0",25); await A.wait_for_timeout(1300); v=await says(A); ck('regular screen: taken back, the strip stops saying it',not COME.search(v['strip']+v['strobe']+v['notif']+v['card']),v); await tap(A,'.strobe-stop'); ck('regular screen: ends clean, second',await quiet(A)); ck('regular screen: no page errors',not A.errs+B.errs,A.errs[:3]+B.errs[:3]); await close(A,B)
+# ---- the floor the SHOMERs see (saved, unsaved, below ground, no barometer, moving during the SOS, after Stop)
+def rec(who='Ann'): return db('sos/'+uid(who)) or {}
+FL="(function(){var c=document.querySelector('#in-sos-%s .in-sos-fl'),k=document.querySelector('#sos-tko .tk-fl'),o=document.getElementById('sos-tko');return {card:c&&!c.hidden?c.textContent:'',full:(o&&o.classList.contains('on')&&k&&!k.hidden)?k.textContent:null};})()"%uid('Ann')
+SAVED=T('שמור מראש','saved earlier','محفوظ مسبقًا'); UNK=T('הקומה לא ידועה','Floor not known','الطابق غير معروف'); EST=T('הערכה','Estimate','تقدير'); BELOW=T('2 קומות מתחת לרחוב','2 floors below the street','2 تحت مستوى الشارع'); F3=T('בערך קומה 3','about floor 3','الطابق ~3')
+NATIVE="""(function(){ window._nativeCdFail=true; window.__hpa=null; Capacitor.Plugins.ShomerNative.pressure=function(){ return Promise.resolve(__hpa==null?{ok:false,reason:'none'}:{ok:true,hPa:__hpa,n:5}); }; })()"""
+HPA=lambda m:1013.25*(1-m/44330)**5.2558
+async def fl(B,want,t=20):
+    for _ in range(t*2):
+        v=await B.evaluate(FL)
+        if v['card'] and all(w in v['card'] for w in want) and (v['full'] is None or all(w in v['full'] for w in want)): return v
+        await B.wait_for_timeout(500)
+    return None
+async def t_floor_saved(b):
+    A,(B,)=await one(b,simple=False); await A.evaluate("SS.places={home:{lat:31.90,lng:35.01,floor:'-1',apt:'12'}}; saveStore()"); await press(A,False); await active(A); await until(B,card('Ann'),20); v=await fl(B,['-1','12',SAVED]); await shot(B,'floor-saved'); ck('floor saved at home: the SHOMER sees floor -1, apartment 12, and that it was saved earlier',v,await B.evaluate(FL))
+    ck('floor saved: it fits on the card and the full screen',v and await B.evaluate("(function(){return Array.from(document.querySelectorAll('.in-sos-fl,.tk-fl')).every(function(e){var r=e.getBoundingClientRect();return !e.offsetHeight||(r.left>=0&&r.right<=innerWidth&&e.scrollWidth<=e.clientWidth+1);});})()"))
+    await A.evaluate("__geo.lat=31.92"); await A.wait_for_timeout(4500); await A.evaluate("sosFloorPush()"); v=await fl(B,[UNK]); ck('walked away from home during the SOS: the saved floor goes, and it says the floor is not known',v and not rec().get('floor'),[await B.evaluate(FL),rec().get('floor')])
+    await A.evaluate("__geo.lat=31.90"); await A.wait_for_timeout(4500); await A.evaluate("sosFloorPush()"); ck('back home: the saved floor is back',await fl(B,['-1','12',SAVED]),await B.evaluate(FL)); await tap(A,'.strobe-stop'); await until(A,"sosPhase==='idle'",6); await A.wait_for_timeout(2500); r=rec(); ck('after Stop: floor and apartment are gone from the record',r.get('resolved') is True and not r.get('floor') and not r.get('floorE'),r); ck('floor saved: no page errors',not A.errs+B.errs,A.errs[:3]+B.errs[:3]); await close(A,B)
+async def t_floor_unsaved(b):
+    A,(B,)=await one(b); await press(A); await active(A); await until(B,card('Ann'),20); v=await fl(B,[UNK]); await shot(B,'floor-unknown'); ck('nothing saved, no barometer: says the floor is not known, asks to ask',v,await B.evaluate(FL)); await off(A,True); await A.wait_for_timeout(600); await tap(A,'.strobe-stop'); await close(A,B)
+async def t_floor_baro(b):
+    A,(B,)=await one(b,simple=False,plugin=True); await A.evaluate(NATIVE); await A.evaluate("__hpa=%f; SS.floorRef={p:1013.25,ts:Date.now()-60000,lat:31.90,lng:35.01}; saveStore()"%HPA(9.3)); await press(A,False); await active(A); await until(B,card('Ann'),20); ck('a street reading from the old version is not trusted: floor not known',await fl(B,[UNK]),await B.evaluate(FL))
+    await A.evaluate("SS.floorRef={p:1013.25,ts:Date.now()-60000,lat:31.90,lng:35.01,w:1}; __hpa=%f"%HPA(-6.2)); t0=time.time(); v=await fl(B,[EST,BELOW],60); await shot(B,'floor-below'); ck('below the ground, measured by the phone by itself during the SOS: 2 floors below the street, marked as an estimate',v,[round(time.time()-t0),await B.evaluate(FL),await A.evaluate("[_floorFix,_sosFloorE]")])
+    await A.evaluate("__hpa=%f; sosFloorRead()"%HPA(9.3)); ck('went up during the SOS: about floor 3',await fl(B,[EST,F3]),await B.evaluate(FL)); await A.evaluate("SS.places={home:{lat:31.90,lng:35.01,floor:'5',apt:'9'}}; __hpa=%f; sosFloorPush(); sosFloorRead()"%HPA(-6.2)); v=await fl(B,['5','9',SAVED,BELOW]); await shot(B,'floor-both'); ck('saved floor 5, but the phone measures the shelter: both are shown',v,await B.evaluate(FL))
+    await A.evaluate("delete SS.places; __hpa=null; sosFloorPush(); sosFloorPushE()"); await A.wait_for_timeout(800); await A.evaluate("if(_sosFloorE) _sosFloorE.m-=200000; sosFloorPush(); sosFloorPushE()"); ck('the sensor stops answering, nothing saved: after 3 minutes it is not known again',await fl(B,[UNK]) and not rec().get('floor'),[await B.evaluate(FL),rec()]); await A.evaluate("SS.places={home:{lat:31.90,lng:35.01,floor:'5',apt:'9'}}; sosFloorPush()"); await fl(B,['5','9'])
+    await off(A,True); await A.wait_for_timeout(500); await tap(A,'.strobe-stop'); await until(A,"sosPhase==='idle'",6); await off(A,False); ok=False
+    for _ in range(60):
+        r=rec()
+        if r.get('resolved') is True and not r.get('floor') and not r.get('floorE'): ok=True; break
+        await A.wait_for_timeout(700)
+    ck('Stop with no signal: once it is back, floor and apartment are gone from the record',ok,rec()); ck('floor, barometer: no page errors',not A.errs+B.errs,A.errs[:3]+B.errs[:3]); await close(A,B)
+async def t_floor_old(b):
+    db('','DELETE'); L0=linked('Ann',['Ben']); db('sos/'+uid('Ann'),'PUT',{'uid':uid('Ann'),'id':'sOLD','lat':31.9,'lng':35.0,'ts':int(time.time()*1000)-3600000,'resolved':True,'resolvedTs':1,'type':'unknown','typeState':'self','floor':'f:3|a:12'}); A=await phone(b,L,me='Ann',state=st(L,**L0)); await ready(A); ok=False
+    for _ in range(30):
+        if not rec().get('floor'): ok=True; break
+        await A.wait_for_timeout(500)
+    ck('an SOS that ended before the update still held the apartment: it is removed at the first start',ok and rec().get('id')=='sOLD',rec()); await close(A)
 TESTS=[(k[2:],v) for k,v in list(globals().items()) if k.startswith('t_')]
 async def m():
     start_server()
