@@ -136,8 +136,8 @@ async def m():
     start_server()
     async with async_playwright() as pw:
         b=await pw.chromium.launch(args=['--no-sandbox','--disable-gpu','--autoplay-policy=no-user-gesture-required'])
-        for n,f in list(globals().items()):
-            if not n.startswith('t_') or (ONLY and n[2:] not in ONLY): continue
+        T_=[(n,f) for n,f in list(globals().items()) if n.startswith('t_') and (not ONLY or n[2:] in ONLY)]; k=os.environ.get('FT_PART')   # 1/3 = every third test
+        for n,f in (T_[int(k[0])-1::int(k[2])] if k else T_):
             print('---',n,flush=True)
             try: await asyncio.wait_for(f(b),420)
             except Exception as e: ck(n+' ran to the end',False,traceback.format_exc()[-500:])

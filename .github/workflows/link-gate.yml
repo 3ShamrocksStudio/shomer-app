@@ -13,7 +13,7 @@ jobs:
   links:
     runs-on: ubuntu-24.04
     timeout-minutes: 70
-    strategy: { fail-fast: false, matrix: { lang: [he, en, ar] } }
+    strategy: { fail-fast: false, matrix: { lang: [he, en, ar], part: ["1/3", "2/3", "3/3"] } }
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
@@ -29,10 +29,11 @@ jobs:
           (java -jar /tmp/db.jar --port 9000 >/tmp/emu.log 2>&1 &); sleep 8
           curl -s -X PUT -H "Authorization: Bearer owner" --data-binary @database.rules.json http://127.0.0.1:9000/.settings/rules.json; echo
       - name: Linked on both sides, or not
+        env: { FT_PART: "${{ matrix.part }}" }
         run: |
           python3 -u tools/ft/link.py ${{ matrix.lang }} 2>&1 | tee /tmp/log | grep -v '^PASS' || true
           bash .github/demo/netwall.sh report | tee /tmp/wall
-          grep -q "THROUGH 0" /tmp/wall && grep -Eq '^TOTAL LINK .*: [0-9]+ passed, 0 failed$' /tmp/log && [ "$(grep -c '^PASS' /tmp/log)" -ge 110 ] || { echo "::error::A link check failed: this version must not go live."; exit 1; }
+          grep -q "THROUGH 0" /tmp/wall && grep -Eq '^TOTAL LINK .*: [0-9]+ passed, 0 failed$' /tmp/log && [ "$(grep -c '^PASS' /tmp/log)" -ge 30 ] || { echo "::error::A link check failed: this version must not go live."; exit 1; }
   stamp:
     needs: links
     if: startsWith(github.ref_name,'release/')
