@@ -65,12 +65,12 @@ async def form(b):
 async def demo(b):
     p=await pg(b,'demo/'); ck('demo: loading ends',await until(p,"!document.getElementById('loader')||getComputedStyle(document.getElementById('loader')).display==='none'||getComputedStyle(document.getElementById('loader')).opacity==='0'",20)); await shot(p,'demo-start'); await p.click('#go'); t=[]
     for i in range(12):
-        await p.wait_for_timeout(1600 if i else 6500); s=await p.evaluate("({n:document.getElementById('t-num').innerText,t:document.getElementById('t-title').innerText,b:document.getElementById('t-body').innerText.length,end:getComputedStyle(document.getElementById('end')).display!=='none'&&document.getElementById('end').getBoundingClientRect().height>50&&getComputedStyle(document.getElementById('end')).visibility!=='hidden'})")
+        await p.wait_for_timeout(1600 if i else 6500); s=await p.evaluate("({n:document.getElementById('t-num').innerText,t:document.getElementById('t-title').innerText,b:document.getElementById('t-body').innerText.length,end:document.getElementById('end').classList.contains('on')})")
         if s['end']: break
         r=await p.evaluate("(()=>{var r=document.getElementById('tip').getBoundingClientRect();return [r.left,r.top,r.right,r.bottom,innerWidth,innerHeight]})()"); t.append(s['t']); ck('demo step %d fits on the screen: '%(i+1)+s['t'],r[0]>=-1 and r[1]>=-1 and r[2]<=r[4]+1 and r[3]<=r[5]+1 and s['b']>5,[r,s]); await shot(p,'demo-%02d'%(i+1)); await p.click('#t-next')
     ck('demo: nine steps and then the end',len(t)==9 and len(set(t))==9,t); await shot(p,'demo-end'); ck('demo: no page errors',not p.errs and not p.miss,[p.errs[:4],p.miss[:4]])
-    await p.click('#q4-a button >> nth=0'); await p.wait_for_timeout(500); note('answer to the last question',await p.evaluate("document.getElementById('q4').innerText.slice(0,160)")); await p.click('#end-explore'); await p.wait_for_timeout(700); ck('demo: explore alone works',await p.evaluate("document.getElementById('end').getBoundingClientRect().height<50||getComputedStyle(document.getElementById('end')).display==='none'||getComputedStyle(document.getElementById('end')).visibility==='hidden'||+getComputedStyle(document.getElementById('end')).opacity<.05")); await shot(p,'demo-explore')
-    await p.click('#pill-tour'); await p.wait_for_timeout(1200); ck('demo: back to the tour works',await p.evaluate("document.getElementById('tip').getBoundingClientRect().height>50||document.getElementById('intro').getBoundingClientRect().height>50")); await p.context.close()
+    await p.click('#q4-a button >> nth=0'); await p.wait_for_timeout(500); note('answer to the last question',await p.evaluate("document.getElementById('q4').innerText.slice(0,160)")); await p.click('#end-explore'); await p.wait_for_timeout(700); ck('demo: explore alone works',await p.evaluate("!document.getElementById('end').classList.contains('on')&&document.getElementById('pill').classList.contains('on')")); await shot(p,'demo-explore')
+    await p.click('#pill-tour'); await p.wait_for_timeout(1200); ck('demo: back to the tour works',await p.evaluate("document.getElementById('tip').classList.contains('on')||document.getElementById('intro').classList.contains('on')")); await p.context.close()
 async def until(p,js,t):
     for _ in range(t*5):
         try:
@@ -79,8 +79,8 @@ async def until(p,js,t):
         await p.wait_for_timeout(200)
     return False
 async def order(b):
-    p=await pg(b,'checkout/?plan=pilot'); V="(function(i){var e=document.getElementById(i);return !!e&&e.getClientRects().length>0})"
-    await shot(p,'order-1'); await p.click('#to2'); await p.wait_for_timeout(500); ck('order: goes to the details',await p.evaluate(V+"('org')")); await p.click('#to3'); await p.wait_for_timeout(400); ck('order, empty: stays and marks what is missing',await p.evaluate(V+"('org')&&document.querySelectorAll('[aria-invalid=true]').length>0")); await shot(p,'order-missing')
+    p=await pg(b,'checkout/?plan=s&period=month'); V="(function(i){var e=document.getElementById(i);return !!e&&e.getClientRects().length>0})"
+    await shot(p,'order-1'); (await p.click('#to2')) if await p.evaluate(V+"('to2')") else None; await p.wait_for_timeout(500); ck('order: goes to the details',await p.evaluate(V+"('org')")); await p.click('#to3'); await p.wait_for_timeout(400); ck('order, empty: stays and marks what is missing',await p.evaluate(V+"('org')&&document.querySelectorAll('[aria-invalid=true]').length>0")); await shot(p,'order-missing')
     for i,v in (('org','יישוב בדיקה'),('payer','ועד בדיקה'),('residents','900'),('name','בדיקה'),('email','test@example.org'),('phone','0500000001')):
         if await p.evaluate(V+"('%s')"%i): await p.fill('#'+i,v)
     await p.click('#to3'); await p.wait_for_timeout(600); ck('order: goes to the summary',await p.evaluate(V+"('pay')")); n=len([x for x in p.posts if 'submit' in x[0]]); await p.click('#pay'); await p.wait_for_timeout(500); ck('order: nothing goes out before both boxes are ticked',len([x for x in p.posts if 'submit' in x[0]])==n); await shot(p,'order-3')

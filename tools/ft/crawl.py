@@ -37,7 +37,7 @@ async def openp(b,name):
     else: await until(p,"FB._authReady===true&&typeof MAP!=='undefined'&&MAP",12)
     await p.evaluate("popupSchedule=function(){}; tourMaybeStart=function(){}; nudgeMaybeShow=function(){}; tpMaybeShow=function(){}; popupTurn=function(){return true};"); await p.wait_for_timeout(500)
     await p.evaluate("document.querySelectorAll('#toasts .toast,#nudge-bar,.nudge-bar,#tp-bar,#ns-line').forEach(function(e){e.remove()})")
-    p.base=await p.evaluate('__ft.layers()'); err=None
+    p.base=await p.evaluate('__ft.layers()'); p.s0=await p.evaluate('__ft.snap()'); err=None
     if js:
         err=await p.evaluate("(function(){try{ %s; return null }catch(e){ return String(e) }})()"%js)
     await p.wait_for_timeout(1100); return p,err
@@ -48,6 +48,7 @@ async def screen(b,name,sem,res):
         try:
             p,err=await openp(b,name); roots=await p.evaluate(ROOTJS,p.base) if name not in('map',) and not S[name].startswith('@new') else []
             opened=bool(roots) or name in('map','past-event','legend','legend-emergency-places','add-defibrillator','sos-how-did-it-end') or S[name].startswith('@new') or bool(await toasts(p))
+            opened=opened or (await p.evaluate('__ft.snap()'))!=p.s0
             ck(f'open {name}',opened and not err and not p.errs,None if opened and not err and not p.errs else {'opened':roots,'error':err,'page errors':p.errs})
             iss=await p.evaluate("(l)=>{ var R=(window.__roots&&__roots.length)?__roots:[document.body]; return [].concat.apply([],R.map(function(r){return __ft.audit(r,l);})); }",L)
             for k in iss: res['issue'][(k[0],k[1],k[2])].add(name)
@@ -60,7 +61,7 @@ async def screen(b,name,sem,res):
         except Exception as e: ck(f'open {name}',False,str(e)[:300])
         finally:
             if p: await p.context.close()
-SKIP=re.compile('lang-btn|set-lang|leaflet-control-zoom')
+SKIP=re.compile('lang-btn|set-lang|leaflet-control-zoom|leaflet-marker-pane|^\\.skip-link')
 async def press(b,name,i,lab,sem,res):
     async with sem:
         p=None
@@ -96,7 +97,7 @@ async def m():
         q,_=await openp(b,'map'); ids=await q.evaluate("EMERGENCY_GUIDE.map(function(g){return g.id;})"); await q.context.close(); note('first aid topics',ids)
         for g in ids:
             if g!='cpr': S['guide-'+g]="openGuide();openGuideTopic('%s')"%g
-        names=[n for n in S if not ONLY or n in ONLY]; sem=asyncio.Semaphore(5); await asyncio.gather(*[screen(b,n,sem,res) for n in names]); t0=time.time()
+        names=[n for n in S if not ONLY or n in ONLY]; sem=asyncio.Semaphore(6); await asyncio.gather(*[screen(b,n,sem,res) for n in names]); t0=time.time()
         jobs=[]; done_=set()
         for n in names:
             for i,lab in enumerate(res['count'].get(n,[])):

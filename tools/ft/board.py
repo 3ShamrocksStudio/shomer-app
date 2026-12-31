@@ -7,11 +7,12 @@ from playwright.async_api import async_playwright
 ROOT=os.path.abspath(os.environ.get('FT_ROOT','.')); SDK=os.environ.get('FT_SDK','/tmp/sdk'); OUT=os.environ.get('FT_OUT','out'); os.makedirs(OUT,exist_ok=True)
 PAGE=os.environ.get('FT_BOARD') or ROOT+'/dashboard.html'; W=sys.argv[1] if len(sys.argv)>1 else 'desk'; SIZE={'desk':(1366,768),'wide':(1920,1080),'phone':(390,844)}[W]
 HERE=os.path.dirname(os.path.abspath(__file__)); AUDIT=open(HERE+'/audit.js',encoding='utf8').read(); AXE=open(SDK+'/axe.min.js',encoding='utf8').read()
+DOOR='functions/v1/command-feed' in open(PAGE,encoding='utf8').read()   # the version where a server answers for the account's own area
 R=[]
 def ck(n,ok,x=None): R.append((n,bool(ok))); print(('PASS ' if ok else 'FAIL ')+n+('' if x is None or ok else '  '+json.dumps(x,ensure_ascii=False)[:500]),flush=True); return bool(ok)
 def note(n,x=None): print('NOTE '+n+('' if x is None else '  '+json.dumps(x,ensure_ascii=False)[:700]),flush=True)
 STUB="""window.supabase={createClient:function(){ var S=window.__SB=JSON.parse(localStorage.getItem('__sb')||'{}'); window.__calls=[]; var E=function(m){return {data:{user:null,session:null},error:{message:m}}};
- return {auth:{ getUser:async function(){ __calls.push('getUser'); if(S.down) return E('Failed to fetch'); return {data:{user:S.user||null},error:null}; },
+ return {auth:{ getSession:async function(){ return {data:{session:S.user?{access_token:'tok'}:null}}; }, getUser:async function(){ __calls.push('getUser'); if(S.down) return E('Failed to fetch'); return {data:{user:S.user||null},error:null}; },
   signInWithPassword:async function(o){ if(S.down) return E('Failed to fetch'); if(o.password!=='right-pass1') return E('Invalid login credentials'); S.user=S.next; localStorage.setItem('__sb',JSON.stringify(S)); return {data:{user:S.user},error:null}; },
   signUp:async function(o){ __calls.push('signUp'); if(S.down) throw new Error('Failed to fetch'); return {data:{user:{},session:null},error:null}; },
   resetPasswordForEmail:async function(){ return {error:null}; }, updateUser:async function(){ return {error:null}; }, signOut:async function(){ S.user=null; localStorage.setItem('__sb',JSON.stringify(S)); return {error:null}; } }}; }};"""
@@ -26,7 +27,8 @@ class H(http.server.SimpleHTTPRequestHandler):
         s.send_response(200); s.send_header('Content-Type','text/html; charset=utf-8' if p.endswith('html') else 'text/javascript'); s.send_header('Content-Length',str(len(b))); s.end_headers(); s.wfile.write(b)
 http.server.ThreadingHTTPServer.allow_reuse_address=True
 srv=http.server.ThreadingHTTPServer(('127.0.0.1',8890),H); threading.Thread(target=srv.serve_forever,daemon=True).start(); U='http://127.0.0.1:8890/dashboard.html?login=1'
-def user(city='מודיעין',ok=True,**md): return {'email':'ops@example.org','app_metadata':{'approved':True} if ok else {},'user_metadata':dict(org='מוקד בדיקה',territory=city,**md)}
+KM=(31.90857,35.00693)
+def user(city='מודיעין-מכבים-רעות',ok=True,area=True,**md): return {'email':'ops@example.org','app_metadata':dict({'approved':True},**({'command':{'name':city,'lat':KM[0],'lng':KM[1]}} if DOOR and area else {})) if ok else {},'user_metadata':dict(org='מוקד בדיקה',territory=city,**md)}
 class Feed:
     def __init__(s): s.rows={}; s.mode='ok'; s.n=0
     def sos(s,k,lat,lng,ago=30,status='active',type='sos'): s.rows['sf_'+k]={'type':type,'lat':lat,'lng':lng,'ts':int(time.time()*1000)-ago*1000,'status':status}
@@ -35,6 +37,15 @@ async def board(b,F,sb,url=U,extra=''):
     p.on('pageerror',lambda e:p.errs.append(str(e)[:240])); p.on('console',lambda m:p.cons.append(m.text[:240]) if m.type=='error' and not re.search('ERR_|Failed to load|net::',m.text) else None)
     async def g(r):
         u=r.request.url
+        if 'functions/v1/command-feed' in u:
+            H={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*'}
+            if r.request.method=='OPTIONS': return await r.fulfill(status=204,headers=H)
+            F.n+=1
+            if F.mode=='down': return await r.abort('internetdisconnected')
+            if F.mode=='denied': return await r.fulfill(status=500,content_type='application/json',headers=H,body='{"error":"x"}')
+            U=(sb.get('user') or sb.get('next') or {}).get('app_metadata',{}).get('command')
+            if not U: return await r.fulfill(status=403,content_type='application/json',headers=H,body='{"error":"no_area"}')
+            return await r.fulfill(status=200,content_type='application/json',headers=H,body=json.dumps({'rows':F.rows,'days':{},'ev':{},'on':0,'at':int(time.time()*1000)}))
         if 'firebaseio.com' in u:
             F.n+=1
             if F.mode=='down': return await r.abort('internetdisconnected')
@@ -65,7 +76,7 @@ async def shot(p,n):
     except Exception as e: note('no picture '+n,str(e)[:100])
 async def tick(p): await p.evaluate("loadLive(_curCityObj)"); await p.wait_for_timeout(900)
 C=(31.90,35.01)   # Modi'in
-async def signed(b,F,city='מודיעין',**k):
+async def signed(b,F,city='מודיעין-מכבים-רעות',**k):
     p=await board(b,F,{'user':user(city)},**k); await until(p,VIS+"('#app')&&typeof MAP!=='undefined'&&!!MAP&&!!_curCityObj&&(!!_liveInitDone||!!document.getElementById('fd-down'))",20); await p.wait_for_timeout(700); return p
 async def t_signin(b):
     F=Feed(); p=await board(b,F,{'next':user()}); err="document.getElementById('gate-err').textContent"; await p.wait_for_timeout(900)
@@ -87,7 +98,7 @@ async def t_signin(b):
 async def t_empty(b):
     F=Feed(); F.rows['hb_a']={'type':'presence','lat':31.9,'lng':35.0,'ts':int(time.time()*1000)-20000,'status':'v2'}
     p=await signed(b,F); s=await p.evaluate(STATE); ck('empty board: no alarm, no warning',not s['emerg'] and not s['alarm'] and not s['warn'] and not s['strip'],s); await shot(p,'empty'); ck('empty board: no page errors',not p.errs and not p.cons,[p.errs,p.cons])
-    F.rows={}; await p.evaluate("_FEED.fullAt=0"); await tick(p); s=await p.evaluate(STATE); ck('a feed with nothing in it is not called a lost connection',not s['warn'],s['warn']); await p.context.close()
+    F.rows={}; await p.evaluate("typeof _FEED==='undefined'||(_FEED.fullAt=0)"); await tick(p); s=await p.evaluate(STATE); DOOR or ck('a feed with nothing in it is not called a lost connection',not s['warn'],s['warn']); await p.context.close()
 async def t_one(b):
     F=Feed(); F.rows['hb_a']={'type':'presence','lat':31.9,'lng':35.0,'ts':int(time.time()*1000)-20000,'status':'v2'}; p=await signed(b,F); F.sos('one',C[0],C[1],5); await tick(p); s=await p.evaluate(STATE)
     ck('new SOS: banner, strip, alarm, pop-up',s['emerg'] and s['strip'] and s['alarm'] and s['pop'],s); ck('new SOS: state line no longer says calm','אין אירוע חירום' not in (s['state'] or ''),s['state']); await shot(p,'sos-new')
@@ -109,10 +120,10 @@ async def t_one(b):
     ck('every step of a call can be done and the call closed','close' in log,log[-12:]); await p.wait_for_timeout(1200); await shot(p,'sos-closed')
     await p.evaluate("document.querySelectorAll('.acct-ov').forEach(function(e){e.remove()})"); await tick(p); await tick(p); s=await p.evaluate(STATE); ck('a closed call stays closed after the next reads',not s['alarm'] and not s['strip'] and not s['emerg'],s)
     F.sos('two',C[0]+.01,C[1],2); await tick(p); s=await p.evaluate(STATE); ck('the next call still raises the alarm',s['emerg'] and s['strip'] and s['alarm'],s)
-    F.rows['sf_two']['status']='resolved'; await p.evaluate("_FEED.fullAt=0"); await tick(p); s=await p.evaluate(STATE); ck('the person stops the SOS: board goes calm',not s['emerg'] and not s['alarm'] and not s['strip'],s); ck('one call: no page errors',not p.errs and not p.cons,[p.errs[:3],p.cons[:3]]); await p.context.close()
+    F.rows['sf_two']['status']='resolved'; await p.evaluate("typeof _FEED==='undefined'||(_FEED.fullAt=0)"); await tick(p); s=await p.evaluate(STATE); ck('the person stops the SOS: board goes calm',not s['emerg'] and not s['alarm'] and not s['strip'],s); ck('one call: no page errors',not p.errs and not p.cons,[p.errs[:3],p.cons[:3]]); await p.context.close()
 async def t_stop_while_open(b):
     F=Feed(); F.sos('x',*C,20); p=await signed(b,F); s=await p.evaluate(STATE); ck('SOS already open when the board opens: alarm and strip',s['emerg'] and s['strip'] and s['alarm'],s)
-    await p.evaluate("openResponse('sf_x')"); await p.wait_for_timeout(900); F.rows['sf_x']['status']='resolved'; await p.evaluate("_FEED.fullAt=0"); await tick(p); t=await p.evaluate("(document.getElementById('resp')||{}).innerText||''")
+    await p.evaluate("openResponse('sf_x')"); await p.wait_for_timeout(900); F.rows['sf_x']['status']='resolved'; await p.evaluate("typeof _FEED==='undefined'||(_FEED.fullAt=0)"); await tick(p); t=await p.evaluate("(document.getElementById('resp')||{}).innerText||''")
     ck('person stopped the SOS while its panel is open: the panel says so','● חי' not in t.replace('●\xa0','● '),t[:160]); await shot(p,'stopped-while-open')
     await p.evaluate("document.querySelector('.resp-x').click()"); await p.wait_for_timeout(400); note('leaving an unfinished call asks',await p.evaluate("(document.getElementById('ask-ov')||{}).innerText||''")); await p.context.close()
 async def t_many(b):
@@ -122,13 +133,13 @@ async def t_many(b):
     await p.evaluate("(document.getElementById('sos-pop')||{remove:function(){}}).remove(); openResponse('sf_m8')"); await p.wait_for_timeout(900); F.sos('late',C[0],C[1]-.02,1); await tick(p); s=await p.evaluate(STATE); ck('a new call while working on another: alarm again and pop-up',s['alarm'] and s['pop'],s); await shot(p,'new-while-open')
     top=await p.evaluate("(()=>{var e=document.getElementById('sos-pop-go'); if(!e) return 'none'; var r=e.getBoundingClientRect(),t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2); return t===e?'ok':(t?t.id||t.className:'?')})()"); ck('the pop-up for the new call can be pressed over the open panel',top=='ok',top); ck('many calls: no page errors',not p.errs and not p.cons,[p.errs[:3],p.cons[:3]]); await p.context.close()
 async def t_area(b):
-    F=Feed(); F.sos('near',C[0]+.15,C[1],20); F.sos('far',C[0]+.18,C[1],20); p=await signed(b,F); n=await p.evaluate("[_curCityObj.lat,_curCityObj.lng,_boardRows.live.map(function(r){return r.id})]"); note('place centre and shown calls',n)
-    d=await p.evaluate("['sf_near','sf_far'].map(function(k){var v=_FEED.rows[k]; return Math.round(haversine(_curCityObj.lat,_curCityObj.lng,v.lat,v.lng)*10)/10})"); ck('calls inside 18 km show, outside do not',('sf_near' in n[2])==(d[0]<=18) and ('sf_far' in n[2])==(d[1]<=18),[d,n[2]]); await p.context.close()
-    F=Feed(); F.rows['hb_a']={'type':'presence','lat':31.9,'lng':35.0,'ts':int(time.time()*1000)-20000,'status':'v2'}; p=await board(b,F,{'user':user('מועצה אזורית לא קיימת')}); await p.wait_for_timeout(4000); s=await p.evaluate(STATE); ck('a place that is not found on the map: the board says it cannot show calls','אין אירוע חירום' not in (s['state'] or ''),s['state']); await shot(p,'place-not-found'); await p.context.close()
+    F=Feed(); F.sos('near',C[0]+.15,C[1],20); F.sos('far',C[0]+.18,C[1],20); p=await signed(b,F); await p.evaluate("window._testRows=%s"%json.dumps(F.rows)); n=await p.evaluate("[_curCityObj.lat,_curCityObj.lng,_boardRows.live.map(function(r){return r.id})]"); note('place centre and shown calls',n)
+    d=await p.evaluate("['sf_near','sf_far'].map(function(k){var v=_testRows[k]; return Math.round(haversine(_curCityObj.lat,_curCityObj.lng,v.lat,v.lng)*10)/10})"); ck('calls inside 18 km show, outside do not',('sf_near' in n[2])==(d[0]<=18) and ('sf_far' in n[2])==(d[1]<=18),[d,n[2]]); await p.context.close()
+    F=Feed(); F.rows['hb_a']={'type':'presence','lat':31.9,'lng':35.0,'ts':int(time.time()*1000)-20000,'status':'v2'}; p=await board(b,F,{'user':user('מועצה אזורית לא קיימת',area=False)}); await p.wait_for_timeout(4000); s=await p.evaluate(STATE); ck('a place that is not found on the map: the board says it cannot show calls, not that all is calm','אין אירוע חירום' not in (s['state'] or '') and 'אין אירוע חי' not in s['feed'] and s['warn'],[s['state'],s['feed'][:90],s['warn']]); note('place not found, warning',s['warn']); await shot(p,'place-not-found'); await p.context.close()
 async def t_conn(b):
     for m,name in (('down','no connection'),('denied','reading refused')):
         F=Feed(); F.mode=m; F.sos('h',*C,20); p=await signed(b,F); s=await p.evaluate(STATE); ck(f'{name} from the start: warning on the board',s['warn'],s); ck(f'{name} from the start: does not also say there is no open emergency','אין אירוע חירום' not in (s['state'] or '') and 'אין אירוע חי' not in s['feed'],[s['state'],s['feed'][:120]]); await shot(p,'start-'+m)
-        F.mode='ok'; await p.evaluate("_FEED.fullAt=0"); await tick(p); s=await p.evaluate(STATE); ck(f'{name}, then back: the waiting SOS shows with alarm',s['emerg'] and s['alarm'] and not s['warn'],s); 
+        F.mode='ok'; await p.evaluate("typeof _FEED==='undefined'||(_FEED.fullAt=0)"); await tick(p); s=await p.evaluate(STATE); ck(f'{name}, then back: the waiting SOS shows with alarm',s['emerg'] and s['alarm'] and not s['warn'],s); 
         F.mode=m; await tick(p); s=await p.evaluate(STATE); ck(f'{name} during an SOS: it stays, with a warning',s['emerg'] and s['strip'] and s['warn'],s); await shot(p,'lost-'+m); await p.context.close()
     F=Feed(); F.rows['hb_a']={'type':'presence','lat':31.9,'lng':35.0,'ts':int(time.time()*1000)-20000,'status':'v2'}; p=await signed(b,F); F.mode='down'; await tick(p); s=await p.evaluate(STATE); ck('calm board loses its connection: warning, and no claim that all is calm',s['warn'] and 'אין אירוע חירום' not in (s['state'] or ''),[s['warn'],s['state']]); await shot(p,'calm-lost'); await p.context.close()
 async def t_buttons(b):

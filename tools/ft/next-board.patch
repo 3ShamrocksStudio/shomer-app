@@ -1,0 +1,273 @@
+diff --git a/dashboard.html b/dashboard.html
+index 9bfb73f..e175610 100644
+--- a/dashboard.html
++++ b/dashboard.html
+@@ -1119,6 +1119,8 @@ function clkTick(){ try{ var now=Date.now(), q=ilParts(now);
+  }catch(e){} }
+ setInterval(clkTick,1000); document.addEventListener('DOMContentLoaded',clkTick);
+ function topCat(c){var b='',v=-1;for(var k in c){if(c[k]>v){v=c[k];b=k;}}return {name:b,val:v};}
++/* 31 Dec 2026 (full test): the sign-in service answers in English; the screen says it in Hebrew */
++function authMsg(m){ m=String(m||''); return /invalid login/i.test(m)?'האימייל או הסיסמה לא נכונים.':/fetch|network|timeout|load failed/i.test(m)?'אין חיבור כרגע. נסו שוב.':/not confirmed/i.test(m)?'צריך קודם לאשר את האימייל, בקישור ששלחנו.':/rate|too many|security purposes/i.test(m)?'יותר מדי ניסיונות. נסו שוב בעוד דקה.':/already/i.test(m)?'כבר יש חשבון עם האימייל הזה. אפשר להיכנס.':'משהו לא עבד. נסו שוב, או כתבו ל־support@shomer-app.co.il'; }
+ function gerr(m){document.getElementById('gate-err').textContent=m||'';}
+ 
+ /* ---- auth UI ---- */
+@@ -1149,7 +1151,7 @@ async function recoveryCatch(){
+       this.disabled=true; this.textContent='מעדכן…'; gerr('');
+       try{
+         var r=await sb.auth.updateUser({password:a});
+-        if(r&&r.error){ gerr('שגיאה: '+r.error.message); this.disabled=false; this.textContent='עדכון סיסמה וכניסה'; return; }
++        if(r&&r.error){ gerr(authMsg(r.error.message)); this.disabled=false; this.textContent='עדכון סיסמה וכניסה'; return; }
+         try{ history.replaceState(null,'',location.pathname+'?login=1'); }catch(e){}
+         boot();
+       }catch(e){ gerr('שגיאה, נסה/י שוב'); this.disabled=false; this.textContent='עדכון סיסמה וכניסה'; }
+@@ -1167,7 +1169,7 @@ document.getElementById('to-reset').onclick=async function(){
+     var r=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+'/dashboard.html?login=1'});
+     /* Supabase does not say whether the address exists, and neither do we - telling a stranger
+        which emails are registered is an account-enumeration leak. */
+-    gerr(r&&r.error ? ('שגיאה: '+r.error.message) : 'אם הכתובת רשומה, נשלח אליה קישור לאיפוס סיסמה. בדוק/י גם בספאם.');
++    gerr(r&&r.error ? authMsg(r.error.message) : 'אם הכתובת רשומה, נשלח אליה קישור לאיפוס סיסמה. בדוק/י גם בספאם.');
+   }catch(e){ gerr('שגיאה בשליחה, נסה/י שוב'); }
+   this.disabled=false; this.innerHTML=old;
+ };
+@@ -1175,14 +1177,14 @@ document.getElementById('login-btn').onclick=async function(){
+   gerr(''); var e=document.getElementById('email').value.trim(), p=document.getElementById('pass').value;
+   if(!e||!p){gerr('הזן אימייל וסיסמה');return;}
+   var r; try{ r=await sb.auth.signInWithPassword({email:e,password:p}); }catch(_x){ gerr('אין חיבור כרגע. נסה/י שוב.'); return; }
+-  if(r.error){gerr('כניסה נכשלה: '+r.error.message);return;}
++  if(r.error){gerr(authMsg(r.error.message));return;}
+   boot();
+ };
+ document.getElementById('signup-btn').onclick=async function(){
+   gerr(''); var org=document.getElementById('su-org').value.trim(), e=document.getElementById('su-email').value.trim(), p=document.getElementById('su-pass').value, terr=document.getElementById('su-terr').value;
+   if(!org||!e||p.length<8||!terr){gerr('מלא/י את כל השדות (סיסמה 8+ תווים)');return;}
+-  var r=await sb.auth.signUp({email:e,password:p,options:{data:{org:org,territory:terr,role:'client'}}});
+-  if(r.error){gerr('יצירה נכשלה: '+r.error.message);return;}
++  var r; try{ r=await sb.auth.signUp({email:e,password:p,options:{data:{org:org,territory:terr,role:'client'}}}); }catch(_x){ gerr('אין חיבור כרגע, הבקשה לא נשלחה. נסו שוב.'); return; }
++  if(r.error){gerr(authMsg(r.error.message));return;}
+   if(r.data && r.data.session){ boot(); }
+   else { document.getElementById('to-login').click(); gerr('✓ הבקשה נשלחה. אשר/י את האימייל, ונחזור אליך לאישור הגישה.'); }   /* v468: click first - to-login clears the message */
+ };
+@@ -1237,7 +1239,13 @@ async function boot(){
+   try{ if(await recoveryCatch()) return; }catch(e){}   /* v440: a recovery return owns the page */
+   await loadData();
+   if(!document.getElementById('su-terr').options.length) fillTerr(document.getElementById('su-terr'));
+-  var u=(await sb.auth.getUser()).data.user;
++  var gu; try{ gu=await sb.auth.getUser(); }catch(e){ gu={data:{},error:{message:'Failed to fetch'}}; }
++  var u=(gu.data||{}).user, ge=gu.error;
++  /* 31 Dec 2026 (full test): when the sign-in service did not answer, a signed-in council was sent to the sample page and
++     saw made-up events. No answer is not "signed out": say so, stay here and try again. */
++  if(!u&&ge&&(ge.name==='AuthRetryableFetchError'||ge.status===0||ge.status>=500||/fetch|network|timeout|load failed/i.test(ge.message||''))){
++    document.getElementById('gate').classList.remove('hidden'); gerr('אין קשר לשירות הכניסה. אי אפשר לדעת כרגע אם יש אירוע פתוח. מנסים שוב.');
++    clearTimeout(window._bootT); window._bootT=setTimeout(function(){ if(!CLIENT) boot(); },10000); return; }
+   if(!u){ if(!/[?&]login=1\b/.test(location.search)) location.replace('shomer-command/'+location.search); return; }   /* D2: signed out = the demo, never the real network view; ?login=1 shows the sign-in gate */
+   /* v468: sign-up used to open the full board at once - Command was free to anyone with an email.
+      Access now waits for approval: app_metadata.approved is set server-side only (an account
+@@ -1265,8 +1273,8 @@ async function boot(){
+      territory their account carries - the selector is not rendered for them at all.
+      To be clear about what this flag is and is not: it widens what this SCREEN will draw. It
+      grants no new read access, because there is none to grant - a council's board is drawn from
+-     dashfeed, which is deliberately public, coarse (~11 km) and carries no name, id, phone or
+-     precise point. Everything that is actually private - a user's real location, their SOS, their
++     dashfeed through our own server door, which answers with the area in app_metadata.command only
++     (30 Dec 2026: the feed itself is closed). Rows carry no name, id, phone or precise point. Everything that is actually private - a user's real location, their SOS, their
+      push token, their profile - is locked server-side in database.rules.json to that user and the
+      SHOMERs they approved, and no dashboard account of any kind can read it. */
+   var _all = !!(md && (md.all===true || md.all==='true'));
+@@ -1282,6 +1290,10 @@ async function boot(){
+   if(!MAP) initMap();
+   renderLegend();
+   var idx=DATA._sorted.findIndex(function(c){return c.city===CLIENT.territory;});
++  /* 30 Dec 2026: an area we set for the account (app_metadata.command) wins. Looking a village up by name went wrong:
++     "בית שערים" landed on the archaeological site in Tivon, "תל שחר" and "נווה ירק" got their council's name. */
++  var ar=am.command;
++  if(ar&&typeof ar.lat==='number'&&typeof ar.lng==='number'){ DATA._custom={city:String(ar.name||CLIENT.territory),lat:ar.lat,lng:ar.lng,total:null,cats:{},noData:true,intl:false,cc:'il',fixed:true}; CLIENT.territory=DATA._custom.city; render(-1); return; }
+   /* a client territory outside the Israeli dataset (e.g. a Chabad house abroad) is geocoded
+      worldwide and shown without crime stats - never silently replaced by another city's data */
+   if(idx>=0) render(idx);
+@@ -1485,6 +1497,7 @@ async function drawTerritory(c){
+       var r=await fetch(url,{headers:{'Accept':'application/json'}}); var j=await r.json();
+       geo=(j&&j[0]&&j[0].geojson&&(j[0].geojson.type==='Polygon'||j[0].geojson.type==='MultiPolygon'))?j[0].geojson:null;
+     }catch(e){ geo=null; }
++    if(geo&&c.fixed){ try{ if(!L.geoJSON(geo).getBounds().contains([c.lat,c.lng])) geo=null; }catch(e){ geo=null; } }   /* another place with the same name */
+     _boundaryCache[c.city]=geo;
+     if(_curCity&&_curCity.city!==c.city) return;   /* v293: the user already switched city while this boundary loaded - don't paint it on the new one */
+   }
+@@ -1652,10 +1665,16 @@ function stripCalm(){ try{ var st=document.getElementById('live-strip'); if(st)
+ /* v430: the banner text lives in the demo's _scBanner(), which was held back, so the live board
+    kept reading "no open emergency" during an open SOS. Three places decide that state - the live
+    renderer's two branches and respFinish - so they share one writer and cannot disagree. */
++/* 31 Dec 2026: with no reading from the network the board said "no open emergency" in green. Not knowing is not quiet:
++   until a read succeeds, and whenever the last one failed, it says so. An SOS already on screen stays. */
++function _feedBlind(){ var N=window._net; if(_curCityObj&&_curCityObj.pending) return true; return !(CLIENT&&CLIENT.demo)&&!(N&&N.ok&&Date.now()-N.at<4e4); }   /* older than 40 s = we don't know */
++function _blindSync(){ if(CLIENT&&!CLIENT.demo&&_curCityObj){ var b=_feedBlind(), sc=document.getElementById('sc-state'); if(b===window._blindWas) return; window._blindWas=b; _calmRow(); _scLiveBanner(!!sc&&sc._sig==='emerg'); if(b) _feedWarn(false); } }
++function _calmRow(){ var c=document.getElementById('ev-calm'), b=_feedBlind(); if(c) c.innerHTML='<i'+(b?' style="background:var(--gold)"':'')+'></i>'+(b?'אין נתונים. אי אפשר לדעת אם יש אירוע':'אין אירוע חי עד 18 ק״מ ממרכז העיר'); }
+ function _scLiveBanner(on){ try{
+   var el=document.getElementById('sc-state'); if(!el) return;
+-  var sig=on?'emerg':'ok'; if(el._sig===sig) return; el._sig=sig;
+-  el.className='sc-state '+(on?'sc-emerg':'sc-ok');
++  var blind=!on&&_feedBlind(), sig=on?'emerg':blind?'blind':'ok'; if(el._sig===sig) return; el._sig=sig;
++  el.className='sc-state '+(on?'sc-emerg':blind?'sc-after':'sc-ok');
++  if(blind){ el.innerHTML='<span class="sc-dot"></span><b>אין נתונים</b><span class="sc-msg">אי אפשר לדעת כרגע אם יש אירוע פתוח.</span>'; return; }
+   el.innerHTML='<span class="sc-dot"></span><b>'+(on?'\u05de\u05e6\u05d1 \u05d7\u05d9\u05e8\u05d5\u05dd':'\u05de\u05e6\u05d1 \u05e8\u05d2\u05d9\u05dc')+'</b>'
+    +'<span class="sc-msg">'+(on?'\u05e7\u05e8\u05d9\u05d0\u05ea SOS \u05e4\u05ea\u05d5\u05d7\u05d4. \u05dc\u05d7\u05e6\u05d5 \u201c\u05e0\u05d9\u05d4\u05d5\u05dc \u05d0\u05d9\u05e8\u05d5\u05e2\u201d \u05dc\u05e8\u05e9\u05d9\u05de\u05ea \u05d4\u05e6\u05e2\u05d3\u05d9\u05dd.':'\u05d0\u05d9\u05df \u05d0\u05d9\u05e8\u05d5\u05e2 \u05d7\u05d9\u05e8\u05d5\u05dd \u05e4\u05ea\u05d5\u05d7. \u05d4\u05dc\u05d5\u05d7 \u05d1\u05de\u05e2\u05e7\u05d1.')+'</span>';
+ }catch(e){} }
+@@ -2716,7 +2735,8 @@ function renderLive(c,list,opts){
+  var _topSos=list.filter(function(e){return _liveMeta(e).sos&&!/^(handled|closed)$/.test((B.reviews[_evId(e)]||{}).status||'');})[0];
+  var _topSosId=_topSos?_evId(_topSos):null;
+  var liveRows=[], revRows=[];
+- list.slice(0,40).forEach(function(e){
++ var _isS=function(e){ return _liveMeta(e).sos; }; list=list.filter(_isS).concat(list.filter(function(e){ return !_isS(e); }).slice(0,40));   /* 31 Dec 2026: the cap of 40 never drops an SOS */
++ list.forEach(function(e){
+   var m=_liveMeta(e), id=_evId(e);
+   _liveEvents[id]={e:e,m:m,demo:!!opts.demo};
+   var _rs=(B.reviews[id]||{}).status;   /* v450: a handled or closed event is no longer drawn as live */
+@@ -2756,10 +2776,10 @@ function renderLive(c,list,opts){
+  window._demoLiveCount=opts.demo?liveRows.length:null;
+  var openRev=revRows.filter(function(r){return r.status!=='closed';}).length;
+  var h='<div class="fsec live fi">חי עכשיו · לטיפול מיידי<span class="sp"></span>'+liveRows.length+'</div>'
+-  +(liveRows.length?liveRows.map(_boardRow).join(''):'<div class="item calm fi"><i></i>אין אירוע חי עד 18 ק״מ ממרכז העיר</div>')
++  +(liveRows.length?liveRows.map(_boardRow).join(''):'<div class="item calm fi" id="ev-calm"></div>')
+   +'<div class="fsec fi">אירועים קודמים · לסקירה<span class="sp"></span>פתוחים: '+openRev+'</div>'
+   +(revRows.length?revRows.map(_boardRow).join(''):'<div class="item calm fi">אין אירועים קודמים</div>');
+- if(feed){ feed.innerHTML=h; }
++ if(feed){ feed.innerHTML=h; _calmRow(); }
+  var xb=document.getElementById('ex-clear'); if(xb) xb.style.display=B.examples.length?'':'none';
+  try{ _fitFeed(); }catch(_ff){}
+  try{ renderLegend(); }catch(_l){}
+@@ -2852,41 +2872,26 @@ function _presDay(e){ var m=String(e.status||'').match(/^d1:[0-9a-f]+:(\d{4}-\d{
+ function _ilDay(ts){ try{ return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jerusalem',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(ts)); }catch(e){ return new Date(ts).toISOString().slice(0,10); } }
+ /* sample network counts for demo mode only - labelled 'הדגמה' wherever shown */
+ var DEMO_NET={onlineNow:38,activeToday:214,territoryActive:126,onlineTerr:21,activeEvents:0,reportersTerr:9,outTerr24:88,demo:true};
+-/* scale 1214: the live board used to download the WHOLE 90-day feed every 12 s, so each open board
+-   cost grew with every user's daily marker (~150 bytes x daily users x 90, every 12 s). Now: one full
+-   read, then every poll fetches only rows written since the last one (beats rewrite their row with a
+-   new ts, so they show up), and a full re-read once a minute catches resolved alarms and deleted rows.
+-   Same object shape as before, so nothing downstream changes. A failed read returns null (shown as "-"). */
+-var _FEED={rows:null,lastAt:0,fullAt:0};
+-/* scale 1214: a full 90-day read at most once a minute (catches resolved SOS, deleted rows and phones with a slow clock);
+-   in between only rows stamped since this screen's own last poll, minus 3 minutes. The start never follows a phone's clock. */
+-function _feedGet(DB){
+-  var now=Date.now(), win=now-90*864e5-36e5, full=!_FEED.rows||(now-_FEED.fullAt)>6e4||(now-_FEED.lastAt)>12e4;
+-  var url=DB+'/dashfeed.json?orderBy=%22ts%22&startAt='+(full?win:Math.max(win,_FEED.lastAt-18e4));
+-  return fetch(url,{cache:'no-store'}).then(function(r){ return r.ok?r.json().then(function(j){ return {ok:1,j:j}; }):{ok:0}; }).catch(function(){ return {ok:0}; }).then(function(res){
+-    if(!res.ok) return null;   /* a failed read is shown as "-", never as old numbers */
+-    var obj=res.j;
+-    if(!obj||typeof obj!=='object'){ if(full) return null; _FEED.lastAt=now; return _feedCopy(win); }   /* no new rows since the last poll */
+-    if(full){ _FEED.rows={}; _FEED.fullAt=now; }
+-    _FEED.lastAt=now;
+-    Object.keys(obj).forEach(function(k){ var v=obj[k]; if(!v||typeof v!=='object') return; _FEED.rows[k]=v; });
+-    return _feedCopy(win);
+-  });
+-}
+-function _feedCopy(win){
+-  var out={}, R=_FEED.rows||{};
+-  Object.keys(R).forEach(function(k){ var v=R[k]; if(!v) return; if(typeof v.ts==='number'&&v.ts<win){ delete R[k]; return; } var o={}; for(var f in v) o[f]=v[f]; out[k]=o; });
+-  return out;
+-}
+-function _feedWarn(ok){ var h=document.getElementById('live-strip'), w=document.getElementById('fd-down'); if(ok){ if(w) w.remove(); return; } if(!h) return; if(!w){ w=document.createElement('div'); w.id='fd-down'; w.className='fd-down'; w.setAttribute('role','alert'); h.parentNode.insertBefore(w,h); } w.textContent='אין קשר לשרת. '+(window._feedOk?'מוצג המצב מ־'+ilHM(window._feedOk):'אי אפשר לדעת אם יש אירוע')+'. ממשיכים לנסות.'; }
++/* 30 Dec 2026: the board no longer reads the network feed itself. It asks our server (supabase/functions/command-feed),
++   which checks who is signed in and answers with this account's area only. Outside the area it gets counts, never a place.
++   A failed read returns null (shown as "-"), never old numbers. */
++function _feedGet(c){
++  var ac=new AbortController(), tm, late=new Promise(function(ok){ tm=setTimeout(function(){ ac.abort(); ok(null); },11000); });   /* a hung sign-in check or connection must show the warning, not silence */
++  return Promise.race([late, sb.auth.getSession().then(function(s){
++    var t=s&&s.data&&s.data.session&&s.data.session.access_token; if(!t) return null;
++    return fetch(SB_URL+'/functions/v1/command-feed'+(c&&c.lat!=null?'?lat='+(+c.lat).toFixed(3)+'&lng='+(+c.lng).toFixed(3):''),{cache:'no-store',signal:ac.signal,headers:{Authorization:'Bearer '+t,apikey:SB_KEY}}).then(function(r){ window._feedNo=''; if(r.status===403) return r.json().then(function(j){ window._feedNo=(j&&j.error)||''; return null; }); return r.ok?r.json():null; });
++  }).then(function(j){ return j&&j.rows?j:null; }).catch(function(){ return null; })]).then(function(j){ clearTimeout(tm); return j; });
++}
++function _feedWarn(ok){ var h=document.getElementById('live-strip'), w=document.getElementById('fd-down'); if(ok){ if(w) w.remove(); return; } if(!h) return; if(!w){ w=document.createElement('div'); w.id='fd-down'; w.className='fd-down'; w.setAttribute('role','alert'); h.parentNode.insertBefore(w,h); } var no=window._feedNo; if(no==='no_area'||no==='bad_area'||no==='not_approved'||no==='ended'){ w.textContent=(no==='ended'?'תקופת השימוש הסתיימה':'לחשבון הזה עוד לא הוגדר אזור')+', ולכן לא מוצגות כאן קריאות. כתבו ל־support@shomer-app.co.il.'; return; } w.textContent='אין קשר לשרת. '+(window._feedOk?'מוצג המצב מ־'+ilHM(window._feedOk):'אי אפשר לדעת אם יש אירוע')+'. ממשיכים לנסות.'; }
+ function loadLive(c){
+   _curCityObj=c;
+   var demo=!!(CLIENT&&CLIENT.demo);
+   /* demo: incidents AND network counts are sample numbers (clearly labelled); nothing real is shown as a demo KPI */
+   if(demo){ window._revReal=[]; demoLive(c); }
+-  var DB='https://shomergency-default-rtdb.firebaseio.com';
++  if(c.pending){ window._net={ok:false,at:0}; window._blindWas=true; if(!document.getElementById('ev-calm')) try{ renderLive(c,[],{demo:false,initial:true}); }catch(e){} try{ _calmRow(); _scLiveBanner(false); _feedWarn(false); var _w=document.getElementById('fd-down'); if(_w) _w.textContent='המקום ״'+String(c.city||'').replace(/[<>]/g,'')+'״ עוד לא נמצא במפה, ולכן אי אפשר לדעת אם יש בו אירוע. מנסים שוב. אפשר לכתוב ל־support@shomer-app.co.il'; }catch(e){} return; }
+   var initial=!_liveInitDone, reqC=c;
+-  _feedGet(DB)   /* scale 1214: full 90-day window at most once a minute, only new rows in between (see _feedGet) */.then(function(obj){
++  _feedGet(c).then(function(ans){
++    var obj=ans&&ans.rows, inDay={};   /* inDay: this area's devices, by day */
+     if(_curCityObj!==reqC) return; /* territory changed while loading */
+     var now=Date.now(), DAY=864e5, ONLINE=15e4; /* 150s = "online": the app beats every 30-40s on screen and its background service every 60s */
+     var evList=[], revReal=[], presTerr=[], presAll=[], active24={}, onlineUsers={}, onlineTerrUsers={}, active24Terr={}, reps={};
+@@ -2913,7 +2918,7 @@ function loadLive(c){
+         var dev=_presDev(e,id), mDay=_presDay(e), today=_ilDay(now);
+         (perDay[mDay||_ilDay(_ts)]||(perDay[mDay||_ilDay(_ts)]={}))[dev]=1;
+         if((mDay||_ilDay(_ts))===today){ active24[dev]=1; if(inTerr) active24Terr[dev]=1; else outTerr24[dev]=1; }   /* "today" = calendar day in Israel, kept by the daily markers */
+-        netPres.push({ts:_ts,t:inTerr?1:0,dev:dev,day:(mDay||_ilDay(_ts))});
++        netPres.push({ts:_ts,t:inTerr?1:0,dev:dev,day:(mDay||_ilDay(_ts))}); if(inTerr) (inDay[mDay||_ilDay(_ts)]||(inDay[mDay||_ilDay(_ts)]={}))[dev]=1;
+         if(mDay){ if(mDay===today&&!dayDev[dev]) dayDev[dev]={lat:e.lat,lng:e.lng,t:inTerr}; return; }   /* daily markers are never "online"; today's ones draw as a coarse (~10 km) active-today dot */
+         var fresh=(now-_ts)<=ONLINE;
+         if(fresh){ onlineUsers[dev]=1; if(inTerr) onlineTerrUsers[dev]=1; }
+@@ -2923,11 +2928,21 @@ function loadLive(c){
+       netEv.push({ts:_ts,t:inTerr?1:0,day:_ilDay(_ts)});
+       if(!inTerr) return;
+       e.id=id;
++      /* two servers can answer in turn and one may be a minute behind: an event seen as ended stays ended, or a silenced alarm would ring again */
++      var _ek=id+'@'+_ts, _E=window._endedEv||(window._endedEv={}); if(e.status==='resolved') _E[_ek]=1; else if(_E[_ek]) e.status='resolved';
+       if(e.status!=='resolved'&&recent){ evList.push(e); if(e.by)reps[e.by]=1; }
+       else if((now-_ts)<=30*DAY){ revReal.push(e); } /* ended / older (≤30 days) → reviewable */
+     }); }
++    /* past days and the rest of the network come as counts per day, never as places or tags (supabase/functions/command-feed/filter.mjs) */
++    if(obj){ var _td=_ilDay(now), _put=function(day,dev,t){ (perDay[day]||(perDay[day]={}))[dev]=1; netPres.push({ts:Date.parse(day+'T12:00:00Z'),t:t,dev:dev,day:day}); };
++      Object.keys(ans.days||{}).forEach(function(d){ var n=ans.days[d], here=Object.keys(inDay[d]||{}), q;
++        for(q=0;q<n[0];q++){ _put(d,'in'+q,1); here.push('in'+q); }
++        for(q=0;q<n[1];q++){ _put(d,'out'+q,0); if(d===_td){ active24['out'+q]=1; outTerr24['out'+q]=1; } }
++        for(q=0;q<n[2]&&q<here.length;q++){ _put(d,here[q],0); if(d===_td) outTerr24[here[q]]=1; } });
++      for(var _q=0;_q<(ans.on||0);_q++) onlineUsers['on'+_q]=1;
++      Object.keys(ans.ev||{}).forEach(function(d){ var n=ans.ev[d], q; for(q=0;q<n[0]+n[1];q++) netEv.push({ts:Date.parse(d+'T12:00:00Z'),t:q<n[0]?1:0,day:d}); }); }
+     /* 100% real metrics from the sanitized live feed. If the feed could not be read, show "-", never 0. */
+-    window._net={ok:!!obj, at:now, pres:netPres, ev:netEv, city:c.city};
++    window._net={ok:!!obj, short:!!(ans&&ans.short), at:now, pres:netPres, ev:netEv, city:c.city};
+     var _dc={}, _d7=0, _peak=0, _peakDay=''; Object.keys(perDay).forEach(function(d){ var n=Object.keys(perDay[d]).length; _dc[d]=n; if(n>_peak||(n===_peak&&d>_peakDay)){ _peak=n; _peakDay=d; } });   /* a tie shows the latest day */
+     var _t0=_ilDay(now), _b0=Date.UTC(+_t0.slice(0,4),+_t0.slice(5,7)-1,+_t0.slice(8,10),12);   /* step by calendar date (clock changes safe) */
+     for(var _i=0;_i<7;_i++){ _d7+=_dc[new Date(_b0-_i*DAY).toISOString().slice(0,10)]||0; }
+@@ -2941,7 +2956,7 @@ function loadLive(c){
+       var _dayL=Object.keys(dayDev).filter(function(d){ return !_seenD[d]&&(_allP||dayDev[d].t); }).map(function(d){ return dayDev[d]; });
+       try{ renderPresenceLayer(_allP?presAll:presTerr, (CLIENT&&CLIENT.live)?presTerr:null, _dayL); }catch(e){}
+       if(obj||!window._lastLive||window._lastLive.c!==c){ window._feedOk=obj?now:0; renderLive(c,evList,{demo:false,initial:initial}); _liveInitDone=true; }   /* 30 Dec 2026: one failed read used to wipe a live SOS off the board and stop the alarm. Now the last picture stays, with a warning. */
+-      try{ _feedWarn(!!obj); }catch(e){}
++      try{ _feedWarn(!!obj); _calmRow(); var _sc=document.getElementById('sc-state'); _scLiveBanner(!!_sc&&_sc._sig==='emerg'); }catch(e){}
+     }
+     try{ updateLiveBanner(); }catch(e){}
+     try{ if(!_focus) buildAnalysis(DATA._idx,null); }catch(e){}
+@@ -3326,7 +3341,7 @@ function impCompute(c){
+  function avg(from,to){ var set={}, cnt=0; for(var k=from;k<=to;k++){ var d=dk(k); if(d<IMP_START) continue; cnt++; } if(!cnt) return null;
+    (N.pres||[]).forEach(function(p){ var d=p.day; if(!p.t||!d||d<IMP_START) return; var kk=Math.round((base-Date.UTC(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10),12))/864e5); if(kk>=from&&kk<=to) set[d+'|'+p.dev]=1; });
+    return Object.keys(set).length/cnt; }
+- var sameCity=!!(N.ok&&(!N.city||!c||N.city===c.city));
++ var sameCity=!!(N.ok&&!N.short&&(!N.city||!c||N.city===c.city));
+  var cov=sameCity?avg(0,6):null, covPrev=(sameCity&&days>=14)?avg(7,13):null;
+  var covChg=(cov!=null&&covPrev)?Math.round((cov-covPrev)/covPrev*100):null;
+  var rows=((window._boardRows&&window._boardRows.all)||[]).filter(function(r){ return !r.ex&&!r.demo; });
+@@ -3602,7 +3617,7 @@ function unfocus(){ if(DATA&&DATA._idx!=null){ _focus=null; document.getElementB
+ /* live-feed health: last /dashfeed read succeeded AND is recent (poll = 12s; stale after 60s) */
+ function _feedLive(){ var N=window._net; return !!(N&&N.ok&&(Date.now()-N.at)<6e4); }
+ function _syncLiveInd(){ try{ var on=_feedLive()&&!(CLIENT&&CLIENT.demo), el=document.getElementById('live-ind'); if(el){ el.classList.toggle('off',!on); el.title=on?'נתונים חיים - עודכנו בדקה האחרונה':'אין חיבור לנתונים חיים'; } var fs=document.getElementById('feed-src'); if(fs) fs.textContent=(CLIENT&&CLIENT.demo)?'נתוני הדגמה':(on?'רשת שומרים · חי':'רשת שומרים · אין חיבור'); }catch(e){} }
+-setInterval(_syncLiveInd,5000);
++setInterval(function(){ _syncLiveInd(); try{ _blindSync(); }catch(e){} },5000);
+ function renderUserPanel(){
+  var el=document.getElementById('user-panel'); if(!el)return;
+  var org=(CLIENT&&CLIENT.org)||'-', terr=(CLIENT&&CLIENT.territory)||'-', demo=!!(CLIENT&&CLIENT.demo);
+@@ -3697,7 +3712,7 @@ function _trCmpSpec(c){
+   footTip:'מקור: משטרת ישראל 2025 · data.gov.il'+(perK?' · אוכלוסייה: הערכת למ״ס (מעוגלת)':' · אין נתון אוכלוסייה לעיר - מוצג % מהעבירות')+' · אין במאגר נתוני שנה קודמת, לכן ההשוואה היא בין ערים'};
+ }
+ function _trNetSpec(c){
+- var N=window._net; if(!N) return {empty:'טוען נתוני רשת…'}; if(!N.ok) return {empty:'אין חיבור לנתוני הרשת כרגע - ננסה שוב אוטומטית.'};
++ var N=window._net; if(!N) return {empty:'טוען נתוני רשת…'}; if(!N.ok||N.short) return {empty:'אין חיבור לנתוני הרשת כרגע - ננסה שוב אוטומטית.'};
+  var R=window._trRange||12, W=7*864e5, x=[], xf=[], a=[], t=[], ev=[];
+  /* v280: weeks are 7 whole Israel calendar days ending today; device tags change daily, so a week shows
+     the average number of devices active per day, over the days counted since 22.10.2026 */
+@@ -3868,9 +3883,11 @@ function onTerrChange(){ var ts=document.getElementById('terr-sel'); if(!ts||!DA
+ async function setIntlTerritory(q){
+  var j=null; try{ var r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&polygon_geojson=1&addressdetails=1&limit=1&accept-language=he,en&q='+encodeURIComponent(q),{headers:{'Accept':'application/json'}}); j=r.ok?await r.json():null; }catch(e){ j=null; }
+  var hit=j&&j[0];
++ if(!hit&&DATA._custom&&DATA._custom.pending){   /* 31 Dec 2026 (full test): the account's own place was not found, so the board watched a point in the sea and said all is calm */
++  var P=DATA._custom, first=!P.miss; P.miss=1; try{ loadLive(P); }catch(e){} clearTimeout(window._placeT); window._placeT=setTimeout(function(){ if(DATA._custom===P&&P.pending) setIntlTerritory(q); },30000); if(!first||!j) return false; }
+  if(!hit){ try{ shAsk({title:'המקום לא נמצא',text:'לא מצאנו מקום בשם "'+q+'". נסו לכתוב את שם העיר באנגלית, למשל Miami, FL.',ok:'הבנתי'}); }catch(e){} fillTerrSel(); return false; }
+  var ad=hit.address||{}, cc=String(ad.country_code||'').toLowerCase();
+- var nm=ad.city||ad.town||ad.village||ad.municipality||ad.county||hit.name||q;
++ var nm=(/^(village|hamlet|town|city|suburb)$/.test(hit.type)&&hit.name)||ad.city||ad.town||ad.village||ad.municipality||ad.county||hit.name||q;   /* a village keeps its own name, not its council's */
+  if(cc==='il'){ var i=DATA._sorted.findIndex(function(x){return x.city===nm||x.city===String(nm).replace(/-/g,' ');}); if(i>=0){ if(CLIENT)CLIENT.territory=DATA._sorted[i].city; render(i); return true; } }
+  var c={city:String(nm), lat:+hit.lat, lng:+hit.lon, total:null, cats:{}, noData:true, intl:cc!=='il', country:ad.country||'', cc:cc};
+  _boundaryCache[c.city]=(hit.geojson&&(hit.geojson.type==='Polygon'||hit.geojson.type==='MultiPolygon'))?hit.geojson:null;

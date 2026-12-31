@@ -25,6 +25,7 @@ async def t_normal(b):
     got=[await until(x,card('Ann'),20) for x in (B,C)]; ck('normal: both SHOMERs get the card',all(got),[got,round(time.time()-t0,1)])
     await A.wait_for_timeout(1500); await A.screenshot(path=f'{OUT}/{L}-sos-active.png'); await B.screenshot(path=f'{OUT}/{L}-sos-received.png')
     ping=db('ping') or {}; ck('normal: the locked-phone alarm is sent to both',all(((ping.get(uid(x)) or {}).get(uid('Ann')) or {}).get('level')=='alarm' for x in ('Ben','Cat')),list(ping))
+    r=await tap(B,'#sos-tko .tk-b'); ck('normal: "I see it" on the full red screen takes a real tap',r=='ok',r); await B.wait_for_timeout(700)
     r=await tap(B,'#in-sos-%s .go'%uid('Ann')); ck('normal: "I am coming" takes a real tap',r=='ok',r)
     h=await until(A,"/1|SHOMER|שומר|حارس/.test((document.getElementById('ss-s')||{}).textContent||'')&&!/ממתין|Waiting|بانتظار/.test(document.getElementById('ss-s').textContent)",25); ck('normal: the sender is told help is coming',h,await A.evaluate("document.getElementById('ss-s').textContent"))
     r=await stop(A); ck('normal: Stop takes a real tap',r.endswith('ok'),r); ck('normal: the SOS ends on the sender',await until(A,"sosPhase==='idle'",5))
@@ -32,7 +33,7 @@ async def t_normal(b):
     ck('normal: no page errors',not A.errs+B.errs+C.errs,A.errs+B.errs+C.errs); await close(A,B,C)
 async def t_cancel(b):
     A,(B,)=await pair(b); await press(A); await until(A,"sosPhase==='countdown'",3); await A.wait_for_timeout(1500); r=await tap(A,'#sos-cd-cancel'); ck('cancel: a real tap on Cancel is taken',r=='ok',r); ck('cancel: back to idle',await until(A,"sosPhase==='idle'",3))
-    await A.wait_for_timeout(9000); ck('cancel: nothing was ever sent',not rec('Ann') and not bus('Ann') and not db('ping') and not db('dashfeed') or None,[rec('Ann'),bus('Ann'),db('ping')]); ck('cancel: the other phone shows nothing',not await B.evaluate(card('Ann')))
+    await A.wait_for_timeout(9000); ck('cancel: nothing was ever sent',not rec('Ann') and not bus('Ann') and not db('ping') and not [k for k in (db('dashfeed') or {}) if not k.startswith('hb_')],[rec('Ann'),bus('Ann'),db('ping')]); ck('cancel: the other phone shows nothing',not await B.evaluate(card('Ann')))
     ck('cancel: the siren is off',await A.evaluate("!_alarmLoopTimer&&!_alarmVibeTimer"))
     await press(A); await until(A,"sosPhase==='countdown'",3); await A.wait_for_timeout(300); r=await press(A); ck('cancel: a second tap on SOS during the countdown',True,[r,await A.evaluate('sosPhase')]); await close(A,B)
 async def t_stop_gps(b):
@@ -75,7 +76,7 @@ async def t_three(b):
     for p in [A]+S: await ready(p)
     for p in S: await press(p)
     for p in S: await active(p)
-    got={n:bool(await until(A,card(n),20)) for n in names}; ck('three SOS at once: all three cards arrive',all(got.values()),got); await A.wait_for_timeout(1500); await A.screenshot(path=f'{OUT}/{L}-three-sos.png')
+    got={n:bool(await until(A,card(n),20)) for n in names}; ck('three SOS at once: all three cards arrive',all(got.values()),got); await A.wait_for_timeout(1500); r=await tap(A,'#sos-tko .tk-b'); ck('three SOS at once: the full red screen can be answered',r=='ok',r); await A.wait_for_timeout(900); await A.screenshot(path=f'{OUT}/{L}-three-sos.png')
     g=await A.evaluate("""()=>Array.from(document.querySelectorAll('.in-sos')).map(function(d){ var r=d.getBoundingClientRect(); var hit=function(s){ var e=d.querySelector(s); if(!e) return 'none'; var q=e.getBoundingClientRect(); var t=document.elementFromPoint(q.left+q.width/2,q.top+q.height/2); return t&&(t===e||e.contains(t))?'ok':'covered'; }; return {who:d.querySelector('.in-sos-n').textContent,top:Math.round(r.top),h:Math.round(r.height),name:hit('.in-sos-n'),go:hit('.go'),call:hit('.call')}; })"""); ck('three SOS at once: each one can be seen and answered',len(g)==3 and all(x['go']=='ok' and x['name']=='ok' for x in g),g)
     n=await A.evaluate("document.body.innerText.match(/\\b3\\b/)?1:0"); note('three SOS at once: is the number 3 shown anywhere',n)
     top=[x for x in g if x['go']=='ok']; 
