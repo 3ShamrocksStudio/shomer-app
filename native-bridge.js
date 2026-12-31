@@ -40,17 +40,19 @@
       if (!sosLive()) { stopBackground(); return; }        // SOS over → no more location, not even one tick
       if (typeof userLat !== 'undefined') { userLat = loc.latitude; userLng = loc.longitude; }
       if (typeof sosMaybeResendPos === 'function') sosMaybeResendPos();   // the SOS channel only
+      if (window.floorFix) window.floorFix(loc.latitude, loc.longitude, loc.accuracy, loc.time);   // how good this place is, for the floor
     } catch (e) { /* never let a location tick crash the app */ }
   }
   function bgLang(he, ar, en) { try { return currentLang === 'he' ? he : currentLang === 'ar' ? ar : en; } catch (e) { return en; } }
 
+  function noneLinked() { try { return typeof sosReachCount === 'function' && sosReachCount() === 0; } catch (e) { return false; } }   // never "your SHOMERs see it" with nobody linked
   var watchdog = null;
   function startBackground() {
     if (watcherId || !BG || !sosLive()) return;           // no live SOS → no tracking
     BG.addWatcher(
       {
         // Android shows this while tracking - a safety app never tracks invisibly.
-        backgroundMessage: bgLang('SOS פעיל - השומרים שלך רואים את המיקום שלך עד סיום ה-SOS.', 'SOS نشط - يرى حُرّاسك موقعك حتى انتهاء SOS.', 'SOS active - your SHOMERs see your location until the SOS ends.'),
+        backgroundMessage: noneLinked() ? bgLang('SOS פעיל. לא נשלחה התרעה לאף שומר.', 'SOS نشط. لم يُنبَّه أي حارس.', 'SOS active. No SHOMER was alerted.') : bgLang('SOS פעיל - השומרים שלך רואים את המיקום שלך עד סיום ה-SOS.', 'SOS نشط - يرى حُرّاسك موقعك حتى انتهاء SOS.', 'SOS active - your SHOMERs see your location until the SOS ends.'),
         backgroundTitle: 'SH\u2721MER - SOS',
         requestPermissions: true,
         stale: false,

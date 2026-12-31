@@ -2558,7 +2558,7 @@ body.otp-active .ob-steps{display:none!important;}
   <div class="set-row"><div class="sr-l"><div class="sr-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div><div><div class="sr-nm" data-he="מצב פשוט" data-en="Simple mode" data-ar="الوضع البسيط">מצב פשוט</div><div class="sr-sb" data-he="כפתור עזרה גדול, טקסט גדול, „אני בסדר” יומי, שיחה בלחיצה אחת ומפה פשוטה." data-en="A big help button, large text, a daily “I'm OK”, one-tap calling and a simple map." data-ar="زر مساعدة كبير، نص كبير، «أنا بخير» يومي، اتصال بلمسة واحدة وخريطة بسيطة.">כפתור עזרה גדול, טקסט גדול, „אני בסדר” יומי, שיחה בלחיצה אחת ומפה פשוטה.</div></div></div><div class="tog" id="smp-tog" onclick="simpleToggleFromSettings(this)" role="switch" aria-checked="false" aria-label="מצב פשוט"></div></div>
   <div class="set-row sm-only"><div class="sr-l"><div><div class="sr-nm" data-he="„אני בסדר” עד השעה" data-en="“I'm OK” by" data-ar="«أنا بخير» قبل الساعة">„אני בסדר” עד השעה</div><div class="sr-sb" data-he="אם לא לחצתם עד השעה הזו, השומרים שלכם יקבלו הודעה עדינה." data-en="If you have not tapped by then, your SHOMERs get a gentle message." data-ar="إن لم تضغطوا حتى هذه الساعة، يتلقى حُرّاسكم رسالة لطيفة.">אם לא לחצתם עד השעה הזו, השומרים שלכם יקבלו הודעה עדינה.</div></div></div><select id="smp-hour" class="smp-hour" dir="ltr" onchange="simpleSetHour(this.value)" aria-label="hour"></select></div>
   <div class="set-row sm-only" onclick="cl('sh-set');simpleAddGuardian()" role="button" tabindex="0"><div class="sr-l"><div><div class="sr-nm" data-he="הוספת שומרים" data-en="Add a SHOMER" data-ar="إضافة حارس">הוספת שומרים</div><div class="sr-sb" data-he="בני המשפחה יכולים להוסיף את עצמם כאן, בטלפון הזה." data-en="Family members can add themselves here, on this phone." data-ar="يمكن لأفراد العائلة إضافة أنفسهم هنا، على هذا الهاتف.">בני המשפחה יכולים להוסיף את עצמם כאן, בטלפון הזה.</div></div></div><span style="color:var(--tx3);font-size:18px">›</span></div>
-  <div class="set-row sm-only" onclick="simpleOpenPlaces()" role="button" tabindex="0"><div class="sr-l"><div><div class="sr-nm" data-he="הבית והעבודה: קומה ודירה" data-en="Home and work: floor and apartment" data-ar="البيت والعمل: الطابق والشقة">הבית והעבודה: קומה ודירה</div><div class="sr-sb" data-he="בזמן SOS השומרים יראו באיזו קומה אתם." data-en="During an SOS your SHOMERs see which floor you are on." data-ar="أثناء SOS يرى حُرّاسكم في أي طابق أنتم.">בזמן SOS השומרים יראו באיזו קומה אתם.</div></div></div><span style="color:var(--tx3);font-size:18px">›</span></div>
+  <div class="set-row sm-only" onclick="simpleOpenPlaces()" role="button" tabindex="0"><div class="sr-l"><div><div class="sr-nm" data-he="הבית והעבודה: קומה ודירה" data-en="Home and work: floor and apartment" data-ar="البيت والعمل: الطابق والشقة">הבית והעבודה: קומה ודירה</div><div class="sr-sb" data-he="בזמן SOS ליד הבית השומרים יראו את הקומה ששמרתם." data-en="During an SOS near home your SHOMERs see the floor you saved." data-ar="أثناء SOS قرب البيت يرى حُرّاسكم الطابق الذي حفظتموه.">בזמן SOS ליד הבית השומרים יראו את הקומה ששמרתם.</div></div></div><span style="color:var(--tx3);font-size:18px">›</span></div>
   <div class="set-row" onclick="ageAskOpen(true)" role="button" tabindex="0"><div class="sr-l"><div><div class="sr-nm" data-he="הגיל שלי" data-en="My age" data-ar="عمري">הגיל שלי</div><div class="sr-sb" data-he="פרטי. רק אתם רואים." data-en="Private. Only you see it." data-ar="خاص. أنتم فقط ترونه.">פרטי. רק אתם רואים.</div></div></div><span id="smp-age-st" dir="ltr" style="font-size:15px;font-weight:800;color:var(--g3);white-space:nowrap"></span></div>
  </div>
  <!-- v412 · Easy reading. Its own category, above notifications: a reader who needs it should
@@ -9286,7 +9286,7 @@ function _startGeoWatchNow(){
  pos=>{
  userLat=pos.coords.latitude; userLng=pos.coords.longitude;
  try{ccSyncFromGeo();}catch(e){}
- try{ floorRefMaybe(pos.coords.accuracy); }catch(e){}   /* v355: barometer reference (Android app, accuracy <= 20 m) */
+ try{ floorFix(userLat,userLng,pos.coords.accuracy,pos.timestamp); floorRefMaybe(pos.coords.accuracy,pos.coords.speed); }catch(e){}   /* v355: barometer reference (Android app, walking outside) */
  moveUserDot(userLat,userLng);
  /* On every app open, center the map on the user's own location the first time we get a fix. */
  if(!_centeredOnOpen && MAP){ try{ MAP.setView([userLat,userLng], Math.max(MAP.getZoom(),15), {animate:true}); }catch(e){} _centeredOnOpen=true; }
@@ -16008,7 +16008,7 @@ function fbPublishSOS(){ if(!FB.ready||!curSosId)return; try{ if(window._sosPrac
      with (rules), and no name in it: my SHOMERs already know my private invite name. */
   var _rec={uid:FB.uid,id:curSosId,lat:userLat,lng:userLng,type:curSosType||'unknown',typeState:'self',ts:Date.now(),resolved:false};
   if(window._sosRepeated) _rec.repeated=true;
-  try{ var _fl=sosFloorValue(); if(_fl){ _rec.floor=_fl; window._sosFloorSent=_fl; } }catch(e){}   /* v355: floor / apartment - sos/<uid> only, never dashfeed */
+  try{ var _fl=sosFloorValue(); if(_fl) _rec.floor=_fl; window._sosFloorSent=_fl||''; window._sosFloorESent=null; }catch(e){}   /* v355: floor / apartment - sos/<uid> only, never dashfeed */
   try{ fbSosWrite(_rec).then(function(){ if(sosEnded(_rec.id)){ try{ if(sosRealLive()) fbPublishSOS(); else { sosStopAdd({ids:[_rec.id]}); sosStopFlush(); } }catch(e){} return; } fbTriggerPush(curSosId); try{ fbDashSos(curSosType||'sos',(userLat!=null?userLat:null),(userLng!=null?userLng:null)); }catch(e){} },function(e){ FB.permErr=(e&&e.code)||'sos-denied'; fbLog('SOS write denied:', FB.permErr); renderFbStatus();
     /* audit 1210: refused = a new SOS within 60 s of the last one (rules limit). Retry until it lands while this SOS is live. */
     fbRlForget(); if(!FB._sosRetry) FB._sosRetry=setTimeout(function(){ FB._sosRetry=null; if(curSosId&&sosPhase==='active') fbPublishSOS(); },15000); }); }catch(e){} }
@@ -16018,7 +16018,7 @@ function fbPublishSOS(){ if(!FB.ready||!curSosId)return; try{ if(window._sosPrac
    socket already covers foreground/in-app delivery; this is the closed-app path. */
 function fbTriggerPush(id){ try{ var url=window.SHOMER_PUSH_URL; if(!url||!id)return; fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:id}),keepalive:true}).then(function(r){ return r.json&&r.json().catch(function(){}); }).then(function(d){ fbLog('push fan-out:', d||'sent'); }).catch(function(e){ fbLog('push fan-out failed (non-fatal):',(e&&e.message)||e); }); }catch(e){} }
 function fbUpdateSOSType(){ try{ if(isReviewAccount()) return; }catch(_rv){} if(FB.ready&&curSosId&&FB._authReady&&!window._sosPractice){ try{ FB.db.ref('sos/'+FB.uid).update({type:curSosType,typeState:'self'}); }catch(e){} } }
-function fbResolveSOS(id,safe){ if(FB.ready&&id&&FB._authReady&&!window._sosPractice){ try{ var _up={resolved:true,resolvedTs:Date.now()}; if(safe) _up.safe=true; FB.db.ref('sos/'+FB.uid).update(_up); }catch(e){} try{ fbRestWrite('PATCH','dashfeed/'+(FB._sosFeedKey||FB.uid),{status:'resolved'}).catch(function(){}); }catch(e){} } }
+function fbResolveSOS(id,safe){ if(FB.ready&&id&&FB._authReady&&!window._sosPractice){ try{ var _up={resolved:true,resolvedTs:Date.now(),floor:null,floorE:null};   /* the floor and the apartment go with the SOS */ if(safe) _up.safe=true; FB.db.ref('sos/'+FB.uid).update(_up); }catch(e){} try{ fbRestWrite('PATCH','dashfeed/'+(FB._sosFeedKey||FB.uid),{status:'resolved'}).catch(function(){}); }catch(e){} } }
 /* v265: the dashboard's SOS row - same idea as the heartbeat: sf_<random> owned via dashown,
    no uid in key or row. Older rules: the old uid-keyed row. */
 function fbDashSos(type, lat, lng){
@@ -16092,7 +16092,7 @@ function fbSosProcess(baselineOnly){
     Object.keys(FB._sosPeer).forEach(function(puid){
       var r=FB._sosPeer[puid].rec;
       var live=r&&r.uid===puid&&!r.resolved&&r.lat!=null;   /* v266: an old one still shows - as "older SOS, check on them", no siren (onPartnerSOS) */
-      if(live) onPartnerSOS(puid,{active:true,name:'',lat:r.lat,lng:r.lng,ts:r.ts,floor:r.floor},'rec');
+      if(live) onPartnerSOS(puid,{active:true,name:'',lat:r.lat,lng:r.lng,ts:r.ts,floor:r.floor,floorE:r.floorE},'rec');
       else {
         /* v337: they pressed "Stop - I'm OK" - say so, once, if I saw this SOS live */
         try{ if(r&&r.uid===puid&&r.resolved&&r.safe&&r.id&&FB._alerted&&FB._alerted[r.id]&&(!r.resolvedTs||(Date.now()-r.resolvedTs)<15*60000)){
@@ -17657,6 +17657,7 @@ function sosRestoreOnStart(){
       var _same=!L||!L.id||!r||r.id===L.id, _rts=(r&&_same&&r.uid===FB.uid&&!r.resolved&&r.ts)?r.ts:((L&&L.ts)||0);   /* the age of an older SOS says nothing about a newer one that never got out */
       if(sosZombieClose((_same&&r&&r.id)||(L&&L.id), _rts)) return;
       var _S=SS.sosStop; if(_S&&!L&&_S.ids&&_S.ids.length&&(!r||r.resolved||r.uid!==FB.uid||sosStopMine(_S,r))){ sosStopFlush(); return; }   /* I already stopped it - it only has to reach the server */
+      if(r&&r.uid===FB.uid&&r.resolved&&(r.floor||r.floorE)) sosFloorWipe();   /* an SOS that ended in an older version left the apartment on its record */
       if(L&&L.id){ if(r&&r.id===L.id&&r.resolved){ delete SS.sosLive; saveStore(); return; } sosRestore(L.id, (r&&r.id===L.id&&r.ts)?r.ts:(L.ts||0)); return; }
       if(r&&r.uid===FB.uid&&!r.resolved&&r.id){ sosRestore(r.id, r.ts||0); return; }
       return busRead(sosChan(FB.uid, sosSalt())).then(function(raw){
@@ -17760,7 +17761,7 @@ async function _sosStopTry(){
     jobs=jobs.concat(S.ch.slice().map(async function(c){ wrote=true; if(await put('PUT','invites/'+c,{fromUid:FB.uid,ts:Date.now(),name:packSOS(false,'',null,null,FB.uid)})) S.ch.splice(S.ch.indexOf(c),1); else all=false; }));
     jobs=jobs.concat(Object.keys(S.ga).map(async function(u){ wrote=true; if(await put('PUT','ping/'+u+'/'+FB.uid,{name:gaMyName(),ts:Date.now(),level:'stop',id:S.ga[u]})) delete S.ga[u]; else all=false; }));
     if(S.ids.length&&!S.rec) jobs.push((async function(){ try{ var sn=await me, r=sn&&sn.val();
-      if(r&&r.uid===FB.uid&&!r.resolved&&sosStopMine(S,r)){ if(newer()){ all=false; return; } wrote=true; var up={resolved:true,resolvedTs:Date.now()}; if(S.safe) up.safe=true; await fbRestWrite('PATCH','sos/'+FB.uid,up); }
+      if(r&&r.uid===FB.uid&&!r.resolved&&sosStopMine(S,r)){ if(newer()){ all=false; return; } wrote=true; var up={resolved:true,resolvedTs:Date.now(),floor:null,floorE:null}; if(S.safe) up.safe=true; await fbRestWrite('PATCH','sos/'+FB.uid,up); }
       S.rec=1; }catch(e){ all=false; } })());
   } else if(S.ch.length||S.ids.length||Object.keys(S.ga).length) all=false;
   await Promise.all(jobs);
@@ -17837,7 +17838,7 @@ function onPartnerSOS(puid, v, src){
   SOSBUS.lastV=SOSBUS.lastV||{};
   if(src!=='rec'||!SOSBUS.lastV[puid]||(!isFinite(SOSBUS.lastV[puid].lat)&&isFinite(v.lat))) SOSBUS.lastV[puid]=v;   /* position updates while the alert is open (the bus has the freshest; a located record beats an unlocated one) */
   try{ sosIncomingLocSync(puid); }catch(e){}   /* v348: "location pending" on the card turns into the route the moment a fix arrives */
-  if(src==='rec'){ SOSBUS.floor=SOSBUS.floor||{}; SOSBUS.floor[puid]=(typeof v.floor==='string'&&v.floor.length<=20)?v.floor:''; try{ sosIncomingFloorSync(puid); }catch(e){} }   /* v355: floor / apartment */
+  if(src==='rec'){ SOSBUS.floor=SOSBUS.floor||{}; SOSBUS.floor[puid]=(typeof v.floor==='string'&&v.floor&&v.floor.length<=20)?v.floor+((v.floor.charAt(0)!=='~'&&/^~-?\d{1,2}$/.test(v.floorE||''))?'&'+v.floorE:''):'?'; try{ sosIncomingFloorSync(puid); }catch(e){} }   /* v355: floor / apartment */
   try{ var _lv=SOSBUS.lastV[puid]; if(_lv) respFollowTarget('sos:'+puid, _lv.lat, _lv.lng); }catch(e){}   /* v280: my route follows them */
   /* v266 AGE CUTOFF: the newest timestamp across both channels decides. Older than 30 min and
      not updated = most likely a phone that died mid-SOS: shown, but quietly - no siren. */
@@ -17863,7 +17864,7 @@ function onPartnerSOS(puid, v, src){
 function onPartnerSOSClear(puid, src){
   /* the alert stays while ANY channel (bus or sos/<uid> record) still says active */
   var sm=(SOSBUS.src=SOSBUS.src||{})[puid]; if(sm){ delete sm[src||'bus']; if(Object.keys(sm).length) return; }
-  delete SOSBUS.mine[puid]; try{updBdg();}catch(e){}
+  delete SOSBUS.mine[puid]; if(SOSBUS.floor) delete SOSBUS.floor[puid];   /* the next SOS may be somewhere else */ try{updBdg();}catch(e){}
   try{ var _sc=document.getElementById('sh-circles'); if(_sc&&_sc.classList.contains('open')) renderCircles(); }catch(e){}
   var el=document.getElementById('in-sos-'+puid); if(el) el.remove();
   try{ if(respTarget&&respTarget.key==='sos:'+puid) stopResponderNav(); }catch(e){}   /* their SOS ended - route goes with it */
@@ -20957,7 +20958,8 @@ body.simple-on #sh-set .sh-ttl{font-size:24px}
 .smp-pl-in input{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid rgba(201,168,76,.35);background:rgba(255,255,255,.04);color:inherit;font:inherit;font-size:16px}
 /* the guardian's SOS card: floor line */
 .in-sos-fl{display:inline-block;font-size:15px;font-weight:900;color:#fff;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.4);border-radius:10px;padding:5px 10px;margin:-4px 0 10px}
-.in-sos-fl[hidden]{display:none}
+.in-sos-fl[hidden],.in-sos.many .in-sos-fl.unk{display:none}
+.in-sos-fl.unk{font-weight:700}
 </style>
 
 <div id="simple-home" role="main" aria-hidden="true" aria-label="SH✡MER">
@@ -21314,74 +21316,117 @@ try{ var _smpApp=document.getElementById('app'); if(_smpApp&&_smpApp.classList.c
 
 /* ══ FLOOR AT SOS TIME ══
    1) Saved place: the fix is within ~80 m of Home / Work → that floor + apartment.
-   2) Android app only: barometer. Reference = pressure at the last good outdoor fix (accuracy ≤ 20 m);
-      floors above street = round(Δaltitude / 3). Shown as "קומה ~3 (±1)". No sensor → nothing.
+   2) Android app only: barometer, against the pressure at the last moment this phone was WALKING OUTSIDE with a good fix
+      (31 Dec 2026: a good fix alone also happens indoors, on the 5th floor, and then "above the street" was wrong). The
+      possible error is worked out every time (weather by the hour, slope by the distance, height of a floor) and a guess that
+      could be more than 2 floors off is not given at all. Below the street counts too. No sensor → nothing.
    3) Web: no estimate. */
 var SMP_FLOOR_R=80;
-function smpClean(v){ return String(v==null?'':v).replace(/[<>|&"'\\\u0000-\u001f]/g,'').trim().slice(0,6); }
+/* the last location with its own accuracy and age (from the page, and from the Android service while the screen is off) */
+var _floorFix=null;
+function floorFix(lat,lng,acc,ts){
+  if(!(isFinite(lat)&&isFinite(lng))||lat==null||lng==null) return; var now=Date.now(), age=(typeof ts==='number'&&ts>0&&ts<=now+60000)?Math.max(0,now-ts):0, m=performance.now()-age;
+  if(_floorFix&&m<_floorFix.m) return; _floorFix={lat:lat,lng:lng,acc:(typeof acc==='number'&&isFinite(acc)&&acc>0)?acc:null,m:m}; }
+window.floorFix=floorFix;
+function smpClean(v){ return String(v==null?'':v).replace(/[\u2010-\u2015\u2212\ufe58\ufe63\uff0d]/g,'-').replace(/[^0-9A-Za-z\u0590-\u05ff\u0600-\u06ff .,\-\/]/g,'').trim().slice(0,6); }
 function smpPlace(k){ SS.places=SS.places||{}; var p=SS.places[k]; return (p&&typeof p==='object')?p:null; }
-function sosFloorSaved(lat,lng){
-  if(lat==null||lng==null||!isFinite(lat)||!isFinite(lng)) return '';
-  var best=null, bd=1e9;
+function sosFloorSaved(lat,lng){ var o=sosFloorSavedAt(lat,lng); return o?o.s:''; }
+function sosFloorSavedAt(lat,lng){
+  if(lat==null||lng==null||!isFinite(lat)||!isFinite(lng)) return null;
+  var best=null, bd=1e9, bk='';
   ['home','work'].forEach(function(k){ var p=smpPlace(k); if(!p||!isFinite(p.lat)||!isFinite(p.lng)||!(p.floor||p.apt)) return;
-    var dd=distMeters(lat,lng,p.lat,p.lng); if(dd<=SMP_FLOOR_R&&dd<bd){ bd=dd; best=p; } });
-  if(!best) return '';
+    var dd=distMeters(lat,lng,p.lat,p.lng); if(dd<=SMP_FLOOR_R&&dd<bd){ bd=dd; best=p; bk=k; } });
+  if(!best) return null;
   var f=smpClean(best.floor), a=smpClean(best.apt);
   var s=(f?'f:'+f:'')+(a?((f?'|':'')+'a:'+a):'');
-  return (s.length>=3&&s.length<=20)?s:'';
+  return (s.length>=3&&s.length<=20)?{s:s,k:bk}:null;
+}
+/* floors above (+) or below (-) the street, with the honest error in metres. null = not good enough to say anything */
+function floorGuess(p,ref,now,meters){
+  if(!ref||!(p>300&&p<1100&&ref.p>300&&ref.p<1100)) return null;
+  var h=(now-ref.ts)/3600000; if(!(h>=0&&h<=1)||!(meters>=0&&meters<=40)) return null;   /* a stormy hour moves the reading by 5 metres, a steep street by 15 cm a metre: after that a floor would be a made-up number */
+  var dh=44330*(1-Math.pow(p/ref.p,0.190263)), err=1.2+5*h+0.15*meters+0.1*Math.abs(dh), r=Math.max(1,Math.ceil(err/3.1-0.25));
+  var n=Math.round(dh/3.1)||0; return (r>2||n<-9||n>60)?null:{n:n,r:r};
 }
 function floorsFromPressure(p,p0){ if(!(p>300&&p<1100&&p0>300&&p0<1100)) return null; var dh=44330*(1-Math.pow(p/p0,0.190263)); return Math.round(dh/3); }
-var _floorRefBusy=false;
-function floorRefMaybe(acc){
+var _floorRefBusy=false, _floorWalk=[];
+function floorRefMaybe(acc,speed){
   try{
-    if(!shomerIsNative()||!(acc>0&&acc<=20)||userLat==null) return;
+    var t=performance.now(), w=_floorWalk;
+    if(!shomerIsNative()||!(acc>0&&acc<=12)||!(speed>=0.7&&speed<=3)||userLat==null){ w.length=0; return; }   /* walking pace with a sharp fix = outside, at street level. Not driving: moving air changes the reading */
+    if(w.length&&t-w[w.length-1].t>30000) w.length=0;
+    w.push({t:t,la:userLat,ln:userLng}); if(w.length>40) w.splice(1,1);
+    if(w.length<3||t-w[0].t<20000||distMeters(userLat,userLng,w[0].la,w[0].ln)<25) return;   /* a real walk, not one lucky fix by a window */
     if(typeof sosPhase!=='undefined'&&sosPhase!=='idle') return;
     var r=SS.floorRef; if(r&&(Date.now()-r.ts)<5*60000) return;
     if(_floorRefBusy) return;
     var np=shomerNativePlugin(); if(!np||typeof np.pressure!=='function') return;
     _floorRefBusy=true; var la=userLat, ln=userLng;
     np.pressure().then(function(x){ _floorRefBusy=false;
-      if(x&&x.ok&&x.hPa>300&&x.hPa<1100){ SS.floorRef={p:+(+x.hPa).toFixed(2),ts:Date.now(),lat:+(+la).toFixed(3),lng:+(+ln).toFixed(3)}; try{ saveStore(); }catch(e){} } })
+      if(x&&x.ok&&x.hPa>300&&x.hPa<1100){ SS.floorRef={p:+(+x.hPa).toFixed(2),ts:Date.now(),lat:+(+la).toFixed(5),lng:+(+ln).toFixed(5),w:1}; try{ saveStore(); }catch(e){} } })
       .catch(function(){ _floorRefBusy=false; });
   }catch(e){ _floorRefBusy=false; }
 }
 function sosFloorPrepare(){
-  window._sosFloorEst=''; window._sosFloorSent='';
+  window._sosFloorSent=''; window._sosFloorESent=null; window._sosFloorE=null; sosFloorRead();
+}
+/* read at the start and again while the SOS is on: a person who goes down to the shelter or up to the roof moves on the card too */
+function sosFloorRead(){
   try{
     if(!shomerIsNative()) return;
-    var r=SS.floorRef; if(!r||!r.p||(Date.now()-r.ts)>3*3600000) return;   /* weather moves the pressure - an old reference is worse than none */
+    var r=SS.floorRef; if(!r||!r.p||!r.w) return;
     var np=shomerNativePlugin(); if(!np||typeof np.pressure!=='function') return;
     np.pressure().then(function(x){
-      if(!x||!x.ok) return;
-      if(userLat!=null&&r.lat!=null&&distMeters(userLat,userLng,r.lat,r.lng)>400) return;
-      var n=floorsFromPressure(x.hPa,r.p); if(n==null||n<1||n>60) return;
-      window._sosFloorEst='~'+n; sosFloorPush();
+      var f=_floorFix;   /* the last GPS fix with its own accuracy and age: an old place, or a weak one, says nothing about the distance from the street */
+      if(!x||!x.ok||!f) return;
+      var g=(f.acc!=null&&f.acc<=30&&performance.now()-f.m<60000)?floorGuess(x.hPa,r,Date.now(),distMeters(f.lat,f.lng,r.lat,r.lng)+f.acc/2):null;
+      window._sosFloorE=g?{n:g.n,r:g.r,m:performance.now()}:null;
+      sosFloorPush(); sosFloorPushE();
     }).catch(function(){});
   }catch(e){}
 }
-function sosFloorValue(){ var s=''; try{ s=sosFloorSaved(userLat,userLng); }catch(e){} return s||window._sosFloorEst||''; }
+try{ setInterval(function(){ try{ if(sosRealLive()){ sosFloorRead(); sosFloorPush(); sosFloorPushE(); } }catch(e){} },45000); }catch(e){}
+/* the guess for the SHOMERs' card, which says "give or take 1": only a guess that good, and not older than 3 minutes */
+function sosFloorEst(){ var e=window._sosFloorE; return (e&&e.r===1&&performance.now()-e.m<180000)?'~'+e.n:''; }
+function sosFloorSavedNow(){ try{ if(_floorFix&&_floorFix.acc!=null&&_floorFix.acc>150) return ''; /* too rough to say "near home" */ return sosFloorSaved(userLat,userLng); }catch(e){ return ''; } }
+function sosFloorValue(){ return sosFloorSavedNow()||sosFloorEst(); }
 /* a barometer result that lands after the SOS record went out */
 function sosFloorPush(){
   try{
     if(typeof sosPhase==='undefined'||sosPhase!=='active'||window._sosPractice||!curSosId) return;
     if(typeof FB==='undefined'||!FB.ready||!FB._authReady||!FB.uid) return;
     try{ if(isReviewAccount()) return; }catch(e){}
-    var v=sosFloorValue(); if(!v||v===window._sosFloorSent) return;
-    FB.db.ref('sos/'+FB.uid).update({floor:v}).then(function(){ window._sosFloorSent=v; },function(){});
+    var v=sosFloorValue(); if(window._sosFloorSent!=null&&v===window._sosFloorSent) return;   /* unknown after a restart: said once again */
+    FB.db.ref('sos/'+FB.uid).update({floor:v||null}).then(   /* left the building: the old floor goes, it must not follow him down the street */
+      function(){ window._sosFloorSent=v; sosFloorWipe(); },function(){});
+  }catch(e){}
+}
+/* a floor that was still on its way when "Stop" was pressed: the apartment must not stay on a finished SOS */
+function sosFloorWipe(){ try{ if(sosPhase==='active'&&curSosId) return; /* still live, or a newer SOS, which writes its own floor */ FB.db.ref('sos/'+FB.uid).update({floor:null,floorE:null}).catch(function(){}); }catch(e){} }
+/* saved floor AND a guess: both are shown, the saved one never hides that the phone measured something else (he is in the shelter, not at home).
+   Its own write, so if the database doesn't take it the SOS itself is not touched */
+function sosFloorPushE(){
+  try{
+    if(typeof sosPhase==='undefined'||sosPhase!=='active'||window._sosPractice||!curSosId||typeof FB==='undefined'||!FB.ready||!FB._authReady||!FB.uid) return;
+    try{ if(isReviewAccount()) return; }catch(e){}
+    var v=sosFloorSavedNow()?sosFloorEst():''; if(window._sosFloorESent!=null&&v===window._sosFloorESent) return;
+    FB.db.ref('sos/'+FB.uid+'/floorE').set(v||null).then(function(){ window._sosFloorESent=v; sosFloorWipe(); },function(){});
   }catch(e){}
 }
 /* what the SHOMER sees on the SOS card */
 function sosFloorText(f){
+  if(f==='?') return smpT('הקומה לא ידועה, כדאי לשאול','Floor not known, ask them','الطابق غير معروف، يُستحسن السؤال');   /* their SOS record is here and holds no floor: say so, don't leave a gap that reads as street level */
+  if(typeof f==='string'&&f.indexOf('&')>0) return f.split('&').map(sosFloorText).filter(Boolean).join(' · ');
   if(typeof f!=='string'||!f||f.length>20) return '';
-  if(f.charAt(0)==='~'){ var n=f.slice(1); if(!/^-?\d{1,2}$/.test(n)) return ''; return smpT('קומה ~','Floor ~','الطابق ~')+n+' (±1)'; }
+  if(f.charAt(0)==='~'){ var n=f.slice(1); if(!/^-?\d{1,2}$/.test(n)) return ''; n=+n; return smpT('הערכה: ','Estimate: ','تقدير: ')+(n===0?smpT('בערך בגובה הרחוב','about street level','تقريبًا بمستوى الشارع'):n>0?smpT('בערך קומה ','about floor ','الطابق ~')+n:smpT('בערך '+(n===-1?'קומה אחת':(-n)+' קומות')+' מתחת לרחוב','about '+(-n)+(n===-1?' floor':' floors')+' below the street','~'+(-n)+' تحت مستوى الشارع'))+' (±1)'; }
   var fl='', ap='';
   f.split('|').forEach(function(p){ if(p.indexOf('f:')===0) fl=p.slice(2); else if(p.indexOf('a:')===0) ap=p.slice(2); });
-  var out=[]; if(fl) out.push(smpT('קומה ','Floor ','الطابق ')+fl); if(ap) out.push(smpT('דירה ','Apt ','شقة ')+ap);
-  return out.join(' · ');
+  var out=[]; if(fl) out.push(smpT('קומה ','Floor ','الطابق ')+'\u200e'+fl); if(ap) out.push(smpT('דירה ','Apt ','شقة ')+'\u200e'+ap);
+  return out.length?out.join(' · ')+smpT(' (שמור מראש)',' (saved earlier)',' (محفوظ مسبقًا)'):'';   /* where he lives or works near this point, not proof of where he stands */
 }
 function sosIncomingFloorSync(puid){
   var t=''; try{ t=sosFloorText(((typeof SOSBUS!=='undefined'&&SOSBUS.floor)||{})[puid]||''); }catch(e){}
-  try{ var c=document.getElementById('in-sos-'+puid), el=c&&c.querySelector('.in-sos-fl'); if(el){ el.textContent=t?('🏢 '+t):''; el.hidden=!t; } }catch(e){}
+  try{ var c=document.getElementById('in-sos-'+puid), el=c&&c.querySelector('.in-sos-fl'); if(el){ el.textContent=t?('🏢 '+t):''; el.hidden=!t; el.classList.toggle('unk',(SOSBUS.floor||{})[puid]==='?'); } }catch(e){}
   try{ var tk=document.getElementById('sos-tko'); if(tk&&tk.classList.contains('on')&&tk.getAttribute('data-key')==='p:'+puid){ var f=tk.querySelector('.tk-fl'); if(f){ f.textContent=t?('🏢 '+t):''; f.hidden=!t; } } }catch(e){}   /* the full-screen alert too */
 }
 
@@ -21411,7 +21456,7 @@ function placeRender(keepInputs){
 }
 </script>
 
-<script src="native-bridge.js?v=351"></script>
+<script src="native-bridge.js?v=483"></script>
 <script src="danger-zones.js?v=452"></script>
 <script src="ev-dedupe.js?v=461"></script>
 <script src="cpr4f.js?v=469"></script>
