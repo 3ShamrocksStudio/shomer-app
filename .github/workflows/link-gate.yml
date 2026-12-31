@@ -1,0 +1,49 @@
+# Two phones are "connected" only when both sides are. These checks play a father and a son on simulated phones against a database
+# emulator on this machine (nothing reaches the live service) and must all pass, in three languages, before a version can go live:
+#   1. push the finished version to a branch named release/<version>  2. this runs, and only if everything passes it adds tools/ft/link-pass.json
+#   (the fingerprint of exactly that app file)  3. tools/3s-guard.js refuses a push of any app file without its fingerprint.
+# It runs once more on main after every release. (c) 2026 3Shamrocks Studio (Dave Markovich). All rights reserved.
+name: Links gate
+on:
+  push:
+    branches: ['release/**', main]
+    paths: ['shomer.html', 'database.rules.json', 'tools/ft/**', '.github/workflows/link-gate.yml']
+permissions: { contents: read }
+jobs:
+  links:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    strategy: { fail-fast: false, matrix: { lang: [he, en, ar], part: ["1/3", "2/3", "3/3"] } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Browser, emulator, libraries, then the wall
+        run: |
+          pip install -q playwright; python3 -m playwright install --with-deps chromium >/dev/null
+          mkdir -p /tmp/sdk; cd /tmp/sdk
+          curl -sSfo /tmp/db.jar https://storage.googleapis.com/firebase-preview-drop/emulator/firebase-database-emulator-v4.11.2.jar
+          for f in app auth; do curl -sSfO https://www.gstatic.com/firebasejs/10.12.2/firebase-$f-compat.js; done
+          for f in js css; do curl -sSfO https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.$f; done
+          cd "$GITHUB_WORKSPACE"; if [ "$GITHUB_REF_NAME" = main ]; then OLD="${{ github.event.before }}"; else OLD=origin/main; fi; git show "$OLD:shomer.html" > shomer-old.html
+          bash .github/demo/netwall.sh on; bash .github/demo/netwall.sh check
+          (java -jar /tmp/db.jar --port 9000 >/tmp/emu.log 2>&1 &); sleep 8
+          curl -s -X PUT -H "Authorization: Bearer owner" --data-binary @database.rules.json http://127.0.0.1:9000/.settings/rules.json; echo
+      - name: Linked on both sides, or not
+        env: { FT_PART: "${{ matrix.part }}" }
+        run: |
+          python3 -u tools/ft/link.py ${{ matrix.lang }} 2>&1 | tee /tmp/log | grep -v '^PASS' || true
+          bash .github/demo/netwall.sh report | tee /tmp/wall
+          grep -q "THROUGH 0" /tmp/wall && grep -Eq '^TOTAL LINK .*: [0-9]+ passed, 0 failed$' /tmp/log && [ "$(grep -c '^PASS' /tmp/log)" -ge 30 ] || { echo "::error::A link check failed: this version must not go live."; exit 1; }
+  stamp:
+    needs: links
+    if: startsWith(github.ref_name,'release/')
+    runs-on: ubuntu-24.04
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - name: The fingerprint of the version that passed
+        run: |
+          node tools/3s-guard.js --link-stamp "$GITHUB_RUN_ID"
+          git config user.name Claude; git config user.email noreply@anthropic.com
+          git add tools/ft/link-pass.json; git diff --cached --quiet || { git commit -qm "Link checks passed for this version"; git push -q origin HEAD:"$GITHUB_REF_NAME"; }
+          cat tools/ft/link-pass.json
