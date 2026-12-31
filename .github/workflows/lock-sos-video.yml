@@ -6,7 +6,7 @@ name: Play review video, lock-screen SOS (emulator, nothing sent)
 # phone: one power press + shake (emulator accelerometer) opens the 10 s countdown, Cancel closes it; a tap on the
 # lock-screen notification does the same. No SOS can reach anyone: triggerSOS is a counter, the test wall refuses
 # the live service for the whole run, and this phone has no SHOMERs. The film is printed into the log as base64
-# (VIDB64 lines). Two audio routes are tried side by side (pulse null sink, emulator wav driver).
+# (VIDB64 lines). The emulator plays into a silent sound sink that is recorded (two ways to reach it, side by side).
 # (c) 2026 3Shamrocks Studio (Dave Markovich). All rights reserved.
 on:
   push:
@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        audio: [pulse, wav]
+        audio: [unix, tcp]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -59,24 +59,27 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - run: pip install websocket-client pillow
-      - name: Tools (ffmpeg, and the audio sink for the pulse route)
+      - name: Tools (ffmpeg, and a sound sink the emulator plays into)
         run: |
           mkdir -p video-out
           sudo apt-get update -qq
-          if [ "${{ matrix.audio }}" = pulse ]; then
-            sudo apt-get install -y -qq ffmpeg pulseaudio pulseaudio-utils
-            pulseaudio --start --exit-idle-time=-1 || true; sleep 2
-            pactl load-module module-null-sink sink_name=shomer; pactl set-default-sink shomer; pactl info | head -20
+          sudo apt-get install -y -qq ffmpeg pulseaudio pulseaudio-utils
+          pulseaudio --start --exit-idle-time=-1 || true; sleep 2
+          pactl load-module module-null-sink sink_name=shomer; pactl set-default-sink shomer
+          if [ "${{ matrix.audio }}" = unix ]; then
+            pactl load-module module-native-protocol-unix auth-anonymous=1 socket=/tmp/pulse-shomer
+            echo "PULSE_SERVER=unix:/tmp/pulse-shomer" >> "$GITHUB_ENV"
           else
-            which ffmpeg || sudo apt-get install -y -qq ffmpeg
+            pactl load-module module-native-protocol-tcp auth-anonymous=1 listen=127.0.0.1 port=4713
+            echo "PULSE_SERVER=tcp:127.0.0.1:4713" >> "$GITHUB_ENV"
           fi
+          pactl info | head -12
       - name: Cut the live service off, for the whole run
         run: bash .github/demo/netwall.sh on
       - name: Film on the emulator
         env:
           AUDIO: ${{ matrix.audio }}
-          QEMU_AUDIO_DRV: ${{ matrix.audio == 'pulse' && 'pa' || 'wav' }}
-          QEMU_WAV_PATH: ${{ github.workspace }}/video-out/emu.wav
+          QEMU_AUDIO_DRV: pa
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34

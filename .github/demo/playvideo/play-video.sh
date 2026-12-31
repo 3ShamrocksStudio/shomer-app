@@ -37,7 +37,8 @@ tapEl(){ local id=$1 cond=$2; read X Y IH <<< "$(py rect $id | tail -1)"
   [ "$(py is "$cond" | tail -1)" = true ] && return 0
   log "tap on $id missed: script click"; py click $id; sleep 1; }
 # the "Need help? Tap here" notification and the practice notification are ours; everything else is snoozed for the video
-quiet(){ adb shell dumpsys notification --noredact | grep -oE 'key=[^ ]+' | sed 's/key=//' | sort -u | grep -v "|$P|" | while read k; do adb shell cmd notification snooze --for 3600000 "$k" >/dev/null 2>&1; done; }
+quiet(){ adb shell dumpsys notification --noredact | grep -oE 'key=[0-9]+\|[^ ,:]+' | sed 's/key=//' | sort -u | grep -v "|$P|" | while read k; do log "snooze $k: $(adb shell cmd notification snooze --for 3600000 "'$k'" < /dev/null 2>&1 | head -2 | tr '\n' ' ')"; done
+  adb shell cmd notification snoozed 2>&1 | head -5 | tee -a $OUT/steps.log; }
 # shake until the countdown (or the practice hit) is there, like a hand: at most 7 s
 shakeUntil(){ python3 -u $D/shake.py 7 >> $OUT/shake.log 2>&1 & local S=$!; waitlog "$1" 16; local r=$?; kill $S 2>/dev/null; wait $S 2>/dev/null
   python3 - <<'PY' >/dev/null 2>&1
@@ -65,20 +66,20 @@ adb shell appops set $P USE_FULL_SCREEN_INTENT allow
 adb shell appops set $P SYSTEM_ALERT_WINDOW allow
 adb shell dumpsys deviceidle whitelist +$P
 adb shell am start -n $P/.MainActivity; for i in 1 2 3 4; do sleep 8; reup; done
-py setup; sleep 3; py setup
+py setup; sleep 12; py after; sleep 3; py after
 py info
 adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard
 dump app; read a b WVTOP <<< "$(center app 'android.webkit.WebView' $P)"; WVTOP=${WVTOP:-0}; log "webview top $WVTOP"
 py openset; sleep 2; quiet; shot 00-setup
 
 # audio, for the whole film (pulse job: the null sink's monitor)
-if [ "$AUDIO" = pulse ]; then mark "audio start"; parec -d shomer.monitor --format=s16le --rate=48000 --channels=2 > $OUT/audio.raw 2>$OUT/parec.err & AUD=$!; fi
+if [ -n "$PULSE_SERVER" ]; then mark "audio start"; parec -d shomer.monitor --format=s16le --rate=48000 --channels=2 > $OUT/audio.raw 2>$OUT/parec.err & AUD=$!; fi
 lc
 
 # part 1: Settings > Safety & SOS, then the practice (3 tries, nothing is sent)
 recStart part1
 py openset; sleep 3.5; shot 01-settings; mark "settings shown"
-tapEl pwr-tog "!!document.getElementById('vol-test')"; sleep 4; shot 02-practice; py info; mark "practice card"
+quiet; tapEl pwr-tog "!!document.getElementById('vol-test')"; sleep 4; shot 02-practice; py info; mark "practice card"
 for k in 1 2 3; do
   lc; mark "try $k"; off 2; press; sleep 0.7
   shakeUntil "practice\) detected" && log "try $k felt" || log "try $k NOT felt"
@@ -94,15 +95,15 @@ recStart part2
 adb shell cmd statusbar expand-notifications; sleep 4; shot 06-notification; mark "notification shown"
 adb shell cmd statusbar collapse; sleep 1.5
 adb shell locksettings set-pin 1234
-lc; mark "lock"; off 5; press; sleep 0.8; mark "power pressed"
+lc; quiet; mark "lock"; off 5; press; sleep 0.8; mark "power pressed"
 shakeUntil "countdown start|notification countdown start" && log "countdown opened by power + shake" || log "power + shake: NO countdown"
-mark "countdown A"; sleep 1.5; shot 07-countdown-A; sleep 2.5
+mark "countdown A"; sleep 2.5; shot 07-countdown-A; sleep 1.5
 tapCancel; waitlog "cancelled at" 8 || { sleep 1; tapCancel; waitlog "cancelled at" 8; }; mark "cancel A"; sleep 3; shot 08-after-cancel-A
 # the lock-screen notification: "Need help? Tap here"
 lc; adb shell input keyevent KEYCODE_WAKEUP; sleep 1.5
 dump lock; XY=$(center lock 'Need help\? Tap here' com.android.systemui); log "entry at: $XY"
 if [ -n "$XY" ]; then set -- $XY; mark "entry tap"; adb shell input tap $1 $2; fi
-waitlog "countdown start" 10; mark "countdown B"; sleep 1.5; shot 09-countdown-B; sleep 2
+waitlog "countdown start" 10; mark "countdown B"; sleep 2.5; shot 09-countdown-B; sleep 1
 tapCancel; waitlog "cancelled at" 8 || { sleep 1; tapCancel; waitlog "cancelled at" 8; }; mark "cancel B"; sleep 3; shot 10-after-cancel-B
 recStop part2
 [ -n "$AUD" ] && { kill -INT $AUD; sleep 1; mark "audio stop"; }
