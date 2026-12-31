@@ -14,7 +14,7 @@ jobs:
     timeout-minutes: 30
     strategy:
       fail-fast: false
-      matrix: { lang: [he, en, ar], src: [next], part: [1, 2] }
+      matrix: { lang: [he, en, ar], src: [live], part: [1, 2] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -72,7 +72,7 @@ jobs:
     timeout-minutes: 45
     strategy:
       fail-fast: false
-      matrix: { lang: [he, en, ar], dev: [android, iphone], src: [next] }
+      matrix: { lang: [he, en, ar], dev: [android, iphone], src: [live] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -83,7 +83,7 @@ jobs:
       - name: Every screen, every button
         env: { FT_ROOT: _live, FT_OUT: out }
         run: |
-          FT_ONLY="${{ contains(github.event.head_commit.message,'[sosonly]') && 'sos-before-auto,sos-active,sos-active-map,sos-countdown,sos-received,arrival-reminder,map' || '' }}" python3 -u tools/ft/crawl.py ${{ matrix.lang }} ${{ matrix.dev }} 2>&1 | tee /tmp/log | grep -v '^PASS' || true
+          FT_ONLY="${{ contains(github.event.head_commit.message,'[sosonly]') && 'sos-before-auto,sos-active,sos-active-map,sos-countdown,sos-received,guide-cpr,simple-mode,map' || '' }}" python3 -u tools/ft/crawl.py ${{ matrix.lang }} ${{ matrix.dev }} 2>&1 | tee /tmp/log | grep -v '^PASS' || true
           echo "=== $(grep -c '^PASS' /tmp/log) passed"; bash .github/demo/netwall.sh report
       - *pics
   board:
@@ -129,7 +129,7 @@ jobs:
     timeout-minutes: 25
     strategy:
       fail-fast: false
-      matrix: { lang: [he, en, ar], src: [next] }
+      matrix: { lang: [he, en, ar], src: [live] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -147,7 +147,7 @@ jobs:
     timeout-minutes: 25
     strategy:
       fail-fast: false
-      matrix: { lang: [he, en, ar], dev: [android, iphone], src: [next] }
+      matrix: { lang: [he, en, ar], dev: [android, iphone], src: [live] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
