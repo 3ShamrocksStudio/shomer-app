@@ -8,7 +8,7 @@
 // (a) uses network-first for navigations so a stale shell can never trap the
 // user, and (b) deletes every cache it does not own on activate.
 
-const CACHE_NAME = 'shomer-ctapad-cache-v482';   // 31 Dec: first aid, CPR step 1 and the fainting breathing check show icons; spelling fix (v479 to v481 are taken by other branches)
+const CACHE_NAME = 'shomer-ctapad-cache-v483';   // 31 Dec: full test fixes (stop and SOS survive a lost connection, check-in really alerts), with the v482 first-aid icons
 // Derived from CACHE_NAME so the two can never drift apart (a hard-coded 'v247' made every
 // page load think its worker was stale and fire a self-heal reload mid-connect).
 const SW_VERSION = CACHE_NAME.replace(/^.*-(v\d+)$/, '$1');
