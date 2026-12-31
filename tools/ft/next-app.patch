@@ -90,7 +90,7 @@ index 51e2e85..09c512b 100644
  <h2>تحذير المنطقة الخطرة (مشاركة اختيارية)</h2>
  <p>عندما يكون التطبيق مفتوحًا وتدخلون منطقة يُمنع دخولها بحسب تصنيف رسمي (حاليًا المنطقة (أ) ومنطقة H1 في الخليل)، يظهر تحذير. يتم الفحص في الهاتف فقط ولا يُرسل شيء. فقط إذا شغّلتم "إبلاغ حُرّاسي" في الإعدادات (متوقف افتراضيًا): يتلقى الحُرّاس الذين ربطتموهم تنبيهًا باسمكم واسم المنطقة (سجلّ قصير يقرؤه تطبيق SH✡MER لديهم، مثل إنذار SOS) عند الدخول وعند الخروج، ويُضاف موقعكم المباشر (مقرّبًا إلى نحو 11 مترًا) إلى سجل الحضور الخاص الذي يقرؤونه هم فقط، حتى تخرجوا من المنطقة أو لمدة ساعتين، أيهما أسبق. لا يصل ذلك أبدًا إلى اللوحة العامة.</p>
 diff --git a/shomer.html b/shomer.html
-index 60c2675..2342eb5 100644
+index 60c2675..40ed6ec 100644
 --- a/shomer.html
 +++ b/shomer.html
 @@ -616,7 +616,7 @@ body.sheet-open #loc-bar{display:none;}   /* v471: "location is off" never cover
@@ -1422,7 +1422,7 @@ index 60c2675..2342eb5 100644
 +/* [what happened, what to do] */
 +function sosTruthTx(t){ var he=currentLang==='he', ar=currentLang==='ar', e=sosEmNums(), n=t.n;
 +  if(t.k==='practice') return he?['תרגול: אף אחד לא קיבל התראה','לסיום לחצו "עצור - אני בסדר".']:ar?['تمرين: لم يُبلَّغ أحد','للإنهاء اضغطوا "أوقف - أنا بخير".']:['Practice: nobody was notified','Tap "Stop - I\'m OK" to end it.'];
-+  var np=!_myPos()&&(t.k==='sent'||t.k==='coming'), npx=!np?'':he?'המיקום שלך עוד לא ידוע. התקשרו אליהם ואמרו איפה אתם.':ar?'موقعكم غير معروف بعد. اتصلوا بهم وقولوا أين أنتم.':'Your location is not known yet. Call them and say where you are.';
++  var np=!_myPos()&&(t.k==='sent'||t.k==='coming'), npx=!np?'':he?'אין עדיין מיקום, אמרו להם איפה אתם.':ar?'لا موقع بعد، أخبروهم أين أنتم.':'No location yet, tell them where you are.';
 +  if(t.k==='coming') return [sosComingTx(t.r), t.who.join(' · ')+(np?(t.who.length?'. ':'')+npx:'')];
 +  if(t.k==='none') return he?['לא נשלחה התרעה לאף שומר','התקשרו '+e+' עכשיו.']:ar?['لم يُنبَّه أي حارس','اتصلوا بـ '+e+' الآن.']:['No SHOMER was alerted','Call '+e+' now.'];
 +  if(t.k==='wait') return he?['ה-SOS עוד לא נשלח','אין חיבור, מנסים שוב. התקשרו '+e+' עכשיו.']:ar?['لم يُرسَل SOS بعد','لا اتصال، نحاول مجددًا. اتصلوا بـ '+e+' الآن.']:['Your SOS has not been sent yet','No connection, trying again. Call '+e+' now.'];
@@ -1703,7 +1703,7 @@ index 60c2675..2342eb5 100644
 +  delete SOSBUS.mine[puid]; if(SOSBUS.floor) delete SOSBUS.floor[puid];   /* the next SOS may be somewhere else */ try{updBdg();}catch(e){}
    try{ var _sc=document.getElementById('sh-circles'); if(_sc&&_sc.classList.contains('open')) renderCircles(); }catch(e){}
    var el=document.getElementById('in-sos-'+puid); if(el) el.remove();
-+  try{ if(SS.rpFor===puid){ delete SS.rpFor; saveStore(); clearInterval(_rpTrackT); _rpTrackT=null; busWrite('rp_'+FB.uid,{fromUid:FB.uid,ts:Date.now(),name:packSOS(false,'',null,null,'')}); } }catch(e){}   /* I was on my way to this one, and it is over: my answer must not stand for their next SOS */
++  try{ if(SS.rpFor===puid) setTimeout(function(){ try{ if(SS.rpFor!==puid||SOSBUS.mine[puid]||!FB._authReady) return; delete SS.rpFor; saveStore(); clearInterval(_rpTrackT); _rpTrackT=null; busWrite('rp_'+FB.uid,{fromUid:FB.uid,ts:Date.now(),name:packSOS(false,'',null,null,'')}); }catch(e){} },6000); }catch(e){}   /* I was on my way to this one, and it is over: my answer must not stand for their next SOS */
    try{ if(respTarget&&respTarget.key==='sos:'+puid) stopResponderNav(); }catch(e){}   /* their SOS ended - route goes with it */
  }
  /* v348: an SOS sent before the sender had GPS reaches the guardian with no location. The card says
@@ -1855,7 +1855,7 @@ index 60c2675..2342eb5 100644
 +  if(!_sosGaT) _sosGaT=setInterval(function(){ var g=SS.sosGa; if(sosPhase!=='active'||!g||!g.left||!g.left.length){ clearInterval(_sosGaT); _sosGaT=null; return; } sosGaSend(); },12000);
 +  if(_sosGaBusy||!FB.ready||!FB._authReady) return;
 +  _sosGaBusy=true; var left=[], got={};
-+  Promise.all(G.left.map(function(uid){ return gaWrite(uid,{name:gaMyName(),ts:Date.now(),level:'alarm',id:G.id}).then(function(){ got[uid]=G.id; },function(e){ if(!e||(e.code!=='PERMISSION_DENIED'&&e.code!=='unauthenticated')){ left.push(uid); return; }
++  Promise.all(G.left.map(function(uid){ return gaWrite(uid,{name:gaMyName(),ts:Date.now(),level:'alarm',id:G.id}).then(function(){ got[uid]=G.id; if(G.no) G.no=G.no.filter(function(u){ return u!==uid; }); },function(e){ if(!e||(e.code!=='PERMISSION_DENIED'&&e.code!=='unauthenticated')){ left.push(uid); return; }
 +      return fbRestGet('sos/'+FB.uid).then(function(){ G.no=(G.no||[]).filter(function(u){ return u!==uid; }).concat(uid); setTimeout(sosTruthPaint,0); if(!sosReachCount()&&sosPhase==='active'&&G.s===curSosId&&!window._sosSilent) sosStripNone(); },function(){ left.push(uid); }); }); })).then(function(){ _sosGaBusy=false;   /* refused while my sign-in works = they unlinked; refused without a sign-in = try again */
 +    G.left=G.again?G.to.slice():left; G.again=0;
 +    if(SS.sosGa===G){ if(SS.sosStop&&SS.sosStop.ga) Object.keys(got).forEach(function(u){ delete SS.sosStop.ga[u]; }); try{ saveStore(); }catch(e){} return; }   /* this alarm took the place of an older one there */
@@ -1976,7 +1976,7 @@ index 60c2675..2342eb5 100644
  #circ-members .cm-card.open .cm-main{flex-wrap:wrap}
  #circ-members .cm-card.open .cm-status{max-width:100%}
  #circ-members .cm-chev{flex:0 0 auto;display:inline-flex;align-items:center;color:var(--tx3);
-@@ -20558,8 +20895,36 @@ body.simple-on.smp-mapv .evp-pin{transform:scale(1.35)}
+@@ -20558,8 +20895,41 @@ body.simple-on.smp-mapv .evp-pin{transform:scale(1.35)}
  .smp-sos b{font-size:68px;font-weight:900;line-height:1;letter-spacing:2px}
  .smp-sos span{font-size:22px;font-weight:800}
  /* v447: the SOS button never changes colour (Dave's rule) - the orange "active" fill is gone.
@@ -1998,10 +1998,15 @@ index 60c2675..2342eb5 100644
 +body.simple-on .strobe-stop{min-height:64px;font-size:22px}
 +body.simple-on .strobe-min{font-size:18px;min-height:44px;margin-top:6px}
 +@media(max-height:760px){body.simple-on .strobe-shield{display:none}}
++@media(max-height:700px){body.simple-on .sos-strobe{align-items:flex-start;padding-top:calc(env(safe-area-inset-top,0px) + 12px)} body.simple-on .strobe-sos{font-size:50px} body.simple-on .strobe-panel{padding:14px 14px 12px} body.simple-on .strobe-do{font-size:20px} body.simple-on .strobe-stop{margin-top:12px}}
 +.smp-live b,.smp-live span,.strobe-sub,.strobe-do{text-wrap:balance}
 +/* while an SOS is on, this screen holds three things: the button, what happened, and the call. The small notices repeat it and lay over the button. */
 +#simple-home.live .smp-ok,#simple-home.live .smp-st,#simple-home.live .smp-map,#simple-home.live .smp-add{display:none}
 +.smp-sos{flex-shrink:0}
++body.simple-on .sheet:not(.open){box-shadow:none}   /* the closed screens below threw a black shade over the lowest button */
++body.simple-on #sos-restore-bar{width:calc(100vw - 20px);max-width:420px}
++body.simple-on #sos-restore-bar .nudge-tx{font-size:21px!important;opacity:1!important}
++body.simple-on #sos-restore-bar .nudge-cta{font-size:21px;min-height:62px}
 +body.simple-on.sos-live #toasts,body.simple-on .help-bar{display:none}
 +body.simple-on .sos-cd-sub{font-size:18px} body.simple-on #sos-cd-cancel{font-size:22px;min-height:64px}
 +body.strobe-on #callpol-bar:not(.big){top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);transform:translateX(-50%);animation:none;padding-top:20px;padding-bottom:14px;gap:9px}
@@ -2014,7 +2019,7 @@ index 60c2675..2342eb5 100644
  .smp-line{text-align:center;font-size:20px;font-weight:700;color:#E8EEFA}
  .smp-ok{min-height:76px;border-radius:18px;border:0;background:#0E8840;color:#fff;font:inherit;font-size:28px;font-weight:900;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,.35)}
  .smp-ok.done{background:#0B6B33}
-@@ -20599,7 +20964,8 @@ body.simple-on #sh-set .sh-ttl{font-size:24px}
+@@ -20599,7 +20969,8 @@ body.simple-on #sh-set .sh-ttl{font-size:24px}
  .smp-pl-in input{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid rgba(201,168,76,.35);background:rgba(255,255,255,.04);color:inherit;font:inherit;font-size:16px}
  /* the guardian's SOS card: floor line */
  .in-sos-fl{display:inline-block;font-size:15px;font-weight:900;color:#fff;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.4);border-radius:10px;padding:5px 10px;margin:-4px 0 10px}
@@ -2024,7 +2029,7 @@ index 60c2675..2342eb5 100644
  </style>
  
  <div id="simple-home" role="main" aria-hidden="true" aria-label="SH✡MER">
-@@ -20608,6 +20974,7 @@ body.simple-on #sh-set .sh-ttl{font-size:24px}
+@@ -20608,6 +20979,7 @@ body.simple-on #sh-set .sh-ttl{font-size:24px}
    <button type="button" class="smp-set" onclick="simpleOpenSettings()" data-he="הגדרות" data-en="Settings" data-ar="الإعدادات">הגדרות</button>
   </div>
   <button type="button" class="smp-sos" id="smp-sos" onclick="simpleSosTap()" aria-label="SOS"><b>SOS</b><span id="smp-sos-sub">לחצו לעזרה</span></button>
@@ -2032,7 +2037,7 @@ index 60c2675..2342eb5 100644
   <div class="smp-line" id="smp-shake"></div>
   <button type="button" class="smp-ok" id="smp-ok" onclick="simpleOkTap()">✓ אני בסדר</button>
   <div class="smp-st" id="smp-ok-st" aria-live="polite"></div>
-@@ -20843,8 +21210,15 @@ function simpleOpenPlaces(){
+@@ -20843,8 +21215,15 @@ function simpleOpenPlaces(){
  function smpGuardians(){ return (SS.circleMembers||[]).filter(function(m){ return m&&!m.pending&&!m.demo; }); }
  function smpGuardianUids(){ var out=[]; smpGuardians().forEach(function(m){ if(m.partnerUid&&out.indexOf(m.partnerUid)<0) out.push(m.partnerUid); }); return out; }
  function smpFirstCallable(){ return smpGuardians().filter(function(m){ return !!(m.phoneCanon||m.ph); })[0]||null; }
@@ -2049,7 +2054,7 @@ index 60c2675..2342eb5 100644
    if(g){ var n=g.phoneCanon?('+'+String(g.phoneCanon).replace(/\D/g,'')):String(g.ph||'').replace(/[^\d+]/g,''); if(n.replace(/\D/g,'').length>=6){ location.href='tel:'+n; return; } }
    try{ callNum(ambulanceNum()); }catch(e){}
  }
-@@ -20854,9 +21228,10 @@ function simpleSosTap(){ try{ onSosTap(); }catch(e){} setTimeout(simpleRender,60
+@@ -20854,9 +21233,10 @@ function simpleSosTap(){ try{ onSosTap(); }catch(e){} setTimeout(simpleRender,60
  function simpleRender(){
    if(!smpEl('simple-home')) return;
    var st=smpState(), d=smpDay();
@@ -2062,7 +2067,7 @@ index 60c2675..2342eb5 100644
      :phase==='countdown'?smpT('לחצו לביטול','Tap to cancel','اضغطوا للإلغاء'):smpT('לחצו לעזרה','Tap for help','اضغطوا للمساعدة'));
    if(sb) sb.setAttribute('aria-label','SOS - '+(smpEl('smp-sos-sub')||{}).textContent);
    /* v379: and only where it can actually run - the gate needs the Android app's button signals. */
-@@ -20872,7 +21247,7 @@ function simpleRender(){
+@@ -20872,7 +21252,7 @@ function simpleRender(){
      :st.missDay===d?smpT('השומרים קיבלו הודעה עדינה. לחצו כדי להרגיע אותם.','Your SHOMERs got a gentle message. Tap to reassure them.','تلقّى حُرّاسكم رسالة لطيفة. اضغطوا لطمأنتهم.')
      :hasG?smpT('לחצו פעם ביום, עד '+hh+'. אם לא, השומרים יקבלו הודעה עדינה.','Tap once a day, by '+hh+'. If not, your SHOMERs get a gentle message.','اضغطوا مرة يوميًا قبل '+hh+'. وإلا يتلقى حُرّاسكم رسالة لطيفة.')
      :smpT('הוסיפו שומרים כדי שיקבלו הודעה אם לא תלחצו.','Add a SHOMER so they hear from us if you do not tap.','أضيفوا حارسًا ليتلقى رسالة إن لم تضغطوا.'));
@@ -2071,7 +2076,7 @@ index 60c2675..2342eb5 100644
    if(call){ var amb=''; try{ amb=ambulanceNum(); }catch(e){ amb='101'; }
      call.textContent='📞 '+(g?smpT('להתקשר ל','Call ','اتصال بـ')+(g.name||smpT('שומרים שלכם','your SHOMER','حارسكم')):smpT('חיוג לאמבולנס ','Call an ambulance ','اتصال بالإسعاف ')+amb); }
    var add=smpEl('smp-add'); if(add){ add.hidden=smpGuardians().length>0; add.textContent='+ '+smpT('הוספת שומרים (בני משפחה)','Add a SHOMER (a family member)','إضافة حارس (من العائلة)'); }
-@@ -20894,13 +21269,17 @@ function simpleOkTap(){
+@@ -20894,13 +21274,17 @@ function simpleOkTap(){
  function smpNotify(kind){
    if(typeof FB==='undefined'||!FB.ready||!FB._authReady||!FB.uid) return null;
    if(window._sosPractice) return null;
@@ -2090,7 +2095,7 @@ index 60c2675..2342eb5 100644
  }
  function simpleTick(){
    if(!simpleOn()) return;
-@@ -20924,7 +21303,8 @@ function simpleSpeakCountdown(n){
+@@ -20924,7 +21308,8 @@ function simpleSpeakCountdown(n){
    n=Math.max(1,Math.round(+n||8));
    var arU=(n>=3&&n<=10)?'ثوانٍ':'ثانية';
    window._smpSpoken={n:n,ts:Date.now()};
@@ -2100,7 +2105,7 @@ index 60c2675..2342eb5 100644
  }
  function simpleHush(){ if(!simpleOn()) return; try{ fcHush(); }catch(e){} }
  
-@@ -20942,74 +21322,118 @@ try{ var _smpApp=document.getElementById('app'); if(_smpApp&&_smpApp.classList.c
+@@ -20942,74 +21327,118 @@ try{ var _smpApp=document.getElementById('app'); if(_smpApp&&_smpApp.classList.c
  
  /* ══ FLOOR AT SOS TIME ══
     1) Saved place: the fix is within ~80 m of Home / Work → that floor + apartment.
@@ -2245,7 +2250,7 @@ index 60c2675..2342eb5 100644
    try{ var tk=document.getElementById('sos-tko'); if(tk&&tk.classList.contains('on')&&tk.getAttribute('data-key')==='p:'+puid){ var f=tk.querySelector('.tk-fl'); if(f){ f.textContent=t?('🏢 '+t):''; f.hidden=!t; } } }catch(e){}   /* the full-screen alert too */
  }
  
-@@ -21039,12 +21463,12 @@ function placeRender(keepInputs){
+@@ -21039,12 +21468,12 @@ function placeRender(keepInputs){
  }
  </script>
  
@@ -2260,7 +2265,7 @@ index 60c2675..2342eb5 100644
  <script>/* First-aid cards: every step picture in the approved CPR step 4 style (art in fa-cards.js). (c) 2026 3Shamrocks Studio / Dave Markovich */
  (function(){ if(typeof faArt!=='function'||typeof GUIDE_ART==='undefined') return;
   Object.keys(FA_SCENES).forEach(function(c){ var A=(c==='cpr')?CPA_CPR:(GUIDE_ART[c]||(GUIDE_ART[c]=[])), g=EMERGENCY_GUIDE.find(function(x){return x.id===c;});
-@@ -21934,6 +22358,7 @@ button,[role=button],.sos-btn,.smp-sos{touch-action:manipulation;}
+@@ -21934,6 +22363,7 @@ button,[role=button],.sos-btn,.smp-sos{touch-action:manipulation;}
     var t=AL[k]; if(!t) return;
     if(!el.hasAttribute('data-alk')) el.setAttribute('data-alk',k);
     var v=tr(t); if(el.getAttribute('aria-label')!==v) el.setAttribute('aria-label',v);
@@ -2268,7 +2273,7 @@ index 60c2675..2342eb5 100644
    }catch(e){}
   }
   function nameIconButtons(root){
-@@ -21950,6 +22375,9 @@ button,[role=button],.sos-btn,.smp-sos{touch-action:manipulation;}
+@@ -21950,6 +22380,9 @@ button,[role=button],.sos-btn,.smp-sos{touch-action:manipulation;}
    root.querySelectorAll('[aria-label],[data-alk]').forEach(labelEl);
    Object.keys(IDL).forEach(function(id){ var e=D.getElementById(id); if(e&&root.contains(e)) labelEl(e); });
    nameIconButtons(root);
@@ -2408,6 +2413,46 @@ index fb1d6dc..4e3ed26 100644
          return ok
 -print(asyncio.run(main()))
 +import sys; sys.exit(0 if asyncio.run(main()) else 1)
+diff --git a/tools/e2e_simple_mode.py b/tools/e2e_simple_mode.py
+index 1419a40..651ccdb 100644
+--- a/tools/e2e_simple_mode.py
++++ b/tools/e2e_simple_mode.py
+@@ -116,7 +116,7 @@ async def run_lang(b, lang):
+     await pg.evaluate("() => { window._sosPractice = true; }")
+     await pg.click("#smp-sos"); await pg.wait_for_timeout(700)
+     sp = await pg.evaluate("() => ({spoken: window.__spoken, phase: sosPhase, smp: window._smpSpoken})")
+-    exp = {"he": "שולחים עזרה בעוד", "en": "Sending help in", "ar": "سنرسل المساعدة خلال"}[lang]
++    exp = {"he": "תרגול. אזעקה בעוד", "en": "Practice. Alarm in", "ar": "تمرين. إنذار خلال"}[lang]
+     said = sp["spoken"][0] if sp["spoken"] else {}
+     chk(f"[{tag}] SOS countdown spoken aloud (helpSay hook)", sp["phase"] == "countdown" and len(sp["spoken"]) == 1 and exp in (said.get(lang) or ""), sp)
+     await pg.screenshot(path=f"{OUT}/{tag}-5-sos-countdown.png")
+@@ -183,7 +183,7 @@ async def run_lang(b, lang):
+         const tk = document.getElementById('sos-tko'); const tf = tk && tk.querySelector('.tk-fl');
+         return {card: !!c, txt: f ? f.textContent : null, hidden: f ? f.hidden : null, tko: tk ? tk.classList.contains('on') : null, tkoTxt: tf ? tf.textContent : null};
+     }""")
+-    exp_fl = {"he": "🏢 קומה 3 · דירה 12", "en": "🏢 Floor 3 · Apt 12", "ar": "🏢 الطابق 3 · شقة 12"}[lang]
++    exp_fl = {"he": "🏢 קומה \u200e3 · דירה \u200e12 (שמור מראש)", "en": "🏢 Floor \u200e3 · Apt \u200e12 (saved earlier)", "ar": "🏢 الطابق \u200e3 · شقة \u200e12 (محفوظ مسبقًا)"}[lang]
+     chk(f"[{tag}] guardian SOS card shows floor from saved place", g.get("card") and g.get("txt") == exp_fl and g.get("hidden") is False, g)
+     chk(f"[{tag}] full-screen SOS alert shows the floor too", g.get("tko") and g.get("tkoTxt") == exp_fl, g)
+     try:
+@@ -193,7 +193,7 @@ async def run_lang(b, lang):
+     await pg.screenshot(path=f"{OUT}/{tag}-7a-guardian-fullscreen-floor.png")
+     up = await pg.evaluate("""() => { onPartnerSOS('p1', {active:true, name:'', lat:31.8981, lng:35.0105, ts:Date.now(), floor:'~3'}, 'rec');
+         return {card: document.querySelector('#in-sos-p1 .in-sos-fl').textContent, tko: document.querySelector('#sos-tko .tk-fl').textContent}; }""")
+-    exp_e = {"he": "🏢 קומה ~3 (±1)", "en": "🏢 Floor ~3 (±1)", "ar": "🏢 الطابق ~3 (±1)"}[lang]
++    exp_e = {"he": "🏢 הערכה: בערך קומה 3 (±1)", "en": "🏢 Estimate: about floor 3 (±1)", "ar": "🏢 تقدير: الطابق ~3 (±1)"}[lang]
+     chk(f"[{tag}] a later floor update (barometer) refreshes card + full-screen alert", up["card"] == exp_e and up["tko"] == exp_e, up)
+     try:
+         await pg.click("#sos-tko .tk-b", timeout=3000); await pg.wait_for_timeout(400)
+@@ -207,7 +207,7 @@ async def run_lang(b, lang):
+         const el = document.querySelector('#in-sos-p1 .in-sos-fl');
+         return {est: t1, estTko: t1k, xssImg: !!el.querySelector('img') || !!document.querySelector('#sos-tko .tk-fl img'), xss: !!window.__xss};
+     }""")
+-    exp_est = {"he": "🏢 קומה ~3 (±1)", "en": "🏢 Floor ~3 (±1)", "ar": "🏢 الطابق ~3 (±1)"}[lang]
++    exp_est = {"he": "🏢 הערכה: בערך קומה 3 (±1)", "en": "🏢 Estimate: about floor 3 (±1)", "ar": "🏢 تقدير: الطابق ~3 (±1)"}[lang]
+     chk(f"[{tag}] barometer estimate shown as '~3 (±1)'; HTML in floor is inert text", g2["est"] == exp_est and not g2["xssImg"] and not g2["xss"], g2)
+     try:
+         await pg.evaluate("() => { try{ onPartnerSOSClear('p1','rec'); }catch(e){} try{ stopAlarm(); }catch(e){} }")
 diff --git a/version.json b/version.json
 index 692b310..241ad67 100644
 --- a/version.json
