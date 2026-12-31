@@ -19443,7 +19443,7 @@ function _otpCooldown(btn,secs){
  if(_otpCoolT)clearInterval(_otpCoolT);
  var lbl=function(){btn.textContent=(he?"שליחה חוזרת בעוד ":currentLang==="ar"?"إعادة الإرسال خلال ":"Resend in ")+s+(he?" שנ׳":currentLang==="ar"?" ث":"s");};
  lbl();
- _otpCoolT=setInterval(function(){ s--; if(s<=0){clearInterval(_otpCoolT);_otpCoolT=null;btn.disabled=false;btn.textContent=he?"לא קיבלת/ה קוד? שלח/י שוב":"No code? Send again";}else lbl(); },1000);
+ _otpCoolT=setInterval(function(){ s--; if(s<=0){clearInterval(_otpCoolT);_otpCoolT=null;btn.disabled=false;btn.textContent=he?"לא קיבלת/ה קוד? שלח/י שוב":currentLang==="ar"?"لم يصل الرمز؟ أرسلوه مجددًا":"No code? Send again";}else lbl(); },1000);
 }
 /* ══ VERIFICATION RESILIENCE ══
    SMS is the least reliable channel on earth. Israeli carriers silently drop messages from
@@ -19583,7 +19583,7 @@ async function sendTwilioOTP(channel){
    if(/60203|rate.?limit|too many/i.test(errStr) || (data&&data._status===429)){
      var _ar=currentLang==='ar';
      if(statusEl)statusEl.textContent=emLocalize(he?"⏳ נשלחו יותר מדי קודים למספר הזה. נסו שוב בעוד שעה. במצב חירום חייגו 100.":_ar?"⏳ أُرسلت رموز كثيرة جدًا لهذا الرقم. حاولوا مجددًا بعد ساعة. في حالة الطوارئ اتصلوا بـ 100.":"⏳ Too many codes were sent to this number. Please try again in an hour. In an emergency, call 100.");
-     if(btn){btn.disabled=false;btn.textContent=he?"לא קיבלת/ה קוד? שלח/י שוב":"No code? Send again";}
+     if(btn){btn.disabled=false;btn.textContent=he?"לא קיבלת/ה קוד? שלח/י שוב":currentLang==="ar"?"لم يصل الرمز؟ أرسلوه مجددًا":"No code? Send again";}
      return;
    }
    var isBlocked=/60410|blocked|fraud|60605|60600|unreachable|landline|60205/i.test(errStr);
@@ -19596,12 +19596,12 @@ async function sendTwilioOTP(channel){
      return;
    }
    otpStatus(obTx('לא הצלחנו לשלוח קוד כרגע. בדקו שהמספר נכון ונסו שוב בעוד דקה.','We couldn’t send a code right now. Check the number and try again in a minute.','تعذّر إرسال رمز الآن. تأكدوا من الرقم وحاولوا مجددًا بعد دقيقة.'),'err');
-   if(btn){btn.disabled=false;btn.textContent=he?"לא קיבלת/ה קוד? שלח/י שוב":"No code? Send again";}
+   if(btn){btn.disabled=false;btn.textContent=he?"לא קיבלת/ה קוד? שלח/י שוב":currentLang==="ar"?"لم يصل الرمز؟ أرسلوه مجددًا":"No code? Send again";}
   }
  }catch(e){
   window._otpSending=false;   /* v293: a failed send must not lock "Send again" forever */
   otpStatus(obTx('❌ אין חיבור כרגע. בדקו את האינטרנט ונסו שוב. בחו״ל? נסו Wi-Fi אחר או כבו VPN.','❌ No connection right now. Check your internet and try again. Abroad? Try another Wi-Fi or turn off VPN.','❌ لا يوجد اتصال الآن. تحققوا من الإنترنت وحاولوا مجددًا. في الخارج؟ جرّبوا شبكة Wi-Fi أخرى أو أوقفوا VPN.'),'err');
-  if(btn){btn.disabled=false;btn.textContent=he?"לא קיבלת/ה קוד? שלח/י שוב":"No code? Send again";}
+  if(btn){btn.disabled=false;btn.textContent=he?"לא קיבלת/ה קוד? שלח/י שוב":currentLang==="ar"?"لم يصل الرمز؟ أرسلوه مجددًا":"No code? Send again";}
  }
 }
 
