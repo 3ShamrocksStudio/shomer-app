@@ -11684,9 +11684,9 @@ function agoTxt(ts,he){
 }
 function statusOf(m,he){
  if(m.sos)return{cls:'sos',txt:he?' SOS פעיל':' SOS active'};
- if(m.awaitConfirm) return {cls:'wait', txt: pairWaitLong(m)+(he?('הצטרפת. עוד לא מחוברים, ממתין לאישור של '+(m.name||'השולח/ת')+'. עד אז SOS ביניכם לא יגיע'):currentLang==='ar'?('انضممت. غير متصلين بعد، بانتظار تأكيد '+(m.name||'المرسل')+'. حتى ذلك الحين لن يصل SOS بينكما'):('You joined. Not connected yet, waiting for '+(m.name||'the sender')+' to confirm. Until then an SOS between you won\'t get through'))};
  var _bp=_pairOf(m), _sv=!!(m.partnerUid&&FB&&FB._pairedUids&&FB._pairedUids[m.partnerUid]);
  if(_bp&&_bp.sending&&!m.pending) return {cls:'wait', txt: gaT('עוד לא מחוברים. מסיימים את החיבור, צריך אינטרנט','غير متصلين بعد. نُكمل الاتصال، يلزم إنترنت','Not connected yet. Finishing the connection, it needs internet')};
+ if(m.awaitConfirm||(_bp&&_bp.awaitConfirm&&!m.pending)) return {cls:'wait', txt: pairWaitLong(m)+(he?('הצטרפת. עוד לא מחוברים, ממתין לאישור של '+(m.name||'השולח/ת')+'. עד אז SOS ביניכם לא יגיע'):currentLang==='ar'?('انضممت. غير متصلين بعد، بانتظار تأكيد '+(m.name||'المرسل')+'. حتى ذلك الحين لن يصل SOS بينكما'):('You joined. Not connected yet, waiting for '+(m.name||'the sender')+' to confirm. Until then an SOS between you won\'t get through'))};
  if(pairStale(m)) return {cls:'wait', txt: pairStaleTxt(m)};
  if(m.half&&!m.pending) return {cls:'half', txt: gaT('לא מחוברים יותר. SOS ביניכם לא יגיע. שלחו הזמנה חדשה','لم تعودا متصلين. لن يصل SOS بينكما. أرسل دعوة جديدة','Not connected any more. An SOS between you won\'t get through. Send a new invite')};
  /* An invite that has not been delivered is NOT "pending approval" - it is not sent. Say so. */
@@ -16644,8 +16644,7 @@ function pairRank(p){ return (!p.linked||p.pending)?0:p.half?1:p.awaitConfirm?2:
 /* one person can have more than one record (a new phone, a new invite): the row in the list always shows the best one, never a dead one */
 function sameName(a,b){ a=String(a||'').trim().toLowerCase(); b=String(b||'').trim().toLowerCase(); return !a||!b||a===b; }
 function rowPairs(m){ var P=gdState().pairs||[], own=P.filter(function(p){ return p.id===m.pairId||(m.partnerUid&&p.partnerUid===m.partnerUid); }), k=phKey(m.phoneCanon||m.ph)||phKey((own.filter(function(p){ return p.ph; })[0]||{}).ph); if(!k) return own;
-  var dead=own.length&&own.every(function(p){ return p.half||(p.partnerUid&&p.linked&&pairQuietUid(p.partnerUid,m)); });   /* a parent and a child can share one number: joined into one row only when it is the same name, or the old link is dead */
-  return P.filter(function(p){ return own.indexOf(p)>=0||(phKey(p.ph||p.phoneCanon)===k&&(dead||sameName(m.name,p.name))); }); }
+  return P.filter(function(p){ return own.indexOf(p)>=0||(phKey(p.ph||p.phoneCanon)===k&&sameName(m.name,p.name)); }); }   /* a parent and a child can share one number: one row only when it is the same name too */
 function rowSync(m){ var b=null; rowPairs(m).forEach(function(p){ if(!b||pairRank(p)>=pairRank(b)) b=p; }); if(!b) return;
   m.pairId=b.id; if(b.partnerUid||pairRank(b)===0) m.partnerUid=b.partnerUid||null; m.pending=!!b.pending; m.awaitConfirm=!!b.awaitConfirm; m.half=!!b.half&&!b.pending; }
 function pairMark(p,r){ try{
@@ -16762,7 +16761,7 @@ function ensureMemberForPair(p, cid){
   var target = valid(cid)?cid : (valid(p.cid)?p.cid : (valid(activeCircleId)?activeCircleId : list[0].id));
   m={id:genId('m'), cid:target,
      name:p.name||'', rel:'', phoneCanon:p.phoneCanon||null, registered:true,
-     partnerUid:p.partnerUid||null, pairId:p.id, pending:!!p.pending,
+     partnerUid:p.partnerUid||null, pairId:p.id, pending:!!p.pending, awaitConfirm:!!p.awaitConfirm, half:!!p.half&&!p.pending,
      emoji:'', color:p.color||palette[arr.length%palette.length],
      lat:null, lng:null, live:false, moving:false, shareTo:true, seeThem:true, sos:false};
   arr.push(m); saveStore();
