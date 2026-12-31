@@ -161,6 +161,24 @@ jobs:
           python3 -u tools/ft/first.py ${{ matrix.lang }} ${{ matrix.dev }} 2>&1 | tee /tmp/log | grep -v '^PASS' || true
           echo "=== $(grep -c '^PASS' /tmp/log) passed"; bash .github/demo/netwall.sh report
       - *pics
+  lag:
+    if: contains(github.event.head_commit.message,'[lag]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix: { src: [next, live] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: main, path: _live }
+      - run: pip install -q playwright; python3 -m playwright install --with-deps webkit >/dev/null
+      - *setup
+      - name: Smoothness of the running SOS
+        env: { FT_ROOT: _live, FT_OUT: out }
+        run: |
+          python3 -u tools/ft/lag.py ${{ matrix.src }} 2>&1 || true
+          bash .github/demo/netwall.sh report
   suites:
     if: contains(github.event.head_commit.message,'[suites]')
     runs-on: ubuntu-24.04
