@@ -17864,7 +17864,7 @@ function onPartnerSOSClear(puid, src){
   delete SOSBUS.mine[puid]; if(SOSBUS.floor) delete SOSBUS.floor[puid];   /* the next SOS may be somewhere else */ try{updBdg();}catch(e){}
   try{ var _sc=document.getElementById('sh-circles'); if(_sc&&_sc.classList.contains('open')) renderCircles(); }catch(e){}
   var el=document.getElementById('in-sos-'+puid); if(el) el.remove();
-  try{ if(SS.rpFor===puid){ delete SS.rpFor; saveStore(); clearInterval(_rpTrackT); _rpTrackT=null; busWrite('rp_'+FB.uid,{fromUid:FB.uid,ts:Date.now(),name:packSOS(false,'',null,null,'')}); } }catch(e){}   /* I was on my way to this one, and it is over: my answer must not stand for their next SOS */
+  try{ if(SS.rpFor===puid) setTimeout(function(){ try{ if(SS.rpFor!==puid||SOSBUS.mine[puid]||!FB._authReady) return; delete SS.rpFor; saveStore(); clearInterval(_rpTrackT); _rpTrackT=null; busWrite('rp_'+FB.uid,{fromUid:FB.uid,ts:Date.now(),name:packSOS(false,'',null,null,'')}); }catch(e){} },6000); }catch(e){}   /* I was on my way to this one, and it is over: my answer must not stand for their next SOS */
   try{ if(respTarget&&respTarget.key==='sos:'+puid) stopResponderNav(); }catch(e){}   /* their SOS ended - route goes with it */
 }
 /* v348: an SOS sent before the sender had GPS reaches the guardian with no location. The card says
@@ -18794,7 +18794,7 @@ function sosGaSend(){ var G=SS.sosGa; if(!G||!G.left||!G.left.length||sosPhase!=
   if(!_sosGaT) _sosGaT=setInterval(function(){ var g=SS.sosGa; if(sosPhase!=='active'||!g||!g.left||!g.left.length){ clearInterval(_sosGaT); _sosGaT=null; return; } sosGaSend(); },12000);
   if(_sosGaBusy||!FB.ready||!FB._authReady) return;
   _sosGaBusy=true; var left=[], got={};
-  Promise.all(G.left.map(function(uid){ return gaWrite(uid,{name:gaMyName(),ts:Date.now(),level:'alarm',id:G.id}).then(function(){ got[uid]=G.id; },function(e){ if(!e||(e.code!=='PERMISSION_DENIED'&&e.code!=='unauthenticated')){ left.push(uid); return; }
+  Promise.all(G.left.map(function(uid){ return gaWrite(uid,{name:gaMyName(),ts:Date.now(),level:'alarm',id:G.id}).then(function(){ got[uid]=G.id; if(G.no) G.no=G.no.filter(function(u){ return u!==uid; }); },function(e){ if(!e||(e.code!=='PERMISSION_DENIED'&&e.code!=='unauthenticated')){ left.push(uid); return; }
       return fbRestGet('sos/'+FB.uid).then(function(){ G.no=(G.no||[]).filter(function(u){ return u!==uid; }).concat(uid); setTimeout(sosTruthPaint,0); if(!sosReachCount()&&sosPhase==='active'&&G.s===curSosId&&!window._sosSilent) sosStripNone(); },function(){ left.push(uid); }); }); })).then(function(){ _sosGaBusy=false;   /* refused while my sign-in works = they unlinked; refused without a sign-in = try again */
     G.left=G.again?G.to.slice():left; G.again=0;
     if(SS.sosGa===G){ if(SS.sosStop&&SS.sosStop.ga) Object.keys(got).forEach(function(u){ delete SS.sosStop.ga[u]; }); try{ saveStore(); }catch(e){} return; }   /* this alarm took the place of an older one there */
