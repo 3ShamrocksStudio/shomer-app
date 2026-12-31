@@ -11143,7 +11143,7 @@ function toast(txt,cls,act){
  // No innerHTML for user content - toast text is from our own code only here
  const dot=document.createElement('div');dot.className='toast-dot';dot.setAttribute('aria-hidden','true');dot.style.cssText=`width:22px;height:22px;flex-shrink:0;color:${col};filter:drop-shadow(0 0 5px ${col}66)`;dot.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l7 3v5c0 5-3.4 8.5-7 10-3.6-1.5-7-5-7-10V6Z"/><path d="M9 12l2 2 3.6-4" stroke-linecap="round"/></svg>';
  const span=document.createElement('span');span.className='t-tx';span.textContent=txt;
- const xBtn=document.createElement('button');xBtn.className='t-x';xBtn.textContent='✕';xBtn.setAttribute('aria-label','סגור');xBtn.onclick=function(e){if(e)e.stopPropagation();d.remove();};
+ const xBtn=document.createElement('button');xBtn.className='t-x';xBtn.textContent='✕';xBtn.setAttribute('aria-label',currentLang==='he'?'סגור':currentLang==='ar'?'إغلاق':'Close');xBtn.onclick=function(e){if(e)e.stopPropagation();d.remove();};
  d.appendChild(dot);d.appendChild(span);
  if(typeof act==='function'){
   // The WHOLE toast is the tap target (not just the text) with a clear › affordance, so a
@@ -20038,6 +20038,9 @@ body.aed-placing #map{cursor:crosshair}
 .in-sos.acked .in-sos-h{color:#CFF7E7}
 .in-b.stand{background:rgba(0,0,0,.25)}
 .in-sos.many{animation:none;padding:10px 12px}
+/* full test 31 Dec: the close button of a notice and the small text buttons on the red cards were 15 to 19 px high - too small for a finger. Same look, bigger touch area. */
+.toast .t-x{position:relative} .toast .t-x::before{content:'';position:absolute;inset:-14px -12px}
+.sos-cd-card .ob-back,#strobe-min{position:relative} .sos-cd-card .ob-back::before,#strobe-min::before{content:'';position:absolute;inset:-14px -18px}
 .in-sos.many .in-sos-h{display:inline;margin-inline-end:8px}
 .in-sos.many .in-sos-n{display:inline;font-size:17px}
 .in-sos.many .in-sos-s,.in-sos.many .in-sos-dis,.in-sos.many .sdn{display:none}
