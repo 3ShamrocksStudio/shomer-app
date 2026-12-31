@@ -66,3 +66,40 @@ jobs:
           python3 -u tools/ft/crawl.py ${{ matrix.lang }} ${{ matrix.dev }} 2>&1 | tee /tmp/log | grep -v '^PASS' || true
           echo "=== $(grep -c '^PASS' /tmp/log) passed"; bash .github/demo/netwall.sh report
       - *pics
+  board:
+    if: contains(github.event.head_commit.message,'[board]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix: { size: [desk, wide, phone] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: main, path: _live }
+      - *setup
+      - name: Council board
+        env: { FT_ROOT: _live, FT_OUT: out }
+        run: |
+          python3 -u tools/ft/board.py ${{ matrix.size }} 2>&1 | tee /tmp/log | grep -v '^PASS' || true
+          echo "=== $(grep -c '^PASS' /tmp/log) passed"; bash .github/demo/netwall.sh report
+      - *pics
+  site:
+    if: contains(github.event.head_commit.message,'[site]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix: { size: [desk, phone] }
+    steps:
+      - uses: actions/checkout@v4
+      - run: git clone -q --depth 1 https://github.com/3ShamrocksStudio/3shamrocksstudio.github.io _site
+      - uses: actions/checkout@v4
+        with: { ref: main, path: _live }
+      - *setup
+      - name: Command page and demo
+        env: { FT_SITE: _site, FT_OUT: out }
+        run: |
+          python3 -u tools/ft/site.py ${{ matrix.size }} 2>&1 | tee /tmp/log | grep -v '^PASS' || true
+          echo "=== $(grep -c '^PASS' /tmp/log) passed"; bash .github/demo/netwall.sh report
+      - *pics
