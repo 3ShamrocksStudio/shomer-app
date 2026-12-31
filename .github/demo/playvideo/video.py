@@ -37,7 +37,7 @@ if step == 'setup':   # a returning user "Dana" (no phone number), English, powe
     print(ev(ws, """(async()=>{ %s
       Object.assign(SS, {onboarded:true, lang:'en', user:Object.assign({}, SS.user||{}, {name:'Dana', phone:'', ageBand:'18_39'}),
         consent:{share:false,tos:true,ts:1,ver:'2026-07-10-draft'}, _lastVerSeen:APP_VER,
-        volPractice:{passes:3,v:453,lock:1,ls:1,fsi:1}, lockSos:{enabled:true,v:2}, shakeReveal:{enabled:true,v:2},
+        ageAsked:Date.now(), volPractice:{passes:3,v:453,lock:1,ls:1,fsi:1}, lockSos:{enabled:true,v:2}, shakeReveal:{enabled:true,v:2},
         trn:{v2:1, snooze:Date.now()+9e9, later:0}});
       delete SS.pwrShake; saveStore(); try{ sessionStorage.setItem('shomer_pop_shown','1'); }catch(e){}
       setTimeout(function(){ location.reload(); }, 300);
@@ -46,7 +46,7 @@ elif step == 'after':   # after the restart: the stub again, no pop-ups, nothing
     print(ev(ws, """(async()=>{ %s
       window.volPracticeMaybe=function(){}; try{ POPQ.shown=true; POPQ.q=[]; }catch(e){}
       try{ ['tp-bar','upd-modal','vol-test','vol-tip'].forEach(i=>{var e=document.getElementById(i);if(e)e.remove()}); }catch(e){}
-      try{ closeAll(); }catch(e){} try{ volTestClose(); }catch(e){}
+      try{ closeAll(); }catch(e){} try{ volTestClose(); }catch(e){} try{ SS.ageAsked=SS.ageAsked||Date.now(); saveStore(); ageAskHide(); }catch(e){}
       try{ if(currentLang!=='en') setLang('en'); }catch(e){}
       try{ volSosSync(); }catch(e){} await new Promise(r=>setTimeout(r,2000));
       var ob=document.getElementById('ob');

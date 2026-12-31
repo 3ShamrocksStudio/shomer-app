@@ -11,6 +11,7 @@ P=il.co.shomerapp; D=.github/demo; V=$D/playvideo
 bash $D/netwall.sh check || exit 1
 reup(){ adb get-state 2>/dev/null | grep -q device && return; for k in 1 2 3; do adb kill-server; sleep 2; adb start-server; timeout 90 adb wait-for-device && adb get-state | grep -q device && return; done; }
 adb wait-for-device; adb root; sleep 5; adb wait-for-device; reup
+sleep 30; reup   # let the simulated phone settle first (a busy launcher shows "isn't responding" boxes)
 py(){ timeout 150 python3 -u $V/video.py "$@" 2>&1 | tee -a $OUT/steps.log; }
 log(){ echo "[$(date +%s.%N)] $*" | tee -a $OUT/steps.log; }
 mark(){ echo "MARK $(date +%s.%N) $*" | tee -a $OUT/marks.txt; }
@@ -37,8 +38,13 @@ tapEl(){ local id=$1 cond=$2; read X Y IH <<< "$(py rect $id | tail -1)"
   [ "$(py is "$cond" | tail -1)" = true ] && return 0
   log "tap on $id missed: script click"; py click $id; sleep 1; }
 # the "Need help? Tap here" notification and the practice notification are ours; everything else is snoozed for the video
-quiet(){ adb shell dumpsys notification --noredact | grep -oE 'key=[0-9]+\|[^ ,:]+' | sed 's/key=//' | sort -u | grep -v "|$P|" | while read k; do log "snooze $k: $(adb shell cmd notification snooze --for 3600000 "'$k'" < /dev/null 2>&1 | head -2 | tr '\n' ' ')"; done
-  adb shell cmd notification snoozed 2>&1 | head -5 | tee -a $OUT/steps.log; }
+quiet(){ adb shell dumpsys notification --noredact > $OUT/notif-dump.txt
+  grep -oE 'key=[^ ]+' $OUT/notif-dump.txt | sed -E 's/^key=//; s/[:,)]+$//' | sort -u > $OUT/notif-keys.txt
+  log "notification keys: $(tr '\n' ' ' < $OUT/notif-keys.txt)"
+  grep -v "|$P|" $OUT/notif-keys.txt | while read k; do log "snooze $k: $(adb shell "cmd notification snooze --for 3600000 '$k'" < /dev/null 2>&1 | head -2 | tr '\n' ' ')"; done
+  adb shell cmd notification snoozed < /dev/null 2>&1 | head -5 | tee -a $OUT/steps.log; }
+# an "isn't responding" box from the slow simulated phone: Wait
+noanr(){ dump anr; XY=$(center anr 'Wait'); [ -n "$XY" ] && grep -q "responding" $OUT/ui-anr.xml && { set -- $XY; adb shell input tap $1 $2; log "ANR box closed"; sleep 1; }; }
 # shake until the countdown (or the practice hit) is there, like a hand: at most 7 s
 shakeUntil(){ python3 -u $D/shake.py 7 >> $OUT/shake.log 2>&1 & local S=$!; waitlog "$1" 16; local r=$?; kill $S 2>/dev/null; wait $S 2>/dev/null
   python3 - <<'PY' >/dev/null 2>&1
@@ -59,6 +65,8 @@ recStop(){ sleep 1; adb shell pkill -INT screenrecord; sleep 3; wait $REC 2>/dev
 adb shell settings put system screen_off_timeout 1800000
 adb shell settings put system accelerometer_rotation 0
 adb shell settings put system show_touches 1
+adb shell settings put global hide_error_dialogs 1
+adb shell settings put global anr_show_background 0
 adb shell locksettings set-disabled false 2>/dev/null
 adb install -r -g "$APK"
 for pm in $(adb shell dumpsys package $P | sed -n '/requested permissions:/,/install permissions:/p' | grep -oE 'android\.permission\.[A-Z_]+'); do adb shell pm grant $P $pm 2>/dev/null; done
@@ -69,17 +77,18 @@ adb shell am start -n $P/.MainActivity; for i in 1 2 3 4; do sleep 8; reup; done
 py setup; sleep 12; py after; sleep 3; py after
 py info
 adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard
-dump app; read a b WVTOP <<< "$(center app 'android.webkit.WebView' $P)"; WVTOP=${WVTOP:-0}; log "webview top $WVTOP"
-py openset; sleep 2; quiet; shot 00-setup
+for i in 1 2 3 4 5; do noanr; dump app; read a b WVTOP <<< "$(center app 'android.webkit.WebView' $P)"; [ -n "$WVTOP" ] && break; sleep 3; done; WVTOP=${WVTOP:-128}; log "webview top $WVTOP"
+py openset; sleep 2; quiet; noanr; shot 00-setup
 
 # audio, for the whole film (pulse job: the null sink's monitor)
 if [ -n "$PULSE_SERVER" ]; then mark "audio start"; parec -d shomer.monitor --format=s16le --rate=48000 --channels=2 > $OUT/audio.raw 2>$OUT/parec.err & AUD=$!; fi
 lc
 
 # part 1: Settings > Safety & SOS, then the practice (3 tries, nothing is sent)
+noanr
 recStart part1
 py openset; sleep 3.5; shot 01-settings; mark "settings shown"
-quiet; tapEl pwr-tog "!!document.getElementById('vol-test')"; sleep 4; shot 02-practice; py info; mark "practice card"
+tapEl pwr-tog "!!document.getElementById('vol-test')"; sleep 4; shot 02-practice; py info; mark "practice card"
 for k in 1 2 3; do
   lc; mark "try $k"; off 2; press; sleep 0.7
   shakeUntil "practice\) detected" && log "try $k felt" || log "try $k NOT felt"
@@ -91,6 +100,7 @@ recStop part1
 
 # part 2: the notification, then the locked phone
 py ensure; lc
+noanr
 recStart part2
 adb shell cmd statusbar expand-notifications; sleep 4; shot 06-notification; mark "notification shown"
 adb shell cmd statusbar collapse; sleep 1.5
