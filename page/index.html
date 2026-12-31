@@ -35,10 +35,14 @@ a.cpr-call{text-decoration:none;text-align:center}
 .gd-list{list-style:none;margin:8px 0 0;display:none}
 .gd-list.open{display:block}
 .gd-list li{display:flex;gap:10px;align-items:flex-start;margin:0 0 10px}
-.foot{margin-top:18px;padding-top:12px;border-top:1px solid var(--b1);display:flex;align-items:center;gap:10px;color:var(--tx2);font-size:13px;line-height:1.5}
-.foot img{width:34px;height:34px;flex:none}
-.foot b{color:var(--p4)}
-.copy{margin-top:8px;font-size:11px;color:var(--tx3);text-align:center}
+.foot{margin-top:16px;display:flex;align-items:center;justify-content:center;gap:6px;color:var(--tx3);font-size:12px}
+.foot img{width:18px;height:18px;flex:none}
+.copy{margin-top:4px;font-size:10px;color:var(--tx3);text-align:center;opacity:.8}
+.gd-src{font-size:14px!important;color:var(--tx1)!important;line-height:1.6!important}
+.cpr-how{font-size:17px;font-weight:800;color:var(--tx0);margin:4px 2px 8px;line-height:1.4}
+.cpr-btn{min-height:88px!important}
+.cpr-tx b{font-size:22px!important}
+.cpr-row2:empty,.cpr-stat:empty{min-height:0}
 .cpr-off{margin-top:8px;padding:10px 12px;border-radius:12px;background:rgba(245,200,64,.16);border:1px solid var(--g3);color:var(--tx0);font-size:15px;font-weight:800;line-height:1.4}
  /* v320: CPR metronome */
  .cpr-m{margin:0 0 14px;}
@@ -187,9 +191,10 @@ a.cpr-call{text-decoration:none;text-align:center}
 <div class="sub">אדם לא מגיב ואינו נושם</div>
 
 <div class="cpr-m" id="cpr-m">
+<div class="cpr-how">לוחצים על הכפתור, ואז לוחצים על החזה עם כל צפצוף</div>
 <button type="button" class="cpr-btn" id="cpr-btn" onclick="cprToggle()" aria-pressed="false">
 <span class="cpr-ring" id="cpr-ring" aria-hidden="true"><span>110</span></span>
-<span class="cpr-tx"><b id="cpr-lbl">הפעלת קצב</b><small id="cpr-hint">לחיצה בכל צליל והבהוב. 110 בדקה</small></span>
+<span class="cpr-tx"><b id="cpr-lbl">▶ הפעלת קצב</b><small id="cpr-hint">לחיצה בכל צליל והבהוב. 110 בדקה</small></span>
 </button>
 <div class="cpr-row2"><div class="cpr-stat" id="cpr-stat"></div><button type="button" class="cpr-vib" id="cpr-vib" hidden onclick="cprVibToggle()" aria-pressed="false">רטט: כבוי</button></div>
 <div class="cpr-off" id="cpr-off" role="status" hidden></div>
@@ -211,7 +216,7 @@ a.cpr-call{text-decoration:none;text-align:center}
 <div class="disc">⚠ הנחיות בסיסיות בלבד - אינן תחליף לעזרה רפואית מקצועית. בחירום אמיתי חייג/י 101 (מד״א) מיד.</div>
 <div class="gd-src">מקור: מד״א (MDA) · AHA cpr.heart.org · ERC/Resus Council UK · ILCOR</div>
 
-<div class="foot"><img src="shield.png" alt="SH✡MER" width="34" height="34"><div>הכרטיס הזה הוא אחד מ-14 כרטיסי עזרה ראשונה ב-<b>SH✡MER</b>, אזרחים למען אזרחים. בקרוב ב-Google Play.</div></div>
+<div class="foot"><img src="shield.png" alt="" width="18" height="18"><span>מכרטיסי העזרה הראשונה של SH✡MER</span></div>
 <div class="copy">© 2026 3Shamrocks Studio (Dave Markovich). כל הזכויות שמורות.</div>
 </div>
 <script>
@@ -265,7 +270,7 @@ function cprFlash(){ var r=document.getElementById('cpr-ring'),b=document.getEle
 function cprClock(){ var el=document.getElementById('cpr-stat'); if(!el)return; if(!CPR.on){ el.textContent=''; return; }
  var s=Math.floor((Date.now()-CPR.t0)/1000), m=Math.floor(s/60); el.innerHTML='<span>⏱ '+m+':'+String(s%60).padStart(2,'0')+'</span><span>'+CPR.n+' לחיצות</span>'; }
 function cprUi(){ var b=document.getElementById('cpr-btn'), l=document.getElementById('cpr-lbl'), m=document.getElementById('cpr-m');
- b.setAttribute('aria-pressed',CPR.on?'true':'false'); m.classList.toggle('on',CPR.on); l.textContent=CPR.on?'עצירה':'הפעלת קצב';
+ b.setAttribute('aria-pressed',CPR.on?'true':'false'); m.classList.toggle('on',CPR.on); l.textContent=CPR.on?'■ עצירה':'▶ הפעלת קצב';
  var v=document.getElementById('cpr-vib'); v.setAttribute('aria-pressed',CPR.vib?'true':'false'); v.textContent='רטט: '+(CPR.vib?'פועל':'כבוי'); cprClock(); }
 var WL=null; function wake(on){ try{ if(on&&navigator.wakeLock&&!WL){ navigator.wakeLock.request('screen').then(function(w){WL=w;}).catch(function(){}); } if(!on&&WL){ WL.release(); WL=null; } }catch(e){} }
 function cprStart(){ if(CPR.on)return;
