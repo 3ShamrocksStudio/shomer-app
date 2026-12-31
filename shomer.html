@@ -6106,7 +6106,7 @@ function obStep0(){
  if(!String(raw||"").replace(/\D/g,"")){toast(obTx('נא להזין מספר טלפון נייד','Please enter a mobile number','يرجى إدخال رقم هاتف محمول'),'amb');shakeField("ob-phone");return;}
  /* GLOBAL: any country. E.164 canonical digits - the same hash on every continent. */
  const canon=phoneCanon(raw,cc);
- if(!phoneIsValid(canon)){toast(obTx('המספר לא נראה תקין. בדקו את הספרות ואת קידומת המדינה.','That number doesn’t look right. Check the digits and the country code.','الرقم لا يبدو صحيحًا. تحققوا من الأرقام ومن رمز الدولة.'),'amb');shakeField("ob-phone");return;}
+ if(!phoneIsValid(canon)||(/^972/.test(canon)&&!/^972\d{8,9}$/.test(canon))){toast(obTx('המספר לא נראה תקין. בדקו את הספרות ואת קידומת המדינה.','That number doesn’t look right. Check the digits and the country code.','الرقم لا يبدو صحيحًا. تحققوا من الأرقام ومن رمز الدولة.'),'amb');shakeField("ob-phone");return;}
  if(SS){ var _bn=document.getElementById("ob-cc-btn"); SS.country=(_bn&&_bn.getAttribute("data-cc"))||myCountry(); try{saveStore();}catch(e){} }
  user={name:name,phone:canon,city:""};
  enterAppAnonymously();
@@ -8044,6 +8044,7 @@ function beginSOS(trigger){
     Left open it would cover the countdown and its Cancel (z-index 100040 over 9700) and swallow
     an in-app shake into the test path, which skips the silent-SOS-turns-loud rule. */
  try{ if(window._shakeTest) shakeTestClose(); }catch(e){}
+ try{ ['upd-modal','imp-modal'].forEach(function(i){ var m=document.getElementById(i); if(m) m.remove(); }); }catch(e){}   /* full test, 31 Dec 2026: an open notice would cover the countdown and its Cancel */
  window._sosSilent=false;
  sosPhase='countdown'; sosActive=true; curSosTrigger=trigger||'manual';
  try{ document.body.classList.add('sos-live'); }catch(e){}   /* v411: the quiet button steps aside */
@@ -10103,6 +10104,7 @@ function importantSeen(){ try{ return (SS._impSeen||'').split(','); }catch(e){ r
 function importantShow(it){
  var L=currentLang==='ar'?'ar':currentLang==='en'?'en':'he', he=L==='he';
  if(document.getElementById('imp-modal')||document.getElementById('upd-modal')) return false;
+ try{ if(_emergencyBusy()) return false; }catch(e){}
  try{ if(popupTypingOrSetup()) return false; }catch(e){}
  var txt=it[L]||it.he||''; if(!txt) return false;
  /* v389: inline fixed styling, mirroring updShowBanner. The first version used class="scrim on"
@@ -18927,6 +18929,8 @@ function updShowBanner(pubV,done,notes){
      more urgent than a build whose SOS does not work. Stand down and come back later. */
   try{ if(typeof nativeTooOld==='function' && nativeTooOld()){ setTimeout(function(){ updShowBanner(pubV,done,notes); }, 30000); return; } }catch(e){}
   if(document.getElementById('upd-modal')) return;
+  /* full test, 31 Dec 2026: its own waits (4 s while typing, 30 s behind the old-build warning) could let it land on a running SOS, over Stop */
+  try{ if(_emergencyBusy()){ setTimeout(function(){ updShowBanner(pubV,done,notes); }, 30000); return; } }catch(e){}
   /* v390: nor on top of the important notice - both sit at z-index 99998, so the later one
      simply paints over the earlier and the user loses whichever mattered more. */
   if(document.getElementById('imp-modal')) return;
