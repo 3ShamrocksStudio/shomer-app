@@ -1,5 +1,5 @@
 diff --git a/shomer.html b/shomer.html
-index 40ed6ec..bd42796 100644
+index 40ed6ec..84378ef 100644
 --- a/shomer.html
 +++ b/shomer.html
 @@ -1409,6 +1409,11 @@ body.sos-live .rd-say-fab{display:none}
@@ -78,6 +78,15 @@ index 40ed6ec..bd42796 100644
  function checkinGuardianNames(){ var ids=(SS.checkin&&SS.checkin.SHOMERs)||[]; var names=checkinSavedShomers().filter(function(m){return ids.indexOf(m.id)>=0;}).map(function(m){return m.name||'';}).filter(Boolean); return names; }
  /* All reachable (paired) uids for the selected check-in SHOMERs. */
  function checkinGuardianUids(){ var ids=(SS.checkin&&SS.checkin.SHOMERs)||[]; var out=[];
+@@ -9887,7 +9894,7 @@ function op(id){ if(id==='sh-dms'||id==='sh-checkin'){ try{ dykUsed(id==='sh-dms
+  if(id==='sh-set'){try{renderSetContacts();}catch(e){} try{setCatInit();}catch(e){} try{readOnSettingsOpen();}catch(e){}}
+  try{ readAloudMount(id); }catch(e){}   /* v412 */
+  if(id==='sh-rep'){ try{ var _sn=!!(SS.settings&&SS.settings.toggles&&SS.settings.toggles.p_showname); var _at=document.querySelector('#sh-rep .tog'); if(_at){ _at.classList.toggle('on',!_sn); _at.setAttribute('aria-checked',String(!_sn)); } }catch(e){} }   /* v293: Settings "show name on reports" sets the report's anonymous switch */   /* v284: sections fold/unfold from EVERY way into settings, not only the menu */
+- if(id==='sh-circles'){ try{syncPairsToCircles();}catch(e){} try{renderCircles();}catch(e){} try{gdRenderList();}catch(e){} }   // was never re-rendered → circles list + toggles appeared empty
++ if(id==='sh-circles'){ try{ if(Date.now()-(pairAudit._t||0)>4000){ pairAudit._t=0; pairAudit(); } }catch(e){} /* v485: looked at = checked now */ try{syncPairsToCircles();}catch(e){} try{renderCircles();}catch(e){} try{gdRenderList();}catch(e){} }   // was never re-rendered → circles list + toggles appeared empty
+  if(id==='sh-prof'){ try{syncPairsToCircles();}catch(e){} try{renderProfile();}catch(e){} try{renderProfile2();}catch(e){} try{renderCircles();}catch(e){} }
+ }
+ /* Settings → "Emergency contacts" renders the user's REAL paired SHOMERs (name + link status),
 @@ -9895,7 +9902,7 @@ function op(id){ if(id==='sh-dms'||id==='sh-checkin'){ try{ dykUsed(id==='sh-dms
  function renderSetContacts(){
    var grp=document.getElementById('contacts-grp'); if(!grp)return;
@@ -938,7 +947,7 @@ index 40ed6ec..bd42796 100644
              || g.pairs.find(function(p){return !p.partnerUid && info.token && p.token===info.token;});
 -        if(ex){ var ch=false; if(ex.partnerUid!==uid){ex.partnerUid=uid;ch=true;} if(!ex.linked){ex.linked=true;ch=true;} if(ex.pending){ex.pending=false;ch=true;} var _in=String(info.name||'').split('|')[0]; if(_in&&(!ex.name||ex.name.indexOf('|')>=0)){ex.name=_in;ch=true;} if(ch)changed=true; }
 -        else { g.pairs.push({id:genId('g'),token:info.token||('p'+uid.slice(0,8)),name:String(info.name||'').split('|')[0],rel:'',shareToThem:true,seeThem:true,addedTs:Date.now(),initiator:false,pending:false,partnerUid:uid,linked:true,color:GD_PALETTE[g.pairs.length%GD_PALETTE.length],lat:null,lng:null,ts:0,live:false}); changed=true; }
-+        if(ex){ var ch=false; if(ex.partnerUid!==uid){ex.partnerUid=uid;ch=true;} if(!ex.linked){ex.linked=true;ch=true;} if(ex.pending){ex.pending=false;ch=true;} if(ex.sending){ ex.sending=false; ex.acceptedTs=ex.acceptedTs||Date.now(); ch=true; setTimeout(function(){ gdWatchMyAcceptance(ex); gdWatchConfirm(ex); },500); } var _in=String(info.name||'').split('|')[0]; if(_in&&(!ex.name||ex.name.indexOf('|')>=0)){ex.name=_in;ch=true;} if(ch)changed=true; }
++        if(ex){ var ch=false; if(ex.partnerUid!==uid){ex.partnerUid=uid;ch=true;} if(!ex.linked){ex.linked=true;ch=true;} if(ex.pending){ex.pending=false;ch=true;} if(ex.sending&&ex.awaitConfirm&&!ex.initiator){ ex.sending=false; ex.acceptedTs=ex.acceptedTs||Date.now(); ch=true; setTimeout(function(){ gdWatchMyAcceptance(ex); gdWatchConfirm(ex); },500); } var _in=String(info.name||'').split('|')[0]; if(_in&&(!ex.name||ex.name.indexOf('|')>=0)){ex.name=_in;ch=true;} if(ch)changed=true; }
 +        else { g.pairs.push({id:genId('g'),token:info.token||('p'+uid.slice(0,8)),name:String(info.name||'').split('|')[0],rel:'',shareToThem:true,seeThem:true,addedTs:Date.now(),initiator:false,pending:false,partnerUid:uid,linked:true,sending:true,color:GD_PALETTE[g.pairs.length%GD_PALETTE.length],lat:null,lng:null,ts:0,live:false}); changed=true; setTimeout(pairFinish,300); }   /* v485: a link only the server knew: checked on both sides before it is called connected */
          try{ fbListenPeerLoc(uid); }catch(e){}    // subscribe to the newly-discovered partner's location
        });
@@ -1000,7 +1009,7 @@ index b295635..036ec95 100644
  // page load think its worker was stale and fire a self-heal reload mid-connect).
  const SW_VERSION = CACHE_NAME.replace(/^.*-(v\d+)$/, '$1');
 diff --git a/version.json b/version.json
-index 241ad67..1ea2bf2 100644
+index 241ad67..a37f5c6 100644
 --- a/version.json
 +++ b/version.json
 @@ -1,17 +1,20 @@
@@ -1009,19 +1018,19 @@ index 241ad67..1ea2bf2 100644
 + "v": "v485",
   "notes": {
    "he": [
-+   "השומרים שלי: „מחוברים” כתוב רק כששני הצדדים מחוברים באמת. אם החיבור חד-צדדי, האפליקציה אומרת זאת ומציעה לשלוח הזמנה חדשה.",
++   "השומרים שלי: חיבור חדש הוא עכשיו ברור מההתחלה עד הסוף. מצטרפים דרך הקישור, השולח/ת מאשר/ת, ורק אז כתוב „מחוברים” בשני הטלפונים. אם חיבור נותק או לא הושלם, האפליקציה אומרת זאת ומציעה הזמנה חדשה.",
     "SOS ועצירה עובדים גם כשהחיבור נופל: האפליקציה ממשיכה לנסות עד שזה מגיע, וכותבת בדיוק מה נשלח ומה עוד לא. אם לא עונים ל„הכל טוב?”, השומרים מקבלים התראה.",
     "SOS: אם לשומרים המקושרים שלך יש את אפליקציית האנדרואיד, אזעקה יכולה לצלצל אצלם גם כשהטלפון נעול או שהאפליקציה ברקע. היא עלולה להגיע באיחור, ולא תגיע אם האפליקציה נעצרה לגמרי. כש-SH✡MER פתוחה אצלם, היא מגיעה מיד. באייפון ובדפדפן, SH✡MER צריכה להיות פתוחה.",
     "עזרה ראשונה: בשלב הראשון של ההחייאה ובבדיקת הנשימה בהתעלפות יש עכשיו סמלים ברורים במקום תמונה, ותוקנה טעות כתיב."
    ],
    "en": [
-+   "My SHOMERs: it says \"connected\" only when both sides really are. If a link is one-sided, the app says so and offers to send a new invite.",
++   "My SHOMERs: a new connection is now clear from start to finish. You join with the link, the sender confirms, and only then do both phones say \"connected\". If a connection ended or was never finished, the app says so and offers a new invite.",
     "SOS and Stop now work through a lost connection: the app keeps trying until it gets there, and says exactly what was sent and what wasn't yet. If you don't answer \"All good?\", your SHOMERs get an alert.",
     "SOS: if your linked SHOMERs have the Android app, an alarm can also ring on their phone when it is locked or the app is in the background. It may come late, and not at all if the app was fully stopped. While SH✡MER is open on their phone, it arrives at once. On iPhone and in a browser, SH✡MER has to be open.",
     "First aid: the first CPR step and the breathing check in the fainting card now show clear icons instead of a picture, and a spelling mistake is fixed."
    ],
    "ar": [
-+   "حُرّاسي: تظهر كلمة «متصلان» فقط عندما يكون الطرفان متصلين فعلًا. إذا كان الربط من طرف واحد، يقول التطبيق ذلك ويعرض إرسال دعوة جديدة.",
++   "حُرّاسي: أصبح الاتصال الجديد واضحًا من البداية إلى النهاية. تنضم عبر الرابط، ثم يؤكّد المرسل، وعندها فقط يُكتب «متصلان» على الهاتفين. إذا انتهى الاتصال أو لم يكتمل، يخبرك التطبيق ويعرض دعوة جديدة.",
     "يعمل SOS والإيقاف حتى عند انقطاع الاتصال: يواصل التطبيق المحاولة حتى يصل، ويكتب بدقة ما أُرسل وما لم يُرسل بعد. إذا لم تجب على «كل شيء بخير؟»، يتلقى حُرّاسك تنبيهًا.",
     "SOS: إذا كان لدى حُرّاسك المرتبطين تطبيق أندرويد، يمكن أن يرنّ إنذار على هواتفهم أيضًا حين تكون مقفلة أو يكون التطبيق في الخلفية. قد يتأخر، ولا يصل إذا أُوقف التطبيق كليًا. حين يكون SH✡MER مفتوحًا لديهم، يصل فورًا. على آيفون وفي المتصفح، يجب أن يكون SH✡MER مفتوحًا.",
     "الإسعافات الأولية: الخطوة الأولى في الإنعاش وفحص التنفس في بطاقة الإغماء تعرض الآن رموزًا واضحة بدل الصورة، وصُحّح خطأ إملائي."
