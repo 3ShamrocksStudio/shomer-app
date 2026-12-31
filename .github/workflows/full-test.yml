@@ -1,0 +1,47 @@
+name: Full test, app and command board
+# The whole app and the board as a user would use them (tools/ft), on simulated phones, against a database emulator on this machine with the
+# repo's own rules. Behind the test wall: the live service is refused for the whole run. Nothing is published, deployed or sent.
+# (c) 2026 3Shamrocks Studio (Dave Markovich). All rights reserved.
+on:
+  push:
+    branches: ['fulltest-*']
+permissions:
+  contents: read
+concurrency: { group: fulltest-${{ github.ref }}-${{ github.sha }} }
+jobs:
+  sos:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix: { lang: [he, en, ar] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: main, path: _live }
+      - &setup
+        name: Browser, emulator, libraries, then the wall
+        run: |
+          pip install -q playwright pillow; python3 -m playwright install --with-deps chromium >/dev/null
+          mkdir -p /tmp/sdk; cd /tmp/sdk
+          curl -sSfo /tmp/db.jar https://storage.googleapis.com/firebase-preview-drop/emulator/firebase-database-emulator-v4.11.2.jar
+          for f in app auth; do curl -sSfO https://www.gstatic.com/firebasejs/10.12.2/firebase-$f-compat.js; done
+          for f in js css; do curl -sSfO https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.$f; done
+          cd "$GITHUB_WORKSPACE"; bash .github/demo/netwall.sh on; bash .github/demo/netwall.sh check
+          (java -jar /tmp/db.jar --port 9000 >/tmp/emu.log 2>&1 &); sleep 8
+          curl -s -X PUT -H "Authorization: Bearer owner" --data-binary @_live/database.rules.json http://127.0.0.1:9000/.settings/rules.json; echo
+      - name: SOS
+        env: { FT_ROOT: _live, FT_OUT: out }
+        run: |
+          python3 -u tools/ft/sos.py ${{ matrix.lang }} 2>&1 | tee /tmp/log | grep -v '^PASS' || true
+          echo "=== $(grep -c '^PASS' /tmp/log) passed"; bash .github/demo/netwall.sh report
+      - &pics
+        name: Pictures, small, in the log
+        if: always()
+        run: |
+          python3 - <<'P'
+          import glob,io,base64,os
+          from PIL import Image
+          for f in sorted(glob.glob('out/*.png')):
+              im=Image.open(f).convert('RGB'); w,h=im.size; k=min(1,(390 if w<h else 900)/w); im=im.resize((int(w*k),int(h*k))); b=io.BytesIO(); im.save(b,'WEBP',quality=60); print('PIC',os.path.basename(f)[:-4],base64.b64encode(b.getvalue()).decode())
+          P

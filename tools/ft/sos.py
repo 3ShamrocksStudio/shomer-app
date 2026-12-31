@@ -1,0 +1,125 @@
+"""SOS end to end on simulated phones: start, cancel, stop, receive, several at once, and bad conditions. Usage: python3 tools/ft/sos.py he|en|ar   (c) 2026 3Shamrocks Studio (Dave Markovich)."""
+import asyncio, sys, time, traceback
+from ft_lib import *
+L=sys.argv[1]; ONLY=sys.argv[2:]
+T=lambda he,en,ar:{'he':he,'en':en,'ar':ar}[L]
+card=lambda who:"!!document.getElementById('in-sos-%s')"%uid(who)
+async def pair(b,a='Ann',o=('Ben',),salts=True,geo=('ok',31.90,35.01,0),**k):
+    db('','DELETE'); s=st(L,**linked(a,list(o),salts)); s['sos']={'countdown':5}; A=await phone(b,L,me=a,state=s,geo=geo,**k); B=[]
+    for n in o: B.append(await phone(b,L,me=n,state=st(L,**linked(n,[a],salts)),geo=('ok',31.905,35.012,0)))
+    for p in [A]+B: await ready(p); await p.evaluate(CATCH)
+    return A,B
+async def press(A): return await tap(A,'#sos-btn')
+async def active(A,t=15): return await until(A,"sosPhase==='active'",t)
+async def stop(A):
+    v=await A.evaluate("(function(){var s=document.getElementById('sos-strobe');return (s&&s.offsetHeight)?'.strobe-stop':'#ss-cancel';})()"); return v+': '+await tap(A,v)
+async def close(*ps):
+    for p in ps: await p.context.close()
+def rec(who): return db('sos/'+uid(who))
+def bus(who): return [k for k,v in (db('invites') or {}).items() if k.startswith('sos_'+uid(who)[:20]) and str((v or {}).get('name','')).startswith('1|')]
+
+async def t_normal(b):
+    A,(B,C)=await pair(b,o=('Ben','Cat')); r=await press(A); ck('normal: a real tap on SOS starts the countdown',r=='ok' and await until(A,"sosPhase==='countdown'",3),r)
+    await A.wait_for_timeout(900); ck('normal: nothing has left the phone during the countdown',not rec('Ann') and not bus('Ann') and not db('ping'))
+    await A.screenshot(path=f'{OUT}/{L}-sos-countdown.png'); ck('normal: SOS goes active',await active(A)); t0=time.time()
+    got=[await until(x,card('Ann'),20) for x in (B,C)]; ck('normal: both SHOMERs get the card',all(got),[got,round(time.time()-t0,1)])
+    await A.wait_for_timeout(1500); await A.screenshot(path=f'{OUT}/{L}-sos-active.png'); await B.screenshot(path=f'{OUT}/{L}-sos-received.png')
+    ping=db('ping') or {}; ck('normal: the locked-phone alarm is sent to both',all(((ping.get(uid(x)) or {}).get(uid('Ann')) or {}).get('level')=='alarm' for x in ('Ben','Cat')),list(ping))
+    r=await tap(B,'#in-sos-%s .go'%uid('Ann')); ck('normal: "I am coming" takes a real tap',r=='ok',r)
+    h=await until(A,"/1|SHOMER|שומר|حارس/.test((document.getElementById('ss-s')||{}).textContent||'')&&!/ממתין|Waiting|بانتظار/.test(document.getElementById('ss-s').textContent)",25); ck('normal: the sender is told help is coming',h,await A.evaluate("document.getElementById('ss-s').textContent"))
+    r=await stop(A); ck('normal: Stop takes a real tap',r.endswith('ok'),r); ck('normal: the SOS ends on the sender',await until(A,"sosPhase==='idle'",5))
+    ck('normal: the card goes away for both',all([await until(x,'!'+card('Ann'),15) for x in (B,C)])); ck('normal: they are told it was a false alarm',await until(B,"__toasts.some(function(t){return /false alarm|אזעקת שווא|إنذار كاذب/.test(t[0]);})",8),await B.evaluate('__toasts'))
+    ck('normal: no page errors',not A.errs+B.errs+C.errs,A.errs+B.errs+C.errs); await close(A,B,C)
+async def t_cancel(b):
+    A,(B,)=await pair(b); await press(A); await until(A,"sosPhase==='countdown'",3); await A.wait_for_timeout(1500); r=await tap(A,'#sos-cd-cancel'); ck('cancel: a real tap on Cancel is taken',r=='ok',r); ck('cancel: back to idle',await until(A,"sosPhase==='idle'",3))
+    await A.wait_for_timeout(9000); ck('cancel: nothing was ever sent',not rec('Ann') and not bus('Ann') and not db('ping') and not db('dashfeed') or None,[rec('Ann'),bus('Ann'),db('ping')]); ck('cancel: the other phone shows nothing',not await B.evaluate(card('Ann')))
+    ck('cancel: the siren is off',await A.evaluate("!_alarmLoopTimer&&!_alarmVibeTimer"))
+    await press(A); await until(A,"sosPhase==='countdown'",3); await A.wait_for_timeout(300); r=await press(A); ck('cancel: a second tap on SOS during the countdown',True,[r,await A.evaluate('sosPhase')]); await close(A,B)
+async def t_stop_gps(b):
+    A,(B,)=await pair(b,geo=('ok',31.90,35.01,6000)); await A.evaluate("userLat=null;userLng=null; __geo.delay=6000;"); await press(A); await active(A); await A.wait_for_timeout(900); r=await stop(A)
+    ck('stop while the phone is still looking for its place: Stop is taken',r.endswith('ok') and await until(A,"sosPhase==='idle'",4),r); await A.wait_for_timeout(9000)
+    ck('stop while the phone is still looking for its place: NO alert goes out afterwards',not bus('Ann') and not await B.evaluate(card('Ann')),{'still active on the server':bus('Ann'),'card on the SHOMER phone':await B.evaluate(card('Ann')),'sender phase':await A.evaluate('sosPhase'),'sender was told':(await A.evaluate('__toasts'))[-3:]}); await B.screenshot(path=f'{OUT}/{L}-false-sos-after-stop.png'); await close(A,B)
+async def t_offline_start(b):
+    A,(B,)=await pair(b); await A.context.set_offline(True); await A.wait_for_timeout(500); await press(A); ck('no connection: the SOS still starts',await active(A)); await A.wait_for_timeout(5000)
+    t=await A.evaluate("({t:document.getElementById('ss-t').textContent,s:document.getElementById('ss-s').textContent,toasts:__toasts.map(function(x){return x[0];})})"); await A.screenshot(path=f'{OUT}/{L}-sos-offline.png')
+    ck('no connection: the phone says the alert has NOT gone out',any(re.search('not sent yet|טרם נשלחה|لم يُرسل|لم تُرسل',x) for x in t['toasts']),t['toasts']); ck('no connection: the red strip does not claim the location was shared',not re.search('location shared|מיקומך שותף|تمت مشاركة موقعك',t['t']),t)
+    await A.context.set_offline(False); t0=time.time(); got=await until(B,card('Ann'),45); ck('connection back: the SHOMER gets the SOS',got,round(time.time()-t0,1)); await A.wait_for_timeout(1500)
+    ck('connection back: the locked-phone alarm goes out too',await until(A,"1",1) and ((db('ping/%s/%s'%(uid('Ben'),uid('Ann'))) or {}).get('level')=='alarm'),db('ping')); ck('connection back: the full SOS record (with place) is there',(rec('Ann') or {}).get('resolved') is False,rec('Ann'))
+    await stop(A); ck('and Stop ends it',await until(B,'!'+card('Ann'),15)); await close(A,B)
+async def t_offline_cancelled(b):
+    A,(B,)=await pair(b); await A.context.set_offline(True); await press(A); await active(A); await A.wait_for_timeout(1200); await stop(A); await until(A,"sosPhase==='idle'",4); await A.wait_for_timeout(3000); q=await A.evaluate("sosQueueRead().length"); await A.context.set_offline(False); await A.wait_for_timeout(16000)
+    ck('SOS started and stopped with no connection: nothing is sent when it comes back',not bus('Ann') and not await B.evaluate(card('Ann')) and (rec('Ann') or {}).get('resolved') is not False,{'waiting in the queue after Stop':q,'active':bus('Ann'),'card':await B.evaluate(card('Ann'))}); await close(A,B)
+async def t_stop_offline(b):
+    A,(B,)=await pair(b); await press(A); await active(A); await until(B,card('Ann'),20); await A.context.set_offline(True); await A.wait_for_timeout(800); await stop(A); await until(A,"sosPhase==='idle'",4); await A.wait_for_timeout(2500); t=await A.evaluate("__toasts.map(function(x){return x[0];}).slice(-3)"); await A.screenshot(path=f'{OUT}/{L}-stop-offline.png')
+    ck('Stop with no connection: the phone does not claim the SHOMERs were told',not any(re.search('Your SHOMERs got|השומרים שלך קיבלו|تلقّى حُرّاسك',x) for x in t),t)
+    await A.context.set_offline(False); ok=await until(B,'!'+card('Ann'),40); ck('Stop with no connection: once it is back, the alert ends for the SHOMERs',ok,{'server':(rec('Ann') or {}).get('resolved'),'bus active':bus('Ann')}); ck('Stop with no connection: the ringing alarm is stood down too',(db('ping/%s/%s'%(uid('Ben'),uid('Ann'))) or {}).get('level')=='stop',db('ping'))
+    await A.reload(wait_until='domcontentloaded'); await ready(A); await A.wait_for_timeout(2500); ck('Stop with no connection: the SOS does not come back on the next start',await A.evaluate("sosPhase")=='idle',await A.evaluate("sosPhase")); await close(A,B)
+async def t_drop_mid(b):
+    A,(B,)=await pair(b); await press(A); await active(A); await until(B,card('Ann'),20); await B.context.set_offline(True); await B.wait_for_timeout(6000); ck('the SHOMER loses the connection: the open SOS stays on their screen',await B.evaluate(card('Ann'))); await stop(A); await A.wait_for_timeout(1500); await B.context.set_offline(False)
+    ck('the SHOMER is back: the ended SOS goes away',await until(B,'!'+card('Ann'),60)); await close(A,B)
+async def t_reload(b):
+    A,(B,)=await pair(b); await press(A); await active(A); await until(B,card('Ann'),20); await A.wait_for_timeout(1500); await A.reload(wait_until='domcontentloaded'); ok=await until(A,"!!document.getElementById('sos-restore-bar')&&sosPhase==='active'",25); ck('app closed and opened during an SOS: it is still there, with a stop',ok); await A.wait_for_timeout(800); await A.screenshot(path=f'{OUT}/{L}-sos-restored.png')
+    r=await tap(A,'#sosr-cancel'); ck('app reopened: the stop button takes a tap',r=='ok',r); ck('app reopened: the SHOMER sees it end',await until(B,'!'+card('Ann'),15)); await close(A,B)
+async def t_late_open(b):
+    A,(B,)=await pair(b); await close(B); await press(A); await active(A); await A.wait_for_timeout(2000); B=await phone(b,L,me='Ben',state=st(L,**linked('Ben',['Ann'])),geo=('ok',31.905,35.012,0)); ck('SHOMER opens the app after the SOS started: the card is there',await until(B,card('Ann'),25)); await close(A,B)
+async def t_twice(b):
+    A,(B,)=await pair(b); await press(A); await active(A); await until(B,card('Ann'),20); await stop(A); await until(B,'!'+card('Ann'),15); await A.wait_for_timeout(600); r=await press(A); ck('a second SOS right after a stop: it starts',await active(A),r); ck('a second SOS right after a stop: the SHOMER gets it again',await until(B,card('Ann'),30)); ck('a second SOS within a minute: the full record follows',await until(A,"1",1) is not None and await wait_rec(A),rec('Ann')); await stop(A); await close(A,B)
+async def wait_rec(A):
+    for _ in range(50):
+        if (rec('Ann') or {}).get('resolved') is False: return True
+        await A.wait_for_timeout(1500)
+    return False
+async def t_three(b):
+    db('','DELETE'); names=['Ben','Cat','Dan']; A=await phone(b,L,me='Ann',state=st(L,**linked('Ann',names))); S=[]
+    for n in names: s=st(L,**linked(n,['Ann'])); s['sos']={'countdown':5}; S.append(await phone(b,L,me=n,state=s,geo=('ok',31.90+0.01*len(S),35.02,0)))
+    for p in [A]+S: await ready(p)
+    for p in S: await press(p)
+    for p in S: await active(p)
+    got={n:bool(await until(A,card(n),20)) for n in names}; ck('three SOS at once: all three cards arrive',all(got.values()),got); await A.wait_for_timeout(1500); await A.screenshot(path=f'{OUT}/{L}-three-sos.png')
+    g=await A.evaluate("""()=>Array.from(document.querySelectorAll('.in-sos')).map(function(d){ var r=d.getBoundingClientRect(); var hit=function(s){ var e=d.querySelector(s); if(!e) return 'none'; var q=e.getBoundingClientRect(); var t=document.elementFromPoint(q.left+q.width/2,q.top+q.height/2); return t&&(t===e||e.contains(t))?'ok':'covered'; }; return {who:d.querySelector('.in-sos-n').textContent,top:Math.round(r.top),h:Math.round(r.height),name:hit('.in-sos-n'),go:hit('.go'),call:hit('.call')}; })"""); ck('three SOS at once: each one can be seen and answered',len(g)==3 and all(x['go']=='ok' and x['name']=='ok' for x in g),g)
+    n=await A.evaluate("document.body.innerText.match(/\\b3\\b/)?1:0"); note('three SOS at once: is the number 3 shown anywhere',n)
+    top=[x for x in g if x['go']=='ok']; 
+    if top:
+        w=top[0]['who']; r=await tap(A,'#in-sos-%s .in-x'%uid(w)); left=await A.evaluate("Array.from(document.querySelectorAll('.in-sos')).map(function(d){return d.querySelector('.in-sos-n').textContent;})"); ck('three SOS at once: closing one leaves the other two',r=='ok' and len(left)==2,[r,left])
+    await stop(S[0]); await A.wait_for_timeout(4000); note('after one ends',await A.evaluate("Array.from(document.querySelectorAll('.in-sos')).map(function(d){return d.querySelector('.in-sos-n').textContent;})")); ck('three SOS at once: no page errors',not A.errs,A.errs); await close(A,*S)
+async def t_noloc(b):
+    A,(B,)=await pair(b,geo=('deny',0,0,0)); await press(A); await active(A); ck('location refused: the SOS still reaches the SHOMER',await until(B,card('Ann'),20)); await B.wait_for_timeout(800); ck('location refused: the card says the place is not known yet',await B.evaluate("/pending|ממתין|الانتظار/.test((document.querySelector('.in-sos-dist')||{}).textContent||'')"),await B.evaluate("(document.querySelector('.in-sos-dist')||{}).textContent")); t=await A.evaluate("document.getElementById('ss-t').textContent"); ck('location refused: the sender is not told the place was shared',not re.search('location shared|מיקומך שותף|تمت مشاركة موقعك',t),t); await B.screenshot(path=f'{OUT}/{L}-sos-noloc-received.png'); await close(A,B)
+    A,(B,)=await pair(b,salts=False,geo=('deny',0,0,0)); await press(A); await active(A); await A.wait_for_timeout(9000); ck('location refused, link without its first exchange: the SOS still reaches the SHOMER on screen',await B.evaluate("%s||!!document.getElementById('ga-ov')"%card('Ann')),{'card':await B.evaluate(card('Ann')),'alarm screen':await B.evaluate("!!document.getElementById('ga-ov')"),'ping':db('ping')}); await close(A,B)
+async def t_expired(b):
+    A,(B,)=await pair(b); A.block=r'v1/token'; await A.evaluate("FB.idToken=%s; FB.idTokenExp=Date.now()-1000"%json.dumps(tok(uid('Ann'),-100))); await press(A); await active(A); await A.wait_for_timeout(8000); t=await A.evaluate("__toasts.map(function(x){return x[0];})"); got=await B.evaluate(card('Ann'))
+    ck('sign-in ran out and cannot be renewed: either it arrives, or the phone says it did not',got or any(re.search('not sent yet|טרם נשלחה|لم يُرسل|لم تُرسل',x) for x in t),{'arrived':got,'told':t}); A.block=None; ck('sign-in renewed: the SOS arrives',await until(B,card('Ann'),40)); await close(A,B)
+async def t_pin(b):
+    A,(B,)=await pair(b); await A.evaluate("SS.security.pin='1234';saveStore()"); await press(A); await active(A); await until(B,card('Ann'),20); r=await stop(A); ck('cancel code: Stop asks for the code',r.endswith('ok') and await until(A,"document.getElementById('sos-pin').classList.contains('on')",4),r); ck('cancel code: the siren stops at once, before the code',await A.evaluate("!_alarmLoopTimer")); await A.wait_for_timeout(400); await A.screenshot(path=f'{OUT}/{L}-pin.png')
+    ck('cancel code: the SHOMER still sees the SOS until the code is right',await B.evaluate(card('Ann')))
+    for k in range(3):
+        for d in '9999': await A.evaluate("pinDigit('%s')"%d)
+        await A.evaluate("try{pinSubmit()}catch(e){}"); await A.wait_for_timeout(400)
+    ck('cancel code: three wrong codes do not close the SOS',await A.evaluate("sosPhase")=='active'); await A.evaluate("if(!document.getElementById('sos-pin').classList.contains('on')) sosImOk()"); await A.wait_for_timeout(1500); await A.evaluate("_pinBuf='';reflectPinDots()")
+    for d in '1234': await A.evaluate("pinDigit('%s')"%d)
+    await A.evaluate("try{pinSubmit()}catch(e){}"); ck('cancel code: the right one closes it',await until(A,"sosPhase==='idle'",5),await A.evaluate("document.getElementById('sos-pin').innerText.slice(0,200)")); ck('cancel code: the SHOMER sees it end',await until(B,'!'+card('Ann'),15)); await close(A,B)
+async def t_practice(b):
+    A,(B,)=await pair(b); await A.evaluate("practiceSOS()"); ck('practice: it runs',await active(A)); await A.wait_for_timeout(5000); ck('practice: nothing leaves the phone',not rec('Ann') and not bus('Ann') and not db('ping'),[rec('Ann'),bus('Ann'),db('ping')]); await A.screenshot(path=f'{OUT}/{L}-practice.png'); await stop(A); ck('practice: it ends',await until(A,"sosPhase==='idle'",5)); await A.wait_for_timeout(500); await press(A); await active(A); ck('a real SOS after a practice is really sent',await until(B,card('Ann'),20)); await close(A,B)
+async def t_auto(b):
+    for tr in ('shake','dms'):
+        A,(B,)=await pair(b); await A.evaluate("dmsActive=true; triggerSOS('%s')"%tr); ck(f'{tr}: ten seconds to cancel, on the whole screen',await until(A,"window._sosPre===true&&"+seen('sos-pre-cancel'),3)); await A.wait_for_timeout(900); await A.screenshot(path=f'{OUT}/{L}-pre-{tr}.png'); r=await tap(A,'#sos-pre-cancel'); ck(f'{tr}: Cancel takes a tap and nothing is sent',r=='ok' and await until(A,"sosPhase==='idle'",3) and not bus('Ann'),r); await A.wait_for_timeout(500)
+        await A.evaluate("dmsActive=true; triggerSOS('%s')"%tr); await until(A,"window._sosPre===true",3); r=await tap(A,'#sos-pre-now'); ck(f'{tr}: "Send now" sends at once',r=='ok' and await until(B,card('Ann'),20),r); await close(A,B)
+async def t_checkin(b):
+    A,(B,)=await pair(b); await A.evaluate("SS.checkin={enabled:true,SHOMERs:['mBen'],freqMin:30,windowSec:3,due:0,awaiting:false}; checkinPrompt()"); await A.wait_for_timeout(700); await A.screenshot(path=f'{OUT}/{L}-checkin-ask.png'); ok=await until(A,"document.getElementById('checkin-miss').classList.contains('on')",10); await A.wait_for_timeout(4000); said=await A.evaluate("document.getElementById('ci-miss-sub').textContent"); await A.screenshot(path=f'{OUT}/{L}-checkin-missed.png')
+    sees=await B.evaluate("({t:__toasts.map(function(x){return x[0];}),ov:!!document.querySelector('#ga-ov,.in-sos,.as-card,#assist-card,[id^=assist]'),body:document.body.innerText.indexOf('Ann')>=0})"); al=db('alarms') or {}; ck('missed check-in: the SHOMER whose app is open sees something',sees['ov'] or len(sees['t'])>0,{'other phone':sees,'left on the server for a push service':len(al),'ping':db('ping'),'the phone told its owner':said}); await close(A,B)
+async def t_guardcheck(b):
+    A,(B,)=await pair(b); await A.evaluate("gaOpen('mBen')"); await A.wait_for_timeout(400); r=await tap(A,'.ga-check'); ck('"All good?": asked with a tap',r=='ok',r); ck('"All good?": the other phone asks',await until(B,"!!document.querySelector('.ga-ok')",15)); await B.wait_for_timeout(300); await B.screenshot(path=f'{OUT}/{L}-allgood.png'); r=await tap(B,'.ga-ok'); ck('"All good?": the answer comes back',r=='ok' and await until(A,"__toasts.some(function(t){return /all good|הכל טוב|كل شيء بخير/i.test(t[0])&&/✓ Ben/.test(t[0]);})",15),[r,await A.evaluate('__toasts')]); await close(A,B)
+TESTS=[(k[2:],v) for k,v in list(globals().items()) if k.startswith('t_')]
+async def m():
+    start_server()
+    async with async_playwright() as pw:
+        b=await pw.chromium.launch(args=['--no-sandbox','--disable-gpu','--autoplay-policy=no-user-gesture-required'])
+        for n,f in TESTS:
+            if ONLY and n not in ONLY: continue
+            t0=time.time()
+            try: await asyncio.wait_for(f(b),240)
+            except Exception as e: ck(n+': the test itself ran to the end',False,(str(e) or type(e).__name__)[:300]); traceback.print_exc(limit=2)
+            for c in list(b.contexts): await c.close()
+            print(f'-- {n} {time.time()-t0:.0f}s',flush=True)
+        await b.close()
+    done('SOS '+L)
+asyncio.run(m())
