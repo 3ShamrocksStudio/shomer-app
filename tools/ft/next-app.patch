@@ -1,5 +1,5 @@
 diff --git a/shomer.html b/shomer.html
-index 40ed6ec..c82be8b 100644
+index 40ed6ec..e15ccb1 100644
 --- a/shomer.html
 +++ b/shomer.html
 @@ -1409,6 +1409,11 @@ body.sos-live .rd-say-fab{display:none}
@@ -185,7 +185,7 @@ index 40ed6ec..c82be8b 100644
 +    o.querySelector('button').onclick=function(){ inviteBatchAsk(); }; host.appendChild(o); } }catch(e){}
 +  var seen={}, P=gdState().pairs||[];
 +  P.forEach(function(p){ if(!p||!p.pending||p.linked||!p.initiator) return; var ask=!!p.accName, k=p.batch||p.id;
-+    if(!ask&&(!p.hidden||seen[k]||P.some(function(x){ return x.batch===p.batch&&(x.linked||x.accName); }))) return; if(!ask) seen[k]=1;   /* a named invite has its own row already */
++    if(!ask&&(!p.hidden||seen[k]||P.some(function(x){ return p.batch&&x.batch===p.batch&&(x.linked||x.accName); }))) return; if(!ask) seen[k]=1;   /* a named invite has its own row already */
 +    var d=new Date(p.addedTs||Date.now()), z=function(n){ return ('0'+n).slice(-2); }, w=z(d.getDate())+'/'+z(d.getMonth()+1)+' '+z(d.getHours())+':'+z(d.getMinutes()), an=p.accName==='?'?'':p.accName;
 +    var r=document.createElement('div'); r.className='cm-row pending inv-wait'; r.setAttribute('role','listitem');
 +    r.innerHTML='<div class="cm-main"><div class="cm-nm">'+ESC(ask?(an||gaT('ללא שם','بلا اسم','No name')):gaT('הזמנה בוואטסאפ · '+w,'دعوة عبر واتساب · '+w,'WhatsApp invite · '+w))+'</div><span class="cm-status wait">'
@@ -237,7 +237,7 @@ index 40ed6ec..c82be8b 100644
   if(!_sh&&m.seeThem)return{cls:'oneway',txt:he?'אני רואה בלבד':currentLang==='ar'?'أنا أرى فقط':'I see only'};
   return{cls:'none',txt:he?'ללא שיתוף':'No sharing'};
  }
-@@ -11702,7 +11738,7 @@ function buildMemberRow(m,he){
+@@ -11702,14 +11738,14 @@ function buildMemberRow(m,he){
   ${(function(){ /* v312: the circle IS a live status dot - real data only: red = their SOS is active now
      (SOSBUS.mine, set while the alert is open), green = live presence in the last 3 min, grey = offline / not sharing */
     var ar=currentLang==='ar', k=cmStKey(m);
@@ -246,6 +246,14 @@ index 40ed6ec..c82be8b 100644
     return '<div class="cm-av cm-st-'+k+'" data-mid="'+ESC(String(m.id))+'" role="img" aria-label="'+t+'" title="'+t+'"></div>'; })()}
   <div class="cm-main">
   <div class="cm-nm">${ESC(memberLabel(m,he))}${(typeof m.rk==='number'&&m.partnerUid)?(' '+drillRankBadge(m.rk)):''}</div>
+  <div class="cm-rel">${(function(){ var bits=[]; if(m.rel) bits.push(String(m.rel));
+    try{ var _cl2=circlesList(); if(_cl2.length>1){ var cc2=_cl2.filter(function(x){ return x.id===m.cid; })[0]; var cn2=cc2&&_circName(cc2); if(cn2) bits.push(cn2); } }catch(e){}
+    return ESC(bits.join(' · ')); })()}</div>
+- <span class="cm-status ${st.cls}">${st.txt}</span>
++ <span class="cm-status ${st.cls}">${ESC(st.txt)}</span>
+  ${(m.partnerUid&&gaStatusText(m.partnerUid))?`<span class="cm-ga">${ESC(gaStatusText(m.partnerUid))}</span>`:''}
+  </div>
+  <span class="cm-chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>`;
 @@ -11718,7 +11754,7 @@ function buildMemberRow(m,he){
   /* _mn is for dialogs and toasts (plain text); _mnH is for HTML attributes only */
   const seeOn = !!m.seeThem, _mn=memberLabel(m,he,true), _mnH=ESC(_mn);
@@ -432,6 +440,15 @@ index 40ed6ec..c82be8b 100644
   toast(SS.circleGhost?(currentLang==='he'?' מצב רפאים פעיל - שיתוף הושהה':' Ghost mode on - sharing paused')
   :(currentLang==='he'?'שיתוף מיקום חודש':'Location sharing resumed'),SS.circleGhost?'pur':'grn');
   renderCircles();
+@@ -13017,7 +13061,7 @@ function memberPopupHtml(id){
+  const st=statusOf(m,he);
+  return `<div style="font-family:inherit;min-width:170px" dir="${he?'rtl':'ltr'}">
+   <div style="font-weight:800;font-size:14px;margin-bottom:2px">${ESC(m.name)}</div>
+-  <div style="font-size:11px;color:#8c9bbd;margin-bottom:4px">${he?'מעגל':arTr('Circle')}: <b style="color:#C9A84C">${ESC(circ.name||'-')}</b> · ${st.txt}</div>
++  <div style="font-size:11px;color:#8c9bbd;margin-bottom:4px">${he?'מעגל':arTr('Circle')}: <b style="color:#C9A84C">${ESC(circ.name||'-')}</b> · ${ESC(st.txt)}</div>
+   <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:8px">
+    <button onclick="flyToMember('${m.id}')" style="background:#1670E0;border:none;border-radius:9px;color:#fff;font-weight:800;font-size:11.5px;padding:8px 6px;cursor:pointer;font-family:inherit">${he?'אתר/י':'Locate'}</button>
+    <button onclick="pingMember('${m.id}')" style="background:#0E8F6E;border:none;border-radius:9px;color:#fff;font-weight:800;font-size:11.5px;padding:8px 6px;cursor:pointer;font-family:inherit">${he?'הכל טוב?':'All good?'}</button>
 @@ -13938,7 +13982,7 @@ function gdClose(id){ const e=document.getElementById(id); if(e){ e.classList.re
  function gdCreateInvite(){
   if(!gdRequireConsent(gdCreateInvite)) return; // explicit opt-in before any sharing
@@ -515,9 +532,12 @@ index 40ed6ec..c82be8b 100644
    ['gd-code-wrap','gd-my-invname','gd-my-invname-lbl','gd-my-invname-sub','gd-accept-warn','gd-accept-sub','gd-accept-yes'].forEach(function(id){
      var el=document.getElementById(id)||document.querySelector('#gd-accept .'+id); if(el) el.style.display=''; });
    var he=currentLang==='he', ar=currentLang==='ar';
-@@ -14136,14 +14186,27 @@ async function gdLoadInvite(token){
+@@ -14134,16 +14184,29 @@ async function gdLoadInvite(token){
+     try{ var s=await fbRestGet('invites/'+token); inv=s&&s.val?s.val():null; }
+     catch(e){ if(gdAcceptInvite._tok===token){ gdInviteMsg('net'); setTimeout(function(){ if(gdAcceptInvite._tok===token && document.getElementById('gd-accept').getAttribute('aria-hidden')==='false') gdLoadInvite(token); }, 5000); } return; }
      if(gdAcceptInvite._tok!==token) return;
-     if(!inv||!inv.fromUid){ gdInviteMsg('invalid'); return; }
+-    if(!inv||!inv.fromUid){ gdInviteMsg('invalid'); return; }
++    if(!inv||!uidOk(inv.fromUid)){ gdInviteMsg('invalid'); return; }
      if(inv.fromUid===FB.uid){ gdInviteMsg('own'); return; }
 -    if((gdState().pairs||[]).some(function(p){ return p.partnerUid===inv.fromUid && !p.pending; })){ gdInviteMsg('already'); return; }
 -    if(inv.rejected && inv.acceptedBy===FB.uid){ gdInviteMsg('used'); return; }   /* the sender said this is not who they invited - no second try on another slot */
@@ -642,8 +662,21 @@ index 40ed6ec..c82be8b 100644
    try{ fbListenAllPeerLocs(); }catch(e){}
    try{ gdState().pairs.forEach(function(p){ if(p&&!p.initiator&&p.acceptedTs) gdWatchMyAcceptance(p); }); }catch(e){}
    try{ gdState().pairs.forEach(function(p){ if(p&&p.awaitConfirm) gdWatchConfirm(p); }); }catch(e){}
-@@ -16300,6 +16368,7 @@ function fbAcceptInvite(token,myName){
-     var inv=snap.val(); if(!inv||!inv.fromUid)return null;
+@@ -16056,7 +16124,7 @@ function fbListenSOS(){
+ function fbSosProcess(baselineOnly){
+   (function(){
+     var all={};
+-    Object.keys(FB._sosPeer).forEach(function(puid){ var r=FB._sosPeer[puid].rec; if(r&&r.uid===puid){ all[r.id||('u_'+puid)]=r; } });
++    Object.keys(FB._sosPeer).forEach(function(puid){ var r=FB._sosPeer[puid].rec; if(r&&r.uid===puid){ if(typeof r.id!=='string'||!/^[A-Za-z0-9][\w-]{0,39}$/.test(r.id)||(all[r.id]&&all[r.id].uid!==puid)) r.id='u_'+puid; all[r.id]=r; } });
+     FB._sosInit=FB._sosInit&&!baselineOnly;
+     // marker cleanup (only when the map exists)
+     if(MAP) Object.keys(fbSosMarkers).forEach(function(id){ if(!all[id]||all[id].resolved){ try{MAP.removeLayer(fbSosMarkers[id]);}catch(e){} delete fbSosMarkers[id]; } });
+@@ -16297,9 +16365,10 @@ function fbRegisterInvite(token,name){
+ function fbAcceptInvite(token,myName){
+   if(!FB.ready||!token)return Promise.resolve(null);
+   return FB.db.ref('invites/'+token).once('value').then(function(snap){
+-    var inv=snap.val(); if(!inv||!inv.fromUid)return null;
++    var inv=snap.val(); if(!inv||!uidOk(inv.fromUid))return null;
      var _nm=unpackInvite(inv.name).name||'';
      fbAcceptInvite._phone=String(unpackInvite(inv.name).phone||'').replace(/\D/g,'');   /* 1223: the inviter's number, so "Call" works during their SOS */
 +    if(SS.unpair) delete SS.unpair[inv.fromUid];
@@ -670,8 +703,9 @@ index 40ed6ec..c82be8b 100644
 -        if(v&&v.acceptedBy&&v.acceptedBy!==FB.uid){ var nx=(gdAcceptInvite._batch||[]).shift(); if(!nx){ fbAcceptInvite._lost=true; try{ fbRestWrite('DELETE','pairs/'+FB.uid+'/'+inv.fromUid).catch(function(){}); }catch(e){} try{ toast(currentLang==='he'?'כל המקומות בקישור הזה כבר נתפסו - בקש/י קישור חדש':'Every place on this link is taken - ask for a new link','amb'); }catch(e){} return null; }
 +        if(!v||v.acceptedBy!==FB.uid){ var nx=(gdAcceptInvite._batch||[]).shift(); if(!nx){ fbAcceptInvite._lost=true; if(!(gdState().pairs||[]).some(function(x){ return x.partnerUid===inv.fromUid&&x.linked&&!x.awaitConfirm; })) pairCut(inv.fromUid); try{ toast(currentLang==='he'?'כל המקומות בקישור הזה כבר נתפסו - בקש/י קישור חדש':'Every place on this link is taken - ask for a new link','amb'); }catch(e){} return null; }
            var _walk=function(t){ return fbRestGet('invites/'+t).then(function(s3){ var w=s3&&s3.val?s3.val():null;
-               var dead=!w||!w.fromUid||w.acceptedBy||w.declinedBy||w.rejected||((+w.ts||0)>0&&Date.now()-w.ts>7*864e5);
+-              var dead=!w||!w.fromUid||w.acceptedBy||w.declinedBy||w.rejected||((+w.ts||0)>0&&Date.now()-w.ts>7*864e5);
 -              if(dead){ var n2=(gdAcceptInvite._batch||[]).shift(); if(!n2){ fbAcceptInvite._lost=true; try{ fbRestWrite('DELETE','pairs/'+FB.uid+'/'+inv.fromUid).catch(function(){}); }catch(e){} try{ toast(currentLang==='he'?'כל המקומות בקישור הזה כבר נתפסו - בקש/י קישור חדש':'Every place on this link is taken - ask for a new link','amb'); }catch(e){} return null; } return _walk(n2); }
++              var dead=!w||!uidOk(w.fromUid)||w.acceptedBy||w.declinedBy||w.rejected||((+w.ts||0)>0&&Date.now()-w.ts>7*864e5);
 +              if(dead){ var n2=(gdAcceptInvite._batch||[]).shift(); if(!n2){ fbAcceptInvite._lost=true; if(!(gdState().pairs||[]).some(function(x){ return x.partnerUid===inv.fromUid&&x.linked&&!x.awaitConfirm; })) pairCut(inv.fromUid); try{ toast(currentLang==='he'?'כל המקומות בקישור הזה כבר נתפסו - בקש/י קישור חדש':'Every place on this link is taken - ask for a new link','amb'); }catch(e){} return null; } return _walk(n2); }
                gdAcceptInvite._tok=t; fbAcceptInvite._tok=t; return fbAcceptInvite(t,myName); }); };   /* skip declined / expired slots too */
            return _walk(nx); }
@@ -681,7 +715,7 @@ index 40ed6ec..c82be8b 100644
            SS.circleMembers=(SS.circleMembers||[]).filter(function(m){ return m.pairId!==dp.id; });
            saveStore(); try{ renderCircles(); gdRenderMarkers(); }catch(e){}
 -          if(!dp.hidden) toast(he?((dn||'ההזמנה')+' - ההזמנה נדחתה'):((dn||'Your invite')+' - invite declined'),'amb');   /* v280: an unused group-link slot goes quietly */
-+          if(!dp.hidden) toast(gaT('לא מחוברים'+(dn?' ל-'+dn:'')+': ההזמנה נדחתה','غير متصلين'+(dn?' مع '+dn:'')+': رُفضت الدعوة','Not connected'+(dn?' to '+dn:'')+': the invite was declined'),'amb');   /* v280: an unused group-link slot goes quietly */
++          if(!dp.hidden||dp.forRow) toast(gaT('לא מחוברים'+(dn?' ל-'+dn:'')+': ההזמנה נדחתה','غير متصلين'+(dn?' مع '+dn:'')+': رُفضت الدعوة','Not connected'+(dn?' to '+dn:'')+': the invite was declined'),'amb');   /* v280: an unused group-link slot goes quietly */
          }
          return;
        }
@@ -736,7 +770,7 @@ index 40ed6ec..c82be8b 100644
    }
    if(p.toPh && inv.acceptedPh!==p.toPh) return 'reject';
    return 'ask';
-@@ -16435,23 +16513,22 @@ function gdApprovalVerdict(p, inv, theirUid, codeOk){
+@@ -16435,29 +16513,28 @@ function gdApprovalVerdict(p, inv, theirUid, codeOk){
  function gdRejectAcceptance(p, inv, token, flagged){
    var he=currentLang==='he';
    if(p&&p.batch){   /* v280: a group-link slot is not re-issued - it is simply closed */
@@ -767,6 +801,13 @@ index 40ed6ec..c82be8b 100644
  }
  /* Open link: show who accepted and let me confirm it is the person I invited. */
  /* v280: drop group-link slots older than a week - only after a fresh read shows nobody joined them */
+ function gdPurgeSlots(){
+   if(gdPurgeSlots._busy||!(FB.ready&&FB._authReady)) return; var wk=Date.now()-7*864e5;
+-  var old=gdState().pairs.filter(function(p){ return p.hidden&&p.pending&&!p.linked&&(p.addedTs||0)<wk; });
++  var old=gdState().pairs.filter(function(p){ return p.hidden&&p.pending&&!p.linked&&!p.forRow&&(p.addedTs||0)<wk; });
+   if(!old.length) return; gdPurgeSlots._busy=1;
+   Promise.all(old.map(function(p){ return fbRestGet('invites/'+p.token).then(function(sn){ var v=sn&&sn.val?sn.val():null; return (v&&v.acceptedBy&&!v.rejected)?null:p; }).catch(function(){ return null; }); }))
+     .then(function(dead){ dead=dead.filter(Boolean); if(dead.length){ var g=gdState(); g.pairs=g.pairs.filter(function(p){ return !(dead.indexOf(p)>=0&&p.pending&&!p.linked); }); saveStore(); } })
 @@ -16469,9 +16546,13 @@ function gdConfirmNext(){ var q=gdConfirmNext._q||[], t;
    if(t) setTimeout(function(){ try{ fbWatchApproval._recheck(t); }catch(e){} }, 400); }
  function gdConfirmAcceptance(p, inv, token, theirUid, codeOk){
@@ -810,7 +851,7 @@ index 40ed6ec..c82be8b 100644
    };
    if(ph && inv.acceptedPh){ sha256Hex(ph).then(function(h){ show(h===inv.acceptedPh); }).catch(function(){ show(false); }); } else show(false);
  }
-@@ -16505,35 +16588,125 @@ function gdWatchConfirm(p){
+@@ -16505,35 +16588,126 @@ function gdWatchConfirm(p){
    var tick=function(){
      var g=gdState(); if(g.pairs.indexOf(p)<0||!p.awaitConfirm){ delete FB._cfw[p.id]; return; }
      if(!(FB.ready&&FB._authReady)||document.visibilityState==='hidden'){ setTimeout(tick,5000); return; }
@@ -871,6 +912,7 @@ index 40ed6ec..c82be8b 100644
 +  var t=gaT('הצטרפתי דרך ההזמנה שלך ל-SH✡MER. נשאר רק האישור שלך: לפתוח את SH✡MER וללחוץ „כן, לאשר”. עד אז SOS בינינו לא יגיע.','انضممت عبر دعوتك إلى SH✡MER. بقي تأكيدك فقط: افتح SH✡MER واضغط «نعم، تأكيد». حتى ذلك الحين لن يصل SOS بيننا.','I joined with your SH✡MER invite. Only your yes is missing: open SH✡MER and tap "Yes, confirm". Until then an SOS between us won\'t get through.')+'\nhttps://www.shomer-app.co.il/i/';
 +  try{ window.open('https://wa.me/'+ph+'?text='+encodeURIComponent(t),'_blank'); }catch(e){} }
 +function invTok(){ var a=new Uint8Array(10), o='g'; crypto.getRandomValues(a); for(var i=0;i<10;i++) o+=(a[i]%36).toString(36); return o; }
++function uidOk(u){ return typeof u==='string'&&/^[\w-]{4,128}$/.test(u); }   /* an account id goes into a database address: nothing else may stand there */
 +function phKey(v){ var d=String(v||'').replace(/\D/g,''); return d.length>=9?d.slice(-9):''; }
 +function pairRank(p){ return (!p.linked||p.pending)?0:p.half?1:p.awaitConfirm?2:3; }
 +/* one person can have more than one record (a new phone, a new invite): the row in the list always shows the best one, never a dead one */
@@ -945,7 +987,7 @@ index 40ed6ec..c82be8b 100644
  }
  /* ══ ONE PERSON, ONE RECORD ══
     Connected people used to live only in gd.pairs, so they appeared in NO circle
-@@ -16551,6 +16724,7 @@ function dedupeCircleMembers(){
+@@ -16551,6 +16725,7 @@ function dedupeCircleMembers(){
        var k=key(m); if(!k) return;                       // no phone = cannot prove same person, leave alone
        var first=seen[k];
        if(!first){ seen[k]=m; return; }
@@ -953,7 +995,7 @@ index 40ed6ec..c82be8b 100644
        /* prefer the entry that is actually linked */
        var keep=first, lose=m;
        if(first.pending && !m.pending){ keep=m; lose=first; seen[k]=m; }
-@@ -16578,13 +16752,13 @@ function ensureMemberForPair(p, cid){
+@@ -16578,13 +16753,13 @@ function ensureMemberForPair(p, cid){
       05x resolve to the same person. */
    var _phKey=function(v){ var d=String(v||'').replace(/\D/g,''); return d.length>=9?d.slice(-9):''; };
    var _pk=_phKey(p.ph||p.phoneCanon);
@@ -972,7 +1014,7 @@ index 40ed6ec..c82be8b 100644
           return m; }
    var palette=['#C9A84C','#2962FF','#00C853','#E91E8C','#9C27B0','#FF6A00'];
    var list=circlesList();
-@@ -16593,7 +16767,7 @@ function ensureMemberForPair(p, cid){
+@@ -16593,7 +16768,7 @@ function ensureMemberForPair(p, cid){
    var target = valid(cid)?cid : (valid(p.cid)?p.cid : (valid(activeCircleId)?activeCircleId : list[0].id));
    m={id:genId('m'), cid:target,
       name:p.name||'', rel:'', phoneCanon:p.phoneCanon||null, registered:true,
@@ -981,7 +1023,7 @@ index 40ed6ec..c82be8b 100644
       emoji:'', color:p.color||palette[arr.length%palette.length],
       lat:null, lng:null, live:false, moving:false, shareTo:true, seeThem:true, sos:false};
    arr.push(m); saveStore();
-@@ -17492,7 +17666,7 @@ function sosTruthTx(t){ var he=currentLang==='he', ar=currentLang==='ar', e=sosE
+@@ -17492,7 +17667,7 @@ function sosTruthTx(t){ var he=currentLang==='he', ar=currentLang==='ar', e=sosE
    if(t.k==='none') return he?['לא נשלחה התרעה לאף שומר','התקשרו '+e+' עכשיו.']:ar?['لم يُنبَّه أي حارس','اتصلوا بـ '+e+' الآن.']:['No SHOMER was alerted','Call '+e+' now.'];
    if(t.k==='wait') return he?['ה-SOS עוד לא נשלח','אין חיבור, מנסים שוב. התקשרו '+e+' עכשיו.']:ar?['لم يُرسَل SOS بعد','لا اتصال، نحاول مجددًا. اتصلوا بـ '+e+' الآن.']:['Your SOS has not been sent yet','No connection, trying again. Call '+e+' now.'];
    if(t.k==='stale') return he?['ה-SOS לא נשלח','עדיין צריכים עזרה? לחצו "עדיין צריך/ה עזרה", או התקשרו '+e+' עכשיו.']:ar?['لم يُرسَل SOS','ما زلتم بحاجة للمساعدة؟ اضغطوا "ما زلت بحاجة للمساعدة" أو اتصلوا بـ '+e+' الآن.']:['Your SOS was not sent','Still need help? Tap "I still need help", or call '+e+' now.'];
@@ -990,7 +1032,7 @@ index 40ed6ec..c82be8b 100644
    return he?['שולחים SOS לשומרים שלך…','']:ar?['جارٍ إرسال SOS إلى حُرّاسك…','']:['Sending SOS to your SHOMERs…',''];
  }
  /* nobody has it yet: the call button dials for help, not a person who doesn't know */
-@@ -17818,6 +17992,7 @@ function sosWatchPartners(){
+@@ -17818,6 +17993,7 @@ function sosWatchPartners(){
        FB.db.ref('invites/salt_'+puid.slice(0,16)+'_'+FB.uid.slice(0,16)).on('value', function(snap){
          var raw=snap&&snap.val?snap.val():null;
          if(raw&&raw.fromUid&&raw.fromUid!==puid) raw=null;      // a salt record squatted by someone else must not redirect me to a fake channel
@@ -998,7 +1040,7 @@ index 40ed6ec..c82be8b 100644
          if(raw&&raw.name){ var np=String(raw.name).split('|'); if(np[0]==='S'&&np[2]){
            if(np[2]!==guardianSalt(puid)){ setGuardianSalt(puid, np[2]); delete SOSBUS.watchers[puid]; sosWatchPartners(); }
          }}
-@@ -17830,6 +18005,7 @@ function sosWatchPartners(){
+@@ -17830,6 +18006,7 @@ function sosWatchPartners(){
     emergency resolved the cyan "needs a hand" ring came back on a person who had just been
     through one. Clearing on arrival is also the honest reading - they are past asking. */
  function onPartnerSOS(puid, v, src){
@@ -1006,7 +1048,7 @@ index 40ed6ec..c82be8b 100644
    try{ assistClearAsking(puid); }catch(e){}
    SOSBUS.src=SOSBUS.src||{}; (SOSBUS.src[puid]=SOSBUS.src[puid]||{})[src||'bus']=1;
    SOSBUS.lastV=SOSBUS.lastV||{};
-@@ -17883,11 +18059,11 @@ function sosIncomingLocSync(puid, nm){
+@@ -17883,11 +18060,11 @@ function sosIncomingLocSync(puid, nm){
  }
  /* 1223: who an SOS really reaches, for what the screen says. Linked and confirmed only: a SHOMER still
     waiting for an invite to be confirmed is not counted. Display only; the sending path is unchanged. */
@@ -1022,7 +1064,7 @@ index 40ed6ec..c82be8b 100644
    if(G&&G.no&&G.s===curSosId) G.no.forEach(function(u){ delete o[u]; });   /* their phone refused this SOS: they removed me */
    }catch(e){} return Object.keys(o); }   /* 31 Dec 2026: a name in the list with no linked phone behind it receives nothing, and one person in two circles is one person */
  function sosReachCount(){ return sosReachUids().length; }
-@@ -18707,7 +18883,8 @@ function fbListenAllPeerLocs(){ try{ if(FB._presSnap)fbApplyPeerPresence(FB._pre
+@@ -18707,7 +18884,8 @@ function fbListenAllPeerLocs(){ try{ if(FB._presSnap)fbApplyPeerPresence(FB._pre
  function fbListenPairs(){
    if(!FB.ready)return;
    FB.db.ref('pairs/'+FB.uid).on('value',function(snap){
@@ -1032,7 +1074,7 @@ index 40ed6ec..c82be8b 100644
      try{ var g=gdState(), changed=false;
        Object.keys(all).forEach(function(uid){ var info=all[uid]||{};
          // Match an existing pair by partnerUid, OR reconcile a still-pending invite by
-@@ -18715,18 +18892,18 @@ function fbListenPairs(){
+@@ -18715,18 +18893,18 @@ function fbListenPairs(){
          // creating a duplicate - covers both the link-invite and phone-invite flows).
          var ex=g.pairs.find(function(p){return p.partnerUid===uid;})
              || g.pairs.find(function(p){return !p.partnerUid && info.token && p.token===info.token;});
@@ -1055,7 +1097,7 @@ index 40ed6ec..c82be8b 100644
          FB._pairHealed[p.partnerUid]=1;
          fbRestGet('pairs/'+FB.uid+'/'+p.partnerUid).then(function(sn){
            if(sn&&sn.val&&sn.val()) return;
-@@ -18794,8 +18971,10 @@ function sosGaSend(){ var G=SS.sosGa; if(!G||!G.left||!G.left.length||sosPhase!=
+@@ -18794,8 +18972,10 @@ function sosGaSend(){ var G=SS.sosGa; if(!G||!G.left||!G.left.length||sosPhase!=
    if(!_sosGaT) _sosGaT=setInterval(function(){ var g=SS.sosGa; if(sosPhase!=='active'||!g||!g.left||!g.left.length){ clearInterval(_sosGaT); _sosGaT=null; return; } sosGaSend(); },12000);
    if(_sosGaBusy||!FB.ready||!FB._authReady) return;
    _sosGaBusy=true; var left=[], got={};
@@ -1068,7 +1110,7 @@ index 40ed6ec..c82be8b 100644
      G.left=G.again?G.to.slice():left; G.again=0;
      if(SS.sosGa===G){ if(SS.sosStop&&SS.sosStop.ga) Object.keys(got).forEach(function(u){ delete SS.sosStop.ga[u]; }); try{ saveStore(); }catch(e){} return; }   /* this alarm took the place of an older one there */
      sosStopAdd({ga:got});   /* stopped while it was going out */
-@@ -18952,7 +19131,7 @@ function showGetAppBanner(){
+@@ -18952,7 +19132,7 @@ function showGetAppBanner(){
        +'<img src="logo-192.png" alt="" style="width:40px;height:40px;border-radius:9px;flex-shrink:0">'
        +'<div style="flex:1;min-width:0">'
          +'<div style="font:800 13.5px Heebo,sans-serif;color:#F5C840;margin-bottom:2px">'+(he?'התקן/י את אפליקציית שומר':ar?'ثبّت تطبيق شومير':'Get the SHOMER app')+'</div>'
@@ -1077,7 +1119,7 @@ index 40ed6ec..c82be8b 100644
        +'</div>'
        +'<a href="https://play.google.com/store/apps/details?id='+SHELL_PLAY_ID+'" target="_blank" rel="noopener" style="background:linear-gradient(135deg,#C09020,#E0A828,#F5C840);color:#0a0c12;font:800 12.5px Heebo,sans-serif;padding:9px 14px;border-radius:10px;text-decoration:none;white-space:nowrap;flex-shrink:0">'+(he?'הורד/י':ar?'تنزيل':'Download')+'</a>'
        +'<span class="getapp-x" role="button" tabindex="0" aria-label="'+(he?'סגירה':ar?'إغلاق':'Close')+'" style="cursor:pointer;color:#5a6a8a;font-size:20px;line-height:1;padding:2px 4px;flex-shrink:0">&times;</span>';
-@@ -21212,9 +21391,9 @@ function simpleOpenPlaces(){
+@@ -21212,9 +21392,9 @@ function simpleOpenPlaces(){
  }
  
  /* ── people ── */
