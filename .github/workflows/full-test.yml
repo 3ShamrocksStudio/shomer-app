@@ -105,7 +105,7 @@ jobs:
     if: contains(github.event.head_commit.message,'[council]')
     runs-on: ubuntu-24.04
     timeout-minutes: 25
-    strategy: { fail-fast: false, matrix: { lang: [he, en], src: [live] } }
+    strategy: { fail-fast: false, matrix: { lang: [he, en, ar], src: [live] } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -310,6 +310,57 @@ jobs:
         run: |
           for i in $(seq 1 ${{ matrix.src == 'next' && 3 || 1 }}); do echo "round $i"; python3 -u tools/ft/link.py ${{ matrix.lang }} back_once update_or_sos update_waits real_during_practice paused 2>&1 | tee -a /tmp/log | grep -v '^PASS' || true; done
           echo "=== $(grep -c '^PASS' /tmp/log) passed, $(grep -c '^FAIL' /tmp/log) failed"; bash .github/demo/netwall.sh report
+  testapp:   # the next version in an app of its own, for the test on real phones before a release (tools/ft/phonetest)
+    if: contains(github.event.head_commit.message,'[testapp]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: release/v489, path: _live }
+      - uses: actions/checkout@v4
+        with: { ref: b209, path: _209 }
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - uses: actions/setup-java@v4
+        with: { distribution: 'zulu', java-version: '21' }
+      - name: The app of Google Play 1.0.209 under another name, with the page of the next version inside
+        run: |
+          git -C _209 log -1 --format='native part: %h %s'
+          mkdir _w; cp -r _live/. _w/; rm -rf _w/native _w/.git; cp -r _209/native _w/native; cp _live/native/scripts/copy-web.js _w/native/scripts/; cp _w/native-bridge.js _w/native/native-bridge.js
+          cd _w/native; npm install --no-audit --no-fund >/dev/null
+          page(){ node scripts/copy-web.js >/dev/null; sed -i '/var LIVE=.https:\/\/www.shomer-app.co.il\/shomer.html./d' www/index.html; echo "LIVE hops left: $(grep -c "var LIVE=" www/index.html)"; grep -o "var APP_VER='v[0-9]*'" www/index.html; sha256sum ../shomer.html | cut -c1-16; }
+          node -e "const f='capacitor.config.json',c=JSON.parse(require('fs').readFileSync(f));delete c.server.url;delete c.server.errorPath;require('fs').writeFileSync(f,JSON.stringify(c,null,2))"
+          K="g$(openssl rand -hex 16 | tr -d '\n' | cut -c1-10)"; U=2027-01-14T12:00:00Z
+          python3 - <<'P'
+          import json,re
+          p='android-config/google-services.json'; d=json.load(open(p)); c=json.loads(json.dumps(d['client'][0])); c['client_info']['android_client_info']['package_name']='il.co.shomerapp.test'; d['client'].append(c); json.dump(d,open(p,'w'))
+          p='android-config/AndroidManifest-additions.xml'; s=open(p).read(); s,n=re.subn(r'<intent-filter android:autoVerify="true">[\s\S]*?</intent-filter>','',s); assert n==1; open(p,'w').write(s)   # invite links stay with the real app
+          P
+          page; python3 ../../tools/ft/phonetest/build.py .. www $U $K; npx cap add android >/dev/null; cd android
+          sed -i 's/applicationId "il.co.shomerapp"/applicationId "il.co.shomerapp.test"/; s/versionName "[^"]*"/versionName "test"/' app/build.gradle; grep -n 'applicationId\|namespace' app/build.gradle; sed -i 's#<string name="\(app_name\|title_activity_main\)">[^<]*#<string name="\1">SHOMER TEST#; s#<string name="\(package_name\|custom_url_scheme\)">[^<]*#<string name="\1">il.co.shomerapp.test#' app/src/main/res/values/strings.xml; cat app/src/main/res/values/strings.xml
+          sed -i -E 's/minSdkVersion *= *[0-9]+/minSdkVersion = 24/; s/compileSdkVersion *= *[0-9]+/compileSdkVersion = 36/; s/targetSdkVersion *= *[0-9]+/targetSdkVersion = 36/' variables.gradle
+          sed -i -E 's#com\.android\.tools\.build:gradle:[0-9.]+#com.android.tools.build:gradle:8.11.1#' build.gradle; sed -i -E 's#gradle-[0-9.]+-all\.zip#gradle-8.13-all.zip#' gradle/wrapper/gradle-wrapper.properties; cd ..
+          npx cap sync android >/dev/null
+          R=shomer-android/android/app/src/main; D=android/app/src/main; mkdir -p $D/java/il/co/shomerapp $D/res/raw $D/res/drawable; cp $R/java/il/co/shomerapp/*.java $D/java/il/co/shomerapp/; cp $R/res/raw/* $D/res/raw/ || true; cp $R/res/drawable/ic_stat_shomer.xml $D/res/drawable/ || true; cp android-config/google-services.json android/app/ || true
+          for d in xml values values-iw values-ar drawable-nodpi font; do mkdir -p $D/res/$d; cp $R/res/$d/shomer_* $D/res/$d/ 2>/dev/null || true; done
+          SHOMER_PLAYSAFE=1 node scripts/apply-manifest.js
+          (cd android && ./gradlew -q assembleDebug) && cp android/app/build/outputs/apk/debug/app-debug.apk /tmp/real.apk; sha256sum /tmp/real.apk; ls -la /tmp/real.apk
+          # the same again, against the emulator on this machine: only this one is ever started here
+          page; python3 ../../tools/ft/phonetest/build.py .. www $U $K ci; cp -r www /tmp/www_ci; npx cap sync android >/dev/null; N=$D/res/xml/shomer_network_security_config.xml; cat $N; sed -i 's#</network-security-config>#<domain-config cleartextTrafficPermitted="true"><domain includeSubdomains="false">localhost</domain></domain-config></network-security-config>#' $N; (cd android && ./gradlew -q assembleDebug) && cp android/app/build/outputs/apk/debug/app-debug.apk /tmp/ci.apk
+      - name: KVM and the wall
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules; sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          pip install -q websocket-client pillow playwright; python3 -m playwright install --with-deps chromium >/dev/null; mkdir -p /tmp/sdk; cd /tmp/sdk
+          curl -sSfo /tmp/db.jar https://storage.googleapis.com/firebase-preview-drop/emulator/firebase-database-emulator-v4.11.2.jar
+          for f in app auth; do curl -sSfO https://www.gstatic.com/firebasejs/10.12.2/firebase-$f-compat.js; done; for f in js css; do curl -sSfO https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.$f; done
+          cd "$GITHUB_WORKSPACE"; bash .github/demo/netwall.sh on; (java -jar /tmp/db.jar --port 9000 >/tmp/emu.log 2>&1 &); sleep 8; curl -s -X PUT -H "Authorization: Bearer owner" --data-binary @_live/database.rules.json http://127.0.0.1:9000/.settings/rules.json; echo
+      - name: On the simulated phone
+        uses: reactivecircus/android-emulator-runner@v2
+        with: { api-level: 34, target: google_apis, arch: x86_64, profile: pixel_6, cores: 4, ram-size: 6144M, disable-animations: true, emulator-options: -no-window -no-snapshot -no-boot-anim -no-audio -camera-back none -gpu guest, script: bash tools/ft/phonetest/run.sh }
+      - if: always()
+        run: bash .github/demo/netwall.sh report
+      - *pics
   android:   # the real app (native part of Google Play 1.0.209) on a simulated phone: today's page, then the next one over it
     if: contains(github.event.head_commit.message,'[android]')
     runs-on: ubuntu-24.04
