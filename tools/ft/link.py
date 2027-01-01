@@ -260,7 +260,7 @@ async def t_real_during_practice(b):
             w=await S.evaluate("document.getElementById('toasts').innerText"); ck('and nothing on the screen says it is only a test',T('שום דבר לא שותף','Nothing shared','لم يُشارَك') not in w and T('התרגול הסתיים','Practice done','انتهى التمرين') not in w,w); ck('practice %s, then a real SOS (%s): it goes out, with the place'%(phase,src),none and r=='ok' and bool(on) and got and d.get('resolved') is not True and abs((d.get('lat') or 0)-31.905)<.002,[none,r,on,got,d]); await tap(S,'.strobe-stop'); await until(S,"sosPhase==='idle'",8); await S.evaluate("document.querySelectorAll('#sos-resolve').forEach(function(e){e.classList.remove('on')})"); await S.wait_for_timeout(1500); db('sos/'+uid('Son'),'DELETE'); await S.evaluate("window._sosLastFire=0;practiceSOS()"); await until(S,"sosPhase==='active'",16); await S.wait_for_timeout(2500); ck('a practice alone still tells nobody',not db('sos/'+uid('Son')) and await S.evaluate("window._sosPractice===true")); await close(D,S)
 # faults found and fixed after a version was live. Only a way back to an older version (way_back_to in tools/release-gate.json, and the gate checks that the page
 # really was live) is not asked about them; every new version is
-SINCE=dict(back_once=487,update_or_sos=487,update_waits=487,real_during_practice=487,told_before=487,older_app=487,back_in_countdown=487,timer_during_practice=487,back_android=487)
+SINCE=dict(native_countdown=487,paused=487,back_once=487,update_or_sos=487,update_waits=487,real_during_practice=487,told_before=487,older_app=487,back_in_countdown=487,timer_during_practice=487,back_android=487)
 BACK_TO=int((os.environ.get('FT_WAY_BACK_TO') or 'v99999')[1:])
 async def t_back_android(b):
     """Android: the phone's Back during each kind of SOS, also after a restart"""
@@ -329,6 +329,10 @@ async def t_random(b):
         else:
             await D.evaluate("(function(){var x=document.getElementById('invconf-bar');x&&x.remove();SS.circleMembers.slice().forEach(function(m){removeMember(m.id)})})()"); await D.wait_for_timeout(1500); j=await invite(D); v=await openlink(S,j); await approve(S); r=await confirm(D); await until(S,"gdState().pairs.some(function(p){return p.linked&&!p.awaitConfirm})",15); await S.wait_for_timeout(2500); q=[await rows(D),await rows(S)]; ck('random order %s: one new invite repairs it'%seed,r=='ok' and srv('Dad','Son') and srv('Son','Dad') and all(sum('✓' in x for x in z)==1 for z in q),[v,r,q,log]); await both(S,D,'random %s, repaired'%seed,True)
         await close(D,S)
+async def t_one_lost_answer(b):
+    """one answer of the server gets lost while the son waits for dad's yes: he still learns of it by himself, and his SOS reaches dad"""
+    db('','DELETE'); D=await new(b,'Dad','972500000111'); i=await invite(D); S=await new(b,'Son','972500000222'); await openlink(S,i); S.stall=r'/presence/'; await approve(S); await until(D,"!!document.getElementById('invconf-yes')",15); hit=S.stalled; r=await confirm(D); ok=await until(S,"gdState().pairs.some(function(p){return p.linked&&!p.awaitConfirm})",30); q=await rows(S)
+    ck('one lost answer while he waits: dad\'s yes still reaches the son\'s list without opening the app again',bool(hit) and r=='ok' and ok and any('✓' in x for x in q),[bool(hit),r,ok,q]); await S.wait_for_timeout(2500); await both(S,D,'one lost answer',True); await close(D,S)
 async def m():
     import urllib.parse
     start_server()
