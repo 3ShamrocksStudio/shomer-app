@@ -329,6 +329,22 @@ index 036ec95..156a98d 100644
  // Derived from CACHE_NAME so the two can never drift apart (a hard-coded 'v247' made every
  // page load think its worker was stale and fire a self-heal reload mid-connect).
  const SW_VERSION = CACHE_NAME.replace(/^.*-(v\d+)$/, '$1');
+diff --git a/tools/e2e_practice_harness.py b/tools/e2e_practice_harness.py
+index 9246d12..8fe6106 100644
+--- a/tools/e2e_practice_harness.py
++++ b/tools/e2e_practice_harness.py
+@@ -8,9 +8,9 @@ window.__sent=[];
+  var P={ setVolSosConfig:function(c){ c=JSON.parse(JSON.stringify(c)); N.calls.push(c);
+    if('pwr' in c) N.pwr=c.pwr===true;
+    if('pwrTest' in c){ N.until=c.pwrTest===true?Date.now()+180000:0; if(c.pwrTest===true) N.hits=0; }
+-   return new Promise(function(r){ setTimeout(function(){ r({ok:true,version:(N.ver||468),fsi:true,fsiAllowed:true,notif:true,lock:true,reveal:true,tile:true,tileAsk:true,samsung:false,pwr:true,pwrOn:N.pwr,cancels:N.cancels}); },5); }); },
++   return new Promise(function(r){ setTimeout(function(){ r({ok:true,version:(N.ver||470),fsi:true,fsiAllowed:true,notif:true,lock:true,reveal:true,tile:true,tileAsk:true,samsung:false,pwr:true,pwrOn:N.pwr,cancels:N.cancels}); },5); }); },
+   pwrTestStatus:function(){ return new Promise(function(r){ setTimeout(function(){ r({hits:N.hits,on:N.until>Date.now()}); },5); }); },
+-  setShakeConfig:function(c){ N.shake=c; return Promise.resolve({ok:true,version:468,btnGate:true}); },
++  setShakeConfig:function(c){ N.shake=c; return Promise.resolve({ok:true,version:(N.ver||470),btnGate:true}); },
+   openSosCountdown:function(){ N.cd=(N.cd||0)+1; return Promise.resolve(); },
+   a11yStatus:function(){ return Promise.resolve({on:false,available:false}); }, isNative:function(){ return Promise.resolve({native:true,platform:'android'}); },
+   speak:function(o){ N.said=(N.said||[]).concat(o.text); return Promise.resolve(); }, requestAddTile:function(){ N.tile=1; return Promise.resolve({result:'added'}); },
 diff --git a/version.json b/version.json
 index a37f5c6..545bed2 100644
 --- a/version.json

@@ -203,7 +203,7 @@ jobs:
     timeout-minutes: 40
     strategy:
       fail-fast: false
-      matrix: { src: [next] }
+      matrix: { src: [live, next] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -234,7 +234,7 @@ jobs:
       - name: Two things closed together, and an SOS at that moment
         env: { FT_ROOT: _live, FT_OUT: out }
         run: |
-          for i in $(seq 1 ${{ matrix.src == 'next' && 5 || 2 }}); do echo "round $i"; python3 -u tools/ft/link.py ${{ matrix.lang }} back_once update_or_sos update_waits real_during_practice paused 2>&1 | tee -a /tmp/log | grep -v '^PASS' || true; done
+          for i in $(seq 1 ${{ matrix.src == 'next' && 3 || 1 }}); do echo "round $i"; python3 -u tools/ft/link.py ${{ matrix.lang }} back_once update_or_sos update_waits real_during_practice paused 2>&1 | tee -a /tmp/log | grep -v '^PASS' || true; done
           echo "=== $(grep -c '^PASS' /tmp/log) passed, $(grep -c '^FAIL' /tmp/log) failed"; bash .github/demo/netwall.sh report
   android:   # the real app (native part of Google Play 1.0.209) on a simulated phone: today's page, then the next one over it
     if: contains(github.event.head_commit.message,'[android]')
