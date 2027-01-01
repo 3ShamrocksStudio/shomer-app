@@ -1,47 +1,3 @@
-diff --git a/tests/release-gate.test.js b/tests/release-gate.test.js
-new file mode 100644
-index 0000000..f26910a
---- /dev/null
-+++ b/tests/release-gate.test.js
-@@ -0,0 +1,38 @@
-+/* The release gate itself: what opens it and, above all, what does not. No network: GitHub's answers are made up here.
-+   (c) 2027 3Shamrocks Studio (Dave Markovich). All rights reserved. */
-+'use strict';
-+const fs = require('fs'), os = require('os'), path = require('path'), cp = require('child_process'), crypto = require('crypto');
-+const ROOT = path.resolve(__dirname, '..'), G = path.join(ROOT, 'tools/release-gate.js'), T = fs.mkdtempSync(path.join(os.tmpdir(), 'gate-'));
-+let bad = 0; const ok = (n, c, x) => { console.log((c ? 'PASS ' : 'FAIL ') + n + (c ? '' : '  ' + String(x).slice(-600))); if (!c) bad++; };
-+const env = Object.assign({}, process.env, { PROOF: path.join(T, 'proof.json'), GITHUB_REPOSITORY: 'o/r', GITHUB_TOKEN: 'x', GITHUB_RUN_ID: '77' }); delete env.GITHUB_OUTPUT; delete env.GITHUB_STEP_SUMMARY;
-+const node = (a, e) => { const r = cp.spawnSync('node', a, { cwd: ROOT, env: Object.assign({}, env, e || {}), encoding: 'utf8' }); return { code: r.status, out: r.stdout + r.stderr }; };
-+const S = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/release-gate.json'), 'utf8')).suites, print = node([G, 'print']).out.trim(), page = crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, 'shomer.html'))).digest('hex');
-+const judge = change => { const d = fs.mkdtempSync(path.join(T, 'r-')); try { fs.unlinkSync(env.PROOF); } catch (e) {} const R = {}; S.forEach(s => { R[s.name] = { suite: s.name, ok: true, pass: Math.max(1, s.min || 0), failed: 0, why: [], page, print }; }); if (change) change(R); Object.keys(R).forEach(k => fs.writeFileSync(path.join(d, k + '.json'), typeof R[k] === 'string' ? R[k] : JSON.stringify(R[k]))); const r = node([G, 'verdict', d]); r.proof = fs.existsSync(env.PROOF); return r; };
-+const a = S[0].name, z = S[S.length - 1].name; let r;
-+r = judge(); ok('every suite passed: the gate opens and leaves a proof', r.code === 0 && r.proof, r.out);
-+const shut = (n, f) => { const r = judge(f); ok(n + ': closed, and no proof', r.code === 1 && !r.proof, r.out); };
-+shut('one failed check in the first suite', R => { R[a].ok = false; R[a].failed = 1; });
-+shut('one failed check in the last suite', R => { R[z].ok = false; R[z].failed = 1; });
-+shut('a failure that calls itself ok', R => { R[a].failed = 1; });
-+shut('one result is missing', R => { delete R[z]; });
-+shut('no result at all', R => { Object.keys(R).forEach(k => delete R[k]); });
-+shut('a result that can not be read', R => { R[a] = '{'; });
-+shut('a result of another page', R => { R[a].page = 'f'.repeat(64); });
-+shut('a result of other files', R => { R[a].print = 'f'.repeat(40); });
-+shut('a result of another suite', R => { R[a] = R[z]; });
-+S.filter(s => s.min > 1).slice(0, 1).forEach(s => shut('fewer checks than the list asks for', R => { R[s.name].pass = s.min - 1; }));
-+/* the publisher */
-+const stub = path.join(T, 'stub.js'); fs.writeFileSync(stub, 'const A=JSON.parse(process.env.ANSWERS);global.fetch=async u=>{const p=u.split("/repos/o/r")[1];const k=Object.keys(A).find(x=>p.includes(x));return k?{ok:true,status:200,json:async()=>A[k]}:{ok:false,status:500}};');
-+const run = (o) => Object.assign({ id: 5, path: '.github/workflows/release-gate.yml', repository: { full_name: 'o/r' }, head_repository: { full_name: 'o/r' }, event: 'push', status: 'completed', conclusion: 'success', head_branch: 'release/v1' }, o || {});
-+const art = n => ({ artifacts: [{ name: n, workflow_run: { id: 5 } }] }), P = 'release-proof-' + print;
-+const check = (o, more, noapk) => node(['-r', stub, G, 'check'].concat(noapk === false ? [] : ['--no-apk']), { ANSWERS: JSON.stringify(Object.assign({ ['name=' + P]: art(P), '/actions/runs/5': run(o) }, more || {})) });
-+r = check(); ok('a proof from a passed gate: may be published', r.code === 0 && /MAY BE PUBLISHED/.test(r.out), r.out);
-+const no = (n, r) => ok(n + ': nothing is published', r.code === 1 && /NOTHING IS PUBLISHED/.test(r.out) && !/MAY BE PUBLISHED/.test(r.out), r.out);
-+no('no proof for these files', check(null, { ['name=' + P]: { artifacts: [] } }));
-+no('the gate failed', check({ conclusion: 'failure' })); no('the gate was cancelled', check({ conclusion: 'cancelled' })); no('the gate is still running', check({ status: 'in_progress', conclusion: null }));
-+no('a proof made by another workflow', check({ path: '.github/workflows/other.yml' })); no('a proof from a copy of the repository', check({ head_repository: { full_name: 'x/r' } })); no('a proof from a pull request', check({ event: 'pull_request' })); no('a proof from a branch that is no release', check({ head_branch: 'main' }));
-+no('GitHub does not answer', node(['-r', stub, G, 'check', '--no-apk'], { ANSWERS: '{}' }));
-+const known = (JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/release-gate.json'), 'utf8')).apk_known || []), blob = cp.execSync('git rev-parse HEAD:SHOMER.apk', { cwd: ROOT }).toString().trim(), AP = 'apk-proof-' + blob;
-+if (known.includes(blob)) { r = check(null, {}, false); ok('the app that was on the site before the gate: may stay', r.code === 0, r.out); }
-+else { const two = o => check(null, { ['name=' + AP]: { artifacts: [{ name: AP, workflow_run: { id: 9 } }] }, '/actions/runs/9': run(Object.assign({ id: 9, path: '.github/workflows/android-build.yml', head_branch: 'main' }, o || {})) }, false); ok('an app built on main by the Android workflow: may be published', two().code === 0, two().out); no('an app built elsewhere', two({ head_branch: 'x' })); }
-+fs.rmSync(T, { recursive: true, force: true }); process.exit(bad ? 1 : 0);
 diff --git a/tools/e2e_practice_harness.py b/tools/e2e_practice_harness.py
 index 9246d12..8fe6106 100644
 --- a/tools/e2e_practice_harness.py
@@ -58,8 +14,56 @@ index 9246d12..8fe6106 100644
    openSosCountdown:function(){ N.cd=(N.cd||0)+1; return Promise.resolve(); },
    a11yStatus:function(){ return Promise.resolve({on:false,available:false}); }, isNative:function(){ return Promise.resolve({native:true,platform:'android'}); },
    speak:function(o){ N.said=(N.said||[]).concat(o.text); return Promise.resolve(); }, requestAddTile:function(){ N.tile=1; return Promise.resolve({result:'added'}); },
+diff --git a/tools/e2e_returning.py b/tools/e2e_returning.py
+index 47628e0..15cc7d1 100644
+--- a/tools/e2e_returning.py
++++ b/tools/e2e_returning.py
+@@ -5,7 +5,7 @@ and actually advances a returning user to phone verification.
+ Runs against a FRESH install (empty localStorage) — exactly what a user who
+ reinstalled sees. Stops before any SMS is sent.
+ """
+-import asyncio
++import asyncio, sys
+ from playwright.async_api import async_playwright
+ 
+ URL = "http://127.0.0.1:8899/shomer.html"
+@@ -47,14 +47,17 @@ async def main():
+                        const s=b.closest('.ob-panel');
+                        return s ? (s.id||'step0') : 'no-panel'; }""")
+ 
+-        # a returning user types their number and taps the link
+-        await pg.fill("#ob-phone", "0524806699")
++        # a returning user taps the link, types their number on the sign-in screen and taps Sign in (a screen of its own since v475)
++        await pg.fill("#ob-phone", "0500000222")
+         await btn.click()
++        await pg.wait_for_timeout(600)
++        r["number_carried_over"] = await pg.evaluate("() => document.getElementById('si-phone').value")
++        await pg.click("#si-submit-btn")
+         await pg.wait_for_timeout(2500)
+ 
+         r["reached_sms_screen"] = await pg.evaluate(
+-            """() => { const p=document.getElementById('ob-sms-panel');
+-                       return !!p && getComputedStyle(p).display!=='none'; }""")
++            """() => { const v=document.getElementById('ob-verify'), p=document.getElementById('ob-sms-panel');
++                       return !!(v && v.classList.contains('on')) || !!(p && p.getBoundingClientRect().height>0) || /אימות מספר טלפון/.test(document.body.innerText||''); }""")
+         r["otp_attempted"] = len(sms) > 0
+         r["name_not_required"] = await pg.evaluate(
+             "() => { const n=document.getElementById('ob-name'); return !!(n && n.value.trim()); }")
+@@ -64,6 +67,11 @@ async def main():
+             print(f"  {k:22s} {v}")
+         await pg.screenshot(path="/tmp/e2e_returning.png")
+         await b.close()
++        good = [("sign-up opens on a fresh install", r["onboarding_shown"]), ("the sign-in link is there and can be seen", r["button_exists"] and r["button_visible"]),
++                ("it is on the first screen, in Hebrew and English", r["on_first_screen"] == "step0" and "התחבר" in (r["button_text_he"] or "") and "Sign in" in (r["button_text_en"] or "")),
++                ("a number already typed goes along", r["number_carried_over"] == "0500000222"), ("Sign in moves on to the phone check", r["reached_sms_screen"] or r["otp_attempted"])]
++        for n, ok in good: print(("PASS " if ok else "FAIL ") + n)
++        return all(ok for _, ok in good)
+ 
+ 
+-asyncio.run(main())
++sys.exit(0 if asyncio.run(main()) else 1)
 diff --git a/tools/e2e_shake_cancel.py b/tools/e2e_shake_cancel.py
-index 38008bd..08b9287 100644
+index 38008bd..4f6aace 100644
 --- a/tools/e2e_shake_cancel.py
 +++ b/tools/e2e_shake_cancel.py
 @@ -1,5 +1,8 @@
@@ -83,7 +87,23 @@ index 38008bd..08b9287 100644
  async def page_with(b, state):
      ctx = await b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, locale="he-IL",
                                geolocation={"latitude": 31.9, "longitude": 35.0}, permissions=["geolocation"])
-@@ -68,25 +75,33 @@ async def main():
+@@ -54,9 +61,13 @@ async def page_with(b, state):
+     await pg.goto(URL, wait_until="load", timeout=60000)
+     await pg.wait_for_timeout(5000)
+     # spies: nothing leaves, but we see what WOULD be sent
+-    await pg.evaluate("""()=>{ window._calls=[];
+-      const spy=(n)=>{ const o=window[n]; window[n]=function(){ window._calls.push([n].concat([].slice.call(arguments))); try{ return o.apply(this,arguments); }catch(e){} }; };
++    await pg.evaluate("""()=>{ window._calls=[]; window._sent=[];   // _sent: a late retry of an alarm that is over calls its function once more, which then does nothing (sosPhase is idle)
++      const spy=(n)=>{ const o=window[n]; window[n]=function(){ window._calls.push([n].concat([].slice.call(arguments))); if(n==='sosBroadcast'||sosPhase!=='idle') window._sent.push(n); try{ return o.apply(this,arguments); }catch(e){} }; };
+       ['fbResolveSOS','fbAlertPairedSafe','fbAlertPairedSos','sosBroadcast'].forEach(spy);
++      // stopped for real = the stop of this very SOS is kept, marked "safe", and tried until it arrives; or it has arrived already and nothing is left to send
++      window._ids=[]; setInterval(function(){ if(sosPhase==='active'&&curSosId&&_ids.indexOf(curSosId)<0) _ids.push(curSosId); },20);
++      window._stopKept=function(){ var S=SS.sosStop, id=_ids[_ids.length-1]; return !!(id&&S&&S.safe&&(S.ids||[]).indexOf(id)>=0&&!SS.sosLive); };
++      window._alerts=function(){ return _sent.length; };
+       try{ popupClearLow(); }catch(e){} }""")
+     return ctx, pg, errs
+ 
+@@ -68,25 +79,33 @@ async def main():
  
          # 1. fresh install: shake is OFF
          ctx, pg, errs = await page_with(b, None)   # a real fresh install: nothing saved yet
@@ -127,7 +147,7 @@ index 38008bd..08b9287 100644
  
          # 3. fast walking with the phone swinging in hand: the old detector fires on this exact trace, the new must not
          await pg.evaluate(REPLAY, TR["walk"])
-@@ -95,15 +110,15 @@ async def main():
+@@ -95,15 +114,15 @@ async def main():
          check("fast walk (old detector fired %dx on it): no trigger" % TR["walkOldFires"], st["ph"] == "idle" and not st["pre"], st)
  
          # 4. deliberate shake -> pre-alarm, no siren, nothing sent; cancel
@@ -147,7 +167,7 @@ index 38008bd..08b9287 100644
          check("pre-alarm: SH✡MER badge + wordmark shown", st["logo"], st["logo"])
          r1 = float((await pg.evaluate("()=>getComputedStyle(document.getElementById('sos-pre-bar')).strokeDashoffset")).replace("px", ""))
          await pg.wait_for_timeout(500)
-@@ -120,8 +135,8 @@ async def main():
+@@ -120,8 +139,8 @@ async def main():
          check("cancel: back to idle, overlay gone, nothing sent", st["ph"] == "idle" and not st["pre"] and not st["siren"] and st["sent"] == 0 and "שום דבר לא נשלח" in st["toast"], st)
  
          # 4b. "שלח עכשיו" sends at once
@@ -158,7 +178,7 @@ index 38008bd..08b9287 100644
          await pg.wait_for_timeout(500)
          await pg.click("#sos-pre-now")
          await pg.wait_for_timeout(300)
-@@ -130,18 +145,18 @@ async def main():
+@@ -130,28 +149,28 @@ async def main():
          await pg.evaluate("()=>sosImOk()")
          await pg.wait_for_timeout(300)
  
@@ -183,16 +203,31 @@ index 38008bd..08b9287 100644
          await pg.evaluate("()=>{ var b=document.getElementById('callpol-bar'); if(b) b.remove(); }")
          await pg.screenshot(path=SHOT + "v2-siren-stop-390.png")
          vis = await pg.evaluate("()=>{const s=document.getElementById('sos-strobe'); return !!(s&&getComputedStyle(s).display!=='none')}")
-@@ -150,7 +165,7 @@ async def main():
-         st = await pg.evaluate("""()=>({ph:sosPhase, siren:_alarmLoopTimer!==null, calls:_calls.map(c=>c[0]+':'+(c[2]===true?'safe':'')),
+         await pg.click("#strobe-stop" if vis else "#ss-cancel")
+         await pg.wait_for_timeout(300)
+-        st = await pg.evaluate("""()=>({ph:sosPhase, siren:_alarmLoopTimer!==null, calls:_calls.map(c=>c[0]+':'+(c[2]===true?'safe':'')),
++        st = await pg.evaluate("""()=>({stop:_stopKept(), ph:sosPhase, siren:_alarmLoopTimer!==null, calls:_calls.map(c=>c[0]+':'+(c[2]===true?'safe':'')),
              strip:document.getElementById('sos-strip').classList.contains('on'), resolveOpen:document.getElementById('sos-resolve').classList.contains('on'),
              toast:[...document.querySelectorAll('#toasts .t-tx')].map(e=>e.textContent).join('|')})""")
 -        check("'עצור – אני בסדר' (no code set): siren off, SOS closed, SHOMERs told 'false alarm'",
+-              st["ph"] == "idle" and not st["siren"] and not st["strip"] and "fbResolveSOS:safe" in st["calls"] and "fbAlertPairedSafe:" in st["calls"] and not st["resolveOpen"], st)
 +        check("'עצור - אני בסדר' (no code set): siren off, SOS closed, SHOMERs told 'false alarm'",
-               st["ph"] == "idle" and not st["siren"] and not st["strip"] and "fbResolveSOS:safe" in st["calls"] and "fbAlertPairedSafe:" in st["calls"] and not st["resolveOpen"], st)
++              st["ph"] == "idle" and not st["siren"] and not st["strip"] and st["stop"] and "fbAlertPairedSafe:" in st["calls"] and not st["resolveOpen"], st)
  
          # 6. with a cancel code: the siren stops at once, the code closes the SOS
-@@ -177,13 +192,13 @@ async def main():
+         await pg.evaluate("()=>{ SS.security.pin='1234'; _calls.length=0; beginSOS('manual'); }")
+@@ -168,8 +187,8 @@ async def main():
+         check("with a code: siren stops instantly, code pad opens", q["ph"] == "active" and not q["siren"] and q["pin"], q)
+         await pg.evaluate("()=>{ ['1','2','3','4'].forEach(d=>pinDigit(d)); }")
+         await pg.wait_for_timeout(500)
+-        q = await pg.evaluate("()=>({ph:sosPhase, calls:_calls.map(c=>c[0]+':'+(c[2]===true?'safe':''))})")
+-        check("with a code: correct code closes it + 'false alarm' to SHOMERs", q["ph"] == "idle" and "fbResolveSOS:safe" in q["calls"] and "fbAlertPairedSafe:" in q["calls"], q)
++        q = await pg.evaluate("()=>({stop:_stopKept(), ph:sosPhase, calls:_calls.map(c=>c[0]+':'+(c[2]===true?'safe':''))})")
++        check("with a code: correct code closes it + 'false alarm' to SHOMERs", q["ph"] == "idle" and q["stop"] and "fbAlertPairedSafe:" in q["calls"], q)
+ 
+         # 7. notification button / service-worker message stops a live SOS
+         await pg.evaluate("()=>{ SS.security.pin=''; _calls.length=0; beginSOS('manual'); activateSOS(); }")
+@@ -177,35 +196,38 @@ async def main():
          await pg.evaluate("()=>{ navigator.serviceWorker.dispatchEvent(new MessageEvent('message',{data:{type:'shomer-sos-stop'}})); }")
          await pg.wait_for_timeout(300)
          q = await pg.evaluate("()=>({ph:sosPhase, siren:_alarmLoopTimer!==null})")
@@ -207,21 +242,27 @@ index 38008bd..08b9287 100644
 +        check("restored SOS after restart: 'עצור - אני בסדר' shown", q["ph"] == "active" and q["btn"] == "עצור - אני בסדר", q)
          await pg.click("#sosr-cancel")
          await pg.wait_for_timeout(300)
-         q = await pg.evaluate("()=>({ph:sosPhase, calls:_calls.map(c=>c[0]+':'+(c[2]===true?'safe':''))})")
-@@ -193,19 +208,22 @@ async def main():
+-        q = await pg.evaluate("()=>({ph:sosPhase, calls:_calls.map(c=>c[0]+':'+(c[2]===true?'safe':''))})")
+-        check("restored SOS: stop closes it + tells SHOMERs", q["ph"] == "idle" and "fbResolveSOS:safe" in q["calls"], q)
++        q = await pg.evaluate("()=>({stop:_stopKept(), ph:sosPhase, calls:_calls.map(c=>c[0]+':'+(c[2]===true?'safe':''))})")
++        check("restored SOS: stop closes it + tells SHOMERs", q["ph"] == "idle" and q["stop"], q)
+         await pg.evaluate("()=>{ window._sosStopPending=Date.now(); sosRestore('s'+Date.now(), Date.now()-60000); }")
+         await pg.wait_for_timeout(400)
          q = await pg.evaluate("()=>({ph:sosPhase})")
          check("stop tapped while the app was closed (?sosstop / native) is applied on restore", q["ph"] == "idle", q)
  
 -        # 9. shake test never sends anything
+-        await pg.evaluate("()=>{ _calls.length=0; window._shakeFiredAt=0; shakeTestOpen(); }")
 +        # 9. shake test never sends anything; in a browser it says plainly that it needs the Android app
-         await pg.evaluate("()=>{ _calls.length=0; window._shakeFiredAt=0; shakeTestOpen(); }")
++        await pg.evaluate("()=>{ _calls.length=0; _sent.length=0; window._shakeFiredAt=0; shakeTestOpen(); }")
          await pg.evaluate(REPLAY, TR["shake"])
          await pg.wait_for_timeout(400)
-         q = await pg.evaluate("()=>({ph:sosPhase, st:(document.getElementById('shk-st')||{}).textContent, calls:_calls.length})")
+-        q = await pg.evaluate("()=>({ph:sosPhase, st:(document.getElementById('shk-st')||{}).textContent, calls:_calls.length})")
 -        check("shake test: detected, no SOS, nothing sent", q["ph"] == "idle" and "זוהה" in (q["st"] or "") and q["calls"] == 0, q)
++        q = await pg.evaluate("()=>({ph:sosPhase, st:(document.getElementById('shk-st')||{}).textContent, calls:_alerts()})")
 +        check("shake test in a browser: says it is not available here, no SOS, nothing sent", q["ph"] == "idle" and "לא זמין בדפדפן" in (q["st"] or "") and q["calls"] == 0, q)
 +        await pg.evaluate("()=>{ shakeFired('native'); }")
-+        q = await pg.evaluate("()=>({ph:sosPhase, st:(document.getElementById('shk-st')||{}).textContent, calls:_calls.length})")
++        q = await pg.evaluate("()=>({ph:sosPhase, st:(document.getElementById('shk-st')||{}).textContent, calls:_alerts()})")
 +        check("shake test: a shake the app reports is shown, no SOS, nothing sent", q["ph"] == "idle" and "זוהה" in (q["st"] or "") and q["calls"] == 0, q)
          await pg.screenshot(path=SHOT + "v2-shake-test-390.png")
          await pg.evaluate("()=>shakeTestClose()")
@@ -236,7 +277,7 @@ index 38008bd..08b9287 100644
  
          # 11. Dead Man's Switch is automatic too -> pre-alarm with its own line
 diff --git a/tools/e2e_signin_mode.py b/tools/e2e_signin_mode.py
-index f6c9511..a33b46e 100644
+index f6c9511..0d40aaf 100644
 --- a/tools/e2e_signin_mode.py
 +++ b/tools/e2e_signin_mode.py
 @@ -2,6 +2,8 @@
@@ -289,7 +330,7 @@ index f6c9511..a33b46e 100644
          await pg.wait_for_timeout(2500)
          sms = await pg.evaluate(
              """() => {
-@@ -70,24 +70,26 @@ async def main():
+@@ -70,25 +70,28 @@ async def main():
              }""")
          print(f"     verify screen open : {sms}")
          print(f"     OTP requested      : {len(otp) > 0}")
@@ -318,35 +359,44 @@ index f6c9511..a33b46e 100644
 +        assert not en["nameVisible"] and en["phones"] == ["si-phone"], "FAIL: sign-in lost after language switch"
 +        assert "Sign in" in (en["title"] or "") and en["cta"] == "Sign in", "FAIL: the sign-in screen did not change language"
  
++        print("PASS fresh install, sign-in, a number typed, back to sign-up, language change")
          print("\nALL ASSERTIONS PASSED")
          await b.close()
+ 
+diff --git a/tools/e2e_simple_daily.py b/tools/e2e_simple_daily.py
+index 4e3ed26..3981eac 100644
+--- a/tools/e2e_simple_daily.py
++++ b/tools/e2e_simple_daily.py
+@@ -40,7 +40,7 @@ async def main():
+         ok = ([(w["p"],w["v"]["level"],w["v"]["why"]) for w in pings]==[("ping/g1/me","help","daily"),("ping/g1/me","stop","daily")] and pings[0]["v"]["id"]==pings[1]["v"]["id"] and r["afterSecondTick"]==2 and r["sentWhilePractice"]==0 and len(r["miss"])==1 and r["miss"][0]["p"]=="alarms" and r["miss"][0]["v"]["toUid"]=="g1" and r["miss"][0]["v"]["tag"]=="daily-miss"
+               and len(r["okMsg"])==1 and r["okMsg"][0]["v"]["tag"]=="daily-ok" and r["firstDay"]==0
+               and r["profile"]==[{"m":"PUT","p":"profile/me","v":{"age":"75p","ts":r["profile"][0]["v"]["ts"]}}] and r["profileDel"][0]["m"]=="DELETE")
+-        print("DAILY+PROFILE:", "PASS" if ok else "FAIL")
++        print(("PASS" if ok else "FAIL") + " daily message and profile: sent once, to the right person, only what it should hold")
+         await b.close()
+         return ok
+ import sys; sys.exit(0 if asyncio.run(main()) else 1)
 diff --git a/tools/e2e_simple_mode.py b/tools/e2e_simple_mode.py
-index 651ccdb..4d759de 100644
+index 651ccdb..534fb2e 100644
 --- a/tools/e2e_simple_mode.py
 +++ b/tools/e2e_simple_mode.py
-@@ -63,7 +63,20 @@ async def run_lang(b, lang):
+@@ -63,7 +63,15 @@ async def run_lang(b, lang):
      await pg.wait_for_timeout(2500)
      await pg.evaluate("(l) => { try{ setLang(l); }catch(e){} }", lang)
      await pg.evaluate("() => { const c=document.getElementById('ob-agree-chk'); if(c) c.checked=true; try{ user.name='Tester'; }catch(e){} obFinish(); }")
--    await pg.wait_for_timeout(2600)
-+    # since v471 the invite step and the first tour come first; the age question waits for both (as a person: "Later", then skip)
-+    await pg.wait_for_timeout(900)
++    # since v471 the invite step comes first; the age question waits until the person has chosen there ("Later")
+     await pg.wait_for_timeout(2600)
 +    early = await pg.evaluate("() => ageAskIsOpen()")
-+    await pg.click("#ob-inv-later"); await pg.wait_for_timeout(1500)
-+    try:
-+        await pg.wait_for_selector(".tour-ov.on .tour-skip", timeout=9000)
-+        early = early or await pg.evaluate("() => ageAskIsOpen()")
-+        await pg.click(".tour-ov.on .tour-skip")
-+    except Exception as e:
-+        chk(f"[{tag}] new user: the first tour comes up and can be skipped", False, str(e)[:120])
-+    chk(f"[{tag}] new user: the age question never sits on the invite step or the tour", not early)
++    chk(f"[{tag}] new user: the age question never sits on the invite step", not early)
++    await pg.click("#ob-inv-later")
 +    try: await pg.wait_for_function("() => ageAskIsOpen()", timeout=12000)
 +    except Exception: pass
++    chk(f"[{tag}] new user: the first tour does not sit on the age question", not await pg.evaluate("() => !!document.querySelector('.tour-ov.on')"))
 +    await pg.wait_for_timeout(300)
      q = await pg.evaluate("() => { const a=document.getElementById('age-ask'); return {on: a.classList.contains('on'), q: document.getElementById('age-q').textContent, n: a.querySelectorAll('.age-b').length, x: a.querySelector('.age-b.x').textContent}; }")
      chk(f"[{tag}] new user: age question shown after onboarding", q["on"] and q["n"] == 5, q)
      await pg.screenshot(path=f"{OUT}/{tag}-1-age-question.png")
-@@ -87,10 +100,10 @@ async def run_lang(b, lang):
+@@ -87,10 +95,10 @@ async def run_lang(b, lang):
            navHidden: getComputedStyle(document.querySelector('.nav')).display==='none', mapCovered: !!(top && top.closest('#simple-home')),
            sosW: Math.round(sos.width), okFs: fs('smp-ok'), stFs: fs('smp-ok-st'), lineFs: fs('smp-shake'), callFs: fs('smp-call'), homeFs: fs('simple-home'),
            callTxt: document.getElementById('smp-call').textContent, okSt: document.getElementById('smp-ok-st').textContent,
@@ -359,7 +409,7 @@ index 651ccdb..4d759de 100644
      chk(f"[{tag}] Simple home: large text (>=20px) and a huge button", min(h["okFs"], h["stFs"], h["lineFs"], h["callFs"], h["homeFs"]) >= 20 and h["sosW"] >= 240 and not h["hscroll"], {k: h[k] for k in ("okFs", "stFs", "lineFs", "callFs", "homeFs", "sosW", "hscroll")})
      chk(f"[{tag}] RTL/LTR follows the language", h["dir"] == ("ltr" if lang == "en" else "rtl"), h["dir"])
      await pg.wait_for_timeout(4200)   # the daily card / nudges must not appear in Simple mode
-@@ -106,7 +119,7 @@ async def run_lang(b, lang):
+@@ -106,7 +114,7 @@ async def run_lang(b, lang):
      sv = await pg.evaluate("""() => { const b=document.querySelector('#sh-set .sh-body'); const kids=[...b.children].filter(e=>getComputedStyle(e).display!=='none');
          return {shown: kids.length, allKeep: kids.every(e=>e.classList.contains('sm-keep')), tog: document.getElementById('smp-tog').classList.contains('on'),
                  hour: document.getElementById('smp-hour').value, hourVis: document.getElementById('smp-hour').getBoundingClientRect().height>0 && document.getElementById('smp-tog').getBoundingClientRect().height>0,
@@ -368,7 +418,7 @@ index 651ccdb..4d759de 100644
                  nmFs: parseFloat(getComputedStyle(document.querySelector('#sh-set .sm-keep .sr-nm')).fontSize), sbFs: parseFloat(getComputedStyle(document.querySelector('#sh-set .sm-keep .sr-sb')).fontSize) }; }""")
      chk(f"[{tag}] Settings in Simple mode: advanced settings hidden, switch on", sv["allKeep"] and sv["tog"] and sv["hourVis"] and sv["shakeHidden"] and sv["age"] == "75+" and sv["nmFs"] >= 20 and sv["sbFs"] >= 18, sv)
      await pg.screenshot(path=f"{OUT}/{tag}-4-simple-settings.png")
-@@ -150,7 +163,7 @@ async def run_lang(b, lang):
+@@ -150,7 +158,7 @@ async def run_lang(b, lang):
      chk(f"[{tag}] asked only once (not again after reopening)", not again)
      # profile: the same 4 ranges in the profile
      pf = await pg.evaluate("() => { renderProfile2(); return [...document.querySelectorAll('#pf-age .prof2-b')].map(b=>b.textContent); }")
@@ -377,3 +427,19 @@ index 651ccdb..4d759de 100644
  
      # ── C. floor: saved place → SOS record carries it (stubbed DB, nothing leaves)
      rec = await pg.evaluate("""() => {
+@@ -161,10 +169,11 @@ async def run_lang(b, lang):
+         const far = sosFloorValue();
+         userLat = 31.89830; userLng = 35.01060;
+         window._sosPractice = false;
+-        const realFB = FB; let cap = null;
+-        FB = {ready:true,_authReady:true,uid:'me',db:{ref:function(){ return {set:function(r){ cap=r; return new Promise(function(){}); }, update:function(){ return Promise.resolve(); }, off:function(){} }; }}};
+-        curSosId = 'sos_test'; try{ fbPublishSOS(); }catch(e){ cap = {err: String(e)}; }
+-        FB = realFB; curSosId = null; window._sosPractice = true;
++        const realFB = FB, realW = fbSosWrite, realPh = sosPhase; let cap = null;
++        fbSosWrite = function(r){ cap = r; return new Promise(function(){}); };   // the record as it would be sent; it stops here
++        FB = {ready:true,_authReady:true,uid:'me',db:{ref:function(){ return {set:function(){ return new Promise(function(){}); }, update:function(){ return Promise.resolve(); }, off:function(){} }; }}};
++        curSosId = 'sos_test'; sosPhase = 'active'; try{ fbPublishSOS(); }catch(e){ cap = {err: String(e)}; }
++        FB = realFB; fbSosWrite = realW; sosPhase = realPh; curSosId = null; window._sosPractice = true;
+         return {near, far, rec: cap};
+     }""")
+     chk(f"[{tag}] floor from saved place within 80 m, none when far", rec["near"] == "f:3|a:12" and rec["far"] == "", rec)

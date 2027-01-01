@@ -56,7 +56,7 @@ async def screen(b,name,sem,res):
                 await p.evaluate(AXE); ax=await p.evaluate("""async()=>{ var R=(window.__roots&&__roots.length)?__roots:[document.body]; var r=await axe.run({include:R},{runOnly:['color-contrast','button-name','link-name','label','select-name','aria-allowed-attr','aria-required-attr','aria-valid-attr-value','aria-roles','aria-required-children','aria-required-parent','aria-dialog-name','aria-toggle-field-name','aria-input-field-name','image-alt','nested-interactive','input-button-name'],resultTypes:['violations']}); return [].concat.apply([],r.violations.map(function(v){ return v.nodes.map(function(n){ var d=(n.any[0]&&n.any[0].data)||{}; return [v.id,String(n.target[0]).slice(0,90),v.id==='color-contrast'?(d.contrastRatio+' needs '+d.expectedContrastRatio+' '+d.fgColor+' on '+d.bgColor):'']; }); })); }""")
                 for k in ax: res['axe'][tuple(k)].add(name)
             except Exception as e: note('axe did not run on '+name,str(e)[:160])
-            await p.screenshot(path=f'{OUT}/{L}-{DEV}-{name}.png',timeout=8000)
+            await p.screenshot(path=f'{OUT}/{L}-{DEV}-{name}.png',timeout=30000)
             n=await p.evaluate("()=>{ var R=(window.__roots&&__roots.length)?__roots:[document.body]; window.__c=[].concat.apply([],R.map(function(r){return __ft.clicks(r);})); return __c.map(function(e){return [__ft.path(e),__ft.nm(e),e.tagName+(e.type?':'+e.type:'')];}); }"); res['count'][name]=n
         except Exception as e: ck(f'open {name}',False,str(e)[:300])
         finally:

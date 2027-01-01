@@ -223,7 +223,7 @@ async def t_back_in_countdown(b):
         S=await open_(); await S.evaluate(js); await until(S,"sosPhase==='countdown'",5); await S.wait_for_timeout(900); await back(S,n); on=here(S) and bool(await until(S,"typeof sosPhase!=='undefined'&&sosPhase==='active'",16)); got=bool(await until(D,card('Son'),14)) if on else False; ck('Back pressed %s during the countdown: still here, and the SOS reaches the SHOMER'%name,on and got,[S.url,on,got])
         if on:
             await back(S); ck('Back during the SOS (%s): still here and still on'%name,here(S) and await S.evaluate("sosPhase==='active'"),S.url)
-            await S.evaluate("op('sh-set')"); await S.wait_for_timeout(400); await back(S); ck('a screen opened during the SOS (%s): Back closes it, the SOS stays on'%name,here(S) and await S.evaluate("sosPhase==='active'&&!document.querySelector('.sheet.open')"),S.url)
+            await S.evaluate("op('sh-set')"); await S.wait_for_timeout(400); await back(S); z=bool(await until(S,"!document.querySelector('.sheet.open')",3)); ck('a screen opened during the SOS (%s): Back closes it, the SOS stays on'%name,here(S) and z and await S.evaluate("sosPhase==='active'"),[S.url,z,await S.evaluate("[sosPhase,_shPopSkip,Date.now()-_shPopAt,JSON.stringify(history.state),Array.from(document.querySelectorAll('.sheet.open')).map(function(e){return e.id})]")])
             await tap(S,'.strobe-stop'); await until(S,"sosPhase==='idle'",8); await S.wait_for_timeout(1500); await S.evaluate("document.querySelectorAll('#sos-resolve').forEach(function(e){e.classList.remove('on')});document.querySelectorAll('.sheet.open').forEach(function(e){cl(e.id)})"); await S.wait_for_timeout(700)
             await back(S,4); ck('after the SOS (%s) Back leaves as always, nobody is held here'%name,not here(S),S.url)
         await S.context.close(); db('sos/'+uid('Son'),'DELETE'); await D.wait_for_timeout(1200)
@@ -258,6 +258,22 @@ async def t_real_during_practice(b):
         for phase in ('countdown','active'):
             D,S,i=await couple(b); await S.evaluate("window._sosLastFire=0;practiceSOS()"); await until(S,"sosPhase==='%s'"%phase,16); none=not db('sos/'+uid('Son')); r=await S.evaluate("window.__shomerNativeSOS('%s')"%src); on=await until(S,"sosPhase==='active'&&!window._sosPractice",16); got=bool(await until(D,card('Son'),14)); d=db('sos/'+uid('Son')) or {}
             w=await S.evaluate("document.getElementById('toasts').innerText"); ck('and nothing on the screen says it is only a test',T('שום דבר לא שותף','Nothing shared','لم يُشارَك') not in w and T('התרגול הסתיים','Practice done','انتهى التمرين') not in w,w); ck('practice %s, then a real SOS (%s): it goes out, with the place'%(phase,src),none and r=='ok' and bool(on) and got and d.get('resolved') is not True and abs((d.get('lat') or 0)-31.905)<.002,[none,r,on,got,d]); await tap(S,'.strobe-stop'); await until(S,"sosPhase==='idle'",8); await S.evaluate("document.querySelectorAll('#sos-resolve').forEach(function(e){e.classList.remove('on')})"); await S.wait_for_timeout(1500); db('sos/'+uid('Son'),'DELETE'); await S.evaluate("window._sosLastFire=0;practiceSOS()"); await until(S,"sosPhase==='active'",16); await S.wait_for_timeout(2500); ck('a practice alone still tells nobody',not db('sos/'+uid('Son')) and await S.evaluate("window._sosPractice===true")); await close(D,S)
+# faults found and fixed after a version was live. Only a way back to an older version (way_back_to in tools/release-gate.json, and the gate checks that the page
+# really was live) is not asked about them; every new version is
+SINCE=dict(back_once=487,update_or_sos=487,update_waits=487,real_during_practice=487,told_before=487,older_app=487,back_in_countdown=487,timer_during_practice=487,back_android=487)
+BACK_TO=int((os.environ.get('FT_WAY_BACK_TO') or 'v99999')[1:])
+async def t_back_android(b):
+    """Android: the phone's Back during each kind of SOS, also after a restart"""
+    APP="window.Capacitor=window.Capacitor||{};Capacitor.Plugins=Capacitor.Plugins||{};window.__bk=[];window.__min=0;Capacitor.Plugins.App=Object.assign({},Capacitor.Plugins.App||{},{addListener:function(n,f){ if(n==='backButton') __bk.push(f); return Promise.resolve({remove:function(){}}); },minimizeApp:function(){ __min++; },exitApp:function(){ __min++; }});"
+    for silent in (1,0):
+        D,S,i=await couple(b); st_=await S.evaluate("localStorage.getItem('shomer_state_v1')"); await S.context.close(); S=await phone(b,L,me='Son',state=json.loads(st_),init=OK+APP,plugin=True,geo=('ok',31.905,35.012,0)); await ready(S); n=await S.evaluate("__bk.length")
+        await S.evaluate("window._sosLastFire=0;silentSOS('duress')" if silent else "window._sosLastFire=0;sosNativeCdOK=function(){return false};beginSOS('manual');clearInterval(sosCdTimer);activateSOS()"); await until(D,card('Son'),14)
+        for when in ('at once','after a restart'):
+            if when!='at once': await S.reload(wait_until='domcontentloaded'); await ready(S); await until(S,"sosPhase==='active'",10)
+            await S.evaluate("document.querySelectorAll('.sheet.open').forEach(function(e){cl(e.id)});document.getElementById('toasts').innerHTML='';window.__min=0;__bk.forEach(function(f){f({canGoBack:false})})"); await S.wait_for_timeout(500); t=await S.evaluate("[document.getElementById('toasts').innerText,__min,sosPhase]")
+            if silent: ck('Back, kind 1 (%s): as it should be, the SOS stays on'%when,n>0 and not t[0].strip() and t[1]>0 and t[2]=='active',[n,t])
+            else: ck('Back, kind 2 (%s): the app stays and says so'%when,n>0 and 'SOS' in t[0]+T('','','SOS') and bool(t[0].strip()) and t[1]==0 and t[2]=='active',[n,t])
+        await close(D,S)
 async def t_timer_during_practice(b):
     """a practice SOS is running and the timer runs out, the safety call fails, or a missed check-in is answered with SOS: the real one must go out"""
     for src,js,quiet in (('the timer',"SS.dms=SS.dms||{};dmsActive=true;dmsWarning=true;dmsIv=30;SS.dms.active=true;SS.dms.deadline=Date.now()-1000;dmsTick()",0),('the safety call',"silentSOS('duress')",1),('a missed check-in',"guardianActivateForUser()",0)):
@@ -320,6 +336,7 @@ async def m():
         b=await pw.chromium.launch(args=['--no-sandbox','--disable-gpu','--autoplay-policy=no-user-gesture-required'])
         T_=[(n,f) for n,f in list(globals().items()) if n.startswith('t_') and (not ONLY or n[2:] in ONLY)]; k=os.environ.get('FT_PART')   # 1/3 = every third test
         for n,f in (T_[int(k[0])-1::int(k[2])] if k else T_):
+            if SINCE.get(n[2:],0)>BACK_TO: print('LEFT OUT',n,'(a fault that was fixed after v%d; this is the way back to it)'%BACK_TO,flush=True); continue
             print('---',n,flush=True)
             try: await asyncio.wait_for(f(b),600)
             except Exception as e: ck(n+' ran to the end',False,traceback.format_exc()[-500:])
