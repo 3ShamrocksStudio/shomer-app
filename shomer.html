@@ -11661,7 +11661,7 @@ function invWaitRows(host){
     o.querySelector('button').onclick=function(){ inviteBatchAsk(); }; host.appendChild(o); } }catch(e){}
   var seen={}, P=gdState().pairs||[];
   P.forEach(function(p){ if(!p||!p.pending||p.linked||!p.initiator) return; var ask=!!p.accName, k=p.batch||p.id;
-    if(!ask&&(!p.hidden||seen[k]||P.some(function(x){ return x.batch===p.batch&&(x.linked||x.accName); }))) return; if(!ask) seen[k]=1;   /* a named invite has its own row already */
+    if(!ask&&(!p.hidden||seen[k]||P.some(function(x){ return p.batch&&x.batch===p.batch&&(x.linked||x.accName); }))) return; if(!ask) seen[k]=1;   /* a named invite has its own row already */
     var d=new Date(p.addedTs||Date.now()), z=function(n){ return ('0'+n).slice(-2); }, w=z(d.getDate())+'/'+z(d.getMonth()+1)+' '+z(d.getHours())+':'+z(d.getMinutes()), an=p.accName==='?'?'':p.accName;
     var r=document.createElement('div'); r.className='cm-row pending inv-wait'; r.setAttribute('role','listitem');
     r.innerHTML='<div class="cm-main"><div class="cm-nm">'+ESC(ask?(an||gaT('ללא שם','بلا اسم','No name')):gaT('הזמנה בוואטסאפ · '+w,'دعوة عبر واتساب · '+w,'WhatsApp invite · '+w))+'</div><span class="cm-status wait">'
@@ -16436,7 +16436,7 @@ function fbWatchApproval(token, theirUid){
           g.pairs=g.pairs.filter(function(x){return x!==dp;});
           SS.circleMembers=(SS.circleMembers||[]).filter(function(m){ return m.pairId!==dp.id; });
           saveStore(); try{ renderCircles(); gdRenderMarkers(); }catch(e){}
-          if(!dp.hidden) toast(gaT('לא מחוברים'+(dn?' ל-'+dn:'')+': ההזמנה נדחתה','غير متصلين'+(dn?' مع '+dn:'')+': رُفضت الدعوة','Not connected'+(dn?' to '+dn:'')+': the invite was declined'),'amb');   /* v280: an unused group-link slot goes quietly */
+          if(!dp.hidden||dp.forRow) toast(gaT('לא מחוברים'+(dn?' ל-'+dn:'')+': ההזמנה נדחתה','غير متصلين'+(dn?' مع '+dn:'')+': رُفضت الدعوة','Not connected'+(dn?' to '+dn:'')+': the invite was declined'),'amb');   /* v280: an unused group-link slot goes quietly */
         }
         return;
       }
@@ -16534,7 +16534,7 @@ function gdRejectAcceptance(p, inv, token, flagged){
 /* v280: drop group-link slots older than a week - only after a fresh read shows nobody joined them */
 function gdPurgeSlots(){
   if(gdPurgeSlots._busy||!(FB.ready&&FB._authReady)) return; var wk=Date.now()-7*864e5;
-  var old=gdState().pairs.filter(function(p){ return p.hidden&&p.pending&&!p.linked&&(p.addedTs||0)<wk; });
+  var old=gdState().pairs.filter(function(p){ return p.hidden&&p.pending&&!p.linked&&!p.forRow&&(p.addedTs||0)<wk; });
   if(!old.length) return; gdPurgeSlots._busy=1;
   Promise.all(old.map(function(p){ return fbRestGet('invites/'+p.token).then(function(sn){ var v=sn&&sn.val?sn.val():null; return (v&&v.acceptedBy&&!v.rejected)?null:p; }).catch(function(){ return null; }); }))
     .then(function(dead){ dead=dead.filter(Boolean); if(dead.length){ var g=gdState(); g.pairs=g.pairs.filter(function(p){ return !(dead.indexOf(p)>=0&&p.pending&&!p.linked); }); saveStore(); } })
