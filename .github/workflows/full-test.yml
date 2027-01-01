@@ -310,6 +310,25 @@ jobs:
         run: |
           for i in $(seq 1 ${{ matrix.src == 'next' && 3 || 1 }}); do echo "round $i"; python3 -u tools/ft/link.py ${{ matrix.lang }} back_once update_or_sos update_waits real_during_practice paused 2>&1 | tee -a /tmp/log | grep -v '^PASS' || true; done
           echo "=== $(grep -c '^PASS' /tmp/log) passed, $(grep -c '^FAIL' /tmp/log) failed"; bash .github/demo/netwall.sh report
+  testpair:   # the test app's own part with two browsers, quick
+    if: contains(github.event.head_commit.message,'[testpair]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: release/v489, path: _live }
+      - name: The wall
+        run: |
+          pip install -q websocket-client pillow playwright; python3 -m playwright install --with-deps chromium >/dev/null; mkdir -p /tmp/sdk; cd /tmp/sdk
+          curl -sSfo /tmp/db.jar https://storage.googleapis.com/firebase-preview-drop/emulator/firebase-database-emulator-v4.11.2.jar
+          for f in app auth; do curl -sSfO https://www.gstatic.com/firebasejs/10.12.2/firebase-$f-compat.js; done; for f in js css; do curl -sSfO https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.$f; done
+          cd "$GITHUB_WORKSPACE"; bash .github/demo/netwall.sh on; (java -jar /tmp/db.jar --port 9000 >/tmp/emu.log 2>&1 &); sleep 8; curl -s -X PUT -H "Authorization: Bearer owner" --data-binary @_live/database.rules.json http://127.0.0.1:9000/.settings/rules.json; echo
+      - name: Two browsers
+        run: |
+          mkdir -p /tmp/www_ci out; cp _live/shomer.html /tmp/www_ci/index.html; python3 tools/ft/phonetest/build.py _live /tmp/www_ci 2027-01-14T12:00:00Z gci00000000 ci
+          FT_ROOT=/tmp/www_ci FT_OUT=out timeout 480 python3 -u tools/ft/phonetest/pair.py; bash .github/demo/netwall.sh report
+      - *pics
   testapp:   # the next version in an app of its own, for the test on real phones before a release (tools/ft/phonetest)
     if: contains(github.event.head_commit.message,'[testapp]')
     runs-on: ubuntu-24.04

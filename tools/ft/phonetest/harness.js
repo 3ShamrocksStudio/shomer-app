@@ -25,6 +25,7 @@
     if(typeof sosPhase!=='undefined'&&sosPhase==='active') try{ sosImOk(); }catch(x){}
     (g('pt_keys')||'').split(',').filter(Boolean).forEach(function(k){ q.push(fbRestWrite('DELETE','dashfeed/'+k).catch(function(){}).then(function(){ return fbRestWrite('DELETE','dashown/'+k).catch(function(){}); })); });
     if(role==='1') gdState().pairs.forEach(function(p){ if(p.token) q.push(fbRestWrite('DELETE','invites/'+p.token).catch(function(){})); });
+    try{ var U=FB.uid, sh=function(x){ return String(x||'').slice(0,16); }; q.push(fbRestWrite('DELETE','invites/'+sosChan(U,sosSalt())).catch(function(){})); gdState().pairs.forEach(function(p){ if(p.partnerUid){ q.push(fbRestWrite('DELETE','invites/salt_'+sh(U)+'_'+sh(p.partnerUid)).catch(function(){})); q.push(fbRestWrite('DELETE','ping/'+p.partnerUid+'/'+U).catch(function(){})); } }); gdState().pairs.length=0; saveStore(); }catch(x){}   /* nothing left to heal a link that is being erased */
     Promise.race([Promise.all(q),new Promise(function(r){ setTimeout(r,8000); })]).then(function(){ L.setItem('pt_over','1'); window.confirm=function(){ return true; }; deleteAccount(); });
   }
   function linked(){ try{ return gdState().pairs.some(function(p){ return p.linked&&!p.awaitConfirm; }); }catch(e){ return false; } }
