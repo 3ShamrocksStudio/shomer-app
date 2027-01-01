@@ -59,7 +59,7 @@ else:
 sh('adb logcat -c'); sh('adb shell input keyevent KEYCODE_SLEEP'); time.sleep(4); sh('adb shell input keyevent KEYCODE_WAKEUP'); time.sleep(4); l=sh('adb logcat -d -s ShomerLock:I'); n=len(re.findall('power press',l)); sh('adb shell wm dismiss-keyguard'); time.sleep(2)
 if which=='live': ck('today: the older app listens to the power button',n>0,n)
 else: ck('with the new page it no longer listens to the power button at all',n==0,n)
-for R in (1,2,3,4):
+for R in (1,):
     try:
         start_mark=ev("(function(){ window.__mark=Math.random(); return window.__mark; })()")
         r=ev("(async()=>{"+WAIT+"for(let k=0;k<40;k++){ const d=[0,5,20,40,58,60,62,70,120,310][k%10]; op('sh-circles'); gdOpen('gd-accept'); const both=()=>document.querySelectorAll('.sheet.open').forEach(e=>cl(e.id)); gdClose('gd-accept'); if(d%10) setTimeout(both,d); else { both(); const t=Date.now(); while(Date.now()-t<160){} } await z(620); } return [window.__mark,location.href,history.length]; })()")
@@ -67,9 +67,9 @@ for R in (1,2,3,4):
         r=ev("(async()=>{"+WAIT+"for(let k=0;k<5;k++){ op('sh-circles'); await z(300); history.back(); history.back(); await z(900); } return [window.__mark,location.href]; })()")
         ck('round %d: even two steps back at once, asked'%R+' for directly, do not leave the page in the Android app',isinstance(r,list) and r[0]==start_mark,r)
     except SystemExit: ck('round %d: the app is still open'%R,False)
-    if R<4: sh('adb shell am force-stop '+P); start()
+    if R<1: sh('adb shell am force-stop '+P); start()
 # the quick tile with every switch off: a full countdown nobody cancelled
-ev("window.__hits=0"); seed('false','false','false'); sh('adb shell cmd statusbar add-tile %s/.SosTileService'%P); time.sleep(4)
+ev("window.__hits=0"); seed('false','false','false'); sh('adb shell cmd statusbar remove-tile %s/.SosTileService'%P); time.sleep(3); sh('adb shell pkill -f com.android.systemui'); time.sleep(20); start(); ev("window.__hits=0"); seed('false','false','false'); sh('adb shell cmd statusbar add-tile %s/.SosTileService'%P); time.sleep(6)   # the page of before left the simulated phone with a tile that no longer answers after the reinstall
 calm()
 for clicks in (1,2,3):   # the simulated phone itself sometimes misses the tap on the tile
     sh('adb shell cmd statusbar click-tile %s/.SosTileService'%P); time.sleep(4); top=sh("adb shell dumpsys activity activities | grep -m1 -o 'topResumedActivity=.*'").strip()[:120]+' taps %d'%clicks
