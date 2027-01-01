@@ -34,7 +34,7 @@ def prefs(): return sorted(set(re.findall(r'name="(pwr_shake_enabled|[a-z_]*reve
 WAIT="const z=t=>new Promise(r=>setTimeout(r,t));"
 STUB="window.__hits=window.__hits||0; window.triggerSOS=function(t){ window.__hits++; };"
 def start(): sh('adb shell am start -n %s/.MainActivity'%P); time.sleep(25)
-def seed(lock,rev,pwr): return ev("(async()=>{"+WAIT+STUB+"SS.onboarded=true; SS.volPractice={passes:3,v:453,lock:1,ls:1,fsi:1}; SS.lockSos={enabled:%s,v:2}; SS.shakeReveal={enabled:%s,v:2}; SS.pwrShake={enabled:%s}; SS.trn={v2:1,pass:Date.now()-864e5,next:Date.now()+864e6}; saveStore(); var o=document.getElementById('ob'); if(o) o.style.display='none'; volSosSync(); await z(3000); volSosSync(); await z(2500); return [APP_VER,window._volNativeVer,history.length,location.href]; })()"%(lock,rev,pwr))
+def seed(lock,rev,pwr): return ev("(async()=>{"+WAIT+STUB+"SS.onboarded=true; SS.tourDone=true; SS.volPractice={passes:3,v:453,lock:1,ls:1,fsi:1}; SS.lockSos={enabled:%s,v:2}; SS.shakeReveal={enabled:%s,v:2}; SS.pwrShake={enabled:%s}; SS.trn={v2:1,pass:Date.now()-864e5,next:Date.now()+864e6}; saveStore(); var o=document.getElementById('ob'); if(o) o.style.display='none'; volSosSync(); await z(3000); volSosSync(); await z(2500); return [APP_VER,window._volNativeVer,history.length,location.href]; })()"%(lock,rev,pwr))
 start()
 if which=='live':
     s=seed('true','true','true'); print('NOTE live:',s,flush=True); p=dict(prefs()); ck('the older app really is the one under test, with power + shake on after the practice',s[1]==467 and p.get('pwr_shake_enabled')=='true',[s,p])
@@ -58,7 +58,12 @@ ck('a screen and a pop-up closed together 40 times: still on the same page',isin
 r=ev("(async()=>{"+WAIT+"for(let k=0;k<5;k++){ op('sh-circles'); await z(300); history.back(); history.back(); await z(900); } return [window.__mark,location.href]; })()")
 ck('even two steps back at once, asked for directly, do not leave the page in the Android app',isinstance(r,list) and r[0]==start_mark,r)
 # the quick tile with every switch off: a full countdown nobody cancelled
-ev("window.__hits=0"); seed('false','false','false'); sh('adb shell cmd statusbar add-tile %s/.SosTileService'%P); time.sleep(4); sh('adb shell cmd statusbar click-tile %s/.SosTileService'%P); time.sleep(4); top=sh("adb shell dumpsys activity activities | grep -m1 -o 'topResumedActivity=.*'").strip()[:120]; sh('adb exec-out screencap -p > out/android-tile-%s.png'%which); time.sleep(16); h=ev("window.__hits"); 
+ev("window.__hits=0"); seed('false','false','false'); sh('adb shell cmd statusbar add-tile %s/.SosTileService'%P); time.sleep(4)
+for clicks in (1,2,3):   # the simulated phone itself sometimes misses the tap on the tile
+    sh('adb shell cmd statusbar click-tile %s/.SosTileService'%P); time.sleep(4); top=sh("adb shell dumpsys activity activities | grep -m1 -o 'topResumedActivity=.*'").strip()[:120]+' taps %d'%clicks
+    if 'Countdown' in top: break
+
+sh('adb exec-out screencap -p > out/android-tile-%s.png'%which); time.sleep(16); h=ev("window.__hits"); 
 if which=='live': print('NOTE live: quick tile with every switch off: countdown on top:',top,'| alerts sent to the page:',h,flush=True)
 else: ck('the quick tile with every switch off: the countdown ends and the SOS starts',bool(h and h>=1),[h,top])
 ev("(async()=>{ try{ await Capacitor.Plugins.ShomerNative.stopAlarm(); }catch(e){} return 1 })()"); seed('true','true','true'); print('NOTE',which,'prefs at the end',prefs(),flush=True)
