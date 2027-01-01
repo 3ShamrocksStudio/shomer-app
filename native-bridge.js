@@ -41,6 +41,7 @@
       if (typeof userLat !== 'undefined') { userLat = loc.latitude; userLng = loc.longitude; }
       if (typeof sosMaybeResendPos === 'function') sosMaybeResendPos();   // the SOS channel only
       if (window.floorFix) window.floorFix(loc.latitude, loc.longitude, loc.accuracy, loc.time);   // how good this place is, for the floor
+      if (window.councilFix) window.councilFix(loc.latitude, loc.longitude, loc.accuracy, loc.time);   // exact place for my council, with consent only
     } catch (e) { /* never let a location tick crash the app */ }
   }
   function bgLang(he, ar, en) { try { return currentLang === 'he' ? he : currentLang === 'ar' ? ar : en; } catch (e) { return en; } }
@@ -57,7 +58,7 @@
         backgroundTitle: silent() ? 'SH\u2721MER' : 'SH\u2721MER - SOS',
         requestPermissions: true,
         stale: false,
-        distanceFilter: 25   // metres - enough to follow a person, easy on the battery
+        distanceFilter: (window.councilOn && window.councilOn()) ? 10 : 25   // metres - enough to follow a person, easy on the battery
       },
       function (location, error) {
         if (error) {
