@@ -17,4 +17,5 @@ if ci:
       (r'window\.firebase\.initializeApp\(window\.SHOMER_FB\);',"{ window.firebase.initializeApp(window.SHOMER_FB); window.firebase.auth().useEmulator('http://localhost:8870',{disableWarnings:true}); }")):
         s,n=re.subn(a,lambda m:b,s); assert n>=1,a
     s=s.replace('https://www.gstatic.com/firebasejs/10.12.2/','http://localhost:8870/sdk/').replace('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/','http://localhost:8870/sdk/')
-open(p,'w',encoding='utf8').write(s); print('test app:',ver,'until',until,'ci' if ci else 'real','|',len(os.listdir(www)),'files')
+[open(www+'/'+x,'w',encoding='utf8').write(s) for x in('index.html','shomer.html')];   # the page goes by both names: after an invite it calls itself shomer.html
+print('test app:',ver,'until',until,'ci' if ci else 'real','|',len(os.listdir(www)),'files')
