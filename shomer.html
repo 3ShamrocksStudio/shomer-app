@@ -3325,32 +3325,32 @@ body.otp-active .ob-steps{display:none!important;}
  </div>
 
  <!-- GUARDIAN: ACCEPT INCOMING INVITE -->
- <div class="ff-pick" id="gd-accept" role="dialog" aria-modal="true" aria-labelledby="gd-accept-ttl" aria-hidden="true">
- <div class="ff-pick-card">
- <div class="ff-pick-hd">
- <span class="ff-pick-ttl" id="gd-accept-ttl">הזמנה להצטרף כשומר/ת</span>
- <button class="sh-x" onclick="gdDeclineInvite()" aria-label="סגור"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
- </div>
- <div id="gd-ident" class="gd-ident">
-    <div class="gd-ident-av" id="gd-ident-av">?</div>
-    <div class="gd-ident-n" id="gd-ident-n">-</div>
-    <div class="gd-ident-p" id="gd-ident-p" dir="ltr"></div>
-    <div class="gd-ident-hint" id="gd-ident-hint" data-he="מכיר/ה את המספר הזה?" data-en="Do you know this number?" data-ar="هل تعرف هذا الرقم؟">מכיר/ה את המספר הזה?</div>
-    <div class="gd-code-wrap">
+ <div class="ff-pick jp inv" id="gd-accept" role="dialog" aria-modal="true" aria-labelledby="gd-accept-ttl gd-ident-n" aria-hidden="true">
+ <div class="jp-bd"></div>
+ <div class="jp-card">
+ <button class="jp-x" type="button" onclick="gdInviteLater()" id="gd-accept-later" aria-label="להחליט אחר כך" data-aria-he="להחליט אחר כך"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+ <div class="jp-in">
+   <div id="gd-acc-pair"></div>
+   <h2 class="jp-t ask-only" id="gd-accept-ttl">הוזמנת!</h2>
+   <p class="jp-s ask-only" id="gd-acc-s"></p>
+   <div id="gd-ident" class="jp-who">
+    <div><div id="gd-ident-av" hidden>?</div><span class="nm" id="gd-ident-n" style="display:inline">-</span> <span class="ph" id="gd-ident-p" dir="ltr"></span><small id="gd-ident-hint"></small></div>
+   </div>
+   <div class="gd-code-wrap ask-only">
       <div class="gd-code-lbl" id="gd-code-lbl" data-he="לא בטוח/ה מי זה? התקשר/י אליהם ובקש/י את קוד האימות" data-en="Not sure who this is? Call them and ask for the code" data-ar="لست متأكدًا من هو؟ اتصل به واطلب رمز التحقق">לא בטוח/ה מי זה? התקשר/י אליהם ובקש/י את קוד האימות</div>
       <input class="gd-code-in" id="gd-code-in" dir="ltr" inputmode="numeric" maxlength="4" placeholder="----" aria-label="קוד אימות">
       <div class="gd-code-st" id="gd-code-st"></div>
-    </div>
    </div>
-   <label for="gd-my-invname" style="display:block;font-size:12.5px;font-weight:700;margin:4px 2px 6px" id="gd-my-invname-lbl" data-he="השם שלך, כדי שיזהו אותך" data-en="Your name, so they recognise you" data-ar="اسمك، ليتعرّفوا عليك">השם שלך, כדי שיזהו אותך</label>
-   <input id="gd-my-invname" type="text" maxlength="24" autocomplete="name" style="width:100%;box-sizing:border-box;padding:12px 14px;border-radius:12px;border:1px solid rgba(201,168,76,.45);background:rgba(255,255,255,.05);color:inherit;font:inherit;font-size:15px;margin-bottom:4px">
-   <p style="font-size:11.5px;opacity:.75;margin:0 2px 12px" id="gd-my-invname-sub" data-he="רק השומרים שלך יראו את השם. לכל השאר את/ה אנונימי/ת." data-en="Only your SHOMERs see this name. Everyone else sees you as anonymous." data-ar="حُرّاسك فقط يرون هذا الاسم. أنت مجهول لدى الآخرين.">רק השומרים שלך יראו את השם. לכל השאר את/ה אנונימי/ת.</p>
-   <p class="gd-warn" id="gd-accept-warn" data-i18n-html="1" data-he="⚠️ הצטרפו <b>רק</b> אם אתם מכירים את האדם הזה." data-en="⚠️ Join <b>only</b> if you know this person." data-ar="⚠️ انضم <b>فقط</b> إن كنت تعرف هذا الشخص.">⚠️ הצטרפו <b>רק</b> אם אתם מכירים את האדם הזה.</p>
-   <p style="font-size:11.5px;color:var(--tx2);line-height:1.6;margin-bottom:14px" id="gd-accept-sub">אחרי ההצטרפות, השולח/ת צריך/ה לאשר. רק אז אתם מחוברים.</p>
- <button class="cta-gold" onclick="gdAcceptInvite()" id="gd-accept-yes">✓ <span id="gd-accept-yes-lbl">הצטרפות</span></button>
- <button class="cta-gold" id="gd-nudge" style="display:none"></button>
- <button class="row-btn" style="margin-top:10px;justify-content:center;color:#FF7080" onclick="gdDeclineInvite()" id="gd-accept-no">דחה/י</button>
+   <label for="gd-my-invname" class="jp-l ask-only"><span id="gd-my-invname-lbl" data-he="יראו אותך בשם:" data-en="They see you as:" data-ar="سيرونك باسم:">יראו אותך בשם:</span><input id="gd-my-invname" type="text" maxlength="24" autocomplete="name"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></label>
+   <div class="jp-sm ask-only" id="gd-accept-sub"></div>
  </div>
+ <div class="jp-bt row">
+ <button class="jp-go" type="button" onclick="gdAcceptInvite()" id="gd-accept-yes"><span id="gd-accept-yes-lbl">הצטרפות</span></button>
+ <button class="jp-go" type="button" id="gd-nudge" style="display:none"></button>
+ <button class="jp-no" type="button" onclick="gdDeclineInvite()" id="gd-accept-no">לא, תודה</button>
+ </div>
+ </div>
+ <button type="button" class="jp-more" tabindex="-1" id="gd-accept-more">יש עוד, גללו למטה</button>
  </div>
 
  <!-- ═══ EMERGENCY DISCLAIMER ═══ -->
@@ -3390,6 +3390,223 @@ body.otp-active .ob-steps{display:none!important;}
  </div>
 
 </div><!-- #app -->
+
+<style id="jp-css">
+/* ═══ v491 INVITED / ADDED POP-UPS + COMPACT LIST (Dave, 1 Jan 2027: "you were invited!", "you were added!"; a list of 20 without a long scroll).
+   Brand art only: the star of the logo on the brand leather. Each person's yes turns half of the star gold. ═══ */
+.jp{--star:118px;--av:58px;--jb:140px;position:fixed!important;inset:0 0 var(--jb) 0!important;transform:none!important;width:auto!important;max-width:none!important;background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;gap:0!important;align-items:flex-start!important;justify-content:center;padding:14px 14px 10px!important;text-align:center;font-family:inherit;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important;box-sizing:border-box}
+#jp-pop,#invconf-bar.jp{display:flex!important;z-index:100001!important;flex-direction:row!important}
+#gd-accept.jp{display:none}#gd-accept.jp.on{display:flex}
+.jp-bd{position:fixed;inset:0;background:rgba(6,15,30,.86);z-index:0}
+.jp p{margin:0}.jp p.jp-s{margin:0 0 14px}.jp button,.jp input{font-family:inherit}
+.jp-card{position:relative;z-index:1;width:100%;max-width:358px;max-height:100%;margin:auto;padding:20px 20px 18px;border-radius:24px;border:1px solid rgba(224,168,40,.55);box-shadow:0 14px 40px rgba(0,0,0,.5);color:#F0F4FF;display:flex;flex-direction:column;box-sizing:border-box;outline:none;background:linear-gradient(180deg,rgba(22,36,64,.1) 0,rgba(16,30,52,.72) 46%,rgba(10,22,40,.95) 100%),url(SHOMER-bg.jpg) 0 0/300% auto #101E34}
+.jp-in{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;margin:0 -20px;padding:0 20px}
+.jp-pair{display:flex;align-items:flex-start;justify-content:center;margin:10px 0 10px}
+.jp-mid{position:relative;flex:none;margin:0 8px;filter:drop-shadow(0 0 16px rgba(245,200,64,.22))}
+.jp-star{display:block;height:var(--star);width:calc(var(--star)*.88);overflow:visible;position:relative;z-index:1}
+.jp-w{width:66px;flex:none;position:relative;z-index:2;margin-top:calc(var(--star)/2 - var(--av)/2)}
+.jp-w i{position:relative;font-style:normal;width:var(--av);height:var(--av);margin:0 auto 5px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:900;box-sizing:border-box;color:#23170a;background:linear-gradient(135deg,#C09020,#E0A828 60%,#F5C840)}
+.jp-w i.off{background:#0A1628;color:#E6ECF6;border:2.5px dashed #B6C2D6}.jp-w i.ghost{position:absolute;inset:0 0 auto;margin:0 auto;opacity:0}
+.jp-w b{display:block;font-size:17px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jp-ln{flex:1;height:4px;border-radius:2px;margin-top:calc(var(--star)/2 - 2px);background:#E0A828}.jp-ln.off{background:repeating-linear-gradient(90deg,#B6C2D6 0 7px,transparent 7px 13px)}
+.jp-t{margin:0 0 5px;font-size:35px;line-height:1.12;font-weight:900;letter-spacing:-.6px;text-wrap:balance;overflow-wrap:anywhere;color:#F5C840;background:linear-gradient(135deg,#E0A828,#F5C840 55%,#E0A828);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.jp[dir=ltr] .jp-t{font-size:30px}.jp:lang(ar) .jp-t{font-size:31px;line-height:1.35;letter-spacing:0}
+.jp-s{margin:0 0 14px;font-size:19px;line-height:1.38;font-weight:700;text-wrap:balance}.jp-s p{text-wrap:balance}
+.jp-who{display:flex!important;align-items:center;justify-content:center;gap:13px;text-align:center;padding:11px 14px;margin:0 0 10px;border-radius:14px;background:rgba(6,15,30,.6);border:1px solid rgba(182,194,214,.25)}
+.jp-who .nm{display:block;font-size:19px;font-weight:800;line-height:1.3;overflow-wrap:anywhere}.jp-who .ph{font-size:19px;font-weight:700;color:#C8D4E8;white-space:nowrap;margin-inline-start:6px;display:inline-block}
+.jp-who small{display:block;margin-top:2px;font-size:16px;line-height:1.35;font-weight:600;color:#F5C840;text-wrap:balance}
+#invconf-bar .jp-who{justify-content:space-between;text-align:start}
+.jp-call{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:60px;min-height:56px;border:1.5px solid #E0A828;border-radius:13px;background:none;color:#F5C840;font-size:15px;font-weight:800;padding:0 4px;text-decoration:none}.jp-call svg{width:21px;height:21px}
+.jp-l{display:flex;align-items:center;gap:8px;margin:0 0 10px;padding:0 14px;min-height:50px;border-radius:14px;border:1px solid rgba(224,168,40,.5);background:rgba(6,15,30,.6)}.jp-l span{font-size:16px;font-weight:600;color:#C8D4E8;white-space:nowrap}.jp-l input{flex:1;min-width:90px;width:0;border:0!important;background:none!important;color:#F0F4FF;font-size:18px;font-weight:800;padding:12px 0!important;margin:0!important;outline-offset:3px}.jp-l svg{flex:none;width:20px;height:20px;color:#E0A828}
+.jp-sm{margin:0 0 14px;color:#F0F4FF;font-size:16.5px;line-height:1.45;font-weight:500;padding:11px 13px;border-radius:14px;background:rgba(6,15,30,.45);text-align:start}.jp-sm p{display:flex;gap:10px;text-wrap:pretty}.jp-sm p+p{margin-top:9px}.jp-sm svg{flex:none;width:21px;height:21px;color:#F5C840;margin-top:1px}.jp-sm b{font-weight:800}
+.jp-bt{flex:none;display:flex;flex-direction:column;gap:10px;padding-top:2px}.jp-bt.row{flex-direction:row}.jp-bt.row .jp-go{flex:1.7}.jp-bt.row .jp-no{flex:1}
+.jp-go{min-height:54px;width:auto;border:0;border-radius:14px;background:linear-gradient(135deg,#C09020,#E0A828 60%,#F5C840);color:#23170a;font-size:20px;font-weight:900;padding:4px 8px;cursor:pointer;line-height:1.2}
+.jp-no{min-height:50px;border:1px solid rgba(182,194,214,.4);border-radius:14px;background:rgba(6,15,30,.35);color:#F0F4FF;font-size:17px;font-weight:700;padding:4px 6px;cursor:pointer;line-height:1.2}
+.jp-x{position:absolute;top:4px;inset-inline-end:4px;width:46px;height:46px;border:0;background:none;color:#C8D4E8;padding:12px;z-index:5;cursor:pointer}.jp-x svg{width:22px;height:22px;display:block}
+.jp button:focus-visible,.jp a:focus-visible,.jp input:focus-visible{outline:3px solid #F0F4FF;outline-offset:2px}.jp-card:focus,.jp-card:focus-visible{outline:none!important}
+.jp-ck{display:block;font-size:20px;font-weight:800}.jp-ck svg{display:inline-block;width:25px;height:25px;color:#F5C840;vertical-align:-5px;margin-inline-end:7px}
+.jp.ok .jp-s p+p{margin-top:4px;font-size:18px;font-weight:600;color:#E6ECF6}
+/* both said yes: the whole star is gold, bigger, with light behind it */
+.jp.ok .jp-card{overflow:hidden}.jp.ok .jp-in{overflow:visible}.jp.ok.scr .jp-in{overflow-y:auto}.jp.ok .jp-t,.jp.ok .jp-s,.jp.ok .jp-bt{position:relative;z-index:1}.jp.ok{--star:150px}.jp.ok .jp-pair{margin:12px 0 16px}.jp.ok .jp-mid{margin:0 -4px;filter:none}.jp.ok .jp-w{width:62px}.jp.ok .jp-ln{position:relative;z-index:0;border-radius:0;margin-inline:-5px -25px}.jp.ok .jp-mid{z-index:1}.jp.ok .jp-mid+.jp-ln{margin-inline:-25px -5px}.jp.ok .jp-mid .jp-glow{position:absolute;left:50%;top:50%;width:330px;height:330px;margin:-165px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,176,40,.2) 0,rgba(255,176,40,.24) 18%,rgba(240,156,30,.42) 32%,rgba(190,116,20,.22) 56%,rgba(154,96,20,.07) 78%,transparent);z-index:0;pointer-events:none}.jp.ok .jp-ck{margin-top:12px}
+.jp-glow{position:absolute;left:50%;top:50%;width:340px;height:340px;margin:-170px;border-radius:50%;background:radial-gradient(closest-side,rgba(245,200,64,.5),rgba(224,168,40,.17) 52%,transparent);z-index:0;pointer-events:none}
+.jp.ok .jp-star{filter:brightness(1.07) drop-shadow(0 0 9px rgba(245,200,64,.6))}
+.jp-sh{opacity:0}
+/* the code field and the other states of the invite screen */
+.jp .gd-code-wrap{margin:0 0 10px;padding:10px 12px;border-radius:14px;background:rgba(6,15,30,.6);border:1px solid rgba(224,168,40,.5)}.jp .gd-code-lbl{font-size:16px;line-height:1.35;color:#F0F4FF}.jp .gd-code-st{font-size:15px}
+#gd-accept .msg-only{display:none}#gd-accept[data-k] .ask-only{display:none!important}#gd-accept[data-k] .jp-who{background:none;border:0;padding:0}#gd-accept[data-k] .jp-who .nm{font-size:27px;font-weight:900;color:#F5C840;line-height:1.2;text-wrap:balance;display:block}#gd-accept[data-k] .jp-who .ph{display:block;margin:4px 0 0}#gd-accept[data-k] .jp-who small{font-size:17px!important;line-height:1.45!important;color:#F0F4FF!important;margin:8px 0 12px;font-weight:600}
+#gd-accept .jp-who .ph:empty,#gd-accept .jp-who small:empty{display:none}
+#gd-accept.nowait .jp-bt{flex-direction:column}
+/* motion, once, 2 s, cause before effect: a short hold, the circle turns gold, its line reaches the star, its half fills as the star rises, and the star lights up with the headline */
+@keyframes jpFade{0%{clip-path:inset(0);opacity:1}11%{clip-path:inset(0 0 100% 0);opacity:1}12%,100%{clip-path:inset(0 0 100% 0);opacity:0}}
+@keyframes jpL{0%,9%{clip-path:inset(0 0 0 100%)}19%,100%{clip-path:inset(0)}}@keyframes jpR{0%,9%{clip-path:inset(0 100% 0 0)}19%,100%{clip-path:inset(0)}}@keyframes jpD{0%,14%{opacity:1}19%,100%{opacity:0}}
+@keyframes jpFill{0%,17%{clip-path:inset(100% 0 0 0)}40%,100%{clip-path:inset(0)}}
+@keyframes jpS{0%,39%{transform:scale(.9);filter:brightness(1) drop-shadow(0 4px 8px rgba(0,0,0,.4));animation-timing-function:ease-out}50%,58%{transform:scale(1.07);filter:brightness(1.1) drop-shadow(0 0 16px rgba(245,200,64,.9));animation-timing-function:ease-in-out}76%,100%{transform:none;filter:brightness(1.07) drop-shadow(0 0 9px rgba(245,200,64,.6))}}
+@keyframes jpG{0%,39%{opacity:0;transform:scale(.35)}50%,58%{opacity:1;transform:scale(1.15)}76%,100%{opacity:.85;transform:scale(.92)}}
+@keyframes jpH{0%,27%{opacity:0;transform:translateY(6px)}39%,100%{opacity:1;transform:none}}@keyframes jpT2{0%,41%{opacity:0;transform:translateY(6px)}52%,100%{opacity:1;transform:none}}@keyframes jpP{0%,15%{transform:translateY(42px);animation-timing-function:ease-in-out}31%,100%{transform:none}}
+.jp.ok.go .L2{animation:jpFill 1.9s linear .28s both}.jp.ok.go .ghost{animation:jpFade 1.9s linear .28s both}.jp.ok.go .jp-star{animation:jpS 1.9s .28s both;transform-origin:50% 50%}.jp.ok.go .jp-glow{animation:jpG 1.9s ease-out .28s both}.jp.ok.go .jp-pair{animation:jpP 1.9s .28s both}.jp.ok.go .jp-t{animation:jpH 1.9s ease-out .28s both}.jp.ok.go .jp-s{animation:jpT2 1.9s ease-out .28s both}.jp.go .jp-ln.late::before{animation:jpD 1.9s linear .28s both}
+.jp-ln.late::before{content:'';position:absolute;inset:0 25px 0 5px;background:repeating-linear-gradient(90deg,#B6C2D6 0 7px,transparent 7px 13px);z-index:-1}.jp-ln.late{background:none!important}.jp-ln.late::after{content:'';position:absolute;inset:0;background:#E0A828}
+.jp-ln.late.r::before{inset:0 5px 0 25px}.jp:not(.go) .jp-ln.late::before{display:none}.jp.go .jp-ln.late.r::after{animation:jpL 1.9s ease-out .28s both}.jp.go .jp-ln.late.l::after{animation:jpR 1.9s ease-out .28s both}
+@media(prefers-reduced-motion:reduce){.jp *,.jp *::after{animation:none!important}.jp-ln.late::before{display:none}}
+/* small phones, and large system text */
+@media(min-height:721px){.jp.ok{padding-top:26px!important}}
+@media(max-height:720px){.jp{--star:66px;--av:50px;padding:8px 10px!important}.jp-card{padding:12px 16px}.jp-in{margin:0 -16px;padding:0 16px}.jp-pair{margin:2px 0 5px}.jp-t,.jp[dir=ltr] .jp-t,.jp:lang(ar) .jp-t{font-size:27px;margin-bottom:2px}.jp-s{font-size:17px;line-height:1.3}.jp p.jp-s,.jp .jp-s{margin-bottom:8px}.jp-who{padding:6px 12px;margin-bottom:7px}.jp-who .nm,.jp-who .ph{font-size:17px}.jp-who small{font-size:15px;line-height:1.25}.jp-l{min-height:46px;margin-bottom:7px}.jp-sm{font-size:15px;line-height:1.3;padding:7px 11px;margin-bottom:9px}.jp-sm p+p{margin-top:4px}.jp-go,.jp-no{min-height:48px}.jp-bt{gap:8px}.jp-call{min-height:48px}.jp.ok{--star:104px}.jp.ok .jp-pair{margin:8px 0 10px}.jp.ok .jp-s p+p{font-size:16.5px}.jp-ck{font-size:18px}.jp-glow{width:240px;height:240px;margin:-120px}}
+.jp.big .jp-bt.row{flex-direction:column}.jp.big .jp-bt .jp-go,.jp.big .jp-bt .jp-no{flex:none}.jp.big .jp-l{flex-wrap:wrap;padding-block:6px}.jp.big .jp-s p,.jp.big .jp-ck{white-space:normal}
+.jp.mid{--star:84px;--av:50px}.jp.mid .jp-card{padding-block:12px}.jp.mid .jp-pair{margin:14px 0 6px}.jp.mid .jp-t{font-size:28px!important}.jp.mid p.jp-s{font-size:17px;margin-bottom:9px}.jp.mid .jp-sm{font-size:16px;line-height:1.36;padding:8px 12px;margin-bottom:10px}.jp.mid .jp-sm p+p{margin-top:6px}@media(max-height:720px){.jp.mid{--star:52px;--av:42px}}
+/* when it doesn't fit, nobody reaches Join or Yes without passing the location lines */
+.jp.long .jp-card{display:block;overflow-y:auto;scrollbar-width:thin}.jp.long .jp-in{overflow:visible}.jp.long .jp-pair{--star:44px;margin:0 0 4px}.jp.long .jp-w,.jp.long .jp-ln{display:none}.jp.long{padding-bottom:56px!important}
+.jp-more{display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:4px;width:min(calc(100% - 28px),358px);height:44px;box-sizing:border-box;align-items:center;justify-content:center;gap:8px;font-size:17px;font-weight:800;color:#F5C840;background:#0A1628;border:1px solid rgba(224,168,40,.55);border-radius:14px;z-index:2;cursor:pointer}.jp.long .jp-more{display:flex}.jp.long.end .jp-more{display:none}
+body.strobe-on #jp-pop,body.in-strobe #jp-pop{display:none!important}
+
+/* ── My SHOMERs: groups, one short line per person, details behind a tap ── */
+#circ-members .ml-g{border:1px solid rgba(182,194,214,.2);border-radius:14px;background:#162440;overflow:hidden;margin:0 0 12px}
+#circ-members .ml-h{padding:9px 14px 8px;font-size:15px;line-height:1.38;font-weight:600;color:#E6ECF6;text-align:start}#circ-members .ml-h b{font-size:16px;font-weight:800;color:#F0F4FF}
+#circ-members .ml-g.bad{border:2px solid #CC1426}#circ-members .ml-g.bad .ml-h{background:#CC1426;color:#fff;font-weight:700}#circ-members .ml-g.bad .ml-h b{color:#fff}
+#circ-members .ml-g.chk{border-color:rgba(224,168,40,.7)}#circ-members .ml-g.chk .ml-h b{color:#F5C840}#circ-members .ml-g.ok .ml-h{color:#C8D4E8}#circ-members .ml-g.ok .ml-h b{color:#40C880}
+#circ-members .ml-g .cm-card{margin:0!important;border:0!important;border-top:1px solid rgba(182,194,214,.14)!important;background:none!important;border-radius:0!important;box-shadow:none!important;padding:0!important;min-width:0}
+#circ-members .ml-g .cm-row{position:relative;display:flex!important;align-items:center;gap:10px!important;min-height:48px;padding:3px 14px!important;margin:0!important;border:0!important;border-radius:0!important;background:none!important;box-sizing:border-box;cursor:pointer}
+#circ-members .ml-g>.ml-l>.cm-row.inv-wait{border-top:1px solid rgba(182,194,214,.14)!important;cursor:default}
+#circ-members .ml-g.bad .cm-row{min-height:56px}
+#circ-members .ml-g .cm-av{flex:none;width:12px!important;height:12px!important;min-width:0;border-radius:50%;box-sizing:border-box;border:2.5px solid #2ECC71;background:none;box-shadow:none;animation:none}#circ-members .ml-g .cm-av::before,#circ-members .ml-g .cm-av::after{display:none}
+#circ-members .ml-g .cm-av.cm-st-live{background:#2ECC71;border:0;box-shadow:0 0 0 3px rgba(46,204,113,.22)}#circ-members .ml-g.chk .cm-av{background:#E0A828;border:0}
+#circ-members .ml-g.bad .cm-av{display:none}#circ-members .ml-x{flex:none;width:15px;height:15px;color:#fff}
+#circ-members .ml-g .cm-main{display:block;flex:1 1 auto;min-width:0;text-align:start}
+#circ-members .ml-g .cm-nm{display:block;font-size:17px!important;font-weight:700;color:#F0F4FF;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#circ-members .ml-g .cm-nm .d4{font-size:14px;font-weight:600;color:#C8D4E8;margin-inline-start:6px}
+#circ-members .ml-sub{display:block;font-size:14px;line-height:1.25;font-weight:500;color:#C8D4E8;margin-top:1px}
+#circ-members .ml-g .cm-t{flex:none;font-size:15px;font-weight:600;color:#B6C2D6}#circ-members .ml-g .cm-t.on{color:#40C880}#circ-members .ml-g.chk .cm-t{color:#F5C840}
+#circ-members .ml-g .cm-chev{flex:none;width:18px;height:18px;color:#8392AB;margin:0}#circ-members .ml-g .cm-chev svg{width:18px;height:18px;display:block}
+#circ-members .ml-b,#circ-members .ml-g .inv-wait-b{flex:none;min-height:44px;width:auto;min-width:96px;max-width:128px;padding:0 8px;border-radius:11px;background:none;border:1.5px solid #E0A828;color:#F5C840;font-size:15px;font-weight:800;font-family:inherit;line-height:1.15;cursor:pointer}
+#circ-members .ml-g .inv-wait-b.gold{background:linear-gradient(135deg,#C09020,#E0A828 60%,#F5C840);color:#23170a;border:0}#circ-members .ml-g .inv-wait-b[hidden]{display:none}
+#circ-members .ml-g .cm-body{padding:0 14px 12px}#circ-members .cm-det{padding:8px 0 2px;text-align:start;font-size:15px;line-height:1.45;color:#E6ECF6}#circ-members .cm-det .ph{font-weight:700;direction:ltr;unicode-bidi:isolate}#circ-members .cm-det .cm-status{display:block;margin-top:5px;font-size:14px!important;line-height:1.4;padding:6px 10px;border-radius:9px}#circ-members .cm-det .cm-rel:empty{display:none}
+/* many: two to a row. A long name, an open person, or large text takes the whole row */
+#circ-members .two .ml-l{display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:dense}#circ-members .two .cm-card.wide,#circ-members .two .cm-card.open{grid-column:1/-1}
+#circ-members .two .cm-card:not(.wide):not(.open) .cm-row{min-height:50px;padding:3px 12px!important;flex-wrap:wrap;column-gap:9px!important;row-gap:0!important;align-content:center}
+#circ-members .two .cm-card:not(.wide):not(.open) .cm-main{flex:1 1 calc(100% - 46px);max-width:calc(100% - 46px)}#circ-members .two .cm-card:not(.wide):not(.open) .cm-t{flex:1 1 100%;font-size:14px;line-height:1.15;padding-inline-start:21px;text-align:start}#circ-members .two .cm-card:not(.wide):not(.open) .cm-chev{position:absolute;inset-inline-end:8px;top:16px}
+#circ-members .two .cm-card{box-shadow:inset 0 0 0 .5px rgba(182,194,214,.09)!important}
+#circ-members.big .cm-nm{white-space:normal!important}#circ-members.big .ml-g .cm-row{flex-wrap:wrap}#circ-members.big .ml-g .cm-main{flex-basis:60%}
+.shm-h:has(#shm-live){display:none}
+</style>
+<script>
+/* ═══ v491 INVITED / ADDED POP-UPS (Dave, 1 Jan 2027). One small module:
+   gd-accept (you were invited) and invconf-bar (someone waits for your yes) keep their ids and their rules, they only look different.
+   jp-pop is new: "waiting for X" after I joined, and "you were added" / "X is in your SHOMERs" once pairCheck said that BOTH sides hold the link.
+   "Added" is kept in SS.jpNew until the person has seen it: the app may be closed, in an SOS, or busy when the link completes.
+   Nothing here ever covers the SOS button or stays on the screen when an SOS starts. © 2027 3Shamrocks Studio (Dave Markovich). All rights reserved. ═══ */
+var JP_UP='<polygon points="428.57 208.04 438.58 190.54 471.74 190.59 414.86 91.97 435.09 92.04 502.02 208.07"/><polygon points="404.53 190.54 394.42 208.07 261.93 208.07 298.67 144.34 308.66 161.86 292.16 190.56"/><polygon points="325.78 132.35 315.67 114.9 381.94 0 417.97 62.53 397.95 62.58 381.9 35.02"/><polygon points="292.15 86.13 348.92 184.52 328.85 184.62 261.87 68.58 335.29 68.63 325.36 86.11"/><path d="M455.16,114.87l16.8-28.7c-.59-.11-112.44-.06-112.44-.06l9.97-17.53h132.52s-36.77,63.65-36.77,63.65l-10.08-17.36Z"/><polygon points="345.94 214.14 365.99 214 381.99 241.66 438.15 144.33 448.21 161.86 381.93 276.64"/>';
+/* the logo's own star, always whole. a = the first person said yes, b = the second. Silver until then (Dave's OK, 1 Jan 2027, for these pop-ups only) */
+function jpStar(a,b,late){ var ltr=currentLang==='en', id='jp'+Math.random().toString(36).slice(2,8), L=ltr?a:b, R=ltr?b:a, both=a&&b, lateL=(late==='a')===ltr;
+  var g=function(on,side,x,w){ return on?'<g fill="url(#'+id+'g)" clip-path="url(#'+id+side+')"><g class="'+(late&&(side==='L')===lateL?'L2':'')+'">'+JP_UP+'</g></g>':''; };
+  return '<svg class="jp-star" viewBox="250 -12 264 300" aria-hidden="true"><defs><linearGradient id="'+id+'g" gradientUnits="userSpaceOnUse" x1="262" y1="0" x2="502" y2="276"><stop offset="0" stop-color="#C09020"/><stop offset=".6" stop-color="#E0A828"/><stop offset="1" stop-color="#F5C840"/></linearGradient><linearGradient id="'+id+'s" gradientUnits="userSpaceOnUse" x1="262" y1="0" x2="502" y2="276"><stop offset="0" stop-color="#F3EEE9"/><stop offset="1" stop-color="#9C918E"/></linearGradient><linearGradient id="'+id+'w"><stop offset="0" stop-color="#FFE9A6" stop-opacity="0"/><stop offset=".5" stop-color="#FFE9A6" stop-opacity=".95"/><stop offset="1" stop-color="#FFE9A6" stop-opacity="0"/></linearGradient>'
+    +'<clipPath id="'+id+'L"><rect x="200" y="-60" width="'+(both?183:181.95)+'" height="400"/></clipPath><clipPath id="'+id+'R"><rect x="381.95" y="-60" width="190" height="400"/></clipPath><clipPath id="'+id+'c">'+JP_UP+'</clipPath></defs>'
+    +(both&&!late?'<g fill="url(#'+id+'g)">'+JP_UP+'</g>':'<g fill="url(#'+id+'s)" opacity=".92">'+JP_UP+'</g>'+g(L,'L')+g(R,'R'))
+    +(both?'<g clip-path="url(#'+id+'c)"><rect class="jp-sh" x="340" y="-20" width="84" height="320" fill="url(#'+id+'w)"/></g>':'')+'</svg>'; }
+/* me stands first in the reading direction. late = whose yes came last */
+function jpPair(meNm,themNm,me,them,late){ var ini=function(n){ return ESC((String(n||'').trim()[0]||'?').toUpperCase()); }, ok=me&&them;
+  var w=function(n,on,lb,lt){ return '<div class="jp-w"><i class="'+(on?'':'off')+'">'+ini(n)+'</i>'+(lt?'<i class="off ghost">'+ini(n)+'</i>':'')+'<b>'+ESC(lb)+'</b></div>'; }, ltr=currentLang==='en', ln=function(on,lt,first){ return '<span class="jp-ln'+(on?'':' off')+(lt?' late '+(first===ltr?'l':'r'):'')+'"></span>'; };   /* a line is whole once its own person said yes */
+  return '<div class="jp-pair" aria-hidden="true">'+w(meNm||gaT('א','أ','M'),me,gaT('אני','أنا','Me'),late==='a')+ln(me,ok&&late==='a',true)+'<div class="jp-mid">'+(ok?'<span class="jp-glow"></span>':'')+jpStar(me,them,late)+'</div>'+ln(them,ok&&late==='b',false)+w(themNm,them,themNm,late==='b')+'</div>'; }
+var JP_X='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>',
+    JP_PIN='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.4 7-12a7 7 0 1 0-14 0c0 5.6 7 12 7 12Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.6" fill="currentColor"/></svg>',
+    JP_BELL='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M10.3 21a2 2 0 0 0 3.4 0" stroke-linecap="round"/></svg>',
+    JP_TEL='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.5l2.9.6 1.4 4-2 1.6a12.5 12.5 0 0 0 5.4 5.4l1.6-2 4 1.4.6 2.9a2 2 0 0 1-2 2.6A16.5 16.5 0 0 1 4 5.5a2 2 0 0 1 2.6-2Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
+    JP_OK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+/* לאבא, but ל-Dad */
+function jpL(n){ n=String(n||''); return (/^[\u05D0-\u05EA]/.test(n)?'ל':'ל-')+ESC(n); }
+function jpSender(){ return gaT('השולח/ת','المرسل','the sender'); }
+function jpBoth(n,br){ n=n||''; var e=ESC(n); br=br?'<br>':' '; return n?gaT('SOS שלך יישלח '+jpL(n)+','+br+'ו-SOS של '+e+' יישלח אליך.','يُرسل SOS منك إلى '+e+'،'+br+'ومن '+e+' إليك.','Your SOS goes to '+e+','+br+'and '+e+'\'s SOS goes to you.'):gaT('SOS של כל אחד יישלח לשני.','يُرسل SOS كل منكما إلى الآخر.','Each SOS goes to the other.'); }
+/* what joining means, on both asking screens. These lines must stay */
+function jpTerms(n){ return '<p>'+JP_BELL+'<span><b>'+gaT('אחרי האישור,','بعد التأكيد،','Once confirmed,')+'</b> '+jpBoth(n).replace(/^Your/,'your')+'</span></p><p>'+JP_PIN+'<span>'+gaT('<b>המיקום משותף ביניכם כל הזמן שהאפליקציה פתוחה</b>, ולפעמים גם אחרי היציאה ממנה, ולא רק ב-SOS. אפשר להשהות או להפסיק בכל רגע.','<b>يرى كل منكما موقع الآخر طوال الوقت الذي يكون فيه التطبيق مفتوحًا</b>، وأحيانًا لبعض الوقت بعد الخروج منه، وليس فقط عند SOS. يمكنك الإيقاف المؤقت أو النهائي في أي وقت.','<b>You see each other\'s location all the time the app is open</b>, and sometimes for a while after you leave it, not only in an SOS. Pause or stop any time.')+'</span></p>'; }
+function jpScale(){ try{ var s=document.createElement('span'); s.style.cssText='position:absolute;visibility:hidden;font-size:100px;line-height:1;display:block;height:auto'; s.textContent='A'; document.body.appendChild(s); var h=s.offsetHeight; s.remove(); return h>50?h/100:1; }catch(e){ return 1; } }
+function jpSosBtn(){ var r=null; ['sos-btn','smp-sos'].forEach(function(i){ var e=document.getElementById(i); if(!e||r) return; var b=e.getBoundingClientRect(); if(b.width>20&&b.height>20&&b.bottom>0&&b.top<innerHeight&&getComputedStyle(e).visibility!=='hidden') r=b; }); return r; }
+/* the card ends above the SOS button, and the dark background has a real hole there: a tap on SOS is a tap on SOS */
+function jpPlace(el){ try{ if(!el||!el.isConnected) return; var bd=el.querySelector('.jp-bd'), W=innerWidth, H=innerHeight, b=jpSosBtn(), sheet=document.body.classList.contains('sheet-open');
+  if(b&&!sheet&&b.top>H*.5){ var cx=b.left+b.width/2, cy=b.top+b.height/2, r=Math.min(Math.max(b.width,b.height)/2+20,110); el.style.setProperty('--jb',Math.max(0,Math.round(H-b.top+14))+'px');
+    if(bd) bd.style.clipPath='path(evenodd,"M0 0H'+W+'V'+H+'H0Z M'+(cx-r)+' '+cy+'a'+r+' '+r+' 0 1 0 '+(2*r)+' 0a'+r+' '+r+' 0 1 0 '+(-2*r)+' 0Z")'; }
+  else { el.style.setProperty('--jb','0px'); if(bd) bd.style.clipPath=''; }
+  el.classList.toggle('big',jpScale()>1.12);
+  if(el.classList.contains('ok')){ var q=el.querySelector('.jp-card'); el.classList.remove('scr'); el.classList.toggle('scr',q.scrollHeight>q.clientHeight+4); }
+  if(el.querySelector('.jp-sm')){ el.classList.remove('long','end','mid'); var c=el.querySelector('.jp-card'), i=el.querySelector('.jp-in'), ov=function(){ return i.scrollHeight>i.clientHeight+4; }, lng=ov(); if(lng){ el.classList.add('mid'); lng=ov(); } el.classList.toggle('long',lng); if(lng){ var f=function(){ el.classList.toggle('end',c.scrollTop+c.clientHeight>=c.scrollHeight-24); }; c.onscroll=f; f(); } }
+}catch(e){} }
+function jpMoreBtn(){ return '<button type="button" class="jp-more" tabindex="-1">'+gaT('יש עוד, גללו למטה','هناك المزيد، مرّر للأسفل','There is more, scroll down')+'</button>'; }
+function jpReady(el,focus){ var m=el.querySelector('.jp-more'); if(m) m.onclick=function(){ var c=el.querySelector('.jp-card'); c.scrollBy({top:c.clientHeight*.8,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'}); };
+  jpPlace(el); setTimeout(function(){ jpPlace(el); },350); if(focus!==false){ var c=el.querySelector('.jp-card'); c.setAttribute('tabindex','-1'); try{ c.focus({preventScroll:true}); }catch(e){} }
+  if(!el._k){ el._k=1; el.addEventListener('keydown',function(ev){ if(ev.key==='Escape'){ ev.stopPropagation(); var x=el.querySelector('.jp-x')||el.querySelector('.jp-no')||el.querySelector('.jp-go'); if(el.id==='jp-pop') jpClose(true); else if(x) x.click(); return; }
+    if(ev.key!=='Tab') return; var F=Array.prototype.filter.call(el.querySelectorAll('button:not([tabindex="-1"]),input,a[href]'),function(e){ return e.offsetWidth&&!e.disabled; }); if(!F.length) return; var a=document.activeElement, i=F.indexOf(a); if(ev.shiftKey&&i<=0){ ev.preventDefault(); F[F.length-1].focus(); } else if(!ev.shiftKey&&(i<0||i===F.length-1)){ ev.preventDefault(); F[0].focus(); } }); } }
+addEventListener('resize',function(){ ['jp-pop','invconf-bar','gd-accept'].forEach(function(i){ var e=document.getElementById(i); if(e&&e.offsetWidth) jpPlace(e); }); });
+
+/* ── the new pop-up ── o: {kind:'wait'|'ok', pair, title, sub[], go, no, onGo, onNo, onClose} */
+function jpOpen(o){ var old=document.getElementById('jp-pop'); if(old) old.remove(); var d=document.createElement('div'); d.id='jp-pop'; d.className='nudge-bar jp '+o.kind+(o.kind==='ok'?' go':''); d.dir=currentLang==='en'?'ltr':'rtl'; d.setAttribute('data-pid',o.pid||'');
+  d.innerHTML='<div class="jp-bd"></div><div class="jp-card" role="alertdialog" aria-modal="true" aria-labelledby="jp-pop-t" aria-describedby="jp-pop-s"><div class="jp-in">'+o.pair+'<h2 class="jp-t" id="jp-pop-t">'+o.title+'</h2><div class="jp-s" id="jp-pop-s">'+o.sub.map(function(x,i){ return '<p'+(o.kind==='ok'&&!i?' class="jp-ck">'+JP_OK:'>')+x+'</p>'; }).join('')+'</div></div><div class="jp-bt"><button type="button" class="jp-go">'+o.go+'</button><button type="button" class="jp-no">'+o.no+'</button></div></div>';
+  d._o=o; d._back=document.activeElement; document.body.appendChild(d); d.querySelector('.jp-go').onclick=function(){ if(o.onGo&&o.onGo()===false) return; jpClose(true); }; d.querySelector('.jp-no').onclick=function(){ jpClose(true); if(o.onNo) o.onNo(); };
+  try{ shHistPush(); }catch(e){} jpReady(d); return d; }
+/* seen = the person closed it. Otherwise (an SOS, an invite on top) an "added" comes back later */
+function jpClose(seen){ var d=document.getElementById('jp-pop'); if(!d) return false; var o=d._o||{}; d.remove(); if(seen&&o.kind==='ok'){ SS.jpNew=(SS.jpNew||[]).filter(function(x){ return x.id!==o.pid; }); saveStore(); }
+  try{ if(seen&&d._back&&d._back.isConnected&&d._back!==document.body) d._back.focus({preventScroll:true}); }catch(e){} setTimeout(function(){ try{ shHistDrop(); }catch(e){} },60); if(seen) setTimeout(jpNext,500); return true; }
+function jpWait(p){ try{ if(!p||!p.awaitConfirm||_emergencyBusy()||(gdState().pairs||[]).indexOf(p)<0) return; var n=p.name||'', e=ESC(n||jpSender());
+  jpOpen({kind:'wait',pid:p.id,pair:jpPair(invName(),n||jpSender(),1,0),title:gaT('מחכים לאישור<br>של '+e,'بانتظار تأكيد<br>'+e,'Waiting for '+e+'<br>to confirm'),
+    sub:[gaT('הבקשה נשלחה, אבל עוד לא מחוברים.','أُرسل طلبك، لكنكما غير متصلين بعد.','Your request was sent, but you are not connected yet.'),gaT('SOS יישלח ביניכם רק אחרי האישור.','يُرسل SOS بينكما فقط بعد التأكيد.','An SOS goes between you only after the yes.')],
+    go:n?gaT('תזכורת '+jpL(n)+' בוואטסאפ','تذكير '+e+' عبر واتساب','Remind '+e+' on WhatsApp'):gaT('תזכורת בוואטסאפ','تذكير عبر واتساب','Remind them on WhatsApp'),no:gaT('סגירה','إغلاق','Close'),onGo:function(){ pairNudge(p.ph); return false; }}); }catch(e){} }
+function jpOkShow(p){ var n=p.name||'', e=ESC(n||gaT('השומר/ת','الحارس','Your SHOMER')), ini=!!p.initiator;
+  jpOpen({kind:'ok',pid:p.id,pair:jpPair(invName(),n||gaT('שומר/ת','حارس','SHOMER'),1,1,ini?'a':'b'),
+    title:ini?gaT(e+' בשומרים שלך!',e+' ضمن حُرّاسك!',e+' is in your SHOMERs!'):n?gaT('נוספת לשומרים<br>של '+e+'!','أُضفت إلى حُرّاس<br>'+e+'!','You were added<br>to '+e+'\'s SHOMERs!'):gaT('נוספת!','تمت إضافتك!','You were added!'),
+    sub:p.team?[gaT('החיבור פעיל','الاتصال فعّال','Connected')]:[gaT('החיבור פעיל בשני הטלפונים','الاتصال فعّال على الهاتفين','Connected on both phones'),jpBoth(n,1)],
+    go:gaT('הבנתי','فهمت','Got it'),no:gaT('לשומרים שלי','حُرّاسي','My SHOMERs'),onNo:function(){ try{ openCircles(); }catch(e){} }}); }
+/* one place for every way a link can complete: the yes just now, a yes that was finished later, and the joiner who learns of it. Called only after pairCheck said 'yes' */
+function jpAdded(p){ try{ if(!p||p.demo||(p.srvTs&&Date.now()-p.srvTs>864e5)) return; if(!(SS.jpNew||[]).some(function(x){ return x.id===p.id; })){ SS.jpNew=(SS.jpNew||[]).slice(-19).concat({id:p.id,t:Date.now()}); saveStore(); }
+  if(p.initiator&&document.hidden) pushNotify('SHOMER',gaT('✓ '+(p.name||'השומר/ת')+' ואת/ה מחוברים','✓ أنت و'+(p.name||'الحارس')+' متصلان','✓ You and '+(p.name||'your SHOMER')+' are connected'),'gd-pair'); jpNext(); }catch(e){} }
+/* my own SOS, or somebody else's that just arrived on this phone */
+function jpSosOn(){ try{ return _emergencyBusy()||!!document.querySelector('.in-sos,#ga-ov'); }catch(e){ return false; } }
+setInterval(function(){ try{ if((document.getElementById('jp-pop')||document.getElementById('invconf-bar')||jpVis('gd-accept'))&&jpSosOn()) jpSos(); }catch(e){} },250);
+function jpVis(id){ var e=document.getElementById(id); return !!(e&&e.getAttribute('aria-hidden')==='false'); }
+function jpBusy(){ try{ if(document.hidden||jpSosOn()||document.body.classList.contains('otp-active')||document.querySelector('.tour-ov.on')) return true; var ob=document.getElementById('ob'); if(window._obInv||window._obAge||(ob&&getComputedStyle(ob).display!=='none')) return true;
+  var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.offsetWidth) return true; if(typeof ageAskIsOpen==='function'&&ageAskIsOpen()) return true;
+  return !!(document.getElementById('invconf-bar')||document.getElementById('upd-modal')||document.getElementById('rep-sheet')||document.getElementById('invname-bar')||document.getElementById('invwho-bar')||jpVis('gd-consent')||(jpVis('gd-accept')&&!/^(waiting|already)$/.test(gdInviteMsg._kind||''))); }catch(e){ return true; } }
+function jpNext(){ try{ var d=document.getElementById('jp-pop'), G=gdState().pairs||[];
+  if(d&&jpSosOn()){ jpClose(false); return; }
+  if(d){ var o=d._o||{}, cur=G.filter(function(x){ return x.id===o.pid; })[0]; if(o.kind==='ok') return; if(cur&&cur.awaitConfirm&&!(SS.jpNew||[]).length) return; if(!cur||!cur.awaitConfirm) jpClose(false); }   /* the waiting one gives way to "added", and goes away if the invite ended */
+  var Q=SS.jpNew||[]; if(!Q.length||jpNext._on||jpBusy()) return; var e=Q[0], p=G.filter(function(x){ return x.id===e.id; })[0], drop=function(){ SS.jpNew=(SS.jpNew||[]).filter(function(x){ return x.id!==e.id; }); saveStore(); };
+  if(!p||p.half||p.pending||!p.linked||p.awaitConfirm||!p.partnerUid){ drop(); return jpNext(); }
+  var go=function(){ if(jpBusy()||document.querySelector('#jp-pop.ok')) return; if(jpVis('gd-accept')){ gdAcceptInvite._tok=null; gdClose('gd-accept'); } jpOkShow(p); };
+  if(Date.now()-e.t<20000) return go();
+  jpNext._on=1; pairCheck(p.partnerUid).then(function(r){ jpNext._on=0; if(r==='yes'){ e.t=Date.now(); go(); } else if(r==='no'){ pairMark(p,'no'); drop(); } },function(){ jpNext._on=0; });   /* it waited a while: still true? no internet = it waits on */
+}catch(e){ jpNext._on=0; } }
+setInterval(jpNext,2500); document.addEventListener('visibilitychange',function(){ if(!document.hidden) setTimeout(jpNext,600); });
+/* an SOS starts: every one of these steps aside at once, nothing is lost, and the question comes back afterwards */
+function jpSos(){ try{ jpClose(false); var b=document.getElementById('invconf-bar'); if(b){ var t=b.getAttribute('data-tok'); b.remove(); if(fbWatchApproval._busy) delete fbWatchApproval._busy[t]; (function w(){ setTimeout(function(){ if(jpSosOn()) return w(); try{ fbWatchApproval._recheck(t); }catch(e){} },4000); })(); }
+  if(jpVis('gd-accept')){ if(gdAcceptInvite._tok&&!gdInviteMsg._kind){ gdInviteKeep(); (function w(){ setTimeout(function(){ if(jpSosOn()||popupTypingOrSetup()) return w(); gdInviteBack(); },4000); })(); } gdAcceptInvite._tok=null; gdClose('gd-accept'); } }catch(e){} }
+/* ── "you were invited": decide later ── the X is not a no. The invite waits on this phone (a week, like the link) and is shown again at the next opening */
+function gdInviteKeep(){ try{ var b=(gdAcceptInvite._batch||[]).join('.'); localStorage.setItem('shomer_later_invite',JSON.stringify({tok:gdAcceptInvite._tok,nm:gdAcceptInvite._nm||'',code:gdFillIdentity._code||gdFillIdentity._autoCode||'',gb:b||(gdAcceptInvite._isBatch?gdAcceptInvite._tok:''),ts:gdAcceptInvite._ts||Date.now(),n:(gdAcceptInvite._n||0)+1})); }catch(e){} }
+function gdInviteBack(){ try{ var r=localStorage.getItem('shomer_later_invite'); if(!r) return false; localStorage.removeItem('shomer_later_invite'); var p=JSON.parse(r); if(!p||!p.tok||p.n>3||Date.now()-p.ts>7*864e5) return false; gdInviteBack._k=p; localStorage.setItem('shomer_pending_invite',JSON.stringify({tok:p.tok,nm:p.nm,code:p.code,gb:p.gb,ts:Date.now()})); gdCheckInviteParam(); return true; }catch(e){ return false; } }
+function gdInviteLater(){ if(gdAcceptInvite._tok&&!gdInviteMsg._kind){ gdInviteKeep(); toast(gaT('ההזמנה מחכה לך. נציג אותה שוב כשתפתחו את SH✡MER, או דרך הקישור.','الدعوة بانتظارك. سنعرضها مجددًا عند فتح SH✡MER، أو عبر الرابط.','The invite waits for you. We show it again when you open SH✡MER, or use the link.'),'amb'); }
+  else if(gdAcceptInvite._tok&&/^(loading|net)$/.test(gdInviteMsg._kind||'')) gdInviteKeep();
+  gdAcceptInvite._tok=null; gdClose('gd-accept'); setTimeout(jpNext,400); }
+/* paint the star and the words around gd-accept for its state */
+function gdAcceptPaint(kind,nm){ try{ var a=document.getElementById('gd-accept'); if(!a) return; a.dir=currentLang==='en'?'ltr':'rtl'; if(kind) a.setAttribute('data-k',kind); else a.removeAttribute('data-k'); a.classList.toggle('nowait',!!kind);
+  var n=nm||'', pr=document.getElementById('gd-acc-pair'); if(pr) pr.innerHTML=jpPair(invName(),n||'?',kind==='waiting'||kind==='already'||kind==='quiet'?1:0,kind==='already'||kind==='quiet'?1:0); var hide=kind&&!/^(waiting|already|quiet)$/.test(kind); if(pr) pr.style.display=hide?'none':'';
+  setText('gd-accept-ttl',gaT('הוזמנת!','وصلتك دعوة!','You were invited!')); var s=document.getElementById('gd-acc-s'); if(s) s.textContent=n?gaT(n+' רוצה שתשמרו זה על זה',n+' يريد أن يحرس كل منكما الآخر',n+' wants you to be each other\'s SHOMERs'):'';
+  var t=document.getElementById('gd-accept-sub'); if(t) t.innerHTML=gdAcceptInvite._team?jpTerms(n).replace(/^<p>.*?<\/p>/,''):jpTerms(n); setTimeout(function(){ if(jpVis('gd-accept')) jpPlace(a); },30); }catch(e){} }
+
+/* ═══ v491 MY SHOMERs, COMPACT (Dave, 1 Jan 2027: a list of 20 "will be a loooooong scroll"). Three groups, the ones an SOS won't reach first. ═══ */
+function cmSeen(m){ var t=+m.ts||0; (gdState().pairs||[]).forEach(function(p){ if(p.partnerUid&&p.partnerUid===m.partnerUid) t=Math.max(t,p.signTs||0,+p.ts||0,p.acceptedTs||0,p.yesTs||0); }); return t; }   /* only real signs from them, never a guess */
+function cmGroup(m,st){ if(m.sos) return 'sos'; if(st.cls==='half') return 'bad'; if(pairStale(m)) return 'chk'; if(st.cls==='wait') return 'bad'; var s=cmSeen(m); return (!m.demo&&s&&cmStKey(m)!=='live'&&Date.now()-s>PAIR_QUIET)?'chk':'ok'; }
+function cmAgo(ts){ var s=Math.max(0,(Date.now()-ts)/1000), h=Math.round(s/3600), d=Math.round(s/86400), n; if(s<60) return gaT('לפני רגע','الآن','just now'); if(s<3300){ n=Math.max(1,Math.round(s/60)); return gaT('לפני '+(n===1?'דקה':n+' דק׳'),'قبل '+arN(n,'دقيقة','دقيقتين','دقائق','دقيقة'),n+' min ago'); }
+  if(s<84600) return gaT('לפני '+(h===1?'שעה':h===2?'שעתיים':h+' שעות'),'قبل '+arN(h,'ساعة','ساعتين','ساعات','ساعة'),h+(h===1?' hour ago':' hours ago')); d=Math.max(1,d); return gaT(d===1?'לפני יום':d===2?'לפני יומיים':'לפני '+d+(d>10?' יום':' ימים'),'قبل '+arN(d,'يوم','يومين','أيام','يومًا'),d+(d===1?' day ago':' days ago')); }
+function cmTime(m,g){ if(cmStKey(m)==='live') return [gaT('עכשיו','الآن','now'),'on']; var s=cmSeen(m); if(!s&&g==='chk') s=pairSeenUid(m.partnerUid,m); return [s?cmAgo(s):'','']; }
+/* not connected: why, in a few words, and the one button that fixes it */
+function cmWhy(m){ var p=_pairOf(m)||{}, n=m.name||p.name||''; if(p.sending&&!m.pending) return [gaT('מסיימים את החיבור, צריך אינטרנט','نُكمل الاتصال، يلزم إنترنت','Finishing, it needs internet')]; if((m.awaitConfirm||p.awaitConfirm)&&!m.pending) return [gaT('מחכים לאישור'+(n?' של '+n:''),'بانتظار تأكيد '+(n||'المرسل'),'Waiting for '+(n||'the sender')+' to confirm'),gaT('תזכורת','تذكير','Remind'),'nudge'];
+  if(m.half&&!m.pending) return [gaT('החיבור נותק','انقطع الاتصال','No longer connected'),gaT('הזמנה חדשה','دعوة جديدة','New invite'),'reinvite']; if(m.pending&&(m.via||p.via)==='link') return [gaT('ההזמנה עוד לא התקבלה','لم تُقبل الدعوة بعد','They haven\'t joined yet'),gaT('שליחה חוזרת','إعادة إرسال','Send again'),'resend'];
+  if(m.pending) return [gaT('ההזמנה עוד לא נשלחה','لم تُرسل الدعوة بعد','Invite not sent yet'),gaT('שליחה','إرسال','Send'),'resend']; return [gaT('אין חיבור','لا يوجد اتصال','No connection'),gaT('הזמנה חדשה','دعوة جديدة','New invite'),'reinvite']; }
+var CM_X='<svg class="ml-x" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>';
+function cmPack(host,cards,waits){ var G={sos:[],bad:[],chk:[],ok:[]}; cards.forEach(function(c){ G[c.g].push(c); }); var big=jpScale()>1.12; host.classList.toggle('big',big); host.removeAttribute('role');
+  G.chk.sort(function(a,b){ return a.seen-b.seen; }); G.ok.sort(function(a,b){ return (b.live-a.live)||(b.seen-a.seen); }); G.sos.forEach(function(c){ host.appendChild(c.el); });
+  var add=function(k,els,h,two){ if(!els.length) return; var g=document.createElement('div'); g.className='ml-g '+k+(two?' two':''); g.innerHTML='<div class="ml-h">'+h+'</div><div class="ml-l" role="list"></div>'; g.lastChild.setAttribute('aria-label',g.firstChild.textContent); els.forEach(function(e){ g.lastChild.appendChild(e); }); host.appendChild(g); };
+  var E=function(a){ return a.map(function(c){ return c.el; }); }, B=waits.concat(E(G.bad)), nb=B.length, nc=G.chk.length, nk=G.ok.length, one=function(a){ return a.length===1&&a[0].nm?a[0].nm:''; }, k1=one(G.ok), c1=one(G.chk);
+  add('bad',B,'<b>'+gaT('לא מחוברים','غير متصلين','Not connected')+' ('+nb+').</b> '+gaT('SOS לא יגיע אליהם','لن يصلهم SOS','Your SOS won\'t reach them'));
+  add('chk',E(G.chk),'<b>'+gaT('לא נראו מזמן','لم يظهروا منذ مدة','Not seen for a while')+' ('+nc+').</b> '+gaT('כדאי להתקשר ולבדוק.<br>SOS יישלח, אבל לא בטוח שיגיע','يُفضّل الاتصال والتحقق.<br>يُرسل SOS، لكن وصوله غير مؤكد','Better call and check.<br>An SOS is sent, but may not arrive'));
+  add('ok',E(G.ok),'<b>'+gaT('מחוברים','متصلون','Connected')+' ('+nk+').</b> '+(k1?gaT('SOS שלך יישלח '+jpL(k1),'يُرسل SOS منك إلى '+ESC(k1),'Your SOS goes to '+ESC(k1)):gaT('SOS שלך יישלח אליהם','يُرسل SOS منك إليهم','Your SOS goes to them')),nk>6&&!big);
+  /* two people with the same name: the end of the number tells them apart. A name that doesn't fit half a row gets a whole one */
+  var C={}; cards.forEach(function(c){ var k=c.nm.trim().toLowerCase(); (C[k]=C[k]||[]).push(c); }); Object.keys(C).forEach(function(k){ if(k&&C[k].length>1) C[k].forEach(function(c){ var n=c.el.querySelector('.cm-nm'); if(n&&c.ph) n.insertAdjacentHTML('beforeend','<span class="d4" dir="ltr">…'+ESC(c.ph.slice(-4))+'</span>'); }); });
+  if(nk>6&&!big){ var half=(Math.min(innerWidth,document.getElementById('circ-members').clientWidth||innerWidth-32)-4)/2-70; try{ var x=(cmPack._x=cmPack._x||document.createElement('canvas').getContext('2d')); x.font='700 17px '+getComputedStyle(host).fontFamily; G.ok.forEach(function(c){ var n=c.el.querySelector('.cm-nm'); if(n&&x.measureText(n.textContent).width>half) c.el.classList.add('wide'); }); }catch(e){} } }
+</script>
 
 <script>
 /* ═══════════════════════════════════════════════════
@@ -6740,7 +6957,7 @@ function popupBusy(){
     var ob=document.getElementById('ob'); if(ob && getComputedStyle(ob).display!=='none' && !(SS&&SS.onboarded)) return true;
     var acc=document.getElementById('gd-accept'); if(acc && acc.getAttribute('aria-hidden')==='false') return true;
     var con=document.getElementById('gd-consent'); if(con && con.getAttribute('aria-hidden')==='false') return true;
-    if(document.getElementById('upd-modal')||document.getElementById('inbox-banner')||document.getElementById('invname-bar')||document.getElementById('invconf-bar')) return true;
+    if(document.getElementById('upd-modal')||document.getElementById('inbox-banner')||document.getElementById('invname-bar')||document.getElementById('invconf-bar')||document.getElementById('jp-pop')) return true;
     var sp=document.getElementById('setup-prompt'); if(sp && sp.classList.contains('on')) return true;
     if(document.body.classList.contains('sheet-open')) return true;
     if(typeof ageAskIsOpen==='function' && ageAskIsOpen()) return true;   /* v444: the first-run tour waited on nothing and opened over the age question, blocking its answers */
@@ -8086,6 +8303,7 @@ function beginSOS(trigger){
      if(_cdr && _cdr.catch) _cdr.catch(function(){ window._nativeCdFail=1; beginSOS('manual'); }); return; }catch(e){ window._nativeCdFail=1; } }
  var _fromNativeCd=(trigger==='button'); if(_fromNativeCd) trigger='manual';
  try{ popupClearLow(); }catch(e){}   // nothing may sit on top of an emergency
+ jpSos();   /* v491: nor an invite or an "added" pop-up; they come back afterwards */
  try{ tourHideForSos(); }catch(e){}   /* 1223: nor the first-use tour */
  try{ var _ns=document.getElementById('ns-line'); if(_ns) _ns.remove(); }catch(e){}   /* 1223: nor the no-SHOMERs line */
  /* v362: ...and the shake-test card is one of those things. beginSOS is the real chokepoint -
@@ -9358,6 +9576,7 @@ function locBarShow(){
  try{ if(typeof _emergencyBusy==='function' && _emergencyBusy()) return; }catch(e){}
  try{ if(popupTypingOrSetup()){ setTimeout(locBarShow, 3000); return; } }catch(e){}   /* v312: never mid-typing / onboarding */
  try{ if(typeof ageAskIsOpen==='function' && ageAskIsOpen()){ window._locBarAfterAge=true; return; } }catch(e){}   /* v356: never over the age question - shown after the answer */
+ try{ if(jpVis('gd-accept')||jpVis('gd-consent')||localStorage.getItem('shomer_pending_invite')){ setTimeout(locBarShow, 3000); return; } }catch(e){}   /* v491: with location off this card lay over the invite the whole time */
  if(document.querySelector('.nudge-bar:not(#loc-bar)')){ setTimeout(locBarShow, 3000); return; }   /* v445: one centred card at a time - wait until the other one closes */
  var he=currentLang==='he', ar=currentLang==='ar';
  var b=document.createElement('div'); b.className='nudge-bar'; b.id='loc-bar';
@@ -9900,7 +10119,7 @@ function founderPaint(){
    our entry quietly so the history stays clean. */
 var _shPopSkip=false;
 function shHistPush(){ try{ if(!(history.state&&history.state.shSheet)) history.pushState({shSheet:1},''); }catch(e){} }
-var _SH_LAYERS='.sheet.open, .ff-pick.on, #rep-sheet, #council-ask';   /* v293: phone Back also closes pop-up windows, not only full screens */
+var _SH_LAYERS='.sheet.open, .ff-pick.on, #rep-sheet, #council-ask, #jp-pop';   /* v293: phone Back also closes pop-up windows, not only full screens */
 /* v487: the browser goes back a moment later, and until then our entry still looks like the current one. A sheet and a pop-up closed together went
    back twice, out of SH✡MER to the page before it, and an SOS starting just then was lost. One step at a time. */
 var _shPopAt=0;
@@ -9927,8 +10146,9 @@ try{
             o=document.querySelector('.sheet.open'),
             d=document.querySelector('.dd.open, .menu.open');
         if(window.councilBack&&councilBack()) return;
+        if(jpClose(true)) return;   /* v491 */
         if(r){ r.remove(); return; }
-        if(f){ if(f.id==='gd-consent'&&typeof gdConsentCancel==='function') gdConsentCancel(); else gdClose(f.id); return; }
+        if(f){ if(f.id==='gd-consent'&&typeof gdConsentCancel==='function') gdConsentCancel(); else if(f.id==='gd-accept') gdInviteLater(); else gdClose(f.id); return; }
         if(o){ if(SCR_STACK.length && o.querySelector('.sh-back')) goBack(o.id); else { SCR_STACK.length=0; cl(o.id); } return; }
         if(d&&typeof closeDD==='function'){ closeDD(); return; }
         /* nothing open. Never exit out from under a live alarm. */
@@ -9945,8 +10165,9 @@ try{ window.addEventListener('popstate',function(){
   try{
     var r=document.getElementById('rep-sheet'), f=document.querySelector('.ff-pick.on'), o=document.querySelector('.sheet.open');
     if(window.councilBack&&councilBack(true)){}
+    else if(jpClose(true)){}   /* v491 */
     else if(r){ r.remove(); }
-    else if(f){ if(f.id==='gd-consent'&&typeof gdConsentCancel==='function') gdConsentCancel(); else gdClose(f.id); }
+    else if(f){ if(f.id==='gd-consent'&&typeof gdConsentCancel==='function') gdConsentCancel(); else if(f.id==='gd-accept') gdInviteLater(); else gdClose(f.id); }
     else if(o){ if(SCR_STACK.length && o.querySelector('.sh-back')){ goBack(o.id); } else { SCR_STACK.length=0; cl(o.id); } }   /* v293: phone Back = the on-screen back arrow when there is one */
     if(document.querySelector(_SH_LAYERS)) shHistPush();   /* something still open underneath - keep Back working for it */
   }catch(e){}
@@ -11688,27 +11909,17 @@ function renderCircles(){
   if(host){
     host.innerHTML='';
     var ms3=(SS.circleMembers||[]);
-    try{ invWaitRows(host); }catch(e){}
-    if(!ms3.length&&!host.children.length){
+    var _wt=document.createElement('div'), _cards=[]; try{ invWaitRows(_wt); }catch(e){}
+    if(!ms3.length&&!_wt.children.length){
       var e2=document.createElement('div');
       e2.style.cssText='text-align:center;color:var(--tx3);font-size:12.5px;padding:18px';
       e2.textContent=he?'עדיין אין שומרים - הוסף/י אנשים שאת/ה סומכ/ת עליהם.':currentLang==='ar'?'لا يوجد حُرّاس بعد - أضِف أشخاصاً تثق بهم.':'No SHOMERs yet - add people you trust.';
       host.appendChild(e2);
     } else {
-      try{ var _ar=currentLang==='ar'; SS.cmLeg=SS.cmLeg||{n:0,off:false};
-        if(!SS.cmLeg.off && SS.cmLeg.n<3){
-          var lg=document.createElement('div'); lg.className='cm-leg';
-          lg.innerHTML='<span><i style="background:#2ECC71"></i>'+(he?'פעיל/ה עכשיו':_ar?'نشط الآن':'Active now')+'</span>'
-            +'<span><i style="background:#5C6B82"></i>'+(he?'לא פעיל/ה עכשיו':_ar?'غير نشط الآن':'Not active now')+'</span>'
-            +'<span><i style="background:#E8182C"></i>'+(he?'SOS פעיל':_ar?'SOS نشط':'SOS active')+'</span>'
-            +'<button aria-label="'+(he?'הבנתי':_ar?'فهمت':'Got it')+'">\u2715</button>';
-          lg.querySelector('button').onclick=function(){ SS.cmLeg.off=true; try{saveStore();}catch(e){} lg.remove(); };
-          host.appendChild(lg);
-          if(!renderCircles._legCounted){ renderCircles._legCounted=1; SS.cmLeg.n++; try{saveStore();}catch(e){} }
-        } }catch(e){}
       ms3.forEach(function(mm){ var _w=_pairOf(mm); if(_w&&_w.pending&&_w.accName) return;   /* shown above as "waiting for your yes" */
-        try{ var row=buildMemberRow(mm, he); if(row) host.appendChild(row); }catch(err){}
+        try{ var row=buildMemberRow(mm, he); if(row) _cards.push({el:row,g:row._g,nm:row._nm,ph:row._ph,seen:cmSeen(mm),live:cmStKey(mm)==='live'?1:0}); }catch(err){}
       });
+      var _old=_wt.querySelector('.inv-old'); if(_old) host.appendChild(_old); cmPack(host,_cards,Array.prototype.slice.call(_wt.children));
     }
   }
   try{ if(mapCircleId===activeCircleId) renderCircleMarkers(); }catch(e){}
@@ -11725,9 +11936,9 @@ function invWaitRows(host){
     if(!ask&&(!p.hidden||seen[k]||P.some(function(x){ return p.batch&&x.batch===p.batch&&(x.linked||x.accName); }))) return; if(!ask) seen[k]=1;   /* a named invite has its own row already */
     var d=new Date(p.addedTs||Date.now()), z=function(n){ return ('0'+n).slice(-2); }, w=z(d.getDate())+'/'+z(d.getMonth()+1)+' '+z(d.getHours())+':'+z(d.getMinutes()), an=p.accName==='?'?'':p.accName;
     var r=document.createElement('div'); r.className='cm-row pending inv-wait'; r.setAttribute('role','listitem');
-    r.innerHTML='<div class="cm-main"><div class="cm-nm">'+ESC(ask?(an||gaT('ללא שם','بلا اسم','No name')):gaT('הזמנה בוואטסאפ · '+w,'دعوة عبر واتساب · '+w,'WhatsApp invite · '+w))+'</div><span class="cm-status wait">'
-      +ESC(ask?(p.confirmedBy&&p.confirmedBy===p.accUid)?gaT('אישרת. עוד לא מחוברים, מסיימים כשיש אינטרנט','أكّدت. غير متصلين بعد، نُكمل عند توفر الإنترنت','You confirmed. Not connected yet, finishing when there is internet'):gaT('הצטרף/ה. עוד לא מחוברים, ממתין לאישור שלך. עד אז SOS ביניכם לא יגיע','انضم. غير متصلين بعد، بانتظار تأكيدك. حتى ذلك الحين لن يصل SOS بينكما','Joined. Not connected yet, waiting for you to confirm. Until then an SOS between you won\'t get through'):gaT('עוד לא מחוברים. ממתין שיצטרפו דרך הקישור, ואז תאשרו אותם כאן','غير متصلين بعد. بانتظار انضمامهم عبر الرابط، ثم تؤكّدونهم هنا','Not connected yet. Waiting for them to join with the link, then you confirm them here'))+'</span></div>'
-      +'<button type="button" class="inv-wait-b"'+(ask&&p.confirmedBy&&p.confirmedBy===p.accUid&&Date.now()-(p.yesTs||0)<6e5?' hidden':'')+'>'+ESC(ask?gaT('לאישור','للتأكيد','Confirm'):gaT('ביטול','إلغاء','Cancel'))+'</button>';
+    r.innerHTML=CM_X+'<div class="cm-main"><div class="cm-nm">'+ESC(ask?(an||gaT('ללא שם','بلا اسم','No name')):gaT('הזמנה בוואטסאפ · '+w,'دعوة عبر واتساب · '+w,'WhatsApp invite · '+w))+'</div><span class="ml-sub">'
+      +ESC(ask?(p.confirmedBy&&p.confirmedBy===p.accUid)?gaT('אישרת, מסיימים כשיש אינטרנט','أكّدت، نُكمل عند توفر الإنترنت','You confirmed, finishing when there is internet'):gaT('הצטרף/ה, ממתין לאישור שלך','انضم، بانتظار تأكيدك','Joined, waiting for you to confirm'):gaT('ממתין שיצטרפו דרך הקישור','بانتظار انضمامهم عبر الرابط','Waiting for them to join with the link'))+'</span></div>'
+      +'<button type="button" class="inv-wait-b'+(ask?' gold':'')+'"'+(ask&&p.confirmedBy&&p.confirmedBy===p.accUid&&Date.now()-(p.yesTs||0)<6e5?' hidden':'')+'>'+ESC(ask?gaT('לאישור','للتأكيد','Confirm'):gaT('ביטול','إلغاء','Cancel'))+'</button>';
     r.querySelector('button').onclick=function(){ if(ask){ try{ if(!document.getElementById('invconf-bar')) delete (fbWatchApproval._busy||{})[p.token]; fbWatchApproval._recheck(p.token,1); }catch(e){} return; }
       if(!confirm(gaT('לבטל את ההזמנה? מי שיפתח את הקישור לא יחובר אליך.','إلغاء الدعوة؟ من يفتح الرابط لن يرتبط بك.','Cancel this invite? Anyone who opens the link will not be connected to you.'))) return;
       var g=gdState(), gone=g.pairs.filter(function(x){ return x.pending&&!x.linked&&(x===p||(p.batch&&x.batch===p.batch)); }); g.pairs=g.pairs.filter(function(x){ return gone.indexOf(x)<0; }); saveStore(); renderCircles();
@@ -11789,10 +12000,11 @@ function cmStKey(m){ try{ var sm=m.partnerUid&&SOSBUS&&SOSBUS.mine&&SOSBUS.mine[
   return (!m.pending&&m.seeThem&&m.live&&m.ts&&(Date.now()-m.ts)<180000)?'live':'off'; }catch(e){ return 'off'; } }
 setInterval(function(){ try{ var sc=document.getElementById('sh-circles'); if(!sc||!sc.classList.contains('open')) return;
   document.querySelectorAll('#circ-members .cm-av[data-mid]').forEach(function(a){ var m=memberById(a.getAttribute('data-mid')); if(!m) return; var k=cmStKey(m);
-    if(!a.classList.contains('cm-st-'+k)){ a.classList.remove('cm-st-sos','cm-st-live','cm-st-off'); a.classList.add('cm-st-'+k); } }); }catch(e){} }, 30000);
+    if(!a.classList.contains('cm-st-'+k)){ a.classList.remove('cm-st-sos','cm-st-live','cm-st-off'); a.classList.add('cm-st-'+k); } var t=a.parentNode.querySelector('.cm-t'); if(t){ var w=cmTime(m,a.closest('.chk')?'chk':'ok'); if(t.textContent!==w[0]){ t.textContent=w[0]; t.className='cm-t '+w[1]; } } }); }catch(e){} }, 30000);
 function buildMemberRow(m,he){
  const wrap=document.createElement('div');
  const st=statusOf(m,he);
+ const _g=cmGroup(m,st), _why=_g==='bad'?cmWhy(m):[], _tm=cmTime(m,_g);
  const row=document.createElement('div');
  row.className='cm-row'+(m.sos?' sos':'')+(m.pending?' pending':''); row.setAttribute('role','listitem');
  row.innerHTML=`
@@ -11800,16 +12012,19 @@ function buildMemberRow(m,he){
     (SOSBUS.mine, set while the alert is open), green = live presence in the last 3 min, grey = offline / not sharing */
    var ar=currentLang==='ar', k=cmStKey(m);
    var t=k==='sos'?(he?'SOS פעיל':ar?'SOS نشط':'SOS active'):k==='live'?(he?'פעיל/ה עכשיו':ar?'نشط الآن':'Active now'):(he?'לא פעיל/ה עכשיו או לא משתף/ת מיקום':ar?'غير نشط الآن أو لا يشارك الموقع':'Not active now or not sharing location');
-   return '<div class="cm-av cm-st-'+k+'" data-mid="'+ESC(String(m.id))+'" role="img" aria-label="'+t+'" title="'+t+'"></div>'; })()}
+   return (_g==='bad'?CM_X:'')+'<div class="cm-av cm-st-'+k+'" data-mid="'+ESC(String(m.id))+'" role="img" aria-label="'+t+'" title="'+t+'"></div>'; })()}
  <div class="cm-main">
- <div class="cm-nm">${ESC(memberLabel(m,he))}${(typeof m.rk==='number'&&m.partnerUid)?(' '+drillRankBadge(m.rk)):''}</div>
+ <div class="cm-nm">${ESC(memberLabel(m,he,true))}</div>${_g==='bad'?`<span class="ml-sub">${ESC(_why[0])}</span>`:''}
+ </div>
+ ${_g==='bad'&&_why[1]?`<button type="button" class="ml-b" data-w="${_why[2]}">${ESC(_why[1])}</button>`:''}${_g==='ok'||_g==='chk'?`<span class="cm-t ${_tm[1]}">${ESC(_tm[0])}</span>`:_g==='sos'?`<span class="cm-status sos">${ESC(st.txt)}</span>`:''}
+ <span class="cm-chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>`;
+ const det=document.createElement('div'); det.className='cm-det'; var _ph=_fmtPh(m.ph||m.phoneCanon||(_pairOf(m)||{}).ph||'');
+ det.innerHTML=`${_ph&&_ph!==memberLabel(m,he,true)?`<span class="ph" dir="ltr">${ESC(_ph)}</span>`:''}${(typeof m.rk==='number'&&m.partnerUid)?(' '+drillRankBadge(m.rk)):''}
  <div class="cm-rel">${(function(){ var bits=[]; if(m.rel) bits.push(String(m.rel));
    try{ var _cl2=circlesList(); if(_cl2.length>1){ var cc2=_cl2.filter(function(x){ return x.id===m.cid; })[0]; var cn2=cc2&&_circName(cc2); if(cn2) bits.push(cn2); } }catch(e){}
    return ESC(bits.join(' · ')); })()}</div>
  <span class="cm-status ${st.cls}">${ESC(st.txt)}</span>
- ${(m.partnerUid&&gaStatusText(m.partnerUid))?`<span class="cm-ga">${ESC(gaStatusText(m.partnerUid))}</span>`:''}
- </div>
- <span class="cm-chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>`;
+ ${(m.partnerUid&&gaStatusText(m.partnerUid))?`<span class="cm-ga">${ESC(gaStatusText(m.partnerUid))}</span>`:''}`;
  /* ── v391: one visible row of actions - share / see / all-good / find / circle. Nothing hidden. ── */
  const acts=document.createElement('div'); acts.className='cm-acts';
  /* _mn is for dialogs and toasts (plain text); _mnH is for HTML attributes only */
@@ -11849,7 +12064,7 @@ function buildMemberRow(m,he){
        toast(m.seeThem ? (he?(_mn+' יופיע/תופיע על המפה שלך'):_ar2?(_mn+' سيظهر على خريطتك'):(_mn+' will show on your map'))
                        : (he?(_mn+' לא יופיע/תופיע על המפה שלך'):_ar2?(_mn+' لن يظهر على خريطتك'):(_mn+' will not show on your map')),
          m.seeThem?'grn':'amb');
-       try{ var _sp=row.querySelector('.cm-status'), _s2=statusOf(m,he);
+       try{ var _sp=det.querySelector('.cm-status'), _s2=statusOf(m,he);
             if(_sp){ _sp.className='cm-status '+_s2.cls; _sp.textContent=_s2.txt; } }catch(e){}
        try{ gdRenderMarkers(); }catch(e){}
        try{ if(mapCircleId===activeCircleId) renderCircleMarkers(); }catch(e){}
@@ -11910,8 +12125,8 @@ function buildMemberRow(m,he){
     header is a keyboard-reachable button, it carries aria-expanded, and the chevron turns.
     Someone in SOS is never collapsed. ── */
  const body=document.createElement('div'); body.className='cm-body';
- body.appendChild(acts); body.appendChild(more);
- const openNow=!!m.sos||(!m.pending&&(!!m.half||!!m.awaitConfirm||pairStale(m)));   /* v485: a link that isn't complete shows its one button without a tap */
+ body.appendChild(det); body.appendChild(acts); body.appendChild(more);
+ const openNow=!!m.sos;   /* v491: a link that isn't complete has its one button in the row itself */
  wrap.className='cm-card'+(openNow?' open':'');
  row.setAttribute('tabindex','0'); row.setAttribute('aria-expanded',String(openNow));
  row.setAttribute('aria-label',(he?'פרטים ופעולות עבור ':currentLang==='ar'?'تفاصيل وإجراءات لـ':'Details and actions for ')+_mn);
@@ -11927,7 +12142,9 @@ function buildMemberRow(m,he){
    row.setAttribute('aria-expanded', String(!isOpen));
  };
  row.onclick=_toggle;
- row.onkeydown=function(ev){ if(ev.key==='Enter'||ev.key===' '||ev.key==='Spacebar'){ ev.preventDefault(); _toggle(ev); } };
+ row.onkeydown=function(ev){ if(ev.target===row) if(ev.key==='Enter'||ev.key===' '||ev.key==='Spacebar'){ ev.preventDefault(); _toggle(ev); } };
+ var _wb=row.querySelector('.ml-b'); if(_wb) _wb.onclick=function(ev){ ev.stopPropagation(); var w=_wb.getAttribute('data-w'); if(w==='nudge') pairNudge(m.phoneCanon||m.ph||(_pairOf(m)||{}).ph); else if(w==='resend') resendInvite(m.id); else pairReinvite(m.id); };
+ wrap._g=_g; wrap._nm=memberLabel(m,he,true); wrap._ph=_ph;
  wrap.appendChild(row); wrap.appendChild(body);
  return wrap;
 }
@@ -14037,7 +14254,7 @@ function gdFlyTo(id){
 }
 
 /* ── Invite / accept / connect flows ── */
-function gdOpen(id){ if(id==='gd-accept'){ try{ popupClearLow(); }catch(_){} } const e=document.getElementById(id); if(e){ e.classList.add('on'); e.setAttribute('aria-hidden','false'); try{ shHistPush(); }catch(_){} } }
+function gdOpen(id){ if(id==='gd-accept'){ try{ popupClearLow(); jpClose(false); locBarHide(); setTimeout(locBarShow,3000); setTimeout(function(){ if(jpVis('gd-accept')) jpReady(document.getElementById('gd-accept')); },40); }catch(_){} } const e=document.getElementById(id); if(e){ e.classList.add('on'); e.setAttribute('aria-hidden','false'); try{ shHistPush(); }catch(_){} } }
 function gdClose(id){ const e=document.getElementById(id); if(e){ e.classList.remove('on'); e.setAttribute('aria-hidden','true'); } setTimeout(function(){ try{ shHistDrop(); }catch(_){} },60); }
 
 function gdCreateInvite(){
@@ -14101,6 +14318,7 @@ function gdCheckInviteParam(){
      }
    }catch(e){}
  }
+ if(!tok&&!gdCheckInviteParam._1){ gdCheckInviteParam._1=1; if(gdInviteBack()) return; } gdCheckInviteParam._1=1;   /* v491: an invite left for later */
  /* One-shot: whichever way the invite arrived (URL or stash), consume the stash too -
     otherwise an invite approved via the URL re-opened the approve screen on the next launch. */
  try{ localStorage.removeItem('shomer_pending_invite'); }catch(e){}
@@ -14118,6 +14336,7 @@ function gdCheckInviteParam(){
  }
  /* v485: an invite I already approved goes through the screen below too - it asks the server whether both sides are linked */
  gdAcceptInvite._tok=tok; gdAcceptInvite._nm=nm; gdAcceptInvite._batch=_gb.slice(0,INV_BATCH); gdAcceptInvite._isBatch=_gb.length>0;
+ var _k=gdInviteBack._k; gdInviteBack._k=null; if(!_k||_k.tok!==tok) _k=null; gdAcceptInvite._ts=_k?_k.ts:Date.now(); gdAcceptInvite._n=_k?_k.n:0; try{ localStorage.removeItem('shomer_later_invite'); }catch(e){}   /* v491 */
  gdInviteShowAll(); gdFillIdentity(null);              /* clear any previous identity before showing */
  gdOpen('gd-accept');
  gdLoadInvite(tok);                 /* fetch WHO is asking - name, verified phone, match code */
@@ -14142,13 +14361,14 @@ function gdFillIdentity(inv){
   if(av) av.textContent=(nm.trim()[0]||'?').toUpperCase();
   var n=document.getElementById('gd-ident-n');
   if(n) n.textContent=nm||(he?'ללא שם':ar0?'بلا اسم':'No name');
+  gdAcceptInvite._team=!!(inv&&inv.team===true); gdAcceptPaint._n=nm||''; if(inv) gdAcceptPaint('',nm);
   var p=document.getElementById('gd-ident-p');
-  if(p) p.textContent=ph?('+'+String(ph).replace(/^\+/,'')):'';
+  if(p) p.textContent=ph?_fmtPh(ph):'';
   var h=document.getElementById('gd-ident-hint');
   if(h) h.textContent = (inv&&inv.team)
     ? (he?'🏛 הזמנה לצוות השומרים של מוקד עירוני. אשר/י רק אם המוקד הזה ביקש ממך להצטרף. אפשר לנתק בכל רגע.':ar0?'🏛 دعوة لفريق حُرّاس مركز بلدي. وافق فقط إن طلب منك هذا المركز الانضمام. يمكن قطع الربط في أي وقت.':'🏛 Invitation to a municipal control-room SHOMER team. Accept only if this control room asked you to join. You can disconnect any time.')
     : ph
-    ? (he?'מכירים את המספר הזה? לא בטוחים? התקשרו ושאלו לפני שמצטרפים.':ar0?'هل تعرف هذا الرقم؟ لست متأكدًا؟ اتصل واسأل قبل الانضمام.':'Do you know this number? Not sure? Call and ask before you join.')
+    ? (he?'מצטרפים רק אם המספר מוכר לך':ar0?'انضم فقط إن كنت تعرف هذا الرقم':'Join only if you know this number')
     : (he?'⚠️ אין מספר מאומת - היזהר/י.':ar0?'⚠️ لا يوجد رقم موثّق - كن حذرًا.':'⚠️ No verified number - be careful.');   /* v309: dashboard team invites say what they are */
   var inp=document.getElementById('gd-code-in');
   var st=document.getElementById('gd-code-st');
@@ -14209,16 +14429,16 @@ function gdInviteMsg(kind,nm,ph){
     net:[T3('אין אינטרנט כרגע','No internet right now','لا يوجد إنترنت الآن'),T3('נבדוק שוב לבד כשהאינטרנט יחזור.','We check again by ourselves when the internet is back.','سنتحقق مجددًا تلقائيًا عند عودة الإنترنت.')]
   }[kind]||['',''];
   gdFillIdentity(null);
-  if(ph){ var _pp=document.getElementById('gd-ident-p'); if(_pp) _pp.textContent='+'+String(ph).replace(/^\+/,''); }   /* who this is about: the screen named nobody */
+  if(ph){ var _pp=document.getElementById('gd-ident-p'); if(_pp) _pp.textContent=_fmtPh(ph); }   /* who this is about: the screen named nobody */
   var n=document.getElementById('gd-ident-n'); if(n) n.textContent=M[0];
-  var h=document.getElementById('gd-ident-hint'); if(h){ h.textContent=M[1]; h.style.cssText='font-size:14.5px;line-height:1.5;color:var(--tx1,#E8EEF8)'; }
+  var h=document.getElementById('gd-ident-hint'); if(h) h.textContent=M[1];
   var av=document.getElementById('gd-ident-av'); if(av) av.textContent=(kind==='loading')?'…':(kind==='already')?'✓':(kind==='quiet')?'?':(kind==='waiting')?'…':'!';
   try{ var st=document.getElementById('gd-stranger'); if(st) st.innerHTML=''; }catch(e){}
   ['gd-code-wrap','gd-my-invname','gd-my-invname-lbl','gd-my-invname-sub','gd-accept-warn','gd-accept-sub','gd-accept-yes'].forEach(function(id){
-    var el=document.getElementById(id)||document.querySelector('#gd-accept .'+id); if(el) el.style.display=(kind==='loading')?'':'none'; });
-  var no=document.getElementById('gd-accept-no'); if(no){ no.textContent=(kind==='loading')?(he?'דחה/י':ar?'رفض':'Decline'):(he?'סגור':ar?'إغلاق':'Close'); no.style.color=(kind==='loading')?'#FF7080':''; }
+    var el=document.getElementById(id)||document.querySelector('#gd-accept .'+id); if(el) el.style.display='none'; });
+  var no=document.getElementById('gd-accept-no'); if(no){ no.textContent=he?'סגירה':ar?'إغلاق':'Close'; }
   var nb=document.getElementById('gd-nudge'); if(nb){ nb.style.display=(kind==='waiting')?'':'none'; nb.textContent=T3('שליחת תזכורת בוואטסאפ','Remind them on WhatsApp','إرسال تذكير عبر واتساب'); nb.onclick=function(){ pairNudge(ph); }; }
-  gdInviteMsg._kind=kind;
+  gdInviteMsg._kind=kind; gdAcceptPaint(kind,nm);
 }
 function gdInviteShowAll(){
   try{ document.getElementById('gd-ident-hint').style.cssText=''; }catch(e){}
@@ -14226,7 +14446,7 @@ function gdInviteShowAll(){
   ['gd-code-wrap','gd-my-invname','gd-my-invname-lbl','gd-my-invname-sub','gd-accept-warn','gd-accept-sub','gd-accept-yes'].forEach(function(id){
     var el=document.getElementById(id)||document.querySelector('#gd-accept .'+id); if(el) el.style.display=''; });
   var he=currentLang==='he', ar=currentLang==='ar';
-  var no=document.getElementById('gd-accept-no'); if(no){ no.textContent=he?'דחה/י':ar?'رفض':'Decline'; no.style.color='#FF7080'; }
+  var no=document.getElementById('gd-accept-no'); if(no){ no.textContent=he?'לא, תודה':ar?'لا، شكرًا':'No, thanks'; }
   gdInviteMsg._kind='';
 }
 async function gdLoadInvite(token){
@@ -14300,7 +14520,7 @@ function _gdAcceptFail(p){ try{ var _g=gdState(); _g.pairs=(_g.pairs||[]).filter
   try{ toast(currentLang==='he'?'החיבור לא הושלם. בדוק/י חיבור לאינטרנט ופתח/י שוב את קישור ההזמנה.':currentLang==='ar'?'لم يكتمل الربط. تحقق من الإنترنت وافتح رابط الدعوة مجددًا.':'The link did not complete. Check your internet and open the invite link again.','amb'); }catch(e){} }
 function gdConnect(tok,nm,fromLink){
  if(!gdRequireConsent(()=>gdConnect(tok,nm,fromLink))) return; // explicit opt-in before sharing
- const g=gdState();
+ const g=gdState(), _team=!!gdAcceptInvite._team;
  let p=gdPairByToken(tok);
  if(!p){ p={id:genId('g'),token:tok,name:nm||'',rel:'',shareToThem:true,seeThem:true,addedTs:Date.now(),
  initiator:false,pending:false,awaitConfirm:true,sending:true,color:GD_PALETTE[g.pairs.length%GD_PALETTE.length],   /* v485: joined on this phone only, until the server has it and they confirm */
@@ -14309,10 +14529,10 @@ function gdConnect(tok,nm,fromLink){
  else { p.pending=false; if(nm&&!p.name)p.name=nm; }
  // real backend link: record the mutual pairing in RTDB (binds the two accounts)
  (gdConnect._now=gdConnect._now||{})[p.id]=1; try{ if(gdAcceptInvite._tok===tok&&gdAcceptInvite._code) sha256Hex(tok+':'+gdAcceptInvite._code).then(function(h){ if(!p.codeH){ p.codeH=h||''; saveStore(); } }).catch(function(){}); }catch(e){} fbAcceptInvite._tok=null; fbAcceptInvite._lost=false; try{ fbAcceptInvite(tok,(invName()||gdState().myName||(SS.user&&SS.user.name)||'')).then(function(fromUid){ if(!fromUid&&!fbAcceptInvite._lost){ _gdAcceptFail(p); return; } if(!fromUid&&fbAcceptInvite._lost){ var _g=gdState(); _g.pairs=_g.pairs.filter(function(x){ return x!==p; }); SS.circleMembers=(SS.circleMembers||[]).filter(function(m){ return m.pairId!==p.id; }); saveStore(); try{ gdRenderList(); renderCircles(); }catch(e){} return; }   /* v280: every place on the group link was taken - leave nothing behind */
- if(fbAcceptInvite._tok&&fbAcceptInvite._tok!==p.token){ p.token=fbAcceptInvite._tok; saveStore(); } if(fromUid){ p.partnerUid=fromUid; p.linked=true; p.sending=false; p.codeH=fbAcceptInvite._ch||p.codeH||''; if(!p.name&&fbAcceptInvite._name) p.name=fbAcceptInvite._name; try{ document.querySelectorAll('#toasts .toast').forEach(function(x){ if(x.textContent.indexOf(gdConnect._say)>=0) x.remove(); }); }catch(e){} toast(gaT('✓ הצטרפת. עוד לא מחוברים, ממתין לאישור של '+(p.name||'השולח/ת')+'.','✓ انضممت. غير متصلين بعد، بانتظار تأكيد '+(p.name||'المرسل')+'.','✓ You joined. Not connected yet, waiting for '+(p.name||'the sender')+' to confirm.'),'grn'); if(!p.ph&&String(fbAcceptInvite._phone||'').length>=8) p.ph=fbAcceptInvite._phone; p.acceptedTs=Date.now(); p.awaitConfirm=true; pairAdopt(p); try{ gdWatchMyAcceptance(p); }catch(e){} if(!p.name&&fbAcceptInvite._name)p.name=fbAcceptInvite._name; var mm=ensureMemberForPair(p); if(mm){ mm.partnerUid=fromUid; if(!mm.name)mm.name=p.name; if(!mm.phoneCanon&&fbAcceptInvite._phone&&fbAcceptInvite._phone.length>=8)mm.phoneCanon=fbAcceptInvite._phone; mm.awaitConfirm=true; } saveStore(); gdRenderList(); try{ renderCircles(); syncPairsToCircles(); }catch(e){} try{ gdWatchConfirm(p); }catch(e){} try{ invYoursQueue(); }catch(e){} } }, function(){ _gdAcceptFail(p); }); }catch(e){}
+ if(fbAcceptInvite._tok&&fbAcceptInvite._tok!==p.token){ p.token=fbAcceptInvite._tok; saveStore(); } if(fromUid){ p.partnerUid=fromUid; p.linked=true; p.sending=false; p.codeH=fbAcceptInvite._ch||p.codeH||''; if(!p.name&&fbAcceptInvite._name) p.name=fbAcceptInvite._name; try{ document.querySelectorAll('#toasts .toast').forEach(function(x){ if(x.textContent.indexOf(gdConnect._say)>=0) x.remove(); }); }catch(e){} if(_team) p.team=true; setTimeout(function(){ jpWait(p); },60); if(!p.ph&&String(fbAcceptInvite._phone||'').length>=8) p.ph=fbAcceptInvite._phone; p.acceptedTs=Date.now(); p.awaitConfirm=true; pairAdopt(p); try{ gdWatchMyAcceptance(p); }catch(e){} if(!p.name&&fbAcceptInvite._name)p.name=fbAcceptInvite._name; var mm=ensureMemberForPair(p); if(mm){ mm.partnerUid=fromUid; if(!mm.name)mm.name=p.name; if(!mm.phoneCanon&&fbAcceptInvite._phone&&fbAcceptInvite._phone.length>=8)mm.phoneCanon=fbAcceptInvite._phone; mm.awaitConfirm=true; } saveStore(); gdRenderList(); try{ renderCircles(); syncPairsToCircles(); }catch(e){} try{ gdWatchConfirm(p); }catch(e){} try{ invYoursQueue(); }catch(e){} } }, function(){ _gdAcceptFail(p); }); }catch(e){}
  saveStore();
  gdSend({type:'hello'}); gdBroadcast(); gdRenderMarkers(); gdRenderList();
- if(document.getElementById('sh-circles')&&document.getElementById('sh-circles').classList.contains('open')){} else openCircles();
+ if(!fromLink&&!document.getElementById('sh-circles').classList.contains('open')) openCircles();   /* v491: from a link the waiting pop-up says it all, and the SOS button stays in reach */
  /* v265: not "connected" yet - the sender still has to confirm it is me */
  gdConnect._say=gaT('שולחים את ההצטרפות שלך…','جارٍ إرسال انضمامك…','Sending that you joined…'); toast(gdConnect._say,'amb');
 }
@@ -14443,10 +14663,9 @@ function gdApplyI18n(){
  setText('gd-enter-ttl',he?' הזן/י קוד שומר/ת':' Enter a SHOMER code');
  setText('gd-enter-help',he?'הדבק/י קישור הזמנה או קוד שקיבלת.':arTr('Paste an invite link or code you received.'));
  setText('gd-enter-submit-lbl',gaT('הצטרפות','انضمام','Join'));
- setText('gd-accept-ttl',gaT('הזמנה להצטרף כשומר/ת','دعوة للانضمام كحارس','Invite to join as a SHOMER'));
- setText('gd-accept-sub',gaT('אחרי ההצטרפות, השולח/ת צריך/ה לאשר. מרגע שאתם מחוברים, רואים זה את מיקום זה כל הזמן שהאפליקציה פתוחה, ולפעמים גם זמן מה אחרי שיוצאים ממנה, לא רק ב-SOS. אפשר להשהות או להפסיק בכל רגע ב„השומרים שלי”.','بعد انضمامك يبقى تأكيد المرسل. بمجرد أن تصبحا متصلين، يرى كل منكما موقع الآخر طوال الوقت الذي يكون فيه التطبيق مفتوحًا، وأحيانًا لبعض الوقت بعد الخروج منه، وليس فقط عند SOS. يمكنك الإيقاف المؤقت أو النهائي في أي وقت من «حُرّاسي».','After you join, the sender has to confirm. Once you are connected, you see each other\'s location all the time the app is open, and sometimes for a while after you leave it, not only in an SOS. You can pause or stop any time in My SHOMERs.'));
- setText('gd-accept-yes-lbl',gaT('הצטרפות','انضمام','Join'));
- setText('gd-accept-no',he?'דחה/י':arTr('Decline'));
+ setText('gd-accept-yes-lbl',gaT('הצטרפות','انضمام','Join')); setText('gd-accept-more',gaT('יש עוד, גללו למטה','هناك المزيد، مرّر للأسفل','There is more, scroll down'));
+ try{ document.getElementById('gd-accept-later').setAttribute('aria-label',gaT('להחליט אחר כך','القرار لاحقًا','Decide later')); gdAcceptPaint(gdInviteMsg._kind||'',gdAcceptPaint._n||''); }catch(e){}
+ if(!gdInviteMsg._kind) setText('gd-accept-no',gaT('לא, תודה','لا، شكرًا','No, thanks'));
  const ei=document.getElementById('gd-enter-input'); if(ei)ei.placeholder=he?'הדבק/י קישור או קוד':arTr('Paste link or code');
  const ac=document.getElementById('agf-code'); if(ac){ ac.placeholder=he?'קוד ההזמנה':currentLang==='ar'?'رمز الدعوة':'Invite code'; ac.setAttribute('aria-label',he?'קוד הזמנה':currentLang==='ar'?'رمز الدعوة':'Invite code'); }
 }
@@ -15117,7 +15336,7 @@ try{ hydrateIcons(document); }catch(e){}
 /* Loaded-build version - shown in the diagnostic panel so a phone can prove
    whether it's on the latest build or a STALE cached one. Keep in lock-step
    with sw.js SW_VERSION on every deploy. */
-var APP_VER='v489';
+var APP_VER='v491';
 var FB={ready:false,uid:null,db:null,_presTimer:null,connected:false,listening:false,pushState:'default',near:0,swVer:'?',
   authState:'connecting',sdkLoaded:false,persist:'',permErr:null,err:null,wsProbe:'',csp:''};
 /* Always log connection diagnostics to the console so the real failure can be SEEN in Chrome. */
@@ -16539,8 +16758,8 @@ function fbWatchApproval(token, theirUid){
       saveStore();
       try{ fbListenPeerLoc(puid); }catch(e){}
       try{ gdRenderMarkers(); renderCircles(); }catch(e){}
-_put.then(function(){ return pairCheck(puid); }).then(function(r){ pairMark(p,r); var n=p.name||'';
-        toast(r==='yes'?gaT('✓ '+n+' ואת/ה מחוברים. SOS של כל אחד יישלח לשני','✓ أنت و'+n+' متصلان. يُرسل SOS كل منكما إلى الآخر','✓ You and '+n+' are connected. Each SOS goes to the other'):r==='no'?gaT('לא מחוברים ל-'+n+'. שלחו הזמנה חדשה.','غير متصلين مع '+n+'. أرسل دعوة جديدة.','Not connected to '+n+'. Send a new invite.'):gaT('עוד לא מחוברים ל-'+n+'. נסיים כשהאינטרנט יחזור.','غير متصلين مع '+n+' بعد. سنكمل عند عودة الإنترنت.','Not connected to '+n+' yet. We finish when the internet is back.'),r==='yes'?'grn':'amb'); });
+_put.then(function(){ return pairCheck(puid); }).then(function(r){ pairMark(p,r); var n=p.name||''; if(r==='yes') return;   /* v491: pairMark opens the pop-up */
+        toast(r==='no'?gaT('לא מחוברים ל-'+n+'. שלחו הזמנה חדשה.','غير متصلين مع '+n+'. أرسل دعوة جديدة.','Not connected to '+n+'. Send a new invite.'):gaT('עוד לא מחוברים ל-'+n+'. נסיים כשהאינטרנט יחזור.','غير متصلين مع '+n+' بعد. سنكمل عند عودة الإنترنت.','Not connected to '+n+' yet. We finish when the internet is back.'),'amb'); });
       try{ fbSendMySalt(puid); sosWatchPartners(); fbListenSOS(); sosWatchMyResponders(); }catch(e){}
       });
     };
@@ -16617,7 +16836,7 @@ function gdConfirmNext(){ var q=gdConfirmNext._q||[], t;
 function gdConfirmAcceptance(p, inv, token, theirUid, codeOk){
   var he=currentLang==='he';
   fbWatchApproval._busy=fbWatchApproval._busy||{}; if(fbWatchApproval._busy[token]) return;
-  if(_emergencyBusy()){ setTimeout(function(){ try{ fbWatchApproval._recheck(token); }catch(e){} },8000); return; }   /* v485: this question lay over the Stop button of a running SOS */
+  if(jpSosOn()){ setTimeout(function(){ try{ fbWatchApproval._recheck(token); }catch(e){} },8000); return; }   /* v485: this question lay over the Stop button of a running SOS */
   fbWatchApproval._busy[token]=1;
   var ph=String(inv.acceptedPhone||'').replace(/\D/g,'');
   var show=function(verified){
@@ -16631,19 +16850,20 @@ function gdConfirmAcceptance(p, inv, token, theirUid, codeOk){
     try{ popupClearLow(); }catch(e){}
     /* the invite panel for this person is done - it must not cover the confirm buttons */
     try{ var _ip=document.getElementById('inv-panel'); if(_ip) _ip.remove(); }catch(e){}
-    var bar=document.createElement('div'); bar.id='invconf-bar'; bar.className='nudge-bar'; bar.style.zIndex='100001'; bar.setAttribute('data-tok',token);
+    try{ jpClose(false); }catch(e){} var bar=document.createElement('div'); bar.id='invconf-bar'; bar.className='nudge-bar jp ask'; bar.dir=currentLang==='en'?'ltr':'rtl'; bar.setAttribute('data-tok',token);
     /* a registry stamp is first-come, not proof of the number - never call it "verified" */
     var same=!!(verified&&p.toPh&&inv.acceptedPh===p.toPh);
-    var note=codeOk===true?(same?gaT('ℹ️ אותו מספר שהזמנת - לא מאומת (SH✡MER לא יכול להוכיח שהמספר שלהם)','ℹ️ نفس الرقم الذي دعوته - غير موثّق (لا يستطيع SH✡MER إثبات أن الرقم لهم)','ℹ️ Same number you invited - unverified (SH✡MER cannot prove the number is theirs)'):(inv.acceptedPh&&p.toPh)?gaT('⚠️ הקישור נפתח ממספר אחר מזה שהזמנת','⚠️ فُتح الرابط من رقم غير الذي دعوته','⚠️ The link was opened from a different number than the one you invited'):gaT('⚠️ הם הקלידו את המספר, והוא לא נבדק. לא בטוחים שזה הם? התקשרו אליהם לפני שתאשרו','⚠️ هم كتبوا الرقم ولم يتم التحقق منه. غير متأكد أنهم هم؟ اتصل بهم قبل التأكيد','⚠️ They typed this number and it was not checked. Not sure it\'s them? Call them before you confirm'))
+    var note=codeOk===true?(same?gaT('זה המספר שהזמנת, אבל הוא לא אומת. יש ספק? כדאי להתקשר קודם.','هذا الرقم الذي دعوته، لكنه غير موثّق. لديك شك؟ اتصل أولًا.','This is the number you invited, but it wasn\'t verified. Not sure? Call first.'):(inv.acceptedPh&&p.toPh)?gaT('⚠️ הקישור נפתח ממספר אחר מזה שהזמנת','⚠️ فُتح الرابط من رقم غير الذي دعوته','⚠️ The link was opened from a different number than the one you invited'):gaT('המספר לא אומת. יש ספק?<br>כדאי להתקשר קודם.','الرقم غير موثّق. لديك شك؟<br>اتصل أولًا.','This number wasn\'t verified.<br>Not sure? Call first.'))
                           :gaT('⚠️ לא הוזן הקוד שלך - ייתכן שזה לא הם','⚠️ لم يُدخل رمزك - قد لا يكونون هم','⚠️ Your code was not entered - this may not be them');
     var k9=phKey(inv.acceptedPhone), twin=k9&&(gdState().pairs||[]).filter(function(x){ return x!==p&&x.linked&&!x.pending&&!x.awaitConfirm&&!x.half&&x.partnerUid!==inv.acceptedBy&&phKey(x.ph||x.phoneCanon)===k9; })[0];   /* v485: the same number as someone I am connected to: a new phone, or somebody who pretends to be them */
     if(twin) note+='<br>'+gaT('⚠️ את/ה כבר מחובר/ת ל-'+ESC(twin.name||'שומר/ת')+' במספר הזה. אשרו רק אם החליפו טלפון או התקינו מחדש. התקשרו לשאול','⚠️ أنت متصل بالفعل بـ '+ESC(twin.name||'حارس')+' بهذا الرقم. أكّد فقط إذا غيّروا الهاتف أو أعادوا التثبيت. اتصل واسأل','⚠️ You are already connected to '+ESC(twin.name||'a SHOMER')+' with this number. Confirm only if they changed phone or installed the app again. Call and ask');
-    bar.innerHTML='<span class="nudge-tx" style="font-weight:800">'+gaT('מישהו הצטרף דרך ההזמנה שלך','انضم شخص عبر دعوتك','Someone joined with your invite')+'</span>'
-      +'<span class="nudge-tx"><b>'+ESC(inv.acceptedName||gaT('ללא שם','بلا اسم','No name'))+'</b>'+(ph?(' · <span dir="ltr">+'+ESC(ph)+'</span>'):'')+(p.name?('<br><small>'+gaT('הזמנת את: ','دعوت: ','You invited: ')+ESC(p.name)+'</small>'):'')+'<br><small>'+note+'</small></span>'
-      +'<span class="nudge-tx" style="font-size:13px;opacity:.85">'+gaT('עוד לא מחוברים. אם זה מי שהזמנת, אשרו: תראו זה את מיקום זה, ו-SOS של כל אחד יישלח לשני.','غير متصلين بعد. إن كان هذا من دعوته فأكّد: يرى كل منكما موقع الآخر، ويُرسل SOS كل منكما إلى الآخر.','Not connected yet. If this is who you invited, confirm: you see each other\'s location, and each SOS goes to the other.')+'</span>'
-      +'<button class="nudge-cta" id="invconf-yes">'+gaT('כן, לאשר','نعم، تأكيد','Yes, confirm')+'</button>'
-      +'<button class="nudge-cta" id="invconf-no" style="background:transparent;border:1px solid rgba(255,112,128,.6);color:#FF9AA5">'+gaT('זה לא הם','ليسوا هم','Not them')+'</button>';
-    document.body.appendChild(bar);
+    var an=String(inv.acceptedName||'').slice(0,24), ae=ESC(an||gaT('מישהו','شخص ما','Someone'));
+    bar.innerHTML='<div class="jp-bd"></div><div class="jp-card" role="alertdialog" aria-modal="true" aria-labelledby="invconf-t" aria-describedby="invconf-s"><button type="button" class="jp-x" id="invconf-later" aria-label="'+gaT('להחליט אחר כך','القرار لاحقًا','Decide later')+'">'+JP_X+'</button><div class="jp-in">'+jpPair(invName(),an||'?',0,1)
+      +'<h2 class="jp-t" id="invconf-t">'+gaT(ae+' מחכה<br>לאישור שלך',ae+'<br>بانتظار تأكيدك',ae+' is waiting<br>for your yes')+'</h2><p class="jp-s" id="invconf-s">'+(an?gaT('עוד לא מחוברים. הזמנת את '+ae+'?','غير متصلين بعد. هل دعوت '+ae+'؟','Not connected yet. Did you invite '+ae+'?'):gaT('עוד לא מחוברים. זה מי שהזמנת?','غير متصلين بعد. هل هذا من دعوته؟','Not connected yet. Is this who you invited?'))+'</p>'
+      +'<div class="jp-who"><div><span class="nm" style="display:inline">'+ESC(an||gaT('ללא שם','بلا اسم','No name'))+'</span>'+(ph?' <span class="ph" dir="ltr">'+ESC(_fmtPh(ph))+'</span>':'')+(p.name&&!sameName(p.name,an)?'<small style="color:#F0F4FF">'+gaT('הזמנת את: ','دعوت: ','You invited: ')+ESC(p.name)+'</small>':'')+'<small>'+note+'</small></div>'+(ph?'<a class="jp-call" id="invconf-call" href="tel:+'+ph+'">'+JP_TEL+gaT('שיחה','اتصال','Call')+'</a>':'')+'</div>'
+      +'<div class="jp-sm">'+jpTerms(an)+'</div></div><div class="jp-bt row"><button type="button" class="jp-go" id="invconf-yes">'+gaT('כן, לאשר','نعم، تأكيد','Yes, confirm')+'</button><button type="button" class="jp-no" id="invconf-no">'+gaT('לא מוכר לי','لا أعرفه','Not them')+'</button></div></div>'+jpMoreBtn();
+    document.body.appendChild(bar); jpReady(bar);
+    document.getElementById('invconf-later').onclick=function(){ bar.remove(); delete fbWatchApproval._busy[token]; toast(gaT('עוד לא מחוברים. אפשר לאשר מתוך „השומרים שלי”.','غير متصلين بعد. يمكنك التأكيد من «حُرّاسي».','Not connected yet. You can confirm from My SHOMERs.'),'amb'); gdConfirmNext(); setTimeout(jpNext,600); };
     document.getElementById('invconf-yes').onclick=function(){ bar.remove(); delete fbWatchApproval._busy[token]; p.confirmedBy=inv.acceptedBy; p.yesTs=Date.now(); saveStore(); try{ renderCircles(); }catch(e){} fbWatchApproval._recheck(token,1); gdConfirmNext(); };
     document.getElementById('invconf-no').onclick=function(){ if(!confirm(gaT('לא לחבר את '+(inv.acceptedName||'האדם הזה')+'?','عدم الاتصال مع '+(inv.acceptedName||'هذا الشخص')+'؟','Don\'t connect '+(inv.acceptedName||'this person')+'?'))) return; bar.remove(); delete fbWatchApproval._busy[token]; gdRejectAcceptance(p, inv, token, false); gdConfirmNext(); };
   };
@@ -16663,8 +16883,7 @@ function gdWatchConfirm(p){
       p.awaitConfirm=false; delete FB._cfw[p.id];
       var mm=ensureMemberForPair(p); if(mm) mm.awaitConfirm=false;
       saveStore(); try{ renderCircles(); gdRenderList(); }catch(e){}
-      var he=currentLang==='he';
-      toast(he?('\u2713 '+(p.name||'השומר/ת')+' אישר/ה - אתם מחוברים'):currentLang==='ar'?('\u2713 '+(p.name||'')+' أكّد - أنتما متصلان'):('\u2713 '+(p.name||'Your SHOMER')+' confirmed - you are connected'),'grn');
+      jpAdded(p);   /* v491: a pop-up that stays until it is seen; it was a message of 7 seconds */
       try{ pushNotify('SHOMER',gaT('✓ '+(p.name||'השומר/ת')+' אישר/ה. אתם מחוברים','✓ '+(p.name||'الحارس')+' أكّد. أنتما متصلان','✓ '+(p.name||'Your SHOMER')+' confirmed. You are connected'),'gd-pair'); }catch(e){}
       try{ fbSendMySalt(p.partnerUid); sosWatchPartners(); fbListenSOS(); fbWatchGuardianPresence(); }catch(e){}
     }).catch(function(){ setTimeout(tick,5000); });
@@ -16724,7 +16943,7 @@ function rowSync(m){ var b=null; rowPairs(m).forEach(function(p){ if(!b||pairRan
 function pairMark(p,r){ try{
   if(!p||r==='net'||p.pending||p.awaitConfirm||(gdState().pairs||[]).indexOf(p)<0) return;
   var h=(r==='no'), ch=(!!p.half!==h), R=(SS.circleMembers||[]).filter(function(m){ return rowPairs(m).indexOf(p)>=0; }), was=R.map(function(m){ return !!m.half+'|'+m.pairId; }).join();
-  if(p.sending){ p.sending=false; ch=true; if(!h) setTimeout(function(){ try{ if(sosPhase==='active'&&!window._sosSilent&&!window._sosPractice&&SS.sosLive&&SS.sosLive.got) sosStripNet(true); }catch(e){} },0); }   /* an SOS that already went to them says so */
+  if(p.sending){ p.sending=false; ch=true; if(!h) setTimeout(function(){ jpAdded(p); },0); if(!h) setTimeout(function(){ try{ if(sosPhase==='active'&&!window._sosSilent&&!window._sosPractice&&SS.sosLive&&SS.sosLive.got) sosStripNet(true); }catch(e){} },0); }   /* an SOS that already went to them says so */
   p.half=h; R.forEach(rowSync); if(!ch&&was===R.map(function(m){ return !!m.half+'|'+m.pairId; }).join()) return;
   saveStore(); try{ renderCircles(); }catch(e){} try{ sosTruthPaint(); if(h&&sosPhase==='active'&&!window._sosSilent&&!sosReachCount()) sosStripNone(); }catch(e){}
   if(ch&&h&&!_emergencyBusy()&&(!R.length||R.some(function(m){ return m.half; }))){ var nm=(R[0]||{}).name||p.name||''; toast(gaT('⚠️ לא מחוברים יותר ל-'+(nm||'אחד השומרים')+'. SOS ביניכם לא יגיע. שלחו הזמנה חדשה מ„השומרים שלי”.','⚠️ لم تعودا متصلين أنت و'+(nm||'أحد حُرّاسك')+'. لن يصل SOS بينكما. أرسل دعوة جديدة من «حُرّاسي».','⚠️ Not connected to '+(nm||'one of your SHOMERs')+' any more. An SOS between you won\'t get through. Send a new invite from My SHOMERs.'),'amb'); }
@@ -18965,7 +19184,7 @@ function fbListenPairs(){
         var ex=g.pairs.find(function(p){return p.partnerUid===uid;})
             || g.pairs.find(function(p){return !p.partnerUid && info.token && p.token===info.token;});
         if(ex){ var ch=false; if(ex.partnerUid!==uid){ex.partnerUid=uid;ch=true;} if(!ex.linked){ex.linked=true;ch=true;} if(ex.pending){ex.pending=false;ch=true;} if(ex.sending&&ex.awaitConfirm&&!ex.initiator){ ex.sending=false; ex.acceptedTs=ex.acceptedTs||Date.now(); ch=true; setTimeout(function(){ gdWatchMyAcceptance(ex); gdWatchConfirm(ex); },500); } var _in=String(info.name||'').split('|')[0]; if(_in&&(!ex.name||ex.name.indexOf('|')>=0)){ex.name=_in;ch=true;} if(ch)changed=true; }
-        else { g.pairs.push({id:genId('g'),token:info.token||('p'+uid.slice(0,8)),name:String(info.name||'').split('|')[0],rel:'',shareToThem:true,seeThem:true,addedTs:Date.now(),initiator:false,pending:false,partnerUid:uid,linked:true,sending:true,color:GD_PALETTE[g.pairs.length%GD_PALETTE.length],lat:null,lng:null,ts:0,live:false}); changed=true; clearTimeout(pairFinish._t); pairFinish._t=setTimeout(pairFinish,300); }   /* v485: a link only the server knew: checked on both sides before it is called connected */
+        else { g.pairs.push({id:genId('g'),token:info.token||('p'+uid.slice(0,8)),name:String(info.name||'').split('|')[0],rel:'',shareToThem:true,seeThem:true,addedTs:Date.now(),initiator:false,pending:false,partnerUid:uid,linked:true,sending:true,srvTs:+info.ts||0,color:GD_PALETTE[g.pairs.length%GD_PALETTE.length],lat:null,lng:null,ts:0,live:false}); changed=true; clearTimeout(pairFinish._t); pairFinish._t=setTimeout(pairFinish,300); }   /* v485: a link only the server knew: checked on both sides before it is called connected */
         try{ fbListenPeerLoc(uid); }catch(e){}    // subscribe to the newly-discovered partner's location
       });
       if(changed){ saveStore(); try{ syncPairsToCircles(); }catch(e){} try{gdRenderMarkers();}catch(e){} if(document.getElementById('sh-circles')&&document.getElementById('sh-circles').classList.contains('open'))gdRenderList(); }
