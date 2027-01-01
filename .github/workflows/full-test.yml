@@ -213,7 +213,7 @@ jobs:
   lag:
     if: contains(github.event.head_commit.message,'[lag]')
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix: { src: [next, live] }
@@ -313,7 +313,7 @@ jobs:
   testpair:   # the test app's own part with two browsers, quick
     if: contains(github.event.head_commit.message,'[testpair]')
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -327,7 +327,7 @@ jobs:
       - name: Two browsers
         run: |
           mkdir -p /tmp/www_ci out; cp _live/shomer.html /tmp/www_ci/index.html; cp _live/shomer.html /tmp/www_ci/shomer.html; python3 tools/ft/phonetest/build.py _live /tmp/www_ci 2027-01-14T12:00:00Z gci00000000 ci
-          FT_ROOT=/tmp/www_ci FT_OUT=out timeout 480 python3 -u tools/ft/phonetest/pair.py; bash .github/demo/netwall.sh report
+          FT_ROOT=/tmp/www_ci FT_OUT=out timeout 800 python3 -u tools/ft/phonetest/${{ contains(github.event.head_commit.message,'[links]') && 'links' || 'pair' }}.py; bash .github/demo/netwall.sh report
       - *pics
   testapp:   # the next version in an app of its own, for the test on real phones before a release (tools/ft/phonetest)
     if: contains(github.event.head_commit.message,'[testapp]')

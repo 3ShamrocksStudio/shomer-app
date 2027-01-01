@@ -35,4 +35,4 @@ async def go():
         D=db('') or {}; left={k:{x:v for x,v in D[k].items() if any(i in x or i in json.dumps(v) for i in ids)} for k in D if isinstance(D[k],dict)}; left={k:v for k,v in left.items() if v}
         for k,v in left.items(): print('NOTE left',k,json.dumps(v,ensure_ascii=False)[:500],flush=True)
         ck('nothing of theirs is left but limits and the "deleted" mark',set(left)<={'rl','tombstones','analytics'},list(left)); print('NOTE dashfeed',json.dumps(D.get('dashfeed'))[:400]); await b.close()
-asyncio.run(go()); done('TEST PAIR')
+if __name__=='__main__': asyncio.run(go()); done('TEST PAIR')

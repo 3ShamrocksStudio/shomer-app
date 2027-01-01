@@ -50,7 +50,7 @@ async def evw(js,t):
         if v and not str(v).startswith('no page'): return v
         await asyncio.sleep(2)
     return None
-SOUND=lambda: [x.strip()[:200] for x in sh('adb shell dumpsys audio').splitlines() if 'state:started' in x and ('USAGE_ALARM' in x or 'USAGE_MEDIA' in x)]   # what really plays now
+SOUND=lambda: [x.strip()[:200] for x in sh('adb shell dumpsys audio').splitlines() if 'state:started' in x and ('USAGE_ALARM' in x or 'USAGE_MEDIA' in x and 'android.media.MediaPlayer' in x)]   # what really plays now
 ALARM=lambda: bool(SOUND())
 async def rings(want,t):
     t0=time.time()
