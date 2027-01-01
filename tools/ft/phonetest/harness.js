@@ -1,5 +1,5 @@
 /* The test app for real phones (not the app people use): the finished next version, whole and unchanged, in an app of its own beside the real one. This is all that
-   is added: who is phone 1 and who is phone 2, two made-up people, a link between just the two of them, and an end date. No phone number, no sign-in, nobody else is
+   is added: who is phone 1 and who is phone 2, two made-up people, a link between just the two of them, and an end date. No real phone number (000000000…), no sign-in, nobody else is
    alerted. (c) 2027 3Shamrocks Studio (Dave Markovich). All rights reserved. */
 (function(){
   var UNTIL=__UNTIL__, KEY='__KEY__', L=window.localStorage, g=function(k){ try{ return L.getItem(k)||''; }catch(e){ return ''; } }, role=g('pt_role'), n=+g('pt_round')||0, tok=KEY+(n?String(n):'');
@@ -8,7 +8,7 @@
   function seed(r){
     var me='Test '+r, rnd=function(){ var a=new Uint8Array(12); crypto.getRandomValues(a); return Array.prototype.map.call(a,function(x){ return ('0'+x.toString(16)).slice(-2); }).join(''); };
     L.clear(); L.setItem('pt_round',String(n)); L.setItem('pt_role',r); L.setItem('shomerTourDone','1'); if(r==='1') L.setItem('shomerCouncilAsk','shilat');
-    L.setItem('shomer_state_v1',JSON.stringify({onboarded:true,lang:'__LANG__',user:{name:me,inviteName:me,phone:'',ageBand:'18_39'},ageAsked:true,consent:{share:true,tos:true,ts:Date.now(),ver:'2026-07-10-draft'},SHOMER:{myName:me,myCode:'',pairs:[]},circles:[{id:'c1',name:'Test',type:'family'}],circleMembers:[],sosSalt:rnd(),partnerSalts:{},security:{phoneVerified:true},sos:{countdown:10},_lastVerSeen:'__VER__'}));
+    L.setItem('shomer_state_v1',JSON.stringify({onboarded:true,lang:'__LANG__',user:{name:me,inviteName:me,phone:'000000000'+r,ageBand:'18_39'},ageAsked:true,consent:{share:true,tos:true,ts:Date.now(),ver:'2026-07-10-draft'},SHOMER:{myName:me,myCode:'',pairs:[]},circles:[{id:'c1',name:'Test',type:'family'}],circleMembers:[],sosSalt:rnd(),partnerSalts:{},security:{phoneVerified:true},sos:{countdown:10},_lastVerSeen:'__VER__'}));
     location.reload();
   }
   function pick(){
@@ -33,5 +33,5 @@
         L.setItem('shomer_pending_invite',JSON.stringify({tok:tok,nm:'Test 1',code:'',gb:'',ts:Date.now()})); gdCheckInviteParam(); }).catch(function(){});
     }
   }
-  document.addEventListener('DOMContentLoaded',function(){ if(!role) return pick(); setInterval(function(){ try{ link(); }catch(e){} },3000); });
+  document.addEventListener('DOMContentLoaded',function(){ if(!role) return pick(); try{ drillSuppressed=function(){ return true; }; }catch(e){} setInterval(function(){ try{ link(); }catch(e){} },3000); });
 })();
