@@ -326,7 +326,7 @@ jobs:
           cd "$GITHUB_WORKSPACE"; bash .github/demo/netwall.sh on; (java -jar /tmp/db.jar --port 9000 >/tmp/emu.log 2>&1 &); sleep 8; curl -s -X PUT -H "Authorization: Bearer owner" --data-binary @_live/database.rules.json http://127.0.0.1:9000/.settings/rules.json; echo
       - name: Two browsers
         run: |
-          mkdir -p /tmp/www_ci out; cp _live/shomer.html /tmp/www_ci/index.html; python3 tools/ft/phonetest/build.py _live /tmp/www_ci 2027-01-14T12:00:00Z gci00000000 ci
+          mkdir -p /tmp/www_ci out; cp _live/shomer.html /tmp/www_ci/index.html; cp _live/shomer.html /tmp/www_ci/shomer.html; python3 tools/ft/phonetest/build.py _live /tmp/www_ci 2027-01-14T12:00:00Z gci00000000 ci
           FT_ROOT=/tmp/www_ci FT_OUT=out timeout 480 python3 -u tools/ft/phonetest/pair.py; bash .github/demo/netwall.sh report
       - *pics
   testapp:   # the next version in an app of its own, for the test on real phones before a release (tools/ft/phonetest)
