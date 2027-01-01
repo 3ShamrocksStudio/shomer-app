@@ -236,3 +236,43 @@ jobs:
         run: |
           for i in $(seq 1 ${{ matrix.src == 'next' && 10 || 3 }}); do echo "round $i"; python3 -u tools/ft/link.py ${{ matrix.lang }} back_once paused 2>&1 | tee -a /tmp/log | grep -v '^PASS' || true; done
           echo "=== $(grep -c '^PASS' /tmp/log) passed, $(grep -c '^FAIL' /tmp/log) failed"; bash .github/demo/netwall.sh report
+  android:   # the real app (native part of Google Play 1.0.209) on a simulated phone: today's page, then the next one over it
+    if: contains(github.event.head_commit.message,'[android]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: main, path: _live }
+      - uses: actions/checkout@v4
+        with: { ref: b209, path: _209 }
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - uses: actions/setup-java@v4
+        with: { distribution: 'zulu', java-version: '21' }
+      - name: Two debug builds, the same old native part, two pages
+        run: |
+          git -C _209 log -1 --format='native part: %h %s'
+          mkdir _w; cp -r _live/. _w/; rm -rf _w/native _w/.git; cp -r _209/native _w/native; cp _live/native/scripts/copy-web.js _w/native/scripts/; cp _w/native-bridge.js _w/native/native-bridge.js
+          cd _w/native; npm install --no-audit --no-fund >/dev/null
+          page(){ node scripts/copy-web.js >/dev/null; sed -i '/var LIVE=.https:\/\/www.shomer-app.co.il\/shomer.html./d' www/index.html; echo "LIVE hops left: $(grep -c "var LIVE=" www/index.html)"; grep -o "var APP_VER='v[0-9]*'" www/index.html; sha256sum ../shomer.html | cut -c1-16; }
+          node -e "const f='capacitor.config.json',c=JSON.parse(require('fs').readFileSync(f));delete c.server.url;delete c.server.errorPath;require('fs').writeFileSync(f,JSON.stringify(c,null,2))"
+          page; npx cap add android >/dev/null; cd android
+          sed -i -E 's/minSdkVersion *= *[0-9]+/minSdkVersion = 24/; s/compileSdkVersion *= *[0-9]+/compileSdkVersion = 36/; s/targetSdkVersion *= *[0-9]+/targetSdkVersion = 36/' variables.gradle
+          sed -i -E 's#com\.android\.tools\.build:gradle:[0-9.]+#com.android.tools.build:gradle:8.11.1#' build.gradle; sed -i -E 's#gradle-[0-9.]+-all\.zip#gradle-8.13-all.zip#' gradle/wrapper/gradle-wrapper.properties; cd ..
+          npx cap sync android >/dev/null
+          R=shomer-android/android/app/src/main; D=android/app/src/main; mkdir -p $D/java/il/co/shomerapp $D/res/raw $D/res/drawable; cp $R/java/il/co/shomerapp/*.java $D/java/il/co/shomerapp/; cp $R/res/raw/* $D/res/raw/ || true; cp $R/res/drawable/ic_stat_shomer.xml $D/res/drawable/ || true; cp android-config/google-services.json android/app/ || true
+          for d in xml values values-iw values-ar drawable-nodpi font; do mkdir -p $D/res/$d; cp $R/res/$d/shomer_* $D/res/$d/ 2>/dev/null || true; done
+          SHOMER_PLAYSAFE=1 node scripts/apply-manifest.js
+          (cd android && ./gradlew -q assembleDebug) && cp android/app/build/outputs/apk/debug/app-debug.apk /tmp/live.apk
+          (cd .. && patch -p1 < ../tools/ft/next-app.patch); page; npx cap sync android >/dev/null; (cd android && ./gradlew -q assembleDebug) && cp android/app/build/outputs/apk/debug/app-debug.apk /tmp/next.apk; ls -la /tmp/*.apk
+      - name: KVM and the wall
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules; sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          pip install -q websocket-client pillow; bash .github/demo/netwall.sh on
+      - name: On the simulated phone
+        uses: reactivecircus/android-emulator-runner@v2
+        with: { api-level: 34, target: google_apis, arch: x86_64, profile: pixel_6, cores: 4, ram-size: 6144M, disable-animations: true, emulator-options: -no-window -no-snapshot -no-boot-anim -no-audio -camera-back none -gpu guest, script: bash tools/ft/android_back.sh }
+      - if: always()
+        run: bash .github/demo/netwall.sh report
+      - *pics

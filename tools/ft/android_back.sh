@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# (c) 2027 3Shamrocks Studio (Dave Markovich). All rights reserved.
+mkdir -p out; P=il.co.shomerapp; adb wait-for-device; adb root; sleep 4; adb wait-for-device; adb shell settings put system screen_off_timeout 1800000
+bash .github/demo/netwall.sh check || exit 1
+for w in live next; do adb install -r -g /tmp/$w.apk; adb shell pm grant $P android.permission.POST_NOTIFICATIONS; adb shell dumpsys deviceidle whitelist +$P >/dev/null; timeout 420 python3 -u tools/ft/android_back.py $w; adb shell am force-stop $P; done
+adb logcat -d -b crash | head -20; exit 0

@@ -1,0 +1,60 @@
+"""The real Android app (native part of Google Play 1.0.209) on a simulated phone, with the page of today and with the next one.
+Can a doubled step back leave the app's page? Is power + shake off in the phone itself? Does the quick tile alert with every switch off?
+No SOS leaves: triggerSOS is a counter, and the live service is refused by the test wall. (c) 2027 3Shamrocks Studio (Dave Markovich)."""
+import json, os, re, subprocess, sys, time, urllib.request
+import websocket
+P='il.co.shomerapp'; which=sys.argv[1]; bad=0
+def sh(c,t=60):
+    try: return subprocess.run(c,shell=True,capture_output=True,text=True,timeout=t).stdout
+    except subprocess.TimeoutExpired: return ''
+def ws():
+    for _ in range(25):
+        pid=sh('adb shell pidof '+P).strip()
+        if pid:
+            sh('adb forward tcp:9222 localabstract:webview_devtools_remote_'+pid.split()[0])
+            try:
+                l=[p for p in json.load(urllib.request.urlopen('http://127.0.0.1:9222/json',timeout=5)) if p.get('type')=='page']
+                if l: return websocket.create_connection(l[0]['webSocketDebuggerUrl'],timeout=90,suppress_origin=True)
+            except Exception: pass
+        time.sleep(3)
+    raise SystemExit('no page found')
+def ev(js):
+    w=ws(); w.send(json.dumps({'id':1,'method':'Runtime.evaluate','params':{'expression':js,'awaitPromise':True,'returnByValue':True}}))
+    while True:
+        m=json.loads(w.recv())
+        if m.get('id')==1:
+            w.close(); r=m.get('result',{}).get('result',{}); return r.get('value',r.get('description'))
+def ck(n,ok,x=None):
+    global bad; bad+=not ok; print(('PASS ' if ok else 'FAIL ')+which+': '+n+('' if x is None else '  '+json.dumps(x,ensure_ascii=False)[:500]),flush=True)
+def prefs(): return sorted(set(re.findall(r'name="(pwr_shake_enabled|[a-z_]*reveal[a-z_]*|[a-z_]*lock[a-z_]*)" value="(true|false)"',sh("adb shell \"run-as %s sh -c 'cat shared_prefs/*.xml'\""%P))))
+WAIT="const z=t=>new Promise(r=>setTimeout(r,t));"
+STUB="window.__hits=window.__hits||0; window.triggerSOS=function(t){ window.__hits++; };"
+def start(): sh('adb shell am start -n %s/.MainActivity'%P); time.sleep(25)
+def seed(lock,rev,pwr): return ev("(async()=>{"+WAIT+STUB+"SS.onboarded=true; SS.volPractice={passes:3,v:453,lock:1,ls:1,fsi:1}; SS.lockSos={enabled:%s,v:2}; SS.shakeReveal={enabled:%s,v:2}; SS.pwrShake={enabled:%s}; SS.trn={v2:1,pass:Date.now()-864e5,next:Date.now()+864e6}; saveStore(); var o=document.getElementById('ob'); if(o) o.style.display='none'; volSosSync(); await z(3000); volSosSync(); await z(2500); return [APP_VER,window._volNativeVer,history.length,location.href]; })()"%(lock,rev,pwr))
+start()
+if which=='live':
+    s=seed('true','true','true'); print('NOTE live:',s,flush=True); p=dict(prefs()); ck('the older app really is the one under test, with power + shake on after the practice',s[1]==467 and p.get('pwr_shake_enabled')=='true',[s,p])
+else:
+    s=ev("(async()=>{"+WAIT+STUB+"return [APP_VER,window._volNativeVer,history.length,location.href]; })()"); p=dict(prefs()); ck('only by opening the new page: power + shake and the banner are off in the phone itself, the lock-screen button stays on',s[1]==467 and p.get('pwr_shake_enabled')=='false' and any(k.find('reveal')>=0 and v=='false' for k,v in p.items()) and any(k.find('lock')>=0 and v=='true' for k,v in p.items()),[s,p])
+    c=None
+    for _ in range(12):
+        c=ev("(function(){var e=document.getElementById('old-ok'); return e?document.getElementById('vol-test').innerText:''})()")
+        if c: break
+        time.sleep(5)
+    ck('the person who had practised is told',bool(c),c)
+    sh('adb exec-out screencap -p > out/android-older-app-told.png'); ev("(function(){var e=document.getElementById('old-ok'); e&&e.click(); return 1})()")
+# the power button, pressed for real
+sh('adb logcat -c'); sh('adb shell input keyevent KEYCODE_SLEEP'); time.sleep(4); sh('adb shell input keyevent KEYCODE_WAKEUP'); time.sleep(4); l=sh('adb logcat -d -s ShomerLock:I'); n=len(re.findall('power press',l)); sh('adb shell wm dismiss-keyguard'); time.sleep(2)
+if which=='live': ck('today: the older app listens to the power button',n>0,n)
+else: ck('with the new page it no longer listens to the power button at all',n==0,n)
+start_mark=ev("(function(){ window.__mark=Math.random(); return window.__mark; })()")
+r=ev("(async()=>{"+WAIT+"for(let k=0;k<40;k++){ const d=[0,5,20,40,58,60,62,70,120,310][k%10]; op('sh-circles'); gdOpen('gd-accept'); setTimeout(()=>gdClose('gd-accept'),0); setTimeout(()=>document.querySelectorAll('.sheet.open').forEach(e=>cl(e.id)),d); const t=Date.now(); while(Date.now()-t<(d%3)*40){} await z(620); } return [window.__mark,location.href,history.length]; })()")
+ck('a screen and a pop-up closed together 40 times: still on the same page',isinstance(r,list) and r[0]==start_mark,r)
+r=ev("(async()=>{"+WAIT+"for(let k=0;k<5;k++){ op('sh-circles'); await z(300); history.back(); history.back(); await z(900); } return [window.__mark,location.href]; })()")
+ck('even two steps back at once, asked for directly, do not leave the page in the Android app',isinstance(r,list) and r[0]==start_mark,r)
+# the quick tile with every switch off: a full countdown nobody cancelled
+ev("window.__hits=0"); seed('false','false','false'); sh('adb shell cmd statusbar add-tile %s/.SosTileService'%P); time.sleep(4); sh('adb shell cmd statusbar click-tile %s/.SosTileService'%P); time.sleep(4); top=sh("adb shell dumpsys activity activities | grep -m1 -o 'topResumedActivity=.*'").strip()[:120]; sh('adb exec-out screencap -p > out/android-tile-%s.png'%which); time.sleep(16); h=ev("window.__hits"); 
+if which=='live': print('NOTE live: quick tile with every switch off: countdown on top:',top,'| alerts sent to the page:',h,flush=True)
+else: ck('the quick tile with every switch off: the countdown ends and the SOS starts',bool(h and h>=1),[h,top])
+ev("(async()=>{ try{ await Capacitor.Plugins.ShomerNative.stopAlarm(); }catch(e){} return 1 })()"); seed('true','true','true'); print('NOTE',which,'prefs at the end',prefs(),flush=True)
+print('TOTAL ANDROID %s: %s'%(which,'0 failed' if not bad else '%d failed'%bad),flush=True)
