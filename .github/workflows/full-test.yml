@@ -136,7 +136,7 @@ jobs:
         with: { ref: main, path: _live }
       - *setup
       - name: Linked on both sides, or not
-        env: { FT_ROOT: _live, FT_OUT: out, FT_PART: "${{ matrix.part }}" }
+        env: { FT_ROOT: _live, FT_OUT: out, FT_SEED: "${{ github.run_id }}", FT_PART: "${{ matrix.part }}" }
         run: |
           python3 -u tools/ft/link.py ${{ matrix.lang }} 2>&1 | tee /tmp/log | grep -v '^PASS' || true
           echo "=== $(grep -c '^PASS' /tmp/log) passed"; bash .github/demo/netwall.sh report
