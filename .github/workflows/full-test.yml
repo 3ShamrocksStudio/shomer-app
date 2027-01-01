@@ -323,7 +323,11 @@ jobs:
           for d in xml values values-iw values-ar drawable-nodpi font; do mkdir -p $D/res/$d; cp $R/res/$d/shomer_* $D/res/$d/ 2>/dev/null || true; done
           SHOMER_PLAYSAFE=1 node scripts/apply-manifest.js
           (cd android && ./gradlew -q assembleDebug) && cp android/app/build/outputs/apk/debug/app-debug.apk /tmp/live.apk
-          (cd .. && patch -p1 < ../tools/ft/next-app.patch); page; npx cap sync android >/dev/null; (cd android && ./gradlew -q assembleDebug) && cp android/app/build/outputs/apk/debug/app-debug.apk /tmp/next.apk; ls -la /tmp/*.apk
+          # today's page with the door for the test on real phones, and the next version behind it, under /try/
+          (cd .. && patch -p1 < ../tools/ft/door.patch); cp ../native-bridge.js native-bridge.js; page; cp -r www /tmp/www_door; (cd .. && patch -p1 < ../tools/ft/next-app.patch); cp ../native-bridge.js native-bridge.js; page; cp -r www /tmp/www_next
+          mkdir -p /tmp/www_door/try; cp -r /tmp/www_next/. /tmp/www_door/try/; cp www/index.html /tmp/www_door/try/shomer.html; grep -q '"v"' ../version.json && cp ../version.json /tmp/www_door/try/version.json
+          npx cap sync android >/dev/null; A=android/app/src/main/assets/public; rm -rf /tmp/keep; cp -r $A /tmp/keep; rm -rf $A; cp -r /tmp/www_door $A; cp /tmp/keep/cordova*.js $A/ 2>/dev/null || true; (cd android && ./gradlew -q assembleDebug) && cp android/app/build/outputs/apk/debug/app-debug.apk /tmp/door.apk
+          npx cap sync android >/dev/null; (cd android && ./gradlew -q assembleDebug) && cp android/app/build/outputs/apk/debug/app-debug.apk /tmp/next.apk; ls -la /tmp/*.apk
       - name: KVM and the wall
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules; sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm

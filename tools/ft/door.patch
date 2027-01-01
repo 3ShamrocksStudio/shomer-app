@@ -1,0 +1,33 @@
+diff --git a/native-bridge.js b/native-bridge.js
+index 419aada..3e69118 100644
+--- a/native-bridge.js
++++ b/native-bridge.js
+@@ -127,6 +127,20 @@
+     setTimeout(function () { try { if (sosLive()) startBackground(); } catch (e) {} }, 2500);
+   });
+ 
++  /* THE TEST ON REAL PHONES, before a release: https://www.shomer-app.co.il/i/?try=1 opens the next version inside the installed app, with the same
++     account, while everyone else stays on today's. Only if one is published under /try/ (tools/try.json: it passed every release test), and never
++     while an SOS, its countdown or a safety timer runs. Closing the app and opening it again is today's version. */
++  function openTry() {
++    if (location.pathname.indexOf('/try/') === 0) return;
++    fetch('/try/version.json?c=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
++      if (!d || !/^v\d+$/.test(d.v || '')) return;
++      (function go(n) {
++        var idle = false; try { idle = sosPhase === 'idle' && !(Date.now() < (window._nativeCdTill || 0)) && !(typeof _emergencyBusy === 'function' && _emergencyBusy()); } catch (e) {}
++        if (idle) location.replace('/try/shomer.html'); else if (n) setTimeout(function () { go(n - 1); }, 2000);
++      })(15);
++    }).catch(function () {});
++  }
++
+   /* INVITE DEEP LINKS - https://www.shomer-app.co.il/i/?g=<token>&c=<code> opens the
+      installed app (Android App Links) instead of Chrome, so an existing user approves
+      with THEIR account instead of being asked to sign up again in the browser. */
+@@ -134,6 +148,7 @@
+     try {
+       if (!url) return;
+       var u = new URL(url), t = u.searchParams.get('g');
++      if (u.searchParams.get('try') === '1') return openTry();
+       if (!t) return;
+       var c = (u.searchParams.get('c') || '').replace(/\D/g, '').slice(0, 4);
+       var gb = (u.searchParams.get('gb') || '').replace(/[^a-z0-9.]/gi, '').slice(0, 200);   /* v280: group-invite spare slots */

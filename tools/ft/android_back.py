@@ -41,6 +41,15 @@ WAIT="const z=t=>new Promise(r=>setTimeout(r,t));"
 STUB="window.__hits=window.__hits||0; window.triggerSOS=function(t){ window.__hits++; };"
 def start(): sh('adb shell am start -n %s/.MainActivity'%P); time.sleep(25)
 def seed(lock,rev,pwr): return ev("(async()=>{"+WAIT+STUB+"SS.onboarded=true; try{localStorage.setItem('shomerTourDone','1');}catch(e){} SS.tourDone=true; SS.ageAsked=Date.now(); SS.user=SS.user||{}; SS.user.ageBand='18_39'; SS.volPractice={passes:3,v:453,lock:1,ls:1,fsi:1}; SS.lockSos={enabled:%s,v:2}; SS.shakeReveal={enabled:%s,v:2}; SS.pwrShake={enabled:%s}; SS.trn={v2:1,pass:Date.now()-864e5,next:Date.now()+864e6}; saveStore(); var o=document.getElementById('ob'); if(o) o.style.display='none'; volSosSync(); await z(3000); volSosSync(); await z(2500); return [APP_VER,window._volNativeVer,history.length,location.href]; })()"%(lock,rev,pwr))
+if which=='door':   # today's page; a link opens the next version inside this same app
+    LINK="adb shell am start -W -a android.intent.action.VIEW -d 'https://www.shomer-app.co.il/i/?try=1' -n %s/.MainActivity"%P
+    LOOK="(async()=>{"+WAIT+STUB+"await z(1500); return {v:APP_VER,path:location.pathname,native:shomerIsNative(),plugin:window._volNativeVer||0,id:localStorage.getItem('try_mark')||'',on:!!SS.onboarded,lock:!!(SS.lockSos&&SS.lockSos.enabled)}; })()"
+    start(); seed('true','false','false'); ev("localStorage.setItem('try_mark','same phone')"); a=ev(LOOK); ck('the app opens today\'s version',a['v']=='v485' and '/try/' not in a['path'],a)
+    sh(LINK); time.sleep(25); b=ev(LOOK); ck('a tap on the link, the app is open: the next version, in the same app, with the same account and the phone\'s own part',b['v']!=a['v'] and b['path']=='/try/shomer.html' and b['native'] and b['plugin']==a['plugin']>0 and b['id']==a['id'] and b['on'] and b['lock'],b)
+    sh('adb exec-out screencap -p > out/android-door.png'); p=dict(prefs()); ck('the SOS button on the lock screen stays on',p.get('lock_sos_enabled')=='true',p)
+    sh('adb shell am force-stop '+P); time.sleep(2); start(); c=ev(LOOK); ck('closed and opened again: today\'s version, nothing lost',c['v']==a['v'] and '/try/' not in c['path'] and c['id']==a['id'] and c['on'],c)
+    sh('adb shell am force-stop '+P); time.sleep(2); sh(LINK); time.sleep(30); d=ev(LOOK); ck('a tap on the link, the app is closed: the next version',d['v']==b['v'] and d['path']=='/try/shomer.html' and d['native'],d)
+    print('TOTAL ANDROID door: %d failed'%bad); sys.exit(0)
 start()
 if which=='live':
     s=seed('true','true','true'); print('NOTE live:',s,flush=True); p=dict(prefs()); ck('the older app really is the one under test, with power + shake on after the practice',s[1]==467 and p.get('pwr_shake_enabled')=='true',[s,p])
