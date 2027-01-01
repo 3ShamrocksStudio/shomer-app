@@ -198,6 +198,26 @@ jobs:
         run: |
           python3 -u tools/ft/lag.py ${{ matrix.src }} 2>&1 || true
           bash .github/demo/netwall.sh report
+  notice:   # a draft: the line in the app when SOS is down, and the hourly check itself, on copies
+    if: contains(github.event.head_commit.message,'[notice]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix: { lang: [he, en, ar], src: [notice] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: main, path: _live }
+      - run: cd _live && git apply ../tools/ft/notice-app.patch && git diff --stat
+      - *setup
+      - name: Only when it is known to be down
+        env: { FT_ROOT: _live, FT_OUT: out }
+        run: |
+          python3 -u tools/ft/down_notice.py ${{ matrix.lang }} 2>&1 | tee /tmp/log
+          node tools/monitor/test.mjs _live/database.rules.json 2>&1 | tail -18
+          bash .github/demo/netwall.sh report
+      - *pics
   quick:   # only the checks named in the commit message: [quick link:name,name] or [quick old]
     if: contains(github.event.head_commit.message,'[quick')
     runs-on: ubuntu-24.04
