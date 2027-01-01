@@ -101,6 +101,22 @@ jobs:
       - *setup
       - env: { FT_ROOT: _live, FT_TRY: _try, FT_OUT: out }
         run: python3 -u tools/ft/try.py ${{ matrix.lang }} 2>&1 || true; bash .github/demo/netwall.sh report
+  council:   # from the phone to the council's screen
+    if: contains(github.event.head_commit.message,'[council]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy: { fail-fast: false, matrix: { lang: [he, en], src: [live] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: release/v489, path: _live }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: npm install --prefix /tmp/js --no-audit --no-fund --silent jsdom@31.3.0 leaflet@1.9.4 @electric-sql/pglite@0.6.4; mv tools/ft/next-tests.patch /tmp/ || true; cp tools/ft/council.py _live/tools/ft/council.py
+      - *setup
+      - env: { PGLITE_DIR: /tmp/js, FT_OUT: "${{ github.workspace }}/out" }
+        run: cd _live; python3 -u tools/ft/council.py ${{ matrix.lang }} 2>&1 || true; cd ..; bash .github/demo/netwall.sh report
+      - *pics
   board:
     if: contains(github.event.head_commit.message,'[board]')
     runs-on: ubuntu-24.04
