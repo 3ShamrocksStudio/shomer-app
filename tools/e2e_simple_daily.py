@@ -40,7 +40,7 @@ async def main():
         ok = ([(w["p"],w["v"]["level"],w["v"]["why"]) for w in pings]==[("ping/g1/me","help","daily"),("ping/g1/me","stop","daily")] and pings[0]["v"]["id"]==pings[1]["v"]["id"] and r["afterSecondTick"]==2 and r["sentWhilePractice"]==0 and len(r["miss"])==1 and r["miss"][0]["p"]=="alarms" and r["miss"][0]["v"]["toUid"]=="g1" and r["miss"][0]["v"]["tag"]=="daily-miss"
               and len(r["okMsg"])==1 and r["okMsg"][0]["v"]["tag"]=="daily-ok" and r["firstDay"]==0
               and r["profile"]==[{"m":"PUT","p":"profile/me","v":{"age":"75p","ts":r["profile"][0]["v"]["ts"]}}] and r["profileDel"][0]["m"]=="DELETE")
-        print("DAILY+PROFILE:", "PASS" if ok else "FAIL")
+        print(("PASS" if ok else "FAIL") + " daily message and profile: sent once, to the right person, only what it should hold")
         await b.close()
         return ok
 import sys; sys.exit(0 if asyncio.run(main()) else 1)
