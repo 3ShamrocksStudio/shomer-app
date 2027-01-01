@@ -29,6 +29,7 @@ on:
     # changes, so the download can never fall behind the site again.
     branches:
       - main
+      - 'gate-trial/**'   # only shows what would happen: nothing is built or published from there
     paths:
       - 'shomer.html'
       - 'sw.js'
@@ -42,14 +43,33 @@ on:
 # GitHub keeps only ONE pending run per group, so a middle commit's APK can still be dropped -
 # the newest always wins, which is what matters here, but it is not "every build publishes".
 concurrency:
-  group: android-build
+  group: android-build-${{ github.ref }}   # each branch its own line: a test build must not push a waiting main build out
   cancel-in-progress: false
 
 jobs:
+  # Nothing is built for users unless every release test passed for exactly these files (tools/release-gate.js). A build from a branch that
+  # publishes nothing (workflow_dispatch without the two upload boxes) stays possible for testing.
+  allowed:
+    name: Did every release test pass for these files?
+    runs-on: ubuntu-24.04
+    permissions: { contents: read, actions: read }
+    steps:
+      - uses: actions/checkout@v4
+      - name: The proof of the release gate
+        env: { GITHUB_TOKEN: "${{ github.token }}", TEST_BUILD: "${{ github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main' && !inputs.publish_play && !inputs.stash_aab }}" }
+        run: if [ "$TEST_BUILD" = true ]; then echo "A test build. It is not published anywhere."; else node tools/release-gate.js check --no-apk; fi
+  trial:
+    needs: allowed
+    if: startsWith(github.ref, 'refs/heads/gate-trial/')
+    runs-on: ubuntu-24.04
+    steps: [ { run: 'echo "TRIAL: on main this would now build and publish SHOMER.apk. Nothing was built."' } ]
   build-android:
+    needs: allowed
+    if: ${{ !startsWith(github.ref, 'refs/heads/gate-trial/') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    outputs: { published: "${{ steps.apk.outputs.published }}" }
     steps:
       - name: Checkout repo
         uses: actions/checkout@v4
@@ -221,32 +241,9 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: shomer-android-release
+          name: ${{ github.ref == 'refs/heads/main' && 'shomer-android-release' || 'UNTESTED-apk' }}
           path: native/android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: warn
-
-      - name: Publish signed APK to website (SHOMER.apk)
-        # v457: only a build of main publishes. A branch build (e.g. v456) used to rebase onto main and
-        # push, which would have shipped the whole branch, web layer included, to the live site.
-        if: ${{ github.ref == 'refs/heads/main' }}
-        run: |
-          set -e
-          cp native/android/app/build/outputs/apk/release/app-release.apk SHOMER.apk
-          ls -la SHOMER.apk
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add SHOMER.apk
-          VC="${{ inputs.version_code }}"; [ -n "$VC" ] || VC=${GITHUB_RUN_NUMBER}
-          git commit -m "Auto-publish SHOMER.apk to website (build ${VC}, v1.0.${VC})" || { echo "no APK change"; exit 0; }
-          # v385: retry the push. A lost push leaves the website on an older APK, and the web
-          # layer refuses a shake from an app older than it - so a dropped push is not cosmetic.
-          for i in 1 2 3 4 5; do
-            git rebase --abort 2>/dev/null || true
-            git pull --rebase --autostash origin main || true
-            git push origin HEAD:main && exit 0
-            echo "push attempt $i failed, retrying"; sleep 5
-          done
-          echo "could not publish the APK after 5 attempts"; exit 1
 
       - name: Play build only - strip background permissions that need Play policy declarations
         # The website APK above keeps every native feature. The Play bundle still drops background
@@ -300,10 +297,43 @@ jobs:
           grep -E "versionCode|versionName" merged-manifest.txt | head -2
           if [ "${{ inputs.playsafe }}" = "true" ] && grep -q -E "BIND_ACCESSIBILITY_SERVICE|VolumeA11yService" merged-manifest.txt; then echo "::error::play-safe build still has the accessibility service"; exit 1; fi
 
+      - name: The proof that this app was built here, from files that passed
+        if: ${{ github.ref == 'refs/heads/main' }}
+        id: proof
+        run: cp native/android/app/build/outputs/apk/release/app-release.apk SHOMER.apk; git hash-object SHOMER.apk > apk-proof.txt; echo "blob=$(cat apk-proof.txt)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: ${{ github.ref == 'refs/heads/main' }}
+        with: { name: "apk-proof-${{ steps.proof.outputs.blob }}", path: apk-proof.txt, if-no-files-found: error, overwrite: true, retention-days: 90 }
+
+      - name: Publish signed APK to website (SHOMER.apk)
+        id: apk
+        # v457: only a build of main publishes. A branch build (e.g. v456) used to rebase onto main and
+        # push, which would have shipped the whole branch, web layer included, to the live site.
+        if: ${{ github.ref == 'refs/heads/main' }}
+        run: |
+          set -e
+          git fetch -q origin main; if ! git diff --quiet HEAD origin/main -- shomer.html native; then echo "main has a newer version, and its own build publishes the app. Nothing was published here."; exit 0; fi
+          cp native/android/app/build/outputs/apk/release/app-release.apk SHOMER.apk
+          ls -la SHOMER.apk
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add SHOMER.apk
+          VC="${{ inputs.version_code }}"; [ -n "$VC" ] || VC=${GITHUB_RUN_NUMBER}
+          git commit -m "Auto-publish SHOMER.apk to website (build ${VC}, v1.0.${VC})" || { echo "no APK change"; exit 0; }
+          # v385: retry the push. A lost push leaves the website on an older APK, and the web
+          # layer refuses a shake from an app older than it - so a dropped push is not cosmetic.
+          for i in 1 2 3 4 5; do
+            git rebase --abort 2>/dev/null || true
+            git pull --rebase --autostash origin main || true
+            git push origin HEAD:main && { echo "published=yes" >> "$GITHUB_OUTPUT"; exit 0; }
+            echo "push attempt $i failed, retrying"; sleep 5
+          done
+          echo "could not publish the APK after 5 attempts"; exit 1
+
       - name: Upload AAB artifact
         uses: actions/upload-artifact@v4
         with:
-          name: shomer-release-aab
+          name: ${{ (github.ref == 'refs/heads/main' || inputs.publish_play || inputs.stash_aab) && 'shomer-release-aab' || 'UNTESTED-aab' }}
           path: native/android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: warn
 
@@ -346,3 +376,10 @@ jobs:
           releaseFiles: native/android/app/build/outputs/bundle/release/app-release.aab
           track: internal
           status: completed
+
+  # a push made by this workflow starts no other workflow, so the site is published from here. It asks for the proof again.
+  site:
+    needs: build-android
+    if: ${{ needs.build-android.outputs.published == 'yes' }}
+    permissions: { contents: read, actions: read, pages: write, id-token: write }
+    uses: ./.github/workflows/site.yml
