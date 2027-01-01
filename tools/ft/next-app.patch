@@ -1,5 +1,5 @@
 diff --git a/shomer.html b/shomer.html
-index e15ccb1..aa1eba7 100644
+index e15ccb1..6c98636 100644
 --- a/shomer.html
 +++ b/shomer.html
 @@ -297,6 +297,7 @@ input[type=range]:focus::-webkit-slider-thumb{box-shadow:0 0 0 4px rgba(224,168,
@@ -293,7 +293,7 @@ index e15ccb1..aa1eba7 100644
 +/* the new page is on its way, but this one still takes taps: an SOS calls it back */
 +function updHalt(){ if(!window._updGoing) return; window._updGoing=false; try{ window.stop(); }catch(e){} try{ sessionStorage.removeItem('shomerAutoUpd'); }catch(e){} updBack(3000); }
 +/* the update dropped the workers and then stayed here: put them back, or a closed browser would miss an SOS push until the next opening */
-+function updBack(ms){ setTimeout(function(){ try{ navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(function(){}); initFCM().catch(function(){}); }catch(e){} },ms||0); }
++function updBack(ms){ setTimeout(function(){ try{ if(sosPhase!=='idle'||Date.now()<(window._nativeCdTill||0)) return updBack(5000);   /* 6 MB of files: never while an SOS needs the line */ navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(function(){}); initFCM().catch(function(){}); }catch(e){} },ms||0); }
  function forceFreshReload(){
   try{ toast(currentLang==='he'?'מאחזר גרסה עדכנית…':currentLang==='ar'?'جارٍ جلب أحدث إصدار…':'Fetching the latest build…',''); }catch(e){}
   /* The SW + CacheStorage are only half the problem: the BROWSER HTTP disk cache also
