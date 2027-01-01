@@ -3441,16 +3441,16 @@ body.otp-active .ob-steps{display:none!important;}
 #gd-accept .msg-only{display:none}#gd-accept[data-k] .ask-only{display:none!important}#gd-accept[data-k] .jp-who{background:none;border:0;padding:0}#gd-accept[data-k] .jp-who .nm{font-size:27px;font-weight:900;color:#F5C840;line-height:1.2;text-wrap:balance;display:block}#gd-accept[data-k] .jp-who .ph{display:block;margin:4px 0 0}#gd-accept[data-k] .jp-who small{font-size:17px!important;line-height:1.45!important;color:#F0F4FF!important;margin:8px 0 12px;font-weight:600}
 #gd-accept .jp-who .ph:empty,#gd-accept .jp-who small:empty{display:none}
 #gd-accept.nowait .jp-bt{flex-direction:column}
-/* motion, once, 2 s, cause before effect: a short hold, the circle turns gold, its line reaches the star, its half fills as the star rises, and the star lights up with the headline */
-@keyframes jpFade{0%{clip-path:inset(0);opacity:1}11%{clip-path:inset(0 0 100% 0);opacity:1}12%,100%{clip-path:inset(0 0 100% 0);opacity:0}}
-@keyframes jpL{0%,9%{clip-path:inset(0 0 0 100%)}19%,100%{clip-path:inset(0)}}@keyframes jpR{0%,9%{clip-path:inset(0 100% 0 0)}19%,100%{clip-path:inset(0)}}@keyframes jpD{0%,14%{opacity:1}19%,100%{opacity:0}}
-@keyframes jpFill{0%,17%{clip-path:inset(100% 0 0 0)}40%,100%{clip-path:inset(0)}}
-@keyframes jpS{0%,39%{transform:scale(.9);filter:brightness(1) drop-shadow(0 4px 8px rgba(0,0,0,.4));animation-timing-function:ease-out}50%,58%{transform:scale(1.07);filter:brightness(1.1) drop-shadow(0 0 16px rgba(245,200,64,.9));animation-timing-function:ease-in-out}76%,100%{transform:none;filter:brightness(1.07) drop-shadow(0 0 9px rgba(245,200,64,.6))}}
-@keyframes jpG{0%,39%{opacity:0;transform:scale(.35)}50%,58%{opacity:1;transform:scale(1.15)}76%,100%{opacity:.85;transform:scale(.92)}}
-@keyframes jpH{0%,27%{opacity:0;transform:translateY(6px)}39%,100%{opacity:1;transform:none}}@keyframes jpT2{0%,41%{opacity:0;transform:translateY(6px)}52%,100%{opacity:1;transform:none}}@keyframes jpP{0%,15%{transform:translateY(42px);animation-timing-function:ease-in-out}31%,100%{transform:none}}
-.jp.ok.go .L2{animation:jpFill 1.9s linear .28s both}.jp.ok.go .ghost{animation:jpFade 1.9s linear .28s both}.jp.ok.go .jp-star{animation:jpS 1.9s .28s both;transform-origin:50% 50%}.jp.ok.go .jp-glow{animation:jpG 1.9s ease-out .28s both}.jp.ok.go .jp-pair{animation:jpP 1.9s .28s both}.jp.ok.go .jp-t{animation:jpH 1.9s ease-out .28s both}.jp.ok.go .jp-s{animation:jpT2 1.9s ease-out .28s both}.jp.go .jp-ln.late::before{animation:jpD 1.9s linear .28s both}
+/* motion, once, 2 s, cause before effect: a short hold, the circle turns gold, its line reaches the star, gold spreads from there through its half as the star rises, the star lights up with the headline, then the words */
+@keyframes jpFade{0%,6%{opacity:1}11%,100%{opacity:0}}
+@keyframes jpL{0%,11%{clip-path:inset(0 0 0 100%)}19%,100%{clip-path:inset(0)}}@keyframes jpR{0%,11%{clip-path:inset(0 100% 0 0)}19%,100%{clip-path:inset(0)}}@keyframes jpD{0%,14%{opacity:1}19%,100%{opacity:0}}
+@keyframes jpFR{0%,19%{clip-path:inset(0 0 0 100%)}37%,99%{clip-path:inset(0 0 0 48%)}100%{clip-path:inset(0)}}@keyframes jpFL{0%,19%{clip-path:inset(0 100% 0 0)}37%,99%{clip-path:inset(0 48% 0 0)}100%{clip-path:inset(0)}}
+@keyframes jpS{0%,37%{transform:scale(.9);filter:brightness(1) drop-shadow(0 4px 8px rgba(0,0,0,.4));animation-timing-function:ease-out}47%,51%{transform:scale(1.07);filter:brightness(1.1) drop-shadow(0 0 16px rgba(245,200,64,.9));animation-timing-function:ease-in-out}68%,100%{transform:none;filter:brightness(1.07) drop-shadow(0 0 9px rgba(245,200,64,.6))}}
+@keyframes jpG{0%,37%{opacity:0;transform:scale(.35)}47%,51%{opacity:1;transform:scale(1.15)}68%,100%{opacity:.85;transform:scale(.92)}}
+@keyframes jpH{0%,37%{opacity:0;transform:translateY(6px)}45%,100%{opacity:1;transform:none}}@keyframes jpT2{0%,53%{opacity:0;transform:translateY(6px)}61%,100%{opacity:1;transform:none}}@keyframes jpP{0%,19%{transform:translateY(42px);animation-timing-function:ease-in-out}34%,100%{transform:none}}
+.jp.ok.go .L2.fr{animation:jpFR 2s linear both}.jp.ok.go .L2.fl{animation:jpFL 2s linear both}.jp.ok.go .ghost{animation:jpFade 2s linear both}.jp.ok.go .jp-star{animation:jpS 2s both;transform-origin:50% 50%}.jp.ok.go .jp-glow{animation:jpG 2s ease-out both}.jp.ok.go .jp-pair{animation:jpP 2s both}.jp.ok.go .jp-t{animation:jpH 2s ease-out both}.jp.ok.go .jp-s{animation:jpT2 2s ease-out both}.jp.go .jp-ln.late::before{animation:jpD 2s linear both}
 .jp-ln.late::before{content:'';position:absolute;inset:0 25px 0 5px;background:repeating-linear-gradient(90deg,#B6C2D6 0 7px,transparent 7px 13px);z-index:-1}.jp-ln.late{background:none!important}.jp-ln.late::after{content:'';position:absolute;inset:0;background:#E0A828}
-.jp-ln.late.r::before{inset:0 5px 0 25px}.jp:not(.go) .jp-ln.late::before{display:none}.jp.go .jp-ln.late.r::after{animation:jpL 1.9s ease-out .28s both}.jp.go .jp-ln.late.l::after{animation:jpR 1.9s ease-out .28s both}
+.jp-ln.late.r::before{inset:0 5px 0 25px}.jp:not(.go) .jp-ln.late::before{display:none}.jp.go .jp-ln.late.r::after{animation:jpL 2s ease-out both}.jp.go .jp-ln.late.l::after{animation:jpR 2s ease-out both}
 @media(prefers-reduced-motion:reduce){.jp *,.jp *::after{animation:none!important}.jp-ln.late::before{display:none}}
 /* small phones, and large system text */
 @media(min-height:721px){.jp.ok{padding-top:26px!important}}
@@ -3500,7 +3500,7 @@ body.strobe-on #jp-pop,body.in-strobe #jp-pop{display:none!important}
 var JP_UP='<polygon points="428.57 208.04 438.58 190.54 471.74 190.59 414.86 91.97 435.09 92.04 502.02 208.07"/><polygon points="404.53 190.54 394.42 208.07 261.93 208.07 298.67 144.34 308.66 161.86 292.16 190.56"/><polygon points="325.78 132.35 315.67 114.9 381.94 0 417.97 62.53 397.95 62.58 381.9 35.02"/><polygon points="292.15 86.13 348.92 184.52 328.85 184.62 261.87 68.58 335.29 68.63 325.36 86.11"/><path d="M455.16,114.87l16.8-28.7c-.59-.11-112.44-.06-112.44-.06l9.97-17.53h132.52s-36.77,63.65-36.77,63.65l-10.08-17.36Z"/><polygon points="345.94 214.14 365.99 214 381.99 241.66 438.15 144.33 448.21 161.86 381.93 276.64"/>';
 /* the logo's own star, always whole. a = the first person said yes, b = the second. Silver until then (Dave's OK, 1 Jan 2027, for these pop-ups only) */
 function jpStar(a,b,late){ var ltr=currentLang==='en', id='jp'+Math.random().toString(36).slice(2,8), L=ltr?a:b, R=ltr?b:a, both=a&&b, lateL=(late==='a')===ltr;
-  var g=function(on,side,x,w){ return on?'<g fill="url(#'+id+'g)" clip-path="url(#'+id+side+')"><g class="'+(late&&(side==='L')===lateL?'L2':'')+'">'+JP_UP+'</g></g>':''; };
+  var g=function(on,side,x,w){ return on?'<g fill="url(#'+id+'g)" clip-path="url(#'+id+side+')"><g class="'+(late&&(side==='L')===lateL?'L2 '+(lateL?'fl':'fr'):'')+'">'+JP_UP+'</g></g>':''; };
   return '<svg class="jp-star" viewBox="250 -12 264 300" aria-hidden="true"><defs><linearGradient id="'+id+'g" gradientUnits="userSpaceOnUse" x1="262" y1="0" x2="502" y2="276"><stop offset="0" stop-color="#C09020"/><stop offset=".6" stop-color="#E0A828"/><stop offset="1" stop-color="#F5C840"/></linearGradient><linearGradient id="'+id+'s" gradientUnits="userSpaceOnUse" x1="262" y1="0" x2="502" y2="276"><stop offset="0" stop-color="#F3EEE9"/><stop offset="1" stop-color="#9C918E"/></linearGradient><linearGradient id="'+id+'w"><stop offset="0" stop-color="#FFE9A6" stop-opacity="0"/><stop offset=".5" stop-color="#FFE9A6" stop-opacity=".95"/><stop offset="1" stop-color="#FFE9A6" stop-opacity="0"/></linearGradient>'
     +'<clipPath id="'+id+'L"><rect x="200" y="-60" width="'+(both?183:181.95)+'" height="400"/></clipPath><clipPath id="'+id+'R"><rect x="381.95" y="-60" width="190" height="400"/></clipPath><clipPath id="'+id+'c">'+JP_UP+'</clipPath></defs>'
     +(both&&!late?'<g fill="url(#'+id+'g)">'+JP_UP+'</g>':'<g fill="url(#'+id+'s)" opacity=".92">'+JP_UP+'</g>'+g(L,'L')+g(R,'R'))
@@ -10175,7 +10175,7 @@ try{ window.addEventListener('popstate',function(){
   try{
     var r=document.getElementById('rep-sheet'), f=document.querySelector('.ff-pick.on'), o=document.querySelector('.sheet.open');
     if(window.councilBack&&councilBack(true)){}
-    else if(jpClose(true)){}   /* v491 */
+    else if(window.jpClose&&jpClose(true)){}   /* v491 */
     else if(r){ r.remove(); }
     else if(f){ if(f.id==='gd-consent'&&typeof gdConsentCancel==='function') gdConsentCancel(); else if(f.id==='gd-accept') gdInviteLater(); else gdClose(f.id); }
     else if(o){ if(SCR_STACK.length && o.querySelector('.sh-back')){ goBack(o.id); } else { SCR_STACK.length=0; cl(o.id); } }   /* v293: phone Back = the on-screen back arrow when there is one */
@@ -15346,7 +15346,7 @@ try{ hydrateIcons(document); }catch(e){}
 /* Loaded-build version - shown in the diagnostic panel so a phone can prove
    whether it's on the latest build or a STALE cached one. Keep in lock-step
    with sw.js SW_VERSION on every deploy. */
-var APP_VER='v491';
+var APP_VER='v489';
 var FB={ready:false,uid:null,db:null,_presTimer:null,connected:false,listening:false,pushState:'default',near:0,swVer:'?',
   authState:'connecting',sdkLoaded:false,persist:'',permErr:null,err:null,wsProbe:'',csp:''};
 /* Always log connection diagnostics to the console so the real failure can be SEEN in Chrome. */
