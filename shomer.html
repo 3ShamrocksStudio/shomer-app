@@ -12211,7 +12211,7 @@ async function shareInvite(who){
      for them. Same gate as every other sharing path - shown once. */
   if(!gdRequireConsent(_again)) return;
   var linkCode=String(Math.floor(1000+Math.random()*9000));
-  var tok='g'+Math.random().toString(36).slice(2,8)+Math.random().toString(36).slice(2,6);
+  var tok=invTok();
   var myName=invName();   /* the private invite name - only invitees ever see it */
   var myPhone=(SS.user&&SS.user.phone)||'';
   /* Auth may not have landed yet on a cold start. Sharing a link whose invite was
@@ -12232,7 +12232,7 @@ async function shareInvite(who){
        accept screen always showed "no verified number" and the 4-digit code could
        never match. Same packing the phone-invite path has always used. */
     var _toks=[tok];
-    if(who.batch){ for(var _bi=1;_bi<INV_BATCH;_bi++) _toks.push('g'+Math.random().toString(36).slice(2,8)+Math.random().toString(36).slice(2,6)); }
+    if(who.batch){ for(var _bi=1;_bi<INV_BATCH;_bi++) _toks.push(invTok()); }
     var _bid=who.batch?genId('b'):null, _ts=Date.now();
     await Promise.all(_toks.map(function(t){ return fbRestWrite('PUT','invites/'+t,{fromUid:FB.uid,ts:_ts,name:packInvite(myName,myPhone,linkCode)}); }));
     var _commit=function(){   /* v280: the slots join my list (hidden) and get watched only once the invite is actually sent */
@@ -12433,7 +12433,8 @@ function resendInvite(memberId){
 function pairReinvite(id){ var m=memberById(id); if(!m||Date.now()-(pairReinvite._t||0)<4000) return; pairReinvite._t=Date.now(); var ph=String(m.phoneCanon||m.ph||(_pairOf(m)||{}).ph||'').replace(/\D/g,'');
   shareInvite({name:m.name||'',phone:ph,after:function(){ var g=gdState(), np=g.pairs[g.pairs.length-1], old=rowPairs(m).filter(function(x){ return x!==np&&pairRank(x)<2; });
     g.pairs=g.pairs.filter(function(x){ return old.indexOf(x)<0; }); old.forEach(function(x){ if(x.partnerUid&&x.linked) pairCut(x.partnerUid); else if(x.pending&&x.initiator) inviteKill(x.token); });
-    np.cid=m.cid; m.pairId=np.id; m.partnerUid=null; m.via='link'; rowSync(m); saveStore(); renderCircles(); }}); }
+    np.cid=m.cid; if(rowPairs(m).some(function(x){ return x!==np&&pairRank(x)>1; })){ np.forRow=m.id; np.hidden=true; rowSync(m); saveStore(); renderCircles(); return; }   /* they may still be connected: this row stays as it is until the new link is confirmed */
+    m.pairId=np.id; m.partnerUid=null; m.via='link'; rowSync(m); saveStore(); renderCircles(); }}); }
 async function addGuardian(){
  var he=currentLang==='he';
  if(!inviteIdentityOk(addGuardian)) return;
@@ -12490,7 +12491,7 @@ async function addGuardian(){
             we write ours only once we see their acceptance. */
          try{
            var myName=invName();
-           agToken='g'+Math.random().toString(36).slice(2,8)+Math.random().toString(36).slice(2,6);
+           agToken=invTok();
            await fbRestWrite('PUT','invites/'+agToken,{fromUid:FB.uid,ts:Date.now(),name:packInvite(myName,(SS.user&&SS.user.phone)||'',agCode)});
          }catch(e){ if(typeof fbLog==='function')fbLog('invite create:',(e&&e.message)||e); }
        }
@@ -12502,7 +12503,7 @@ async function addGuardian(){
     them back to this pending row. */
  if(validPhone && !registered){
    try{
-     agToken='g'+Math.random().toString(36).slice(2,8)+Math.random().toString(36).slice(2,6);
+     agToken=invTok();
      await fbRestWrite('PUT','invites/'+agToken,{fromUid:FB.uid,ts:Date.now(),name:packInvite(invName(),(SS.user&&SS.user.phone)||'',agCode)});
    }catch(e){ agToken=null; }
    /* The registry is not readable under the live rules, so "not found" often means "can't
@@ -12579,7 +12580,7 @@ function removeMember(id){
 
   // 1. the member row goes after its links are known
   // 2. the PAIR - the thing that actually grants access. v485: every record of this person (a second phone, an open invite)
-  var cut=rowPairs(m), uids=cut.map(function(p){ return p.partnerUid; }).concat(puid).filter(function(u,i,a){ return u&&a.indexOf(u)===i; });
+  var nm0=String(m.name||'').trim(), cut=rowPairs(m).concat((gdState().pairs||[]).filter(function(p){ return p.forRow===m.id&&!p.linked; })).filter(function(p){ return p.id===m.pairId||(puid&&p.partnerUid===puid)||p.forRow===m.id||(nm0&&String(p.name||'').trim()&&sameName(nm0,p.name)); }), uids=cut.map(function(p){ return p.partnerUid; }).concat(puid).filter(function(u,i,a){ return u&&a.indexOf(u)===i; });
   try{ const g=gdState(); g.pairs=(g.pairs||[]).filter(p => cut.indexOf(p)<0 && !(puid && p.partnerUid===puid)); }catch(e){}
   cut.forEach(function(p){ if(p.pending&&!p.linked&&p.initiator) inviteKill(p.token); });
 
@@ -13981,7 +13982,7 @@ function gdClose(id){ const e=document.getElementById(id); if(e){ e.classList.re
 function gdCreateInvite(){
  if(!gdRequireConsent(gdCreateInvite)) return; // explicit opt-in before any sharing
  const g=gdState();
- const token='g'+Math.random().toString(36).slice(2,8)+Math.random().toString(36).slice(2,6);
+ const token=invTok();
  const p={id:genId('g'),token:token,name:'',rel:'',shareToThem:true,seeThem:true,addedTs:Date.now(),
  initiator:true,pending:true,color:GD_PALETTE[g.pairs.length%GD_PALETTE.length],lat:null,lng:null,ts:0,live:false,simLat:null,simLng:null};
  g.pairs.push(p); saveStore();
@@ -14183,7 +14184,7 @@ async function gdLoadInvite(token){
     try{ var s=await fbRestGet('invites/'+token); inv=s&&s.val?s.val():null; }
     catch(e){ if(gdAcceptInvite._tok===token){ gdInviteMsg('net'); setTimeout(function(){ if(gdAcceptInvite._tok===token && document.getElementById('gd-accept').getAttribute('aria-hidden')==='false') gdLoadInvite(token); }, 5000); } return; }
     if(gdAcceptInvite._tok!==token) return;
-    if(!inv||!inv.fromUid){ gdInviteMsg('invalid'); return; }
+    if(!inv||!uidOk(inv.fromUid)){ gdInviteMsg('invalid'); return; }
     if(inv.fromUid===FB.uid){ gdInviteMsg('own'); return; }
     if((inv.rejected && inv.acceptedBy===FB.uid) || (!gdAcceptInvite._isBatch && !inv.acceptedBy && inv.declinedBy)){ gdInviteMsg('refused'); return; }   /* v485: also a declined invite: the sender's phone already dropped it, so joining it would wait forever */   /* the sender said this is not who they invited - no second try on another slot */
     var _hp=(gdState().pairs||[]).filter(function(p){ return p.partnerUid===inv.fromUid && !p.pending; })[0];
@@ -14297,7 +14298,7 @@ function gdPairWithUid(theirUid, theirName, label){
  var g=gdState();
  if(g.pairs.some(function(p){return p.partnerUid===theirUid;})){ toast(he?'כבר במעגל שלך':'Already in your circle','amb'); gdClose('gd-addphone'); return; }
  var myName=g.myName||(SS.user&&SS.user.name)||'';
- var token='g'+Math.random().toString(36).slice(2,8)+Math.random().toString(36).slice(2,6);
+ var token=invTok();
  /* CONSENT - request approval instead of force-pairing (rules also forbid writing their side). */
  try{
    FB.db.ref('invites/'+token).set({fromUid:FB.uid,name:myName,ts:Date.now()});
@@ -14311,7 +14312,7 @@ function gdPairWithUid(theirUid, theirName, label){
 /* Contact isn't a SHOMER yet → create a pending invite + show install-link share. */
 function gdAddPhonePrepInvite(canon, label){
  var g=gdState();
- var token='g'+Math.random().toString(36).slice(2,8)+Math.random().toString(36).slice(2,6);
+ var token=invTok();
  g.pairs.push({id:genId('g'),token:token,name:(label||''),rel:'',shareToThem:true,seeThem:true,addedTs:Date.now(),initiator:true,pending:true,color:GD_PALETTE[g.pairs.length%GD_PALETTE.length],lat:null,lng:null,ts:0,live:false,via:'invite',simLat:null,simLng:null});
  saveStore();
  try{ fbRegisterInvite(token, g.myName||(SS.user&&SS.user.name)||''); }catch(e){}
@@ -15709,7 +15710,7 @@ async function fbRegisterMe(){
     var _reg=function(n){ return FB.db.ref('registry/'+h).set({ uid:FB.uid, name:(SS.user&&SS.user.name)||'', ts:Date.now() }).then(function(){ if(SS.oldAcct){ SS.oldAcct=''; saveStore(); } },function(e){
       if(!e||(e.code!=='PERMISSION_DENIED'&&e.code!=='unauthenticated')||FB._myPhoneHash!==h) return; if(n<1){ setTimeout(function(){ _reg(n+1); },6000); return; }
       return fbRestGet('ping/'+FB.uid).then(function(){ if(SS.oldAcct===h||FB._myPhoneHash!==h) return; SS.oldAcct=h; saveStore(); try{ renderCircles(); }catch(_){}   /* v485: this number belongs to an older account (another phone, or the app was removed and set up again): the SHOMERs linked there are not linked here */
-      if(!_emergencyBusy()) toast(gaT('⚠️ המספר שלך היה רשום בטלפון אחר או בהתקנה קודמת. הזמינו שוב את השומרים שלכם.','⚠️ رقمك كان مسجّلًا على هاتف آخر أو تثبيت سابق. ادعُ حُرّاسك مجددًا.','⚠️ Your number was on another phone or an earlier install. Invite your SHOMERs again.'),'amb'); }).catch(function(){}); }); };   /* my own row can be read = I am signed in, so the refusal is about the number */
+      if(!_emergencyBusy()&&!(gdState().pairs||[]).some(function(p){ return p.linked&&!p.pending&&!p.awaitConfirm&&!p.half; })) toast(gaT('⚠️ המספר שלך היה רשום בטלפון אחר או בהתקנה קודמת. הזמינו שוב את השומרים שלכם.','⚠️ رقمك كان مسجّلًا على هاتف آخر أو تثبيت سابق. ادعُ حُرّاسك مجددًا.','⚠️ Your number was on another phone or an earlier install. Invite your SHOMERs again.'),'amb'); }).catch(function(){}); }); };   /* my own row can be read = I am signed in, so the refusal is about the number */
     _reg(0);
     fbLog('registry published (hashed phone → uid)');
   }catch(e){ fbLog('registry write failed (non-fatal):',(e&&e.message)||e); }
@@ -16123,7 +16124,7 @@ function fbListenSOS(){
 function fbSosProcess(baselineOnly){
   (function(){
     var all={};
-    Object.keys(FB._sosPeer).forEach(function(puid){ var r=FB._sosPeer[puid].rec; if(r&&r.uid===puid){ all[r.id||('u_'+puid)]=r; } });
+    Object.keys(FB._sosPeer).forEach(function(puid){ var r=FB._sosPeer[puid].rec; if(r&&r.uid===puid){ if(!/^[A-Za-z0-9][\w-]{0,39}$/.test(r.id)||(all[r.id]&&all[r.id].uid!==puid)) r.id='u_'+puid; all[r.id]=r; } });
     FB._sosInit=FB._sosInit&&!baselineOnly;
     // marker cleanup (only when the map exists)
     if(MAP) Object.keys(fbSosMarkers).forEach(function(id){ if(!all[id]||all[id].resolved){ try{MAP.removeLayer(fbSosMarkers[id]);}catch(e){} delete fbSosMarkers[id]; } });
@@ -16364,7 +16365,7 @@ function fbRegisterInvite(token,name){
 function fbAcceptInvite(token,myName){
   if(!FB.ready||!token)return Promise.resolve(null);
   return FB.db.ref('invites/'+token).once('value').then(function(snap){
-    var inv=snap.val(); if(!inv||!inv.fromUid)return null;
+    var inv=snap.val(); if(!inv||!uidOk(inv.fromUid))return null;
     var _nm=unpackInvite(inv.name).name||'';
     fbAcceptInvite._phone=String(unpackInvite(inv.name).phone||'').replace(/\D/g,'');   /* 1223: the inviter's number, so "Call" works during their SOS */
     if(SS.unpair) delete SS.unpair[inv.fromUid];
@@ -16393,7 +16394,7 @@ function fbAcceptInvite(token,myName){
       return fbRestGet('invites/'+token).then(function(s2){ var v=s2&&s2.val?s2.val():null;
         if(!v||v.acceptedBy!==FB.uid){ var nx=(gdAcceptInvite._batch||[]).shift(); if(!nx){ fbAcceptInvite._lost=true; if(!(gdState().pairs||[]).some(function(x){ return x.partnerUid===inv.fromUid&&x.linked&&!x.awaitConfirm; })) pairCut(inv.fromUid); try{ toast(currentLang==='he'?'כל המקומות בקישור הזה כבר נתפסו - בקש/י קישור חדש':'Every place on this link is taken - ask for a new link','amb'); }catch(e){} return null; }
           var _walk=function(t){ return fbRestGet('invites/'+t).then(function(s3){ var w=s3&&s3.val?s3.val():null;
-              var dead=!w||!w.fromUid||w.acceptedBy||w.declinedBy||w.rejected||((+w.ts||0)>0&&Date.now()-w.ts>7*864e5);
+              var dead=!w||!uidOk(w.fromUid)||w.acceptedBy||w.declinedBy||w.rejected||((+w.ts||0)>0&&Date.now()-w.ts>7*864e5);
               if(dead){ var n2=(gdAcceptInvite._batch||[]).shift(); if(!n2){ fbAcceptInvite._lost=true; if(!(gdState().pairs||[]).some(function(x){ return x.partnerUid===inv.fromUid&&x.linked&&!x.awaitConfirm; })) pairCut(inv.fromUid); try{ toast(currentLang==='he'?'כל המקומות בקישור הזה כבר נתפסו - בקש/י קישור חדש':'Every place on this link is taken - ask for a new link','amb'); }catch(e){} return null; } return _walk(n2); }
               gdAcceptInvite._tok=t; fbAcceptInvite._tok=t; return fbAcceptInvite(t,myName); }); };   /* skip declined / expired slots too */
           return _walk(nx); }
@@ -16518,7 +16519,7 @@ function gdRejectAcceptance(p, inv, token, flagged){
     saveStore(); try{ sosRotateSalt(); }catch(e){} try{ renderCircles(); gdRenderMarkers(); }catch(e){}
     toast(gaT('לא מחוברים. האדם הזה לא יראה אותך.','غير متصلين. لن يراك هذا الشخص.','Not connected. This person will not see you.'),'amb'); return;
   }
-  var g=gdState(), nt='g'+Math.random().toString(36).slice(2,8)+Math.random().toString(36).slice(2,6);
+  var g=gdState(), nt=invTok();
   var code=p.code||String(Math.floor(1000+Math.random()*9000));
   inviteKill(token);
   try{ fbRestWrite('PUT','invites/'+nt,{fromUid:FB.uid,ts:Date.now(),name:packInvite(invName(),(SS.user&&SS.user.phone)||'',code)}); }catch(e){}
@@ -16563,8 +16564,10 @@ function gdConfirmAcceptance(p, inv, token, theirUid, codeOk){
     var bar=document.createElement('div'); bar.id='invconf-bar'; bar.className='nudge-bar'; bar.style.zIndex='100001'; bar.setAttribute('data-tok',token);
     /* a registry stamp is first-come, not proof of the number - never call it "verified" */
     var same=!!(verified&&p.toPh&&inv.acceptedPh===p.toPh);
-    var note=codeOk===true?(same?gaT('ℹ️ אותו מספר שהזמנת - לא מאומת (SH✡MER לא יכול להוכיח שהמספר שלהם)','ℹ️ نفس الرقم الذي دعوته - غير موثّق (لا يستطيع SH✡MER إثبات أن الرقم لهم)','ℹ️ Same number you invited - unverified (SH✡MER cannot prove the number is theirs)'):(inv.acceptedPh&&p.toPh)?gaT('⚠️ הקישור נפתח ממספר אחר מזה שהזמנת','⚠️ فُتح الرابط من رقم غير الذي دعوته','⚠️ The link was opened from a different number than the one you invited'):gaT('בדקו שזה המספר שלהם באנשי הקשר שלכם','تحقق أن هذا رقمهم في جهات اتصالك','Check in your contacts that this is their number'))
+    var note=codeOk===true?(same?gaT('ℹ️ אותו מספר שהזמנת - לא מאומת (SH✡MER לא יכול להוכיח שהמספר שלהם)','ℹ️ نفس الرقم الذي دعوته - غير موثّق (لا يستطيع SH✡MER إثبات أن الرقم لهم)','ℹ️ Same number you invited - unverified (SH✡MER cannot prove the number is theirs)'):(inv.acceptedPh&&p.toPh)?gaT('⚠️ הקישור נפתח ממספר אחר מזה שהזמנת','⚠️ فُتح الرابط من رقم غير الذي دعوته','⚠️ The link was opened from a different number than the one you invited'):gaT('⚠️ הם הקלידו את המספר, והוא לא נבדק. לא בטוחים שזה הם? התקשרו אליהם לפני שתאשרו','⚠️ هم كتبوا الرقم ولم يتم التحقق منه. غير متأكد أنهم هم؟ اتصل بهم قبل التأكيد','⚠️ They typed this number and it was not checked. Not sure it\'s them? Call them before you confirm'))
                           :gaT('⚠️ לא הוזן הקוד שלך - ייתכן שזה לא הם','⚠️ لم يُدخل رمزك - قد لا يكونون هم','⚠️ Your code was not entered - this may not be them');
+    var k9=phKey(inv.acceptedPhone), twin=k9&&(gdState().pairs||[]).filter(function(x){ return x!==p&&x.linked&&!x.pending&&!x.awaitConfirm&&!x.half&&x.partnerUid!==inv.acceptedBy&&phKey(x.ph||x.phoneCanon)===k9; })[0];   /* v485: the same number as someone I am connected to: a new phone, or somebody who pretends to be them */
+    if(twin) note+='<br>'+gaT('⚠️ את/ה כבר מחובר/ת ל-'+ESC(twin.name||'שומר/ת')+' במספר הזה. אשרו רק אם החליפו טלפון או התקינו מחדש. התקשרו לשאול','⚠️ أنت متصل بالفعل بـ '+ESC(twin.name||'حارس')+' بهذا الرقم. أكّد فقط إذا غيّروا الهاتف أو أعادوا التثبيت. اتصل واسأل','⚠️ You are already connected to '+ESC(twin.name||'a SHOMER')+' with this number. Confirm only if they changed phone or installed the app again. Call and ask');
     bar.innerHTML='<span class="nudge-tx" style="font-weight:800">'+gaT('מישהו הצטרף דרך ההזמנה שלך','انضم شخص عبر دعوتك','Someone joined with your invite')+'</span>'
       +'<span class="nudge-tx"><b>'+ESC(inv.acceptedName||gaT('ללא שם','بلا اسم','No name'))+'</b>'+(ph?(' · <span dir="ltr">+'+ESC(ph)+'</span>'):'')+(p.name?('<br><small>'+gaT('הזמנת את: ','دعوت: ','You invited: ')+ESC(p.name)+'</small>'):'')+'<br><small>'+note+'</small></span>'
       +'<span class="nudge-tx" style="font-size:13px;opacity:.85">'+gaT('עוד לא מחוברים. אם זה מי שהזמנת, אשרו: תראו זה את מיקום זה, ו-SOS של כל אחד יישלח לשני.','غير متصلين بعد. إن كان هذا من دعوته فأكّد: يرى كل منكما موقع الآخر، ويُرسل SOS كل منكما إلى الآخر.','Not connected yet. If this is who you invited, confirm: you see each other\'s location, and each SOS goes to the other.')+'</span>'
@@ -16625,7 +16628,7 @@ function pairBeat(){ try{ if(!FB.ready||!FB._authReady||!FB.uid||_emergencyBusy(
 function pairSign(uid,ts){ try{ ts=+ts||0; (gdState().pairs||[]).forEach(function(p){ if(p.partnerUid===uid&&ts>(p.signTs||0)){ p.signTs=ts; saveStore(); } }); }catch(e){} }
 function pairSeenUid(uid,m){ var t=Math.max(PAIR_REL,+((m||{}).ts)||0); (gdState().pairs||[]).forEach(function(p){ if(p.partnerUid===uid) t=Math.max(t,p.signTs||0,+p.ts||0,p.acceptedTs||0,p.addedTs||0); }); return t; }
 function pairQuietUid(uid,m){ return !(m&&m.live)&&Date.now()-pairSeenUid(uid,m)>PAIR_QUIET; }
-function pairStale(m){ return !!(m&&m.partnerUid&&!m.pending&&!m.half&&!m.awaitConfirm&&!m.demo&&pairQuietUid(m.partnerUid,m)); }
+function pairStale(m){ return !!(m&&m.partnerUid&&!m.pending&&!m.half&&!m.awaitConfirm&&!m.demo&&pairQuietUid(m.partnerUid,m)&&!(gdState().pairs||[]).some(function(p){ return p.partnerUid===m.partnerUid&&p.team; })); }
 function arN(n,one,two,few,many){ return n===1?one:n===2?two:n+' '+(n<11?few:many); }
 function pairDays(m){ var d=Math.max(1,Math.floor((Date.now()-pairSeenUid(m.partnerUid,m))/864e5)); return gaT(d+' ימים',arN(d,'يوم','يومين','أيام','يومًا'),d+' days'); }
 function pairStaleTxt(m){ var n=m.name||'', d=pairDays(m);
@@ -16638,11 +16641,13 @@ function pairWaitLong(m){ var p=_pairOf(m)||{}, d=Math.floor((Date.now()-(p.acce
 function pairNudge(ph){ ph=String(ph||'').replace(/\D/g,''); if(ph.length<8) ph='';
   var t=gaT('הצטרפתי דרך ההזמנה שלך ל-SH✡MER. נשאר רק האישור שלך: לפתוח את SH✡MER וללחוץ „כן, לאשר”. עד אז SOS בינינו לא יגיע.','انضممت عبر دعوتك إلى SH✡MER. بقي تأكيدك فقط: افتح SH✡MER واضغط «نعم، تأكيد». حتى ذلك الحين لن يصل SOS بيننا.','I joined with your SH✡MER invite. Only your yes is missing: open SH✡MER and tap "Yes, confirm". Until then an SOS between us won\'t get through.')+'\nhttps://www.shomer-app.co.il/i/';
   try{ window.open('https://wa.me/'+ph+'?text='+encodeURIComponent(t),'_blank'); }catch(e){} }
+function invTok(){ var a=new Uint8Array(10), o='g'; crypto.getRandomValues(a); for(var i=0;i<10;i++) o+=(a[i]%36).toString(36); return o; }
+function uidOk(u){ return typeof u==='string'&&/^[\w-]{4,128}$/.test(u); }   /* an account id goes into a database address: nothing else may stand there */
 function phKey(v){ var d=String(v||'').replace(/\D/g,''); return d.length>=9?d.slice(-9):''; }
 function pairRank(p){ return (!p.linked||p.pending)?0:p.half?1:p.awaitConfirm?2:3; }
 /* one person can have more than one record (a new phone, a new invite): the row in the list always shows the best one, never a dead one */
 function sameName(a,b){ a=String(a||'').trim().toLowerCase(); b=String(b||'').trim().toLowerCase(); return !a||!b||a===b; }
-function rowPairs(m){ var P=gdState().pairs||[], own=P.filter(function(p){ return p.id===m.pairId||(m.partnerUid&&p.partnerUid===m.partnerUid); }), k=phKey(m.phoneCanon||m.ph)||phKey((own.filter(function(p){ return p.ph; })[0]||{}).ph); if(!k) return own;
+function rowPairs(m){ var P=gdState().pairs||[], own=P.filter(function(p){ return p.id===m.pairId||(m.partnerUid&&p.partnerUid===m.partnerUid)||(p.forRow&&p.forRow===m.id&&p.linked); }), k=phKey(m.phoneCanon||m.ph)||phKey((own.filter(function(p){ return p.ph; })[0]||{}).ph); if(!k) return own;
   return P.filter(function(p){ return own.indexOf(p)>=0||(phKey(p.ph||p.phoneCanon)===k&&sameName(m.name,p.name)); }); }   /* a parent and a child can share one number: one row only when it is the same name too */
 function rowSync(m){ var b=null; rowPairs(m).forEach(function(p){ if(!b||pairRank(p)>=pairRank(b)) b=p; }); if(!b) return;
   m.pairId=b.id; if(b.partnerUid||pairRank(b)===0) m.partnerUid=b.partnerUid||null; m.pending=!!b.pending; m.awaitConfirm=!!b.awaitConfirm; m.half=!!b.half&&!b.pending; }
@@ -16661,10 +16666,12 @@ function pairCutRun(){ try{ if(!FB.ready||!FB._authReady||!FB.uid) return; Objec
 /* a cancelled invite: gone if nobody took it, refused if someone already did, so their phone doesn't wait for nothing */
 function inviteKill(tok,keep){ if(!tok) return; SS.invKill=SS.invKill||{}; SS.invKill[tok]=keep||1; saveStore(); inviteKillRun(); }
 function inviteKillRun(){ if(!FB.ready||!FB._authReady) return; Object.keys(SS.invKill||{}).forEach(function(tok){ var keep=SS.invKill[tok], ok=function(){ delete SS.invKill[tok]; saveStore(); }; fbRestGet('invites/'+tok).then(function(sn){ var v=sn&&sn.val?sn.val():null; if(!v||v.fromUid!==FB.uid||v.acceptedBy===keep) return ok();
-  return (v.acceptedBy?fbRestWrite('PATCH','invites/'+tok,{rejected:v.acceptedBy,rejectedTs:Date.now()}):fbRestWrite('DELETE','invites/'+tok)).then(ok); }).catch(function(){}); }); }
+  var no=function(u){ return fbRestWrite('PATCH','invites/'+tok,{rejected:u,rejectedTs:Date.now()}); };
+  return (v.acceptedBy?no(v.acceptedBy):fbRestWrite('PATCH','invites/'+tok,{declinedBy:FB.uid,declinedTs:Date.now()}).then(function(){ return fbRestGet('invites/'+tok); }).then(function(s2){ var w=s2&&s2.val?s2.val():null; if(w&&w.acceptedBy&&w.acceptedBy!==keep) return no(w.acceptedBy); })).then(ok); }).catch(function(){}); }); }   /* marked, not deleted: an address that is free again could be taken by somebody else */
 function pairAudit(){ try{
   if(!FB.ready||!FB._authReady||document.hidden||_emergencyBusy()||pairAudit._on||Date.now()-(pairAudit._t||0)<20000) return; pairAudit._t=Date.now(); pairCutRun();
   var q=(gdState().pairs||[]).filter(function(p){ return p&&p.partnerUid&&p.linked&&!p.pending&&!p.awaitConfirm&&!p.demo; }); pairAudit._on=1;
+  q.forEach(function(p){ if(p.tchk||!p.token) return; fbRestGet('invites/'+p.token).then(function(sn){ var v=sn&&sn.val?sn.val():null; p.tchk=1; if(v&&v.team===true&&v.fromUid===p.partnerUid) p.team=true; saveStore(); }).catch(function(){}); });   /* a control room's screen leaves no daily sign: asked once per link */
   (function next(){ var p=q.shift(); if(!p||_emergencyBusy()){ pairAudit._on=0; return; } pairCheck(p.partnerUid).then(function(r){ pairMark(p,r); next(); },next); })();   /* one at a time, never beside an SOS */
 }catch(e){ pairAudit._on=0; } }
 setInterval(function(){ if(Date.now()-(pairAudit._t||0)>300000) pairAudit(); pairBeat(); },30000);
@@ -16674,7 +16681,7 @@ function pairAdopt(p){ try{ if(!p||!p.partnerUid) return; if(SS.unpair) delete S
   var old=(g.pairs||[]).filter(function(x){ return x!==p&&(x.partnerUid===p.partnerUid||(k&&x.initiator&&x.pending&&!x.linked&&!x.accName&&phKey(x.ph)===k&&sameName(x.name,p.name))); });   /* also my other unanswered invites to the same number */
   old.forEach(function(x){ if(x.pending&&!x.linked) inviteKill(x.token,p.partnerUid); }); var ids=old.map(function(x){ return x.id; }).concat(p.id);
   g.pairs=(g.pairs||[]).filter(function(x){ return old.indexOf(x)<0; }); p.half=false;
-  var M=SS.circleMembers||[], R=M.filter(function(m){ return ids.indexOf(m.pairId)>=0||m.partnerUid===p.partnerUid||rowPairs(m).indexOf(p)>=0; }), keep=R.filter(function(m){ return m.partnerUid===p.partnerUid; })[0]||R[0]; if(!keep) return;
+  var M=SS.circleMembers||[], R=M.filter(function(m){ return ids.indexOf(m.pairId)>=0||m.partnerUid===p.partnerUid||rowPairs(m).indexOf(p)>=0; }), keep=R.filter(function(m){ return p.forRow&&m.id===p.forRow; })[0]||R.filter(function(m){ return m.partnerUid===p.partnerUid; })[0]||R[0]; if(!keep) return;
   R.forEach(function(m){ if(!keep.name) keep.name=m.name; if(!keep.phoneCanon) keep.phoneCanon=m.phoneCanon; }); keep.pairId=p.id; keep.partnerUid=p.partnerUid; keep.registered=true; if(!keep.phoneCanon&&k) keep.phoneCanon=String(p.ph).replace(/\D/g,''); rowSync(keep);
   SS.circleMembers=M.filter(function(m){ return m===keep||R.indexOf(m)<0; });
 }catch(e){} }
@@ -16686,7 +16693,7 @@ function gdWatchMyAcceptance(p){
   FB._myAcc=FB._myAcc||{}; if(FB._myAcc[p.token]) return; FB._myAcc[p.token]=1;
   FB.db.ref('invites/'+p.token).on('value', function(snap){
     var inv=snap&&snap.val?snap.val():null;
-    if(!inv&&p.awaitConfirm){ fbRestGet('invites/'+p.token).then(function(s2){ if(s2&&s2.val&&s2.val()===null&&p.awaitConfirm&&gdState().pairs.indexOf(p)>=0) over(null); }).catch(function(){}); return; }   /* v485: the invite is gone, nobody will ever confirm */
+    if((!inv||(inv.declinedBy&&!inv.acceptedBy))&&p.awaitConfirm){ fbRestGet('invites/'+p.token).then(function(s2){ var v=s2&&s2.val?s2.val():null; if(v&&(v.acceptedBy||!v.declinedBy)) return; return pairCheck(p.partnerUid).then(function(r){ if(r==='no'&&p.awaitConfirm&&gdState().pairs.indexOf(p)>=0) over(null); }); }).catch(function(){}); return; }   /* v485: the invite is gone, nobody will ever confirm */
     if(inv&&p.awaitConfirm&&!inv.acceptedBy&&!inv.rejected&&!inv.declinedBy&&inv.fromUid===p.partnerUid&&(gdState().pairs||[]).indexOf(p)>=0&&!(FB._again=FB._again||{})[p.token]){ FB._again[p.token]=1;   /* v485: my side is written but the invite never heard that I joined (the internet dropped between the two): say it again, or they are never asked */
       var a={acceptedBy:FB.uid,acceptedName:invName()||(SS.user&&SS.user.name)||'',acceptedTs:Date.now(),acceptedPhone:((SS.user&&SS.user.phone)||'').replace(/\D/g,'')}; if(p.codeH) a.acceptedCode=p.codeH; var a2=FB._myPhoneHash?Object.assign({acceptedPh:FB._myPhoneHash},a):a; fbRestWrite('PATCH','invites/'+p.token,a2).catch(function(){ return fbRestWrite('PATCH','invites/'+p.token,a); }).catch(function(){ delete FB._again[p.token]; }); return; }
     if(!inv||!inv.rejected||inv.rejected!==FB.uid) return;

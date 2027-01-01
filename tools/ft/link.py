@@ -142,6 +142,55 @@ async def t_fast_clock(b):
     g,t=await sos(S,D,'Son'); await S.wait_for_timeout(1500); q=await rows(S); ck('a phone whose clock is 5 minutes ahead: the SOS arrives, the locked-phone alarm too, and the link is not called broken',g and not any(HALF in x for x in q) and NONE not in t and db('ping/%s/%s'%(uid('Dad'),uid('Son'))),[g,t,q,db('ping')]); await close(D,S)
 async def t_cancelled(b):
     db('','DELETE'); D=await new(b,'Dad','972500000111'); i=await invite(D); await rows(D); r=await tap(D,'.inv-wait-b'); await D.wait_for_timeout(1500); q=await D.evaluate("document.querySelectorAll('#circ-members .cm-row').length"); S=await new(b,'Son','972500000222'); v=await openlink(S,i); ck('dad cancels his invite: the row goes, and the link says not found',r=='ok' and not q and not v['approve'] and not CONN.search(said(v)),[r,q,v]); await close(D,S)
+async def t_upgraded(b):
+    """both linked on the version before, then both phones get the new one, with the old saved list"""
+    if not OLD: note('no older version here'); return
+    O=U+'shomer-old.html'; db('','DELETE'); D=await new(b,'Dad','972500000111',url=O); i=await invite(D); S=await new(b,'Son','972500000222',url=O); await openlink(S,i); await approve(S); r=await confirm(D); await until(S,"gdState().pairs.some(function(p){return p.linked&&!p.awaitConfirm})",15); await S.wait_for_timeout(2500); ck('linked on the older version',srv('Dad','Son') and srv('Son','Dad'),[r,db('pairs')])
+    for p in (D,S): await p.goto(U+'shomer.html',wait_until='domcontentloaded'); await ready(p); await p.evaluate(CATCH)
+    await S.wait_for_timeout(5000); q=[await rows(D),await rows(S)]; h=[await p.evaluate("gdState().pairs.some(function(p){return p.half||p.sending})") for p in (D,S)]; ck('both phones get the new version: still connected, one row each, nothing said about a broken link',all(len(x)==1 and '✓' in x[0] for x in q) and not any(h) and not any(HALF in t for p in (D,S) for t in await toasts(p)),[q,h]); await both(S,D,'both updated',True); await close(D,S)
+async def t_odd_names(b):
+    """a name is text, whatever is in it"""
+    odd='<i data-odd=1>A&"\'B</i>'; seen="document.querySelectorAll('[data-odd]').length"
+    db('','DELETE'); D=await new(b,'Dad','972500000111'); i=await invite(D); S=await new(b,'Son','972500000222'); k='invites/%s/name'%i['tok']; n=db(k); db(k,'PUT',odd+n[n.index('|'):]); v=await openlink(S,i); await S.evaluate("document.getElementById('gd-my-invname').value=%s"%json.dumps(odd)); await approve(S); q=await rows(S); n1=await S.evaluate(seen); ck('odd signs in the inviter\'s name: shown as they are, in the list while waiting',n1==0 and q and 'A&' in q[0],[n1,q,v]); m=await S.evaluate("(function(){var x=document.createElement('div'); x.innerHTML=memberPopupHtml(SS.circleMembers[0].id); return x.querySelectorAll('[data-odd]').length})()"); ck('and in the circle',m==0,m)
+    await until(D,"!!document.getElementById('invconf-yes')",15); n2=await D.evaluate(seen); await confirm(D); await until(S,"gdState().pairs.some(function(p){return p.linked&&!p.awaitConfirm})",15); q=await rows(D); n3=await D.evaluate(seen); await S.evaluate("openCircles();renderSetContacts()"); n4=await S.evaluate(seen); ck('odd signs in the other name: in the question, the list and the settings too',n2==0 and n3==0 and n4==0 and q and 'A&' in q[0],[n2,n3,n4,q]); await S.wait_for_timeout(2500)
+    now=int(time.time()*1000); odd_id='x">'+'<i data-odd=1>'; db('sos/'+uid('Son'),'PUT',{'uid':uid('Son'),'id':odd_id,'lat':31.9,'lng':35.01,'ts':now,'type':'unknown','resolved':False}); g=await until(D,card('Son'),15); k=await D.evaluate("Object.keys(fbLiveSos)"); await D.evaluate("Object.keys(fbLiveSos).forEach(function(x){openLiveSosDetail(x)})"); n5=await D.evaluate(seen); ck('an SOS with an odd record name still shows, and its card is plain text',g and k and n5==0,[g,k,n5]); await close(D,S)
+async def t_no_takeover(b):
+    """a cancelled invite stays cancelled, and the question never vouches for a number nobody checked"""
+    db('','DELETE'); D=await new(b,'Dad','972500000111'); i=await invite(D,'Son'); await D.evaluate("removeMember(SS.circleMembers[0].id)"); await D.wait_for_timeout(1800); r=db('invites/'+i['tok']); ck('a cancelled invite is marked, its address is not free for somebody else',bool(r) and r.get('fromUid')==uid('Dad') and r.get('declinedBy')==uid('Dad'),r); S=await new(b,'Son','972500000222'); v=await openlink(S,i); ck('whoever opens it is told to ask for a new one',not v['approve'] and not CONN.search(said(v)),v); await close(D,S)
+    D,S,i=await couple(b); j=await invite(D); X=await new(b,'Other','972500000222'); await openlink(X,j); await X.evaluate("document.getElementById('gd-my-invname').value='Son'"); await approve(X); await until(D,"!!document.getElementById('invconf-yes')",15); a=await D.evaluate("document.getElementById('invconf-bar').innerText"); ck('somebody joins with the same name and number as the son: dad is told that the number was not checked, and that he is already connected to the son',T('לא נבדק','not checked','لم يتم التحقق') in a and T('כבר מחובר','already connected','متصل بالفعل') in a,a); await tap(D,'#invconf-no'); await D.wait_for_timeout(2000); q=await rows(D); ck('dad says "not them": the son stays connected',len(q)==1 and '✓' in q[0] and srv('Dad','Son') and not srv('Dad','Other'),[q,db('pairs')]); await both(S,D,'after a stranger was refused',True); await close(D,S,X)
+async def t_quiet_reinvite(b):
+    """a new invite to someone who was only quiet: the old link stays until the new one is confirmed"""
+    D,S,i=await couple(b); await S.evaluate("(function(){var m=SS.circleMembers[0]; m.name='Papa'; m.phoneCanon=''; m.ph=''; saveStore(); invNameSave('Son'); pairReinvite(m.id);})()"); t=await until(S,"__open.filter(function(u){return u.indexOf('wa.me')>0}).slice(-1)[0]",10); await S.wait_for_timeout(1200); q=await rows(S); w=await rows(S,True); ck('the row still says connected, and the new invite waits beside it',bool(t) and len(q)==1 and 'Papa' in q[0] and '✓' in q[0] and len(w)==2 and srv('Son','Dad'),[q,w])
+    t=urllib.parse.unquote(t or ''); m=re.search(r'[?&#]g=([^&#\s]+)',t); c=re.search(r'[?&#]c=(\d{4})',t); await D.context.close(); D=await new(b,'Dad','972500000111',key='Dad2'); await openlink(D,{'tok':m.group(1),'c':c and c.group(1) or '','gb':''}); await D.evaluate("document.getElementById('gd-my-invname').value='Dad'"); await tap(D,'#gd-accept-yes'); r=await confirm(S); await until(D,"gdState().pairs.some(function(p){return p.linked&&!p.awaitConfirm})",15); await S.wait_for_timeout(2500); q=await rows(S,True); ck('dad joins from his new phone, the son confirms: one row, the name he gave, connected',r=='ok' and len(q)==1 and 'Papa' in q[0] and '✓' in q[0] and srv('Son','Dad2') and srv('Dad2','Son'),[r,q,db('pairs')]); await both(S,D,'quiet, then a new phone',True); await close(D,S)
+async def t_random(b):
+    """anything in any order: joins, yes, no, removals, closed apps, no internet. At the end both phones must tell the truth, and one new invite must always repair it"""
+    import random
+    for k in range(2):
+        seed='%s-%s-%d'%(os.environ.get('FT_SEED','1'),L,k); R=random.Random(seed); db('','DELETE'); D=await new(b,'Dad','972500000111'); S=await new(b,'Son','972500000222'); off={'D':False,'S':False}; log=[]; last=None
+        for n in range(16):
+            a=R.choice(['invite','invite','join','join','yes','yes','no','dad removes','son removes','dad net','son net','dad reopens','son reopens','wait'])
+            try:
+                if a=='invite' and not off['D']: last=await asyncio.wait_for(invite(D,R.choice([None,'Son'])),20)
+                elif a=='join' and last and not off['S']:
+                    v=await asyncio.wait_for(openlink(S,last),20)
+                    if v['approve']: await S.evaluate("document.getElementById('gd-my-invname').value='Son'"); await tap(S,'#gd-accept-yes')
+                elif a in('yes','no') and await D.evaluate("!!document.getElementById('invconf-yes')"): await tap(D,'#invconf-'+a)
+                elif a=='dad removes': await D.evaluate("SS.circleMembers[0]&&removeMember(SS.circleMembers[0].id)")
+                elif a=='son removes': await S.evaluate("SS.circleMembers[0]&&removeMember(SS.circleMembers[0].id)")
+                elif a.endswith('net'): x='D' if a[0]=='d' else 'S'; off[x]=not off[x]; await {'D':D,'S':S}[x].context.set_offline(off[x])
+                elif a.endswith('reopens'):
+                    x='D' if a[0]=='d' else 'S'; p={'D':D,'S':S}[x]
+                    if not off[x]: await again(p)
+                else: a+=' (nothing)'
+            except Exception as e: a+=' ('+str(e)[:40]+')'
+            log.append(a); await D.wait_for_timeout(R.choice([100,700,2500]))
+        for p in (D,S): await p.context.set_offline(False)
+        await D.wait_for_timeout(1500); await again(D); await again(S); await D.wait_for_timeout(9000); await D.evaluate("pairAudit._t=0;pairAudit()"); await S.evaluate("pairAudit._t=0;pairAudit()"); await D.wait_for_timeout(6000)
+        on=srv('Dad','Son') and srv('Son','Dad'); q=[await rows(D),await rows(S)]; n=[await p.evaluate('sosReachCount()') for p in (D,S)]; yes=[any('✓' in x for x in z) for z in q]; ck('random order %s: both phones tell the truth'%seed,yes==[on,on] and n==[int(on)]*2 and all(len(z)<=1 or not on for z in q),[on,q,n,log,db('pairs')])
+        if on: await both(S,D,'random '+seed,True)
+        else:
+            await D.evaluate("(function(){var x=document.getElementById('invconf-bar');x&&x.remove();SS.circleMembers.slice().forEach(function(m){removeMember(m.id)})})()"); await D.wait_for_timeout(1500); j=await invite(D); v=await openlink(S,j); await approve(S); r=await confirm(D); await until(S,"gdState().pairs.some(function(p){return p.linked&&!p.awaitConfirm})",15); await S.wait_for_timeout(2500); q=[await rows(D),await rows(S)]; ck('random order %s: one new invite repairs it'%seed,r=='ok' and srv('Dad','Son') and srv('Son','Dad') and all(sum('✓' in x for x in z)==1 for z in q),[v,r,q,log]); await both(S,D,'random %s, repaired'%seed,True)
+        await close(D,S)
 async def m():
     import urllib.parse
     start_server()
@@ -150,7 +199,7 @@ async def m():
         T_=[(n,f) for n,f in list(globals().items()) if n.startswith('t_') and (not ONLY or n[2:] in ONLY)]; k=os.environ.get('FT_PART')   # 1/3 = every third test
         for n,f in (T_[int(k[0])-1::int(k[2])] if k else T_):
             print('---',n,flush=True)
-            try: await asyncio.wait_for(f(b),420)
+            try: await asyncio.wait_for(f(b),600)
             except Exception as e: ck(n+' ran to the end',False,traceback.format_exc()[-500:])
             for c in b.contexts: await c.close()
         await b.close()
