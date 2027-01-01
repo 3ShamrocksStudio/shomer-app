@@ -209,12 +209,15 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with: { ref: main, path: _live }
+      - if: contains(github.event.head_commit.message,'key')
+        run: sudo apt-get update -qq; sudo apt-get install -y -qq xdotool xvfb >/dev/null; which xdotool xvfb-run
       - *setup
       - name: The named checks
         env: { FT_ROOT: _live, FT_OUT: out, MSG: "${{ github.event.head_commit.message }}" }
         run: |
           set +e; N=$(printf %s "$MSG" | grep -oE 'link:[a-z_,]+' | head -1 | cut -c6- | tr , ' ')
           [ -z "$N" ] || python3 -u tools/ft/link.py ${{ matrix.lang }} $N 2>&1 | tee /tmp/log
+          if printf %s "$MSG" | grep -q '\[quick.*key'; then xvfb-run -a -s '-screen 0 1280x1100x24' python3 -u tools/ft/back_key.py ${{ matrix.lang }} 2>&1 | tee -a /tmp/log; fi
           if [ "${{ matrix.lang }}" = he ] && printf %s "$MSG" | grep -q '\[quick.*old'; then cd _live; mkdir -p /tmp/o; (python3 -m http.server 8899 --bind 127.0.0.1 >/dev/null 2>&1 &); sleep 1; node tools/gen_shake_traces.js /tmp/traces.json
             timeout 600 python3 tools/e2e_simple_mode.py http://127.0.0.1:8899/shomer.html /tmp/o 2>&1 | grep -v '^PASS' | tail -40; timeout 400 python3 tools/e2e_shake_cancel.py /tmp/traces.json 2>&1 | tail -60; timeout 200 python3 tools/e2e_signin_mode.py 2>&1 | tail -60; timeout 600 python3 tools/e2e_launchset.py /tmp/o/ls 2>&1 | grep -v '^ *PASS' | tail -12; cd ..; fi
           bash .github/demo/netwall.sh report
