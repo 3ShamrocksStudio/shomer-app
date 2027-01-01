@@ -219,3 +219,20 @@ jobs:
           for t in tests/*.test.js; do run $(basename $t .test.js) node $t; done; run guard node tools/3s-guard.js
           for f in simple_mode danger_zones returning signin_mode simple_daily xss shake_cancel; do echo "--- $f"; tail -4 /tmp/o/$f.txt | cut -c1-300; done
           bash ../.github/demo/netwall.sh report
+  paused-again:   # one check failed once on the live version: the same check, many times, saying what the phone was doing
+    if: contains(github.event.head_commit.message,'[paused]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: { lang: [en, he, ar], src: [live], part: [1, 2, 3] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: main, path: _live }
+      - *setup
+      - name: Paused sharing, then an SOS, 12 times
+        env: { FT_ROOT: _live, FT_OUT: out }
+        run: |
+          for i in $(seq 1 12); do echo "round $i"; python3 -u tools/ft/link.py ${{ matrix.lang }} paused 2>&1 | tee -a /tmp/log | grep -v '^PASS' || true; done
+          echo "=== $(grep -c '^PASS' /tmp/log) passed, $(grep -c '^FAIL' /tmp/log) failed"; bash .github/demo/netwall.sh report
