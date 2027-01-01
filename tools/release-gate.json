@@ -1,0 +1,58 @@
+{
+ "//": "Every suite here must pass on GitHub before a version can be published. min = how many checks must have run and passed; it may only go up. apk_known = the app that was on the site before the gate existed.",
+ "apk_known": [
+  "7a7bb89a23947351b47739b75c0dd7b40e07a2c7"
+ ],
+ "suites": [
+  {
+   "name": "links-en-1",
+   "run": "python3 -u tools/ft/link.py en",
+   "env": {
+    "FT_PART": "1/3"
+   },
+   "must": "passed, 0 failed",
+   "minutes": 65,
+   "min": 125
+  },
+  {
+   "name": "sos-en-1",
+   "run": "python3 -u tools/ft/sos.py en",
+   "env": {
+    "FT_PART": "1"
+   },
+   "must": "passed, 0 failed",
+   "min": 73
+  },
+  {
+   "name": "sos-en-2",
+   "run": "python3 -u tools/ft/sos.py en",
+   "env": {
+    "FT_PART": "2"
+   },
+   "must": "passed, 0 failed",
+   "min": 66
+  },
+  {
+   "name": "safety-words-en",
+   "run": "python3 -u tools/ft/truth.py en",
+   "must": "passed, 0 failed",
+   "min": 105
+  },
+  {
+   "name": "launchset",
+   "run": "python3 tools/e2e_launchset.py out",
+   "must": "checks pass",
+   "min": 234
+  },
+  {
+   "name": "unit",
+   "run": "for t in tests/*.test.js tests/*.test.mjs; do echo \"== $t\"; node \"$t\" || { echo \"FAIL $t\"; exit 1; }; echo \"PASS $t\"; done",
+   "min": 15
+  },
+  {
+   "name": "guard",
+   "run": "node tools/3s-guard.js --draft && echo \"PASS guard\"",
+   "min": 1
+  }
+ ]
+}

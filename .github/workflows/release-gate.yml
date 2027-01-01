@@ -1,0 +1,78 @@
+# Nothing reaches a user unless every release test passed here for exactly these files. How it works: tools/release-gate.js. The list: tools/release-gate.json.
+#   1. push the finished version to release/<version>   2. every suite runs, on simulated phones, behind the test wall   3. if all of them passed, and only
+#   then, this leaves a proof for these files   4. site.yml and android-build.yml look for that proof before they publish anything.
+# A failed test and a missing result both close the gate. Never skip, weaken or switch off a test to ship. (c) 2026-2027 3Shamrocks Studio (Dave Markovich).
+name: Release gate
+on:
+  push:
+    branches: ['release/**']
+permissions: { contents: read }
+concurrency: { group: "release-gate-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs: { suites: "${{ steps.p.outputs.suites }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: node tools/release-gate.js plan >> "$GITHUB_OUTPUT"
+  test:
+    needs: plan
+    name: "${{ matrix.s.name }}"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy: { fail-fast: false, matrix: { s: "${{ fromJSON(needs.plan.outputs.suites) }}" } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Browser, emulator, libraries, then the wall
+        run: |
+          if ${{ matrix.s.screen }}; then sudo apt-get update -qq; sudo apt-get install -y -qq xvfb xdotool >/dev/null; fi
+          pip install -q playwright pillow; python3 -m playwright install --with-deps chromium ${{ matrix.s.webkit && 'webkit' || '' }} >/dev/null
+          mkdir -p /tmp/sdk; cd /tmp/sdk
+          curl -sSfo /tmp/db.jar https://storage.googleapis.com/firebase-preview-drop/emulator/firebase-database-emulator-v4.11.2.jar
+          curl -sSfo axe.min.js https://cdn.jsdelivr.net/npm/axe-core@4.14.1/axe.min.js
+          for f in app auth; do curl -sSfO https://www.gstatic.com/firebasejs/10.12.2/firebase-$f-compat.js; done
+          for f in js css; do curl -sSfO https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.$f; done
+          cd "$GITHUB_WORKSPACE"; git show origin/main:shomer.html > shomer-old.html
+          bash .github/demo/netwall.sh on; bash .github/demo/netwall.sh check
+          (java -jar /tmp/db.jar --port 9000 >/tmp/emu.log 2>&1 &); sleep 8
+          curl -s -X PUT -H "Authorization: Bearer owner" --data-binary @database.rules.json http://127.0.0.1:9000/.settings/rules.json; echo
+          (python3 -m http.server 8899 --bind 127.0.0.1 >/dev/null 2>&1 &); sleep 1; node tools/gen_shake_traces.js /tmp/traces.json
+      - name: The suite
+        env: { SUITE: "${{ matrix.s.name }}" }
+        run: node tools/release-gate.js run "$SUITE"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "result-${{ matrix.s.name }}", path: result, if-no-files-found: ignore, overwrite: true }
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: "pictures-${{ matrix.s.name }}", path: out, if-no-files-found: ignore, overwrite: true, retention-days: 14 }
+  verdict:
+    needs: [plan, test]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with: { pattern: 'result-*', path: results, merge-multiple: true }
+      - name: Every suite passed, and not one result is missing
+        id: v
+        run: |
+          mkdir -p results; node tools/release-gate.js verdict results
+          [ "${{ needs.plan.result }}" = success ] && [ "${{ needs.test.result }}" = success ] || { echo "::error::A suite did not finish: the gate stays closed."; exit 1; }
+      - uses: actions/upload-artifact@v4
+        with: { name: "release-proof-${{ steps.v.outputs.print }}", path: proof.json, if-no-files-found: error, overwrite: true, retention-days: 90 }
+  stamp:   # for the check on the computer that pushes (tools/3s-guard.js)
+    needs: verdict
+    continue-on-error: true   # a stamp that can't be written must not spoil a good proof
+    runs-on: ubuntu-24.04
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          node tools/3s-guard.js --link-stamp "$GITHUB_RUN_ID"
+          git config user.name Claude; git config user.email noreply@anthropic.com
+          git add tools/ft/link-pass.json; git diff --cached --quiet || { git commit -qm "Every release test passed for this version"; git push -q origin HEAD:"$GITHUB_REF_NAME"; }
