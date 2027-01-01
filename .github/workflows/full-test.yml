@@ -73,11 +73,11 @@ jobs:
     timeout-minutes: 45
     strategy:
       fail-fast: false
-      matrix: { lang: [he], dev: [iphone], src: [live], n: [1, 2] }
+      matrix: { lang: [he, en, ar], dev: [iphone, android], src: [next], n: [1] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
-        with: { ref: main, path: _live }
+        with: { ref: release/v489, path: _live }
       - if: matrix.dev == 'iphone'
         run: pip install -q playwright; python3 -m playwright install --with-deps webkit >/dev/null
       - *setup
