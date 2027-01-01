@@ -220,7 +220,10 @@ async def t_update_or_sos(b):
         # the tap is set beforehand, inside the page: while a page change is under way the browser holds back whatever the test sends
         await S.route('**/shomer.html?*',late); await S.evaluate("d=>{ setTimeout(function(){ window._sosLastFire=0; console.error('TIMES tap '+(Date.now()-window.__t0)); triggerSOS('manual'); },d); updAutoReload('v999'); }",delay or 300)
         await S.wait_for_timeout(delay or 300)
-        await S.wait_for_timeout(7000); m=await S.evaluate("window.__mark"); on=await until(S,"typeof sosPhase!=='undefined'&&sosPhase==='active'",12); got=bool(await until(D,card('Son'),14)); ck('an SOS '+when+': the page stays, the SOS goes out',m==7 and bool(on) and got,[m,on,got,S.nav[-3:],[x for x in S.cons if 'TIMES' in x]])
+        await S.wait_for_timeout(7000)
+        try: m=await S.evaluate("window.__mark")
+        except Exception as e: m=None; note('the page was taken away',str(e)[:90])
+        on=await until(S,"typeof sosPhase!=='undefined'&&sosPhase==='active'",12); got=bool(await until(D,card('Son'),14)); ck('an SOS '+when+': the page stays, the SOS goes out',m==7 and bool(on) and got,[m,on,got,S.nav[-3:],[x for x in S.cons if 'TIMES' in x]])
         hold[0]=1
         if on: await tap(S,'.strobe-stop'); await until(S,"sosPhase==='idle'",8); await S.evaluate("document.querySelectorAll('#sos-resolve').forEach(function(e){e.classList.remove('on')});updAutoReload('v998')"); await S.wait_for_timeout(7000); ck('with no SOS the update goes through as always',await S.evaluate("typeof window.__mark")=='undefined')
         await close(D,S)

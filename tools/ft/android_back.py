@@ -33,17 +33,21 @@ def ev_(js):
             w.close(); r=m.get('result',{}).get('result',{}); return r.get('value',r.get('description'))
 def ck(n,ok,x=None):
     global bad; bad+=not ok; print(('PASS ' if ok else 'FAIL ')+which+': '+n+('' if x is None else '  '+json.dumps(x,ensure_ascii=False)[:500]),flush=True)
+def calm():   # the simulated phone's own home screen sometimes stops answering and its message covers the app
+    x=sh('adb exec-out uiautomator dump /dev/tty'); m=re.search(r'text="Close app"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x)
+    if m: a=list(map(int,m.groups())); sh('adb shell input tap %d %d'%((a[0]+a[2])//2,(a[1]+a[3])//2)); print('NOTE',which,'closed the message of the simulated phone\'s home screen',flush=True); time.sleep(2)
 def prefs(): return sorted(set(re.findall(r'name="(pwr_shake_enabled|[a-z_]*reveal[a-z_]*|[a-z_]*lock[a-z_]*)" value="(true|false)"',sh("adb shell \"run-as %s sh -c 'cat shared_prefs/*.xml'\""%P))))
 WAIT="const z=t=>new Promise(r=>setTimeout(r,t));"
 STUB="window.__hits=window.__hits||0; window.triggerSOS=function(t){ window.__hits++; };"
 def start(): sh('adb shell am start -n %s/.MainActivity'%P); time.sleep(25)
-def seed(lock,rev,pwr): return ev("(async()=>{"+WAIT+STUB+"SS.onboarded=true; SS.tourDone=true; SS.ageAsked=Date.now(); SS.user=SS.user||{}; SS.user.ageBand='18_39'; SS.volPractice={passes:3,v:453,lock:1,ls:1,fsi:1}; SS.lockSos={enabled:%s,v:2}; SS.shakeReveal={enabled:%s,v:2}; SS.pwrShake={enabled:%s}; SS.trn={v2:1,pass:Date.now()-864e5,next:Date.now()+864e6}; saveStore(); var o=document.getElementById('ob'); if(o) o.style.display='none'; volSosSync(); await z(3000); volSosSync(); await z(2500); return [APP_VER,window._volNativeVer,history.length,location.href]; })()"%(lock,rev,pwr))
+def seed(lock,rev,pwr): return ev("(async()=>{"+WAIT+STUB+"SS.onboarded=true; try{localStorage.setItem('shomerTourDone','1');}catch(e){} SS.tourDone=true; SS.ageAsked=Date.now(); SS.user=SS.user||{}; SS.user.ageBand='18_39'; SS.volPractice={passes:3,v:453,lock:1,ls:1,fsi:1}; SS.lockSos={enabled:%s,v:2}; SS.shakeReveal={enabled:%s,v:2}; SS.pwrShake={enabled:%s}; SS.trn={v2:1,pass:Date.now()-864e5,next:Date.now()+864e6}; saveStore(); var o=document.getElementById('ob'); if(o) o.style.display='none'; volSosSync(); await z(3000); volSosSync(); await z(2500); return [APP_VER,window._volNativeVer,history.length,location.href]; })()"%(lock,rev,pwr))
 start()
 if which=='live':
     s=seed('true','true','true'); print('NOTE live:',s,flush=True); p=dict(prefs()); ck('the older app really is the one under test, with power + shake on after the practice',s[1]==467 and p.get('pwr_shake_enabled')=='true',[s,p])
 else:
     s=ev("(async()=>{"+WAIT+STUB+"return [APP_VER,window._volNativeVer,history.length,location.href]; })()"); p=dict(prefs()); ck('only by opening the new page: power + shake and the banner are off in the phone itself, the lock-screen button stays on',s[1]==467 and p.get('pwr_shake_enabled')=='false' and any(k.find('reveal')>=0 and v=='false' for k,v in p.items()) and any(k.find('lock')>=0 and v=='true' for k,v in p.items()),[s,p])
     c=None
+    calm(); print('NOTE the first-use tour was open and is ended:',ev("(function(){var on=!!document.querySelector('.tour-ov.on'); tourEnd(); return on})()"),flush=True)
     for _ in range(12):
         c=ev("(function(){var e=document.getElementById('old-ok'); return e?document.getElementById('vol-test').innerText:''})()")
         if c: break
@@ -66,6 +70,7 @@ for R in (1,2,3,4):
     if R<4: sh('adb shell am force-stop '+P); start()
 # the quick tile with every switch off: a full countdown nobody cancelled
 ev("window.__hits=0"); seed('false','false','false'); sh('adb shell cmd statusbar add-tile %s/.SosTileService'%P); time.sleep(4)
+calm()
 for clicks in (1,2,3):   # the simulated phone itself sometimes misses the tap on the tile
     sh('adb shell cmd statusbar click-tile %s/.SosTileService'%P); time.sleep(4); top=sh("adb shell dumpsys activity activities | grep -m1 -o 'topResumedActivity=.*'").strip()[:120]+' taps %d'%clicks
     if 'Countdown' in top: break
