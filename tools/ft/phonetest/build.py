@@ -5,7 +5,7 @@ src,www,until,key=sys.argv[1:5]; ci=len(sys.argv)>5; here=os.path.dirname(os.pat
 for f in glob.glob(src+'/*.js')+glob.glob(src+'/*.json')+glob.glob(src+'/*.png')+glob.glob(src+'/*.jpg'):
     if os.path.basename(f) not in('firebase.json','database.rules.json','sw.js') and not os.path.exists(www+'/'+os.path.basename(f)): shutil.copy(f,www)
 for d in('img','sound','zones'): shutil.copytree(src+'/'+d,www+'/'+d,dirs_exist_ok=True)
-s,n=re.subn(r"<script>\(function\(\)\{var LIVE='.*?</script>",'',s,flags=re.S); assert n==1,'the hop to the live page must go'
+s,n=re.subn(r"<script>\(function\(\)\{var LIVE='.*?</script>",'',s,flags=re.S)   # the workflow may have taken it out already
 assert "LIVE='https://www.shomer-app.co.il" not in s
 ver=re.search(r"var APP_VER='(v\d+)'",s).group(1); ms=int(datetime.datetime.fromisoformat(until.replace('Z','+00:00')).timestamp()*1000)
 h=open(here+'/harness.js',encoding='utf8').read(); h=h[h.index('*/')+2:].replace('__UNTIL__',str(ms)).replace('__KEY__',key).replace('__LANG__','he').replace('__VER__',ver); assert '__' not in re.sub(r"pt_|__proto__",'',h) or not re.search(r'__[A-Z]+__',h)
