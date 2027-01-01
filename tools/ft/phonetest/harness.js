@@ -25,12 +25,13 @@
     line('TEST PHONE '+role+': '+(role==='1'?'waiting for phone 2':'looking for phone 1')); if(!(window.FB&&FB.ready||typeof FB!=='undefined'&&FB.ready&&FB._authReady)) return;
     if(role==='1'){
       if(asked||gdState().pairs.some(function(p){ return p.token===tok; })) return; asked=true;
-      var real=invTok, first=true; invTok=function(){ if(first){ first=false; return tok; } return real(); };
-      shareInvite({name:'',phone:'',batch:true,prep:true}).then(function(r){ invTok=real; if(r) r.commit(); else asked=false; },function(){ invTok=real; asked=false; });
+      var real=invTok, first=true, rnd=Math.random; invTok=function(){ if(first){ first=false; return tok; } return real(); };
+      Math.random=function(){ return 0.5; }; var sent; try{ sent=shareInvite({name:'',phone:'',batch:true,prep:true}); }finally{ Math.random=rnd; }   /* the 4-digit code both phones know: 5500 */
+      sent.then(function(r){ invTok=real; if(r) r.commit(); else asked=false; },function(){ invTok=real; asked=false; });
     } else {
       if(document.getElementById('gd-accept').getAttribute('aria-hidden')==='false'||gdState().pairs.length) return;
       fbRestGet('invites/'+tok).then(function(s){ var v=s&&s.val?s.val():null; if(!v||v.acceptedBy||linked()||gdState().pairs.length||document.getElementById('gd-accept').getAttribute('aria-hidden')==='false') return;
-        L.setItem('shomer_pending_invite',JSON.stringify({tok:tok,nm:'Test 1',code:'',gb:'',ts:Date.now()})); gdCheckInviteParam(); }).catch(function(){});
+        L.setItem('shomer_pending_invite',JSON.stringify({tok:tok,nm:'Test 1',code:'5500',gb:'',ts:Date.now()})); gdCheckInviteParam(); }).catch(function(){});
     }
   }
   document.addEventListener('DOMContentLoaded',function(){ if(!role) return pick(); try{ drillSuppressed=function(){ return true; }; }catch(e){} setInterval(function(){ try{ link(); }catch(e){} },3000); });

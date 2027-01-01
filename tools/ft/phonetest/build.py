@@ -2,8 +2,10 @@
 (c) 2027 3Shamrocks Studio (Dave Markovich)."""
 import datetime, glob, os, re, shutil, sys
 src,www,until,key=sys.argv[1:5]; ci=len(sys.argv)>5; here=os.path.dirname(os.path.abspath(__file__)); p=www+'/index.html'; s=open(p,encoding='utf8').read()
-for f in glob.glob(src+'/*.js')+glob.glob(src+'/*.json')+glob.glob(src+'/*.png')+glob.glob(src+'/*.jpg'):
-    if os.path.basename(f) not in('firebase.json','database.rules.json','sw.js') and not os.path.exists(www+'/'+os.path.basename(f)): shutil.copy(f,www)
+code=s+''.join(open(f,encoding='utf8',errors='ignore').read() for f in glob.glob(src+'/*.js')+glob.glob(src+'/*.json') if not f.endswith('sw.js'))
+for f in glob.glob(src+'/*.js')+glob.glob(src+'/*.json')+glob.glob(src+'/*.png')+glob.glob(src+'/*.jpg'):   # only what the page uses
+    n=os.path.basename(f)
+    if n not in('firebase.json','database.rules.json','sw.js') and n in code and not os.path.exists(www+'/'+n): shutil.copy(f,www)
 for d in('img','sound','zones'): shutil.copytree(src+'/'+d,www+'/'+d,dirs_exist_ok=True)
 s,n=re.subn(r"<script>\(function\(\)\{var LIVE='.*?</script>",'',s,flags=re.S)   # the workflow may have taken it out already
 assert "LIVE='https://www.shomer-app.co.il" not in s
