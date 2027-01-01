@@ -21,7 +21,10 @@ def ws():
 def ev(js,again=True):
     try: return ev_(js)
     except Exception as e:
-        print('NOTE',which,'the line to the page was lost:',str(e)[:80],'| app process',sh('adb shell pidof '+P).strip(),'|',sh("adb logcat -d -b crash | tail -5")[-300:],flush=True); time.sleep(5); return ev_(js) if again else None
+        print('NOTE',which,'the line to the page was lost:',str(e)[:80],'| app process',sh('adb shell pidof '+P).strip(),'|',sh("adb logcat -d -b crash | tail -5")[-300:],flush=True); why(); time.sleep(5); return ev_(js) if again else None
+def why():
+    for l in sh("adb logcat -d -b main,system,events,crash | grep -iE 'am_kill|am_proc_died|am_crash|am_anr|lowmemory|lmkd|killing [0-9]|has died|render process|renderer|fatal signal|wm_finish|wm_destroy|force stop' | grep -iE 'shomer|render|chrom|fatal|lmk|lowmem|webview' | tail -25").splitlines(): print('WHY',which,l[:260],flush=True)
+    print('WHY',which,sh("adb shell dumpsys activity exit-info %s | grep -m6 -iE 'timestamp|reason|description|status'"%P).replace(chr(10),' | ')[:700],'| free memory',sh('adb shell cat /proc/meminfo | grep MemAvailable').strip(),flush=True)
 def ev_(js):
     w=ws(); w.send(json.dumps({'id':1,'method':'Runtime.evaluate','params':{'expression':js,'awaitPromise':True,'returnByValue':True}}))
     while True:
@@ -34,7 +37,7 @@ def prefs(): return sorted(set(re.findall(r'name="(pwr_shake_enabled|[a-z_]*reve
 WAIT="const z=t=>new Promise(r=>setTimeout(r,t));"
 STUB="window.__hits=window.__hits||0; window.triggerSOS=function(t){ window.__hits++; };"
 def start(): sh('adb shell am start -n %s/.MainActivity'%P); time.sleep(25)
-def seed(lock,rev,pwr): return ev("(async()=>{"+WAIT+STUB+"SS.onboarded=true; SS.tourDone=true; SS.volPractice={passes:3,v:453,lock:1,ls:1,fsi:1}; SS.lockSos={enabled:%s,v:2}; SS.shakeReveal={enabled:%s,v:2}; SS.pwrShake={enabled:%s}; SS.trn={v2:1,pass:Date.now()-864e5,next:Date.now()+864e6}; saveStore(); var o=document.getElementById('ob'); if(o) o.style.display='none'; volSosSync(); await z(3000); volSosSync(); await z(2500); return [APP_VER,window._volNativeVer,history.length,location.href]; })()"%(lock,rev,pwr))
+def seed(lock,rev,pwr): return ev("(async()=>{"+WAIT+STUB+"SS.onboarded=true; SS.tourDone=true; SS.ageAsked=Date.now(); SS.user=SS.user||{}; SS.user.ageBand='18_39'; SS.volPractice={passes:3,v:453,lock:1,ls:1,fsi:1}; SS.lockSos={enabled:%s,v:2}; SS.shakeReveal={enabled:%s,v:2}; SS.pwrShake={enabled:%s}; SS.trn={v2:1,pass:Date.now()-864e5,next:Date.now()+864e6}; saveStore(); var o=document.getElementById('ob'); if(o) o.style.display='none'; volSosSync(); await z(3000); volSosSync(); await z(2500); return [APP_VER,window._volNativeVer,history.length,location.href]; })()"%(lock,rev,pwr))
 start()
 if which=='live':
     s=seed('true','true','true'); print('NOTE live:',s,flush=True); p=dict(prefs()); ck('the older app really is the one under test, with power + shake on after the practice',s[1]==467 and p.get('pwr_shake_enabled')=='true',[s,p])
@@ -52,11 +55,15 @@ else:
 sh('adb logcat -c'); sh('adb shell input keyevent KEYCODE_SLEEP'); time.sleep(4); sh('adb shell input keyevent KEYCODE_WAKEUP'); time.sleep(4); l=sh('adb logcat -d -s ShomerLock:I'); n=len(re.findall('power press',l)); sh('adb shell wm dismiss-keyguard'); time.sleep(2)
 if which=='live': ck('today: the older app listens to the power button',n>0,n)
 else: ck('with the new page it no longer listens to the power button at all',n==0,n)
-start_mark=ev("(function(){ window.__mark=Math.random(); return window.__mark; })()")
-r=ev("(async()=>{"+WAIT+"for(let k=0;k<40;k++){ const d=[0,5,20,40,58,60,62,70,120,310][k%10]; op('sh-circles'); gdOpen('gd-accept'); const both=()=>document.querySelectorAll('.sheet.open').forEach(e=>cl(e.id)); gdClose('gd-accept'); if(d%10) setTimeout(both,d); else { both(); const t=Date.now(); while(Date.now()-t<160){} } await z(620); } return [window.__mark,location.href,history.length]; })()")
-ck('a screen and a pop-up closed together 40 times: still on the same page',isinstance(r,list) and r[0]==start_mark,r)
-r=ev("(async()=>{"+WAIT+"for(let k=0;k<5;k++){ op('sh-circles'); await z(300); history.back(); history.back(); await z(900); } return [window.__mark,location.href]; })()")
-ck('even two steps back at once, asked for directly, do not leave the page in the Android app',isinstance(r,list) and r[0]==start_mark,r)
+for R in (1,2,3,4):
+    try:
+        start_mark=ev("(function(){ window.__mark=Math.random(); return window.__mark; })()")
+        r=ev("(async()=>{"+WAIT+"for(let k=0;k<40;k++){ const d=[0,5,20,40,58,60,62,70,120,310][k%10]; op('sh-circles'); gdOpen('gd-accept'); const both=()=>document.querySelectorAll('.sheet.open').forEach(e=>cl(e.id)); gdClose('gd-accept'); if(d%10) setTimeout(both,d); else { both(); const t=Date.now(); while(Date.now()-t<160){} } await z(620); } return [window.__mark,location.href,history.length]; })()")
+        ck('round %d: a screen and a pop-up closed together 40 times: still on the same page'%R,isinstance(r,list) and r[0]==start_mark,r)
+        r=ev("(async()=>{"+WAIT+"for(let k=0;k<5;k++){ op('sh-circles'); await z(300); history.back(); history.back(); await z(900); } return [window.__mark,location.href]; })()")
+        ck('round %d: even two steps back at once, asked'%R+' for directly, do not leave the page in the Android app',isinstance(r,list) and r[0]==start_mark,r)
+    except SystemExit: ck('round %d: the app is still open'%R,False)
+    if R<4: sh('adb shell am force-stop '+P); start()
 # the quick tile with every switch off: a full countdown nobody cancelled
 ev("window.__hits=0"); seed('false','false','false'); sh('adb shell cmd statusbar add-tile %s/.SosTileService'%P); time.sleep(4)
 for clicks in (1,2,3):   # the simulated phone itself sometimes misses the tap on the tile
