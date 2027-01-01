@@ -8,9 +8,9 @@ window.__sent=[];
  var P={ setVolSosConfig:function(c){ c=JSON.parse(JSON.stringify(c)); N.calls.push(c);
    if('pwr' in c) N.pwr=c.pwr===true;
    if('pwrTest' in c){ N.until=c.pwrTest===true?Date.now()+180000:0; if(c.pwrTest===true) N.hits=0; }
-   return new Promise(function(r){ setTimeout(function(){ r({ok:true,version:(N.ver||468),fsi:true,fsiAllowed:true,notif:true,lock:true,reveal:true,tile:true,tileAsk:true,samsung:false,pwr:true,pwrOn:N.pwr,cancels:N.cancels}); },5); }); },
+   return new Promise(function(r){ setTimeout(function(){ r({ok:true,version:(N.ver||470),fsi:true,fsiAllowed:true,notif:true,lock:true,reveal:true,tile:true,tileAsk:true,samsung:false,pwr:true,pwrOn:N.pwr,cancels:N.cancels}); },5); }); },
   pwrTestStatus:function(){ return new Promise(function(r){ setTimeout(function(){ r({hits:N.hits,on:N.until>Date.now()}); },5); }); },
-  setShakeConfig:function(c){ N.shake=c; return Promise.resolve({ok:true,version:468,btnGate:true}); },
+  setShakeConfig:function(c){ N.shake=c; return Promise.resolve({ok:true,version:(N.ver||470),btnGate:true}); },
   openSosCountdown:function(){ N.cd=(N.cd||0)+1; return Promise.resolve(); },
   a11yStatus:function(){ return Promise.resolve({on:false,available:false}); }, isNative:function(){ return Promise.resolve({native:true,platform:'android'}); },
   speak:function(o){ N.said=(N.said||[]).concat(o.text); return Promise.resolve(); }, requestAddTile:function(){ N.tile=1; return Promise.resolve({result:'added'}); },
