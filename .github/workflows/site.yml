@@ -1,0 +1,56 @@
+# The website and the app page, www.shomer-app.co.il. This is the only way they are published, and only after the release gate passed for exactly these
+# files (tools/release-gate.js). It needs Settings > Pages > Source = "GitHub Actions": while that says "Deploy from a branch", GitHub publishes every push
+# to main by itself and nothing here can stop it. On a gate-trial/ branch it only says what it would do. (c) 2026-2027 3Shamrocks Studio (Dave Markovich).
+name: Publish the site
+on:
+  push:
+    branches: [main, 'gate-trial/**']
+  workflow_dispatch:
+  workflow_call:
+permissions: { contents: read, actions: read }
+concurrency: { group: "site-${{ github.ref }}", cancel-in-progress: false }
+jobs:
+  allowed:
+    name: Did every release test pass for these files?
+    runs-on: ubuntu-24.04
+    outputs: { sha: "${{ steps.s.outputs.sha }}" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ github.ref_name }}" }
+      - run: node tools/release-gate.js check
+        env: { GITHUB_TOKEN: "${{ github.token }}" }
+      - id: s
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+  trial:
+    needs: allowed
+    if: github.ref != 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - run: |
+          echo "TRIAL: on main this would now publish the site. Nothing was published."
+          [ "$(curl -s "https://www.shomer-app.co.il/shomer.html?c=$RANDOM" | sha256sum)" = "$(sha256sum < shomer.html)" ] && echo "The site serves main's page byte for byte, so the check after publishing can be trusted." || echo "NOTE: the site does not serve main's page byte for byte"
+  publish:
+    needs: allowed
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions: { contents: read, pages: write, id-token: write }
+    environment: { name: github-pages, url: "${{ steps.d.outputs.page_url }}" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ needs.allowed.outputs.sha }}" }
+      - name: Still the newest? (an old run that is started again must not take the site back)
+        run: '[ "$(git ls-remote origin refs/heads/main | cut -f1)" = "$(git rev-parse HEAD)" ] || { echo "::error::main has moved on. Nothing was published; the newer version publishes itself."; exit 1; }'
+      - name: Exactly the files that passed, hidden ones too (.well-known is needed by the Android app)
+        run: |
+          tar --dereference --hard-dereference --exclude=.git --exclude=.github -cf "$RUNNER_TEMP/artifact.tar" .
+          tar -tf "$RUNNER_TEMP/artifact.tar" > /tmp/l; for f in ./shomer.html ./version.json ./sw.js ./SHOMER.apk ./.well-known/assetlinks.json; do grep -qx "$f" /tmp/l || { echo "::error::$f is missing"; exit 1; }; done; wc -l < /tmp/l
+      - uses: actions/upload-artifact@v4
+        with: { name: github-pages, path: "${{ runner.temp }}/artifact.tar", retention-days: 1, if-no-files-found: error, overwrite: true }
+      - id: d
+        uses: actions/deploy-pages@v4
+      - name: Is it really there?
+        run: |
+          W=$(sha256sum < shomer.html); for i in $(seq 1 20); do [ "$(curl -s "https://www.shomer-app.co.il/shomer.html?c=$RANDOM$i" | sha256sum)" = "$W" ] && { echo "The site serves the page that passed."; exit 0; }; sleep 15; done
+          echo "::error::The site does not serve this page yet. Look at it now."; exit 1
