@@ -147,7 +147,26 @@ async def t_upgraded(b):
     if not OLD: note('no older version here'); return
     O=U+'shomer-old.html'; db('','DELETE'); D=await new(b,'Dad','972500000111',url=O); i=await invite(D); S=await new(b,'Son','972500000222',url=O); await openlink(S,i); await approve(S); r=await confirm(D); await until(S,"gdState().pairs.some(function(p){return p.linked&&!p.awaitConfirm})",15); await S.wait_for_timeout(2500); ck('linked on the older version',srv('Dad','Son') and srv('Son','Dad'),[r,db('pairs')])
     for p in (D,S): await p.goto(U+'shomer.html',wait_until='domcontentloaded'); await ready(p); await p.evaluate(CATCH)
-    await S.wait_for_timeout(5000); q=[await rows(D),await rows(S)]; h=[await p.evaluate("gdState().pairs.some(function(p){return p.half||p.sending})") for p in (D,S)]; ck('both phones get the new version: still connected, one row each, nothing said about a broken link',all(len(x)==1 and '✓' in x[0] for x in q) and not any(h) and not any(HALF in t for p in (D,S) for t in await toasts(p)),[q,h]); await both(S,D,'both updated',True); await close(D,S)
+    await S.wait_for_timeout(5000); q=[await rows(D),await rows(S)]; h=[await p.evaluate("gdState().pairs.some(function(p){return p.half||p.sending})") for p in (D,S)]; ck('both phones get the new version: still connected, one row each, nothing said about a broken link',all(len(x)==1 and '✓' in x[0] for x in q) and not any(h) and not any(HALF in t for t in await toasts(D)+await toasts(S)),[q,h]); await both(S,D,'both updated',True); await close(D,S)
+async def t_paused(b):
+    """location sharing paused (ghost mode), then an SOS: the SHOMER is alerted and gets the place, the version before too"""
+    D,S,i=await couple(b); PL=lambda p:p.evaluate("(function(){var r=(FB._sosPeer[%s]||{}).rec||{}; return [r.lat,r.lng]})()"%json.dumps(uid('Son'))); near=lambda x:bool(x and x[0]) and abs(x[0]-31.905)<.002 and abs(x[1]-35.012)<.002
+    for v in ([None,'shomer-old.html'] if OLD else [None]):
+        if v:
+            for p in (D,S): await p.goto(U+v,wait_until='domcontentloaded'); await ready(p); await p.evaluate(CATCH)
+            await S.wait_for_timeout(4000)
+        else: await S.evaluate("SS.circleGhost||toggleGhost()"); await S.wait_for_timeout(2500)
+        r=db('presence/'+uid('Son')) or {}; g0=await S.evaluate("!!SS.circleGhost"); await S.evaluate("gdClose('gd-accept');document.querySelectorAll('.sheet.open').forEach(function(e){cl(e.id)});sosNativeCdOK=function(){return false};window._sosLastFire=0;triggerSOS('manual')"); await until(S,"sosPhase==='active'",12); got=bool(await until(D,card('Son'),14)); x=await PL(D); d=db('sos/'+uid('Son')) or {}
+        ck(('version before: ' if v else '')+'sharing is paused, then an SOS: the SHOMER is alerted and gets the place',g0 and 'lat' not in r and got and near(x) and near([d.get('lat'),d.get('lng')]),[g0,r,got,x,d]); await tap(S,'.strobe-stop'); await until(S,"sosPhase==='idle'",8); await S.wait_for_timeout(2500); r=db('presence/'+uid('Son')) or {}; ck(('version before: ' if v else '')+'after the SOS sharing is paused again',await S.evaluate("!!SS.circleGhost") and 'lat' not in r,r)
+    await close(D,S)
+async def t_way_back(b):
+    """both linked on the new version, then the version before comes back: the links and the SOS must survive it"""
+    if not OLD: note('no older version here'); return
+    D,S,i=await couple(b)
+    for p in (D,S): await p.goto(U+'shomer-old.html',wait_until='domcontentloaded'); await ready(p); await p.evaluate(CATCH)
+    await S.wait_for_timeout(5000); n=[await p.evaluate("SS.circleMembers.filter(function(m){return !m.pending}).length") for p in (D,S)]; ck('back on the version before: each phone still has its one SHOMER',n==[1,1] and srv('Dad','Son') and srv('Son','Dad'),n); await both(S,D,'after going back',True)
+    for p in (D,S): await p.goto(U+'shomer.html',wait_until='domcontentloaded'); await ready(p); await p.evaluate(CATCH)
+    await S.wait_for_timeout(5000); q=[await rows(D),await rows(S)]; ck('and forward again: one connected row each',all(len(x)==1 and '✓' in x[0] for x in q),q); await close(D,S)
 async def t_odd_names(b):
     """a name is text, whatever is in it"""
     odd='<i data-odd=1>A&"\'B</i>'; seen="document.querySelectorAll('[data-odd]').length"

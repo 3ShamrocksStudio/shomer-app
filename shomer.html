@@ -12433,7 +12433,7 @@ function resendInvite(memberId){
 function pairReinvite(id){ var m=memberById(id); if(!m||Date.now()-(pairReinvite._t||0)<4000) return; pairReinvite._t=Date.now(); var ph=String(m.phoneCanon||m.ph||(_pairOf(m)||{}).ph||'').replace(/\D/g,'');
   shareInvite({name:m.name||'',phone:ph,after:function(){ var g=gdState(), np=g.pairs[g.pairs.length-1], old=rowPairs(m).filter(function(x){ return x!==np&&pairRank(x)<2; });
     g.pairs=g.pairs.filter(function(x){ return old.indexOf(x)<0; }); old.forEach(function(x){ if(x.partnerUid&&x.linked) pairCut(x.partnerUid); else if(x.pending&&x.initiator) inviteKill(x.token); });
-    np.cid=m.cid; if(rowPairs(m).some(function(x){ return x!==np&&pairRank(x)>1; })){ np.forRow=m.id; np.hidden=true; rowSync(m); saveStore(); renderCircles(); return; }   /* they may still be connected: this row stays as it is until the new link is confirmed */
+    np.cid=m.cid; if(rowPairs(m).some(function(x){ return x!==np&&pairRank(x)>1; })){ rowPairs(m).forEach(function(x){ if(x.linked) x.forRow=m.id; }); np.forRow=m.id; np.hidden=true; rowSync(m); saveStore(); renderCircles(); return; }   /* they may still be connected: this row stays as it is until the new link is confirmed */
     m.pairId=np.id; m.partnerUid=null; m.via='link'; rowSync(m); saveStore(); renderCircles(); }}); }
 async function addGuardian(){
  var he=currentLang==='he';
@@ -12630,7 +12630,7 @@ function toggleGhost(){ dykUsed('ghost');
  refreshMeMarker();
  /* take effect NOW: withdraw / restore my position for guardians and pause native tracking */
  try{ FB._presAt=0; fbPublishPresence(); }catch(e){}
- try{ if(SS.circleGhost){ if(window.nativeStopTracking) nativeStopTracking(); } else if(window.nativeStartTracking) nativeStartTracking(); }catch(e){}
+ try{ if(SS.circleGhost){ if(window.nativeStopTracking&&sosPhase!=='active') nativeStopTracking(); }   /* never in the middle of an SOS: it keeps sending where I am */ else if(window.nativeStartTracking) nativeStartTracking(); }catch(e){}
  toast(SS.circleGhost?(currentLang==='he'?' מצב רפאים פעיל - שיתוף הושהה':' Ghost mode on - sharing paused')
  :(currentLang==='he'?'שיתוף מיקום חודש':'Location sharing resumed'),SS.circleGhost?'pur':'grn');
  renderCircles();
@@ -16124,7 +16124,7 @@ function fbListenSOS(){
 function fbSosProcess(baselineOnly){
   (function(){
     var all={};
-    Object.keys(FB._sosPeer).forEach(function(puid){ var r=FB._sosPeer[puid].rec; if(r&&r.uid===puid){ if(!/^[A-Za-z0-9][\w-]{0,39}$/.test(r.id)||(all[r.id]&&all[r.id].uid!==puid)) r.id='u_'+puid; all[r.id]=r; } });
+    Object.keys(FB._sosPeer).forEach(function(puid){ var r=FB._sosPeer[puid].rec; if(r&&r.uid===puid){ if(typeof r.id!=='string'||!/^[A-Za-z0-9][\w-]{0,39}$/.test(r.id)||(all[r.id]&&all[r.id].uid!==puid)) r.id='u_'+puid; all[r.id]=r; } });
     FB._sosInit=FB._sosInit&&!baselineOnly;
     // marker cleanup (only when the map exists)
     if(MAP) Object.keys(fbSosMarkers).forEach(function(id){ if(!all[id]||all[id].resolved){ try{MAP.removeLayer(fbSosMarkers[id]);}catch(e){} delete fbSosMarkers[id]; } });
@@ -16681,7 +16681,7 @@ function pairAdopt(p){ try{ if(!p||!p.partnerUid) return; if(SS.unpair) delete S
   var old=(g.pairs||[]).filter(function(x){ return x!==p&&(x.partnerUid===p.partnerUid||(k&&x.initiator&&x.pending&&!x.linked&&!x.accName&&phKey(x.ph)===k&&sameName(x.name,p.name))); });   /* also my other unanswered invites to the same number */
   old.forEach(function(x){ if(x.pending&&!x.linked) inviteKill(x.token,p.partnerUid); }); var ids=old.map(function(x){ return x.id; }).concat(p.id);
   g.pairs=(g.pairs||[]).filter(function(x){ return old.indexOf(x)<0; }); p.half=false;
-  var M=SS.circleMembers||[], R=M.filter(function(m){ return ids.indexOf(m.pairId)>=0||m.partnerUid===p.partnerUid||rowPairs(m).indexOf(p)>=0; }), keep=R.filter(function(m){ return p.forRow&&m.id===p.forRow; })[0]||R.filter(function(m){ return m.partnerUid===p.partnerUid; })[0]||R[0]; if(!keep) return;
+  var M=SS.circleMembers||[], R=M.filter(function(m){ return ids.indexOf(m.pairId)>=0||(p.forRow&&m.id===p.forRow)||m.partnerUid===p.partnerUid||rowPairs(m).indexOf(p)>=0; }), keep=R.filter(function(m){ return p.forRow&&m.id===p.forRow; })[0]||R.filter(function(m){ return m.partnerUid===p.partnerUid; })[0]||R[0]; if(!keep) return;
   R.forEach(function(m){ if(!keep.name) keep.name=m.name; if(!keep.phoneCanon) keep.phoneCanon=m.phoneCanon; }); keep.pairId=p.id; keep.partnerUid=p.partnerUid; keep.registered=true; if(!keep.phoneCanon&&k) keep.phoneCanon=String(p.ph).replace(/\D/g,''); rowSync(keep);
   SS.circleMembers=M.filter(function(m){ return m===keep||R.indexOf(m)<0; });
 }catch(e){} }
@@ -16753,7 +16753,7 @@ function ensureMemberForPair(p, cid){
      05x resolve to the same person. */
   var _phKey=function(v){ var d=String(v||'').replace(/\D/g,''); return d.length>=9?d.slice(-9):''; };
   var _pk=_phKey(p.ph||p.phoneCanon);
-  var m=arr.find(function(x){ return x.pairId===p.id || (p.partnerUid && x.partnerUid===p.partnerUid)
+  var m=(p.forRow&&arr.find(function(x){ return x.id===p.forRow; }))||arr.find(function(x){ return x.pairId===p.id || (p.partnerUid && x.partnerUid===p.partnerUid)
                                  || (_pk && _phKey(x.phoneCanon||x.ph)===_pk && rowPairs(x).indexOf(p)>=0); });
   if(m){ if(cid) m.cid=cid; m.registered=true;
          /* the newest session is the live one - adopt its uid so alerts go to the device they actually use */
