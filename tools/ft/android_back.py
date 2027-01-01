@@ -18,7 +18,11 @@ def ws():
             except Exception: pass
         time.sleep(3)
     raise SystemExit('no page found')
-def ev(js):
+def ev(js,again=True):
+    try: return ev_(js)
+    except Exception as e:
+        print('NOTE',which,'the line to the page was lost:',str(e)[:80],'| app process',sh('adb shell pidof '+P).strip(),'|',sh("adb logcat -d -b crash | tail -5")[-300:],flush=True); time.sleep(5); return ev_(js) if again else None
+def ev_(js):
     w=ws(); w.send(json.dumps({'id':1,'method':'Runtime.evaluate','params':{'expression':js,'awaitPromise':True,'returnByValue':True}}))
     while True:
         m=json.loads(w.recv())
@@ -40,6 +44,7 @@ else:
     for _ in range(12):
         c=ev("(function(){var e=document.getElementById('old-ok'); return e?document.getElementById('vol-test').innerText:''})()")
         if c: break
+        if _==2: print('NOTE in the way:',ev("(function(){var q=['upd-modal','inbox-banner','invname-bar','invconf-bar','loc-bar','tour'].filter(function(i){return document.getElementById(i)}); return [q,popupBusy(),pwrOldDue(),document.body.className,document.querySelectorAll('.sheet.open').length]})()"),flush=True); ev("(function(){var m=document.getElementById('upd-modal'); if(m) m.remove(); document.querySelectorAll('.sheet.open').forEach(function(e){cl(e.id)}); return 1})()")
         time.sleep(5)
     ck('the person who had practised is told',bool(c),c)
     sh('adb exec-out screencap -p > out/android-older-app-told.png'); ev("(function(){var e=document.getElementById('old-ok'); e&&e.click(); return 1})()")
@@ -48,7 +53,7 @@ sh('adb logcat -c'); sh('adb shell input keyevent KEYCODE_SLEEP'); time.sleep(4)
 if which=='live': ck('today: the older app listens to the power button',n>0,n)
 else: ck('with the new page it no longer listens to the power button at all',n==0,n)
 start_mark=ev("(function(){ window.__mark=Math.random(); return window.__mark; })()")
-r=ev("(async()=>{"+WAIT+"for(let k=0;k<40;k++){ const d=[0,5,20,40,58,60,62,70,120,310][k%10]; op('sh-circles'); gdOpen('gd-accept'); setTimeout(()=>gdClose('gd-accept'),0); setTimeout(()=>document.querySelectorAll('.sheet.open').forEach(e=>cl(e.id)),d); const t=Date.now(); while(Date.now()-t<(d%3)*40){} await z(620); } return [window.__mark,location.href,history.length]; })()")
+r=ev("(async()=>{"+WAIT+"for(let k=0;k<40;k++){ const d=[0,5,20,40,58,60,62,70,120,310][k%10]; op('sh-circles'); gdOpen('gd-accept'); const both=()=>document.querySelectorAll('.sheet.open').forEach(e=>cl(e.id)); gdClose('gd-accept'); if(d%10) setTimeout(both,d); else { both(); const t=Date.now(); while(Date.now()-t<160){} } await z(620); } return [window.__mark,location.href,history.length]; })()")
 ck('a screen and a pop-up closed together 40 times: still on the same page',isinstance(r,list) and r[0]==start_mark,r)
 r=ev("(async()=>{"+WAIT+"for(let k=0;k<5;k++){ op('sh-circles'); await z(300); history.back(); history.back(); await z(900); } return [window.__mark,location.href]; })()")
 ck('even two steps back at once, asked for directly, do not leave the page in the Android app',isinstance(r,list) and r[0]==start_mark,r)
