@@ -33,13 +33,13 @@ def gone(sel): return "!document.querySelector('%s')"%sel
 async def sos_of(p): return '#smp-sos' if await p.evaluate("simpleOn()") else '#sos-btn'
 WHERE="""(s)=>{ var e=document.querySelector(s), r=e.getBoundingClientRect(), x=r.left+r.width/2, y=r.top+r.height/2, n=0, c=0, by=''; [[0,0],[-.3,0],[.3,0],[0,-.3],[0,.3]].forEach(function(d){ var t=document.elementFromPoint(x+d[0]*r.width,y+d[1]*r.height); n++; if(t&&(t===e||e.contains(t))) c++; else by=t?(t.id||t.className||t.tagName)+'':'outside'; }); return {free:c+'/'+n,by:by,top:Math.round(r.top),h:Math.round(r.height),H:innerHeight,card:(function(){var k=document.querySelector('#jp-pop .jp-card,#invconf-bar .jp-card,#gd-accept.on .jp-card'); if(!k) return null; var q=k.getBoundingClientRect(); return [Math.round(q.top),Math.round(q.bottom)];})()}; }"""
 async def t_reach(b):
-    """a real tap on SOS with the pop-up open"""
+    """a real tap on SOS with the pop-up open. Cancel is tapped after 0.4 s, as fast as a hand: 60 ms after the start the screen scrolls Cancel into view (also without a pop-up), and a tap in that very moment can land beside it"""
     async def one(nm,w,h,simple,kind):
         p=await app(b,(w,h),simple); tag='%s%s, %s'%(nm,' simple mode' if simple else '',kind)
         try:
             btn=await sos_of(p); base=await p.evaluate(WHERE,btn); ok,sel=await show(p,kind); w_=await p.evaluate(WHERE,btn); await p.screenshot(path=f"{OUT}/{L}-pop-{tag.replace(', ','-').replace(' ','_')}.png")
             inside=await p.evaluate("(function(){var c=document.querySelector('%s .jp-sos'); return !!(c&&c.offsetHeight>=44)})()"%sel); t0=time.time(); r=await tap(p,sel+' .jp-sos' if inside else btn) if ok else 'no pop-up'
-            s=await until(p,"sosPhase==='countdown'",3); dt=round(time.time()-t0,2); g=await until(p,gone(sel),2); c=await tap(p,'#sos-cd-cancel'); off=await until(p,"sosPhase==='idle'",4)
+            s=await until(p,"sosPhase==='countdown'",3); dt=round(time.time()-t0,2); g=await until(p,gone(sel),2); await p.wait_for_timeout(400); c=await tap(p,'#sos-cd-cancel'); off=await until(p,"sosPhase==='idle'",4)
             if base['free']!='5/5' and not inside: note(tag+': SOS is not wholly free even without a pop-up',base)
             ck(tag+': one real tap on SOS starts it, the pop-up is gone, Cancel works',ok and r=='ok' and s and g and c=='ok' and off,[ok,r,s,g,c,off,dt,w_,'own SOS button' if inside else ''])
             ck(tag+': the whole SOS button is free, or the card has one of its own',inside or w_['free']==base['free'],[w_,base])
