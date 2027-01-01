@@ -1,7 +1,16 @@
 """The test app's own part with two browsers, in three minutes: start, link, SOS, Stop, erase. (c) 2027 3Shamrocks Studio (Dave Markovich). All rights reserved."""
 import asyncio, json, os, sys
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..'))
+import ft_lib
 from ft_lib import *
+class TH(H):
+    def end_headers(s): s.send_header('Access-Control-Allow-Origin','*'); s.send_header('Access-Control-Allow-Headers','content-type,x-client-version,x-firebase-client,x-firebase-gmpid,authorization,x-firebase-appcheck,x-firebase-locale'); s.send_header('Access-Control-Allow-Private-Network','true'); super().end_headers()
+    def do_OPTIONS(s): s.send_response(204); s.end_headers()
+    def do_GET(s):
+        f=SDK+'/'+s.path.split('?')[0].split('/')[-1]
+        if s.path.startswith('/sdk/') and os.path.exists(f): return s.out(open(f,'rb').read(),'text/css' if f.endswith('.css') else 'text/javascript')
+        http.server.SimpleHTTPRequestHandler.do_GET(s)
+import http.server; ft_lib.H=TH
 LINE="((document.getElementById('pt-line')||{}).textContent||'')"; U='http://localhost:8870/index.html'
 async def phone1(b,role):
     c=await b.new_context(viewport={'width':390,'height':844},locale='he-IL',timezone_id='Asia/Jerusalem',has_touch=True,service_workers='block',permissions=['geolocation'],geolocation={'latitude':31.92,'longitude':35.017,'accuracy':12}); await c.add_init_script("Object.defineProperty(Navigator.prototype,'webdriver',{get:function(){return false;}});"); p=await c.new_page(); p.errs=[]; p.log=[]; p.on('pageerror',lambda e:p.errs.append(str(e)[:200])); p.on('framenavigated',lambda f:p.log.append(f.url[-40:])); await p.goto(U,wait_until='domcontentloaded'); await p.click('#pt-'+role); await ready(p); return p
