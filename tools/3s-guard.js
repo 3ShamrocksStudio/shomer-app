@@ -66,8 +66,9 @@ if (base) {
 if (base && !process.argv.includes('--draft') && sh('git diff --name-only ' + base + ' HEAD').split('\n').some(f => f === 'shomer.html' || f === 'database.rules.json')) {
   let P = {}; try { P = JSON.parse(read('tools/ft/link-pass.json')); } catch (e) {}
   // going back in an emergency: the app file is a version that was already live, only its number is new
+  const seen = {};   // only the last state of each version was live, not the steps on the way to it
   const bare = t => t.replace(/var APP_VER='v\d+'/, ''), cur = bare(app);
-  const back = !sh('git diff --name-only origin/main HEAD -- database.rules.json').trim() && sh("git log -n 8 --format=%H origin/main -- shomer.html").split('\n').filter(Boolean).some(c => { try { return bare(cp.execSync('git show ' + c + ':shomer.html', { cwd: ROOT, maxBuffer: 1 << 26 }).toString()) === cur; } catch (e) { return false; } });
+  const back = !sh('git diff --name-only origin/main HEAD -- database.rules.json').trim() && sh("git log -n 80 --format=%H origin/main -- shomer.html").split('\n').filter(Boolean).some(c => { try { const t = cp.execSync('git show ' + c + ':shomer.html', { cwd: ROOT, maxBuffer: 1 << 26 }).toString(), v = (t.match(/var APP_VER='(v\d+)'/) || [])[1]; if (seen[v]) return false; seen[v] = 1; return bare(t) === cur; } catch (e) { return false; } });
   const N = linkPrint(); if (back) warn('link-checks', 'going back to a version that was live before'); else if (P.app !== N.app || P.rules !== N.rules) fail('link-checks', 'the two-phone link checks have not passed for this app file: push it to release/<version> and wait for "Links gate"');
 }
 // 6. Web layer never ahead of native: features for a newer app must be gated on what the app reports.
