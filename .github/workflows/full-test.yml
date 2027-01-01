@@ -28,7 +28,7 @@ jobs:
           for f in app auth; do curl -sSfO https://www.gstatic.com/firebasejs/10.12.2/firebase-$f-compat.js; done
           curl -sSfo axe.min.js https://cdn.jsdelivr.net/npm/axe-core@4.14.1/axe.min.js
           for f in js css; do curl -sSfO https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.$f; done
-          (cd "$GITHUB_WORKSPACE/_live" && { [ ! -s ../tools/ft/next-tests.patch ] || git apply ../tools/ft/next-tests.patch; })
+          (cd "$GITHUB_WORKSPACE/_live" && { [ "${{ matrix.src }}" = joinedrel ] || [ ! -s ../tools/ft/next-tests.patch ] || git apply ../tools/ft/next-tests.patch; })
           if [ "${{ matrix.src }}" = next ]; then (cd "$GITHUB_WORKSPACE/_live" && git apply ../tools/ft/next-app.patch && git apply ../tools/ft/next-board.patch && git diff --stat && git show HEAD:shomer.html > shomer-old.html); fi
           if [ "${{ matrix.src }}" = joined ]; then (cd "$GITHUB_WORKSPACE/_live" && git apply ../tools/ft/next-app.patch && git apply ../tools/ft/joined-extra.patch && git diff --stat); fi
           cd "$GITHUB_WORKSPACE"; bash .github/demo/netwall.sh on; bash .github/demo/netwall.sh check
@@ -73,7 +73,7 @@ jobs:
     timeout-minutes: 45
     strategy:
       fail-fast: false
-      matrix: { lang: [he, en, ar], dev: [iphone, android], src: [next], n: [1] }
+      matrix: { lang: [he, en, ar], dev: [iphone, android], src: [joinedrel], n: [1] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
