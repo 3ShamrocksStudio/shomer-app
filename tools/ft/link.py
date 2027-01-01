@@ -208,6 +208,27 @@ async def t_back_once(b):
         if 'shomer.html' not in S.url: bad.append([k,d,S.url]); await S.goto(U+'shomer.html',wait_until='domcontentloaded'); await ready(S)
     ck('40 times a screen and a pop-up closed together: still in the app',not bad,bad[:6]); await S.evaluate("op('sh-circles');gdOpen('gd-accept')"); await S.wait_for_timeout(300); await S.evaluate("gdClose('gd-accept');cl('sh-circles');var t=Date.now();while(Date.now()-t<160){};window._sosLastFire=0;sosNativeCdOK=function(){return false};triggerSOS('manual')"); on=await until(S,"sosPhase==='active'",15); ck('an SOS at that very moment goes out and reaches the SHOMER',bool(on) and bool(await until(D,card('Son'),14)) and 'shomer.html' in S.url,S.url)
     await tap(S,'.strobe-stop'); await until(S,"sosPhase==='idle'",8); await S.wait_for_timeout(1500); await S.evaluate("document.querySelectorAll('.sheet.open').forEach(function(e){cl(e.id)})"); await S.wait_for_timeout(800); await S.evaluate("op('sh-circles')"); await S.wait_for_timeout(300); await S.evaluate("cl('sh-circles');setTimeout(function(){op('sh-set')},302)"); await S.wait_for_timeout(1500); o=await S.evaluate("!!document.querySelector('#sh-set.open')"); await S.evaluate("history.back()"); await S.wait_for_timeout(900); ck('Back still closes the open screen and does not leave',o and not await S.evaluate("!!document.querySelector('.sheet.open')") and 'shomer.html' in S.url,[o,S.url]); await close(D,S)
+async def t_back_in_countdown(b):
+    """in a browser, Back is pressed while an SOS counts down: the page must stay, the SOS must go out, and only Cancel cancels"""
+    D,S,i=await couple(b); st_=await S.evaluate("localStorage.getItem('shomer_state_v1')"); await S.context.close()
+    async def open_():
+        p=await phone(b,L,me='Son',state=json.loads(st_),init=OK,geo=('ok',31.905,35.012,0),url=U+'terms.html'); await p.goto(U+'shomer.html',wait_until='domcontentloaded'); await ready(p); await p.evaluate("window._sosLastFire=0;sosNativeCdOK=function(){return false}"); return p
+    here=lambda p:'shomer.html' in p.url
+    async def back(p,n=1):
+        for _ in range(n):
+            try: await p.go_back(wait_until='commit',timeout=1500)
+            except Exception: pass
+            await p.wait_for_timeout(250)
+    for name,n,js in (('once',1,"triggerSOS('manual')"),('three times',3,"triggerSOS('manual')"),('once, with a screen open before',1,"op('sh-set');cl('sh-set');triggerSOS('manual')"),('once, in the countdown the timer starts',1,"dmsActive=true;triggerSOS('dms')")):
+        S=await open_(); await S.evaluate(js); await until(S,"sosPhase==='countdown'",5); await S.wait_for_timeout(900); await back(S,n); on=here(S) and bool(await until(S,"typeof sosPhase!=='undefined'&&sosPhase==='active'",16)); got=bool(await until(D,card('Son'),14)) if on else False; ck('Back pressed %s during the countdown: still here, and the SOS reaches the SHOMER'%name,on and got,[S.url,on,got])
+        if on:
+            await back(S); ck('Back during the SOS (%s): still here and still on'%name,here(S) and await S.evaluate("sosPhase==='active'"),S.url)
+            await S.evaluate("op('sh-set')"); await S.wait_for_timeout(400); await back(S); ck('a screen opened during the SOS (%s): Back closes it, the SOS stays on'%name,here(S) and await S.evaluate("sosPhase==='active'&&!document.querySelector('.sheet.open')"),S.url)
+            await tap(S,'.strobe-stop'); await until(S,"sosPhase==='idle'",8); await S.wait_for_timeout(1500); await S.evaluate("document.querySelectorAll('#sos-resolve').forEach(function(e){e.classList.remove('on')});document.querySelectorAll('.sheet.open').forEach(function(e){cl(e.id)})"); await S.wait_for_timeout(700)
+            await back(S,4); ck('after the SOS (%s) Back leaves as always, nobody is held here'%name,not here(S),S.url)
+        await S.context.close(); db('sos/'+uid('Son'),'DELETE'); await D.wait_for_timeout(1200)
+    S=await open_(); await S.evaluate("triggerSOS('manual')"); await S.wait_for_timeout(700); await back(S); await tap(S,'#sos-cd-cancel') if here(S) else None; x=here(S) and bool(await until(S,"sosPhase==='idle'",4)); await S.wait_for_timeout(4500); ck('Cancel after Back still cancels, and nobody is told',x and not db('sos/'+uid('Son')),[S.url,x])
+    await S.evaluate("op('sh-set')") if here(S) else None; await S.wait_for_timeout(400); await back(S); ck('and Back still closes an open screen afterwards',here(S) and not await S.evaluate("!!document.querySelector('.sheet.open')"),S.url); await close(D,S)
 async def t_update_or_sos(b):
     """the app starts updating itself, and right then an SOS begins: the page must stay and the SOS must go out. Before the page change is asked for, and while the new page is on its way"""
     for when,delay,slow in (('while the update is being prepared',0,0),('while the new page is on its way',1500,1)):
@@ -237,6 +258,14 @@ async def t_real_during_practice(b):
         for phase in ('countdown','active'):
             D,S,i=await couple(b); await S.evaluate("window._sosLastFire=0;practiceSOS()"); await until(S,"sosPhase==='%s'"%phase,16); none=not db('sos/'+uid('Son')); r=await S.evaluate("window.__shomerNativeSOS('%s')"%src); on=await until(S,"sosPhase==='active'&&!window._sosPractice",16); got=bool(await until(D,card('Son'),14)); d=db('sos/'+uid('Son')) or {}
             w=await S.evaluate("document.getElementById('toasts').innerText"); ck('and nothing on the screen says it is only a test',T('שום דבר לא שותף','Nothing shared','لم يُشارَك') not in w and T('התרגול הסתיים','Practice done','انتهى التمرين') not in w,w); ck('practice %s, then a real SOS (%s): it goes out, with the place'%(phase,src),none and r=='ok' and bool(on) and got and d.get('resolved') is not True and abs((d.get('lat') or 0)-31.905)<.002,[none,r,on,got,d]); await tap(S,'.strobe-stop'); await until(S,"sosPhase==='idle'",8); await S.evaluate("document.querySelectorAll('#sos-resolve').forEach(function(e){e.classList.remove('on')})"); await S.wait_for_timeout(1500); db('sos/'+uid('Son'),'DELETE'); await S.evaluate("window._sosLastFire=0;practiceSOS()"); await until(S,"sosPhase==='active'",16); await S.wait_for_timeout(2500); ck('a practice alone still tells nobody',not db('sos/'+uid('Son')) and await S.evaluate("window._sosPractice===true")); await close(D,S)
+async def t_timer_during_practice(b):
+    """a practice SOS is running and the timer runs out, the safety call fails, or a missed check-in is answered with SOS: the real one must go out"""
+    for src,js,quiet in (('the timer',"SS.dms=SS.dms||{};dmsActive=true;dmsWarning=true;dmsIv=30;SS.dms.active=true;SS.dms.deadline=Date.now()-1000;dmsTick()",0),('the safety call',"silentSOS('duress')",1),('a missed check-in',"guardianActivateForUser()",0)):
+        for phase in ('countdown','active'):
+            D,S,i=await couple(b); await S.evaluate("window._sosLastFire=0;practiceSOS()"); await until(S,"sosPhase==='%s'"%phase,16); none=not db('sos/'+uid('Son')); await S.evaluate(CATCH); await S.evaluate(js); w0=await S.evaluate("document.getElementById('toasts').innerText")
+            on=await until(S,"sosPhase==='active'&&!window._sosPractice",18); got=bool(await until(D,card('Son'),14)); d=db('sos/'+uid('Son')) or {}; ck('practice %s, then a real SOS from %s: it goes out, with the place'%(phase,src),none and bool(on) and got and d.get('resolved') is not True and abs((d.get('lat') or 0)-31.905)<.002,[none,on,got,d])
+            if quiet: q=await S.evaluate("[window._sosSilent===true,document.getElementById('sos-strip').classList.contains('on'),!!document.querySelector('#sos-cd.on,#sos-pre.on'),document.getElementById('toasts').innerText]"); ck('and a silent SOS stays silent: nothing on the screen gives it away (%s)'%phase,q[0] and not q[1] and not q[2] and 'SOS' not in q[3]+w0,[q,w0])
+            await close(D,S)
 async def t_emergency_card(b):
     """the emergency numbers card is in the person's own language"""
     p=await new(b,'Dad','972500000111'); await p.evaluate("op('sh-emergency')" if await p.evaluate("!!document.getElementById('sh-emergency')") else "document.querySelector('.lock-card').closest('.sheet')&&op(document.querySelector('.lock-card').closest('.sheet').id)"); await p.wait_for_timeout(600); t=await p.evaluate("document.querySelector('.lock-card .lc-b').innerText"); ck('the lock-screen help is in this language',T('לחץ/י והחזק/י','press and hold','اضغط مع الاستمرار') in t and T('ואז ניעור','then shake','ثم هزّ') in t,t[:160]); await close(p)
