@@ -1,5 +1,5 @@
 diff --git a/shomer.html b/shomer.html
-index e15ccb1..18fa089 100644
+index e15ccb1..8e41f39 100644
 --- a/shomer.html
 +++ b/shomer.html
 @@ -297,6 +297,7 @@ input[type=range]:focus::-webkit-slider-thumb{box-shadow:0 0 0 4px rgba(224,168,
@@ -23,6 +23,15 @@ index e15ccb1..18fa089 100644
   Emergency SOS מחייג אוטומטית לשירותי החירום המקומיים.
   </div>
   </div>
+@@ -3772,7 +3773,7 @@ const AR={
+  '102 - Fire & Rescue':'102 - الإطفاء والإنقاذ'/*SAFETY*/,'Fire / rescue':'حريق / إنقاذ'/*SAFETY*/,
+  '1201 - ERAN':'1201 - عيران'/*SAFETY*/,'Emotional first aid - anonymous':'إسعاف نفسي أولي - مجهول الهوية'/*SAFETY*/,
+  'SOS from the lock screen - no need to open the app':'استغاثة من شاشة القفل - دون فتح التطبيق'/*SAFETY*/,
+- '<strong>iPhone:</strong> press and hold the side button together with a volume button → Emergency SOS. (Or 5 rapid presses of the side button, if enabled in Settings.)<br><strong>Android:</strong> press the power button 5× → Emergency SOS.<br><strong>SH✡MER on Android, phone in a pocket:</strong> one short press on the power button (not a long press), then shake hard until the countdown starts. You always get 10 seconds to cancel.<br>Emergency SOS dials your local emergency services automatically.':'<strong>آيفون:</strong> اضغط مع الاستمرار على الزر الجانبي مع زر الصوت ← استغاثة طارئة. (أو 5 ضغطات سريعة على الزر الجانبي إن فُعّلت في الإعدادات.)<br><strong>أندرويد:</strong> اضغط زر التشغيل 5 مرات ← استغاثة طارئة.<br><strong>SH✡MER على أندرويد، الهاتف في الجيب:</strong> ضغطة واحدة قصيرة على زر التشغيل (ليست ضغطة مطوّلة)، ثم هزّ قوي حتى يبدأ العدّ. لديك دائمًا 10 ثوانٍ للإلغاء.<br>تطلب استغاثة الطوارئ خدمات الطوارئ المحلية تلقائيًا.'/*SAFETY*/,
++ '<strong>iPhone:</strong> press and hold the side button together with a volume button → Emergency SOS. (Or 5 rapid presses of the side button, if enabled in Settings.)<br><strong>Android:</strong> press the power button 5× → Emergency SOS.<br><span class=\'pwr-line\'><strong>SH✡MER on Android, phone in a pocket:</strong> one short press on the power button (not a long press), then shake hard until the countdown starts. You always get 10 seconds to cancel.<br></span>Emergency SOS dials your local emergency services automatically.':'<strong>آيفون:</strong> اضغط مع الاستمرار على الزر الجانبي مع زر الصوت ← استغاثة طارئة. (أو 5 ضغطات سريعة على الزر الجانبي إن فُعّلت في الإعدادات.)<br><strong>أندرويد:</strong> اضغط زر التشغيل 5 مرات ← استغاثة طارئة.<br><span class=\'pwr-line\'><strong>SH✡MER على أندرويد، الهاتف في الجيب:</strong> ضغطة واحدة قصيرة على زر التشغيل (ليست ضغطة مطوّلة)، ثم هزّ قوي حتى يبدأ العدّ. لديك دائمًا 10 ثوانٍ للإلغاء.<br></span>تطلب استغاثة الطوارئ خدمات الطوارئ المحلية تلقائيًا.'/*SAFETY*/,
+  // ── Settings long-tail (deep labels) ──
+  'Dead Man\'s Switch':'مفتاح الأمان الميت',
+  'Show a live route + distance when responding to an SOS. For verified responders/SHOMERs - not a replacement for 100/101/102.':'أظهر مساراً مباشراً + المسافة عند الاستجابة لنداء استغاثة. للمستجيبين/الحُرّاس المُوثَّقين - وليس بديلاً عن 100/101/102.'/*SAFETY*/,
 @@ -4772,7 +4773,7 @@ function volSosReflect(){
  /* v454: rows whose feature the installed app cannot run say so, and a tap opens the update card */
  function shellRows(){
@@ -41,7 +50,17 @@ index e15ccb1..18fa089 100644
  function toggleLockSos(){ toggleLockOpt('lockSos',
    ['כפתור SOS במסך הנעילה פעיל','زرّ SOS على شاشة القفل مفعّل','SOS button on the lock screen is on'],
    ['כפתור SOS במסך הנעילה כבוי','زرّ SOS على شاشة القفل متوقف','SOS button on the lock screen is off']); }
-@@ -4922,18 +4923,40 @@ var PWR_PASSES=3;
+@@ -4839,7 +4840,8 @@ function lockSosFired(){ try{
+   var refuse=function(){ try{ var p=shomerNativePlugin(); if(p && p.cancelPreAlarm) p.cancelPreAlarm(); }catch(_){} return 'ok'; };
+   if(typeof SS==='undefined' || !SS) return 'wait';
+   if(!SS.onboarded) return refuse();
+-  if(!(lockSosWanted() || shakeRevealWanted() || volSosWanted() || pwrWanted())) return refuse();   /* v459: the volume buttons open the same native countdown */
++  /* v487: no look at the switches here. The siren already sounds, and the quick tile opens the same countdown with every switch off:
++     a countdown that ran to its end and was not cancelled is a call for help. */
+   if(typeof sosPhase!=='undefined' && sosPhase!=='idle') return 'ok';
+   var now=Date.now(); if(now-(window._shakeFiredAt||0)<(SOS_PRE_S*1000+2000)) return 'ok';
+   if(typeof triggerSOS!=='function') return 'wait';
+@@ -4922,18 +4924,43 @@ var PWR_PASSES=3;
     pwrAsked = the user did not switch it off, pwrWanted = it is really on. Nobody loses it quietly: people who had it on
     without ever practising get the practice card on their next visit, also if they had put it off. */
  function pwrAsked(){ try{ return !!(SS && SS.onboarded && !(SS.pwrShake && SS.pwrShake.enabled===false)); }catch(e){ return false; } }
@@ -49,21 +68,24 @@ index e15ccb1..18fa089 100644
 +/* v487: the app's own part before 470 (Google Play 1.0.209 too) could take a phone that leaves the ear after a call for a power press, and then a
 +   toss on the bed for the shake. Until that phone has the newer app, power + shake and the banner after a hard shake stay off there. */
 +var PWR_NAT_MIN=470;
-+function pwrOld(){ var v=window._volNativeVer||(typeof SS!=='undefined'&&SS&&SS.natVer)||0; return v>0&&v<PWR_NAT_MIN; }
++/* not answered yet counts as old: the first thing an old app hears must already be "off" */
++function pwrOld(){ var v=window._volNativeVer||(typeof SS!=='undefined'&&SS&&SS.natVer)||0; return v>0?v<PWR_NAT_MIN:!!shomerNativePlugin(); }
 +/* one line on why, the same wherever it is said */
 +function pwrOldWhy(){ return lsT('כבוי עד העדכון הבא של האפליקציה: בגרסה הזו SOS עלול להתחיל בטעות אחרי שיחת טלפון.','متوقف حتى التحديث القادم للتطبيق: في هذا الإصدار قد يبدأ SOS بالخطأ بعد مكالمة هاتفية.','Off until the next app update: on this version an SOS could start by mistake after a phone call.'); }
 +function pwrOldSeen(){ return !!window._pwrHas && pwrOld(); }
 +/* once, to those who had practised it and may be counting on it */
 +function pwrOldDue(){ var t=trnState(); return pwrOldSeen() && !!t.pass && pwrAsked() && !t.oldTold; }
++/* never takes the session's single tip slot, and no tip can crowd it out. Simple mode says it in its own line instead. */
++var _pwrOldQ=false;
++function pwrOldMaybe(){ if(_pwrOldQ || !pwrOldDue()) return; _pwrOldQ=true; setTimeout(function(){ popupWhenClear(pwrOldOpen,4000,400); },4000); }
 +function pwrOldOpen(){
-+  if(!pwrOldDue()) return false;
++  if(!pwrOldDue() || document.body.classList.contains('simple-on') || document.querySelector('.shk-test')){ _pwrOldQ=false; return false; }
 +  var d=trnCard(lsT('כפתור הפעלה + ניעור כבוי כרגע','زر التشغيل + الهزّ متوقف حاليًا','Power + shake is off for now'),
 +    '<p>'+lsT('בגרסת האפליקציה שלכם SOS עלול להתחיל בטעות אחרי שיחת טלפון, אז כיבינו את זה עד העדכון הבא.','في إصدار التطبيق لديكم قد يبدأ SOS بالخطأ بعد مكالمة هاتفية، لذلك أوقفناه حتى التحديث القادم.','On your version of the app an SOS could start by mistake after a phone call, so we turned it off until the next update.')+'</p>'
 +    +'<p>'+lsT('צריכים עזרה? הקישו SOS באפליקציה','تحتاجون مساعدة؟ انقروا SOS في التطبيق','Need help? Tap SOS in the app')+(lockSosWanted()?lsT(', או "צריכים עזרה? הקישו כאן" במסך הנעילה',' أو "تحتاجون مساعدة؟ انقروا هنا" على شاشة القفل',', or "Need help? Tap here" on the lock screen'):'')+'.</p>'
 +    +trnBtn('old-ok','shk-done',lsT('הבנתי','فهمت','Got it')));
 +  if(!d) return false;
-+  trnState().oldTold=Date.now(); trnSave();
-+  document.getElementById('old-ok').onclick=function(){ volTestClose(); };
++  document.getElementById('old-ok').onclick=function(){ trnState().oldTold=Date.now(); trnSave(); volTestClose(); };
 +  return true;
 +}
 +function pwrWanted(){ try{ return pwrAsked() && !pwrOld() && !!(SS.trn && SS.trn.pass); }catch(e){ return false; } }
@@ -72,7 +94,7 @@ index e15ccb1..18fa089 100644
  function pwrReflect(){
    var row=document.getElementById('pwr-row'), how=document.getElementById('pwr-how'), tg=document.getElementById('pwr-tog'), on=pwrWanted();
 -  if(row) row.hidden=!window._pwrOK; if(how) how.hidden=!window._pwrOK; try{ trnRows(); }catch(e){}
-+  var old=pwrOldSeen(), has=!!window._pwrOK||old; document.body.classList.toggle('pwr-old',old);
++  var old=pwrOldSeen(), has=!!window._pwrOK||old; document.body.classList.toggle('pwr-old',pwrOld());
 +  if(row) row.hidden=!has; if(how) how.hidden=!has; try{ trnRows(); }catch(e){}
 +  if(tg) tg.style.display=old?'none':'';
    if(tg){ tg.classList.toggle('on',on); tg.setAttribute('aria-checked',on?'true':'false'); }
@@ -86,16 +108,16 @@ index e15ccb1..18fa089 100644
  }
  function togglePwr(){ SS.pwrShake=SS.pwrShake||{}; var toOn=!pwrWanted(); SS.pwrShake.enabled=toOn; saveStore();
    if(toOn && !trnState().pass){ pwrReflect(); trnFromSettings(); return; }   /* 1229: practice first; passing it turns this on */
-@@ -5099,7 +5122,7 @@ function trnRemindOpen(){
+@@ -5099,7 +5126,7 @@ function trnRemindOpen(){
  function trnHelpMaybe(){ try{ if(SS && SS.onboarded && trnHelpDue()) popupSchedule('trn-help',1,trnHelpOpen); }catch(e){} }
  function trnMaybe(){ try{
    if(!(SS && SS.onboarded) || drillShabbatNow()) return;
 -  trnHelpMaybe();
-+  trnHelpMaybe(); if(pwrOldDue()) popupSchedule('pwr-old',0,pwrOldOpen);
++  trnHelpMaybe(); pwrOldMaybe();
    if(trnDue() && !drillSuppressed()) popupSchedule('trn-again',4,trnRemindOpen);
  }catch(e){} }
  function trnRows(){ var r=document.getElementById('trn-row'); if(r) r.hidden=!(window._pwrOK && pwrAsked());
-@@ -5182,9 +5205,9 @@ function volWantNow(){ try{ var live=(typeof sosPhase!=='undefined' && sosPhase!
+@@ -5182,9 +5209,9 @@ function volWantNow(){ try{ var live=(typeof sosPhase!=='undefined' && sosPhase!
  try{ document.addEventListener('visibilitychange',function(){ try{ volSosSync(); }catch(e){} }); }catch(e){}
  function volSosSync(){ try{ var p=shomerNativePlugin(); if(!p || !p.setVolSosConfig){ try{ volSosReflect(); shellBannerMaybe(); }catch(_){} return; }
    var L=(currentLang==='he'||currentLang==='ar')?currentLang:'en'; window._volLangSent=currentLang;
@@ -103,11 +125,11 @@ index e15ccb1..18fa089 100644
 +  var want=volWantNow(), pwrSent=pwrWanted(), revSent=shakeRevealWanted();   /* v461-h1: volume route only while SH✡MER is on screen */
    var r=p.setVolSosConfig({enabled:want, test:!!window._volTest && volReady(), lock:lockSosWanted(), reveal:shakeRevealWanted(), lang:L, cd:lockCdS(), pwr:pwrWanted(), pwrTest:window._trnInit?undefined:false}); window._trnInit=1;   /* v461: + power + shake. The practice flag goes only through trnNative(): sending it here zeroed the count on every unlock */   /* v454: + lock, reveal, lang, countdown */
 -  if(r && r.then) r.then(function(v){ try{ window._volNotif=(v && typeof v.notif==='boolean')?v.notif:undefined; window._volNativeVer=(v && v.version)||0; window._tileOK=!!(v && v.tile); window._tileAsk=!!(v && v.tileAsk); window._samsung=!!(v && v.samsung); window._pwrOK=!!(v && v.pwr); try{ trnCancels(v && v.cancels); }catch(_){} window._fsiOK=!!(v && (v.fsi===true || (v.version||0)>=462)); window._fsiAllowed=(v && typeof v.fsiAllowed==='boolean')?v.fsiAllowed:undefined; try{ lsRowsReflect(); pwrReflect(); fsiReflect(); }catch(_){} vpPermShow(); try{ lockSubText(); volSosReflect(); shellBannerMaybe(); a11yRefresh(); }catch(_){}
-+  if(r && r.then) r.then(function(v){ try{ window._volNotif=(v && typeof v.notif==='boolean')?v.notif:undefined; window._volNativeVer=(v && v.version)||0; if(window._volNativeVer && SS.natVer!==window._volNativeVer){ var _w0=pwrSent+'|'+revSent; SS.natVer=window._volNativeVer; saveStore(); if(_w0!==pwrWanted()+'|'+shakeRevealWanted()) setTimeout(volSosSync,0); } window._tileOK=!!(v && v.tile); window._tileAsk=!!(v && v.tileAsk); window._samsung=!!(v && v.samsung); window._pwrHas=!!(v && v.pwr); window._pwrOK=window._pwrHas && !pwrOld(); if(pwrOldDue()) popupSchedule('pwr-old',0,pwrOldOpen); try{ trnCancels(v && v.cancels); }catch(_){} window._fsiOK=!!(v && (v.fsi===true || (v.version||0)>=462)); window._fsiAllowed=(v && typeof v.fsiAllowed==='boolean')?v.fsiAllowed:undefined; try{ lsRowsReflect(); pwrReflect(); fsiReflect(); }catch(_){} vpPermShow(); try{ lockSubText(); volSosReflect(); shellBannerMaybe(); a11yRefresh(); }catch(_){}
++  if(r && r.then) r.then(function(v){ try{ window._volNotif=(v && typeof v.notif==='boolean')?v.notif:undefined; window._volNativeVer=(v && v.version)||0; if(window._volNativeVer && SS.natVer!==window._volNativeVer){ var _w0=pwrSent+'|'+revSent; SS.natVer=window._volNativeVer; saveStore(); if(_w0!==pwrWanted()+'|'+shakeRevealWanted()) setTimeout(volSosSync,0); } window._tileOK=!!(v && v.tile); window._tileAsk=!!(v && v.tileAsk); window._samsung=!!(v && v.samsung); window._pwrHas=!!(v && v.pwr); window._pwrOK=window._pwrHas && !pwrOld(); pwrOldMaybe(); try{ trnCancels(v && v.cancels); }catch(_){} window._fsiOK=!!(v && (v.fsi===true || (v.version||0)>=462)); window._fsiAllowed=(v && typeof v.fsiAllowed==='boolean')?v.fsiAllowed:undefined; try{ lsRowsReflect(); pwrReflect(); fsiReflect(); }catch(_){} vpPermShow(); try{ lockSubText(); volSosReflect(); shellBannerMaybe(); a11yRefresh(); }catch(_){}
      if(volWantNow()!==want) volSosSync();   /* hotfix: a safe build (457+) gets its switch back on the answer */
      if(window._volNativeVer>=454 && (lockStepNeeded() || a11yStepNeeded() || fsiStepNeeded())) volPracticeMaybe(); }catch(e){} }).catch(function(){});   /* v454: the version is known only now */
  }catch(e){} }
-@@ -5264,9 +5287,9 @@ function volPracticeMaybe(){
+@@ -5264,9 +5291,9 @@ function volPracticeMaybe(){
  var VP_SAY={he:'כדי להזעיק עזרה, לחצו על שני כפתורי העוצמה, שוב ושוב.',
              en:'To call for help, press both volume buttons, again and again.',
              ar:'لطلب المساعدة، اضغطوا على زرّي الصوت كليهما، مرة بعد مرة.'};
@@ -120,7 +142,7 @@ index e15ccb1..18fa089 100644
  function vpSay(M){ try{
    var L=(currentLang==='he'||currentLang==='ar')?currentLang:'en', t=(M&&M[L])||VP_SAY[L], p=shomerNativePlugin();
    if(p && p.speak){ var r=p.speak({text:t, lang:L}); if(r && r.catch) r.catch(function(){}); return; }
-@@ -5374,7 +5397,7 @@ function lockStepOpen(){
+@@ -5374,7 +5401,7 @@ function lockStepOpen(){
      +'<p class="vol-tip-s">'+(he?'הקישו SOS במסך הנעילה':ar?'انقروا SOS على شاشة القفل':'Tap SOS on the lock screen')+'</p>'
      +VP_LOCK_ANIM.replace('%CANCEL%', he?'ביטול':ar?'إلغاء':'Cancel')
      +'<button type="button" class="vp-say" id="vp-say">'+VP_IC_SPK+'<span>'+(he?'השמעה חוזרת':ar?'إعادة الاستماع':'Play again')+'</span></button>'
@@ -129,7 +151,28 @@ index e15ccb1..18fa089 100644
      +'<div class="vp-perm" id="vp-perm" hidden><p>'+(he?'בלי הרשאת התראות כפתור ה-SOS לא יופיע במסך הנעילה.':ar?'بدون إذن الإشعارات لن يظهر زرّ SOS على شاشة القفل.':'Without notification permission the SOS button cannot appear on the lock screen.')+'</p>'
      +'<button type="button" id="vp-perm-btn">'+(he?'אישור התראות':ar?'السماح بالإشعارات':'Allow notifications')+'</button></div>'
      +'<button type="button" class="shk-done" id="vol-done">'+(he?'הבנתי':ar?'فهمت':'Got it')+'</button>';
-@@ -10087,7 +10110,7 @@ function howtoRender(){
+@@ -9857,7 +9884,10 @@ function founderPaint(){
+ var _shPopSkip=false;
+ function shHistPush(){ try{ if(!(history.state&&history.state.shSheet)) history.pushState({shSheet:1},''); }catch(e){} }
+ var _SH_LAYERS='.sheet.open, .ff-pick.on, #rep-sheet';   /* v293: phone Back also closes pop-up windows, not only full screens */
+-function shHistDrop(){ try{ if(history.state&&history.state.shSheet&&!document.querySelector(_SH_LAYERS)){ _shPopSkip=true; history.back(); } }catch(e){} }
++/* v487: the browser goes back a moment later, and until then our entry still looks like the current one. A sheet and a pop-up closed together went
++   back twice, out of SH✡MER to the page before it, and an SOS starting just then was lost. One step at a time. */
++var _shPopAt=0;
++function shHistDrop(){ try{ if(_shPopSkip && Date.now()-_shPopAt<5000) return; if(history.state&&history.state.shSheet&&!document.querySelector(_SH_LAYERS)){ _shPopSkip=true; _shPopAt=Date.now(); history.back(); } }catch(e){} }
+ /* v415: Android Back, handled explicitly. Close whatever is open; when nothing is, leave the
+    app the way every other Android app does rather than silently swallowing the press. */
+ try{
+@@ -9881,7 +9911,7 @@ try{
+   }
+ }catch(e){}
+ try{ window.addEventListener('popstate',function(){
+-  if(_shPopSkip){ _shPopSkip=false; return; }
++  if(_shPopSkip){ _shPopSkip=false; try{ if(document.querySelector(_SH_LAYERS)) shHistPush(); }catch(e){} return; }   /* something opened meanwhile: Back must close it */
+   try{
+     var r=document.getElementById('rep-sheet'), f=document.querySelector('.ff-pick.on'), o=document.querySelector('.sheet.open');
+     if(r){ r.remove(); }
+@@ -10087,7 +10117,7 @@ function howtoRender(){
   var L=currentLang==='ar'?'ar':currentLang==='en'?'en':'he';
   var b=document.getElementById('howto-body'); if(!b) return;
   var h='';
@@ -138,7 +181,7 @@ index e15ccb1..18fa089 100644
     h+='<div class="lc-b" style="display:flex;gap:12px;align-items:flex-start">'
       +'<div class="sr-ic" style="flex:0 0 auto"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true">'+(HOWTO_IC[c.ic]||'')+'</svg></div>'
       +'<div><div style="font-weight:700;margin-bottom:4px">'+t[0]+'</div><div>'+t[1]+'</div></div></div>';
-@@ -14383,7 +14406,7 @@ function gdApplyI18n(){
+@@ -14383,7 +14413,7 @@ function gdApplyI18n(){
   setText('gd-enter-help',he?'הדבק/י קישור הזמנה או קוד שקיבלת.':arTr('Paste an invite link or code you received.'));
   setText('gd-enter-submit-lbl',gaT('הצטרפות','انضمام','Join'));
   setText('gd-accept-ttl',gaT('הזמנה להצטרף כשומר/ת','دعوة للانضمام كحارس','Invite to join as a SHOMER'));
@@ -147,29 +190,29 @@ index e15ccb1..18fa089 100644
   setText('gd-accept-yes-lbl',gaT('הצטרפות','انضمام','Join'));
   setText('gd-accept-no',he?'דחה/י':arTr('Decline'));
   const ei=document.getElementById('gd-enter-input'); if(ei)ei.placeholder=he?'הדבק/י קישור או קוד':arTr('Paste link or code');
-@@ -14690,12 +14713,21 @@ function openLegal(which){
+@@ -14690,12 +14720,21 @@ function openLegal(which){
  let _consentCb=null;
  function renderConsentPoints(){
   const ul=document.getElementById('consent-points'); if(!ul)return; const he=currentLang==='he';
 + /* v487: the first line says it plainly: seen all the time the app is open, not only in an SOS */
   const pts=he?[
-+ ['','מי שמחובר אליך רואה את המיקום שלך כל הזמן שהאפליקציה פתוחה, לא רק ב-SOS. אפשר להשהות בכל רגע.'],
++ ['','מי שמחובר אליך רואה את המיקום שלך כל הזמן שהאפליקציה פתוחה, וגם זמן קצר אחרי שיצאת ממנה, לא רק ב-SOS. אפשר להשהות בכל רגע.'],
   ['','המיקום החי שלך ישותף עם השומרים שאת/ה מחבר/ת - ורק איתם.'],
   ['','ניתן להפסיק בכל רגע: מצב רפאים (מול כל השומרים), או הסרת שומר/ת.'],
   ['','המיקום משותף רק לאחר אישור, ורק עם מי שבחרת. התראות ברקע מוגבלות בגרסת הדפדפן.'],
   ['','איננו מוכרים את המידע שלך ואיננו משתפים אותו עם צדדים שלישיים.']
 + ]:currentLang==='ar'?[
-+ ['','من يتصل بك يرى موقعك طوال الوقت الذي يكون فيه التطبيق مفتوحًا، وليس فقط عند SOS. يمكنك إيقاف ذلك مؤقتًا في أي وقت.'],
-+ ['','موقعك المباشر يُشارَك مع الحُرّاس الذين تتصل بهم، ومعهم فقط.'],
++ ['','حُرّاسك المرتبطون بك يرون موقعك طوال الوقت الذي يكون فيه التطبيق مفتوحًا، ولمدة قصيرة بعد الخروج منه، وليس فقط عند SOS. يمكنك إيقاف ذلك مؤقتًا في أي وقت.'],
++ ['','موقعك المباشر يُشارَك مع الحُرّاس المرتبطين بك، ومعهم فقط.'],
 + ['','يمكنك التوقف في أي وقت: وضع التخفّي (مع جميع الحُرّاس) أو إزالة حارس.'],
 + ['','لا يُشارَك الموقع إلا بعد الموافقة، ومع من اخترتهم فقط. التنبيهات في الخلفية محدودة في نسخة المتصفح.'],
 + ['','لا نبيع معلوماتك ولا نشاركها مع أطراف ثالثة.']
   ]:[
-+ ['','People connected to you see your location all the time the app is open, not only in an SOS. You can pause it any time.'],
++ ['','People connected to you see your location all the time the app is open, and for a short while after you leave it, not only in an SOS. You can pause it any time.'],
   ['','Your live location is shared with SHOMERs you connect - and only them.'],
   ['','You can stop anytime: ghost mode (stops it with every SHOMER), or remove a SHOMER.'],
   ['','Location is shared only after they accept, and only with people you choose. Background alerts are limited in the web version.'],
-@@ -14743,7 +14775,7 @@ function legalApplyI18n(){
+@@ -14743,7 +14782,7 @@ function legalApplyI18n(){
   setText('set-disc-row',he?'כתב ויתור חירום':'Emergency disclaimer');
   setText('set-tos-row',he?'תנאי שימוש':arTr('Terms of Service'));
   setText('set-priv-row',he?'מדיניות פרטיות':arTr('Privacy Policy'));
@@ -178,7 +221,7 @@ index e15ccb1..18fa089 100644
   setText('consent-intro',he?'כדי לחבר שומר/ת, עליך להסכים לשתף את מיקומך החי. ההסכמה היא בבחירתך וניתן לבטל אותה בכל רגע.':arTr('To connect a SHOMER, you opt in to share your live location. Consent is your choice and can be revoked anytime.'));
   setText('consent-agree-lbl',he?'אני מסכים/ה לשתף מיקום':arTr('I agree to share my location'));
   setText('consent-cancel-btn',he?'ביטול':arTr('Cancel'));
-@@ -15047,7 +15079,7 @@ try{ hydrateIcons(document); }catch(e){}
+@@ -15047,7 +15086,7 @@ try{ hydrateIcons(document); }catch(e){}
  /* Loaded-build version - shown in the diagnostic panel so a phone can prove
     whether it's on the latest build or a STALE cached one. Keep in lock-step
     with sw.js SW_VERSION on every deploy. */
@@ -187,7 +230,7 @@ index e15ccb1..18fa089 100644
  var FB={ready:false,uid:null,db:null,_presTimer:null,connected:false,listening:false,pushState:'default',near:0,swVer:'?',
    authState:'connecting',sdkLoaded:false,persist:'',permErr:null,err:null,wsProbe:'',csp:''};
  /* Always log connection diagnostics to the console so the real failure can be SEEN in Chrome. */
-@@ -21424,7 +21456,7 @@ function simpleRender(){
+@@ -21424,7 +21463,7 @@ function simpleRender(){
    var volOn=!!(SS.volSos&&SS.volSos.enabled===true) && !!shomerNativePlugin() && volReady();   /* hotfix */
    /* 204: the volume trigger is removed; the line teaches power + shake where the app has it (461+). */
    var pwrOn=!!shomerNativePlugin() && !!window._pwrOK && pwrWanted();

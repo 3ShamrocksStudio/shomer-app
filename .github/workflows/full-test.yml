@@ -225,14 +225,14 @@ jobs:
     timeout-minutes: 45
     strategy:
       fail-fast: false
-      matrix: { lang: [en, he, ar], src: [live], part: [1, 2, 3] }
+      matrix: { lang: [en, he, ar], src: [live, next], part: [1, 2] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with: { ref: main, path: _live }
       - *setup
-      - name: Paused sharing, then an SOS, 12 times
+      - name: Two things closed together, and an SOS at that moment
         env: { FT_ROOT: _live, FT_OUT: out }
         run: |
-          for i in $(seq 1 12); do echo "round $i"; python3 -u tools/ft/link.py ${{ matrix.lang }} paused 2>&1 | tee -a /tmp/log | grep -v '^PASS' || true; done
+          for i in $(seq 1 ${{ matrix.src == 'next' && 10 || 3 }}); do echo "round $i"; python3 -u tools/ft/link.py ${{ matrix.lang }} back_once paused 2>&1 | tee -a /tmp/log | grep -v '^PASS' || true; done
           echo "=== $(grep -c '^PASS' /tmp/log) passed, $(grep -c '^FAIL' /tmp/log) failed"; bash .github/demo/netwall.sh report
