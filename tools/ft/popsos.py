@@ -19,14 +19,16 @@ async def app(b,size,simple=False,**k):
     N[0]+=1; me='p%03d'%N[0]; s=st(L,**linked(me,['Ben'])); s['circleMembers'][0].update(name='Ben',phoneCanon='972500000001'); s['user'].update(name='Ann',phone='972500000009',inviteName='Ann'); s['security']={'phoneVerified':True}
     s['SHOMER']['pairs'].append({"id":"gCat","token":"tokcat","name":"","rel":"","shareToThem":True,"seeThem":True,"addedTs":int(time.time()*1000),"initiator":True,"pending":True,"linked":False}); s.update(k)
     if simple: s['simple']={'on':True,'set':True,'asked':True}
-    db('invites/tokinv','PUT',{'from':uid('Dan'),'fromName':'Dan','fromPhone':'972500000004','code':'1234','ts':int(time.time()*1000)})
     db('invites/tokcat','PUT',{'from':uid(me),'fromName':'Ann','ts':int(time.time()*1000),'acceptedBy':uid('Cat'),'acceptedName':'Cat','acceptedPhone':'972500000002'})
     p=await phone(b,L,me=me,state=s,size=size,geo=('ok',31.9,35.01,0)); await ready(p); await p.evaluate(OFF); p.me=me
     await p.evaluate("document.querySelectorAll('#jp-pop,#invconf-bar,#loc-bar,#toasts .toast,#ns-line').forEach(function(e){e.remove()}); gdClose('gd-accept'); if(fbWatchApproval._busy) fbWatchApproval._busy={}; fbWatchApproval._keep=fbWatchApproval._fns; fbWatchApproval._fns={}"); return p
 async def show(p,kind):
     js,sel=POPS[kind]; u=uid('Ben'); n=js.count('%s'); js=js%((PAIR%u,) if kind in('waiting','added') else (INV%uid('Cat'),uid('Cat')) if kind=='question' else ()) if n else js
     if kind=='question': await p.evaluate("fbWatchApproval._fns=fbWatchApproval._keep||{}")
-    await p.evaluate(js); ok=await until(p,"(function(){var e=document.querySelector('%s'); return !!e&&e.getBoundingClientRect().height>40})()"%sel,12); await p.wait_for_timeout(700); return bool(ok),sel
+    if kind=='invited': db('invites/tokinv','PUT',{'fromUid':uid('Dan'),'ts':int(time.time()*1000),'name':await p.evaluate("packInvite('Dan','972500000004','1234')")})
+    await p.evaluate(js); ok=await until(p,"(function(){var e=document.querySelector('%s'); return !!e&&e.getBoundingClientRect().height>40})()"%sel,12)
+    if kind=='invited': ok=ok and await until(p,"!gdInviteMsg._kind&&document.getElementById('gd-accept-yes').offsetHeight>40",10)
+    await p.wait_for_timeout(700); return bool(ok),sel
 def gone(sel): return "!document.querySelector('%s')"%sel
 async def sos_of(p): return '#smp-sos' if await p.evaluate("simpleOn()") else '#sos-btn'
 WHERE="""(s)=>{ var e=document.querySelector(s), r=e.getBoundingClientRect(), x=r.left+r.width/2, y=r.top+r.height/2, n=0, c=0, by=''; [[0,0],[-.3,0],[.3,0],[0,-.3],[0,.3]].forEach(function(d){ var t=document.elementFromPoint(x+d[0]*r.width,y+d[1]*r.height); n++; if(t&&(t===e||e.contains(t))) c++; else by=t?(t.id||t.className||t.tagName)+'':'outside'; }); return {free:c+'/'+n,by:by,top:Math.round(r.top),h:Math.round(r.height),H:innerHeight,card:(function(){var k=document.querySelector('#jp-pop .jp-card,#invconf-bar .jp-card,#gd-accept.on .jp-card'); if(!k) return null; var q=k.getBoundingClientRect(); return [Math.round(q.top),Math.round(q.bottom)];})()}; }"""
@@ -72,6 +74,7 @@ async def t_screens(b):
     for nm,js,close in (('first aid',"openGuide();openGuideTopic('cpr')","document.querySelectorAll('.sheet.open').forEach(function(e){cl(e.id)})"),('emergency numbers',"op('sh-em')","cl('sh-em')"),('a report',"navTo('rep')","document.querySelectorAll('.sheet.open').forEach(function(e){cl(e.id)}); var r=document.getElementById('rep-sheet'); r&&r.remove()"),
       ('the call that gets you out',"SS.fakeCall={on:true,code:'cheese cake',caller:''};fakeCallStart({practice:true})","window._fcAbort&&_fcAbort(); var o=document.getElementById('fc-ov'); o&&o.remove()"),('the auto SOS screen',"op('sh-dms')","cl('sh-dms')")):
         p=await app(b,(360,740)); await p.evaluate(js); await p.wait_for_timeout(600); await p.evaluate("jpAdded(%s)"%(PAIR%uid('Ben'))); await p.wait_for_timeout(4000); over=await p.evaluate("!!document.getElementById('jp-pop')"); await p.screenshot(path=f"{OUT}/{L}-over-{nm.replace(' ','_')}.png"); await p.evaluate("(function(){%s})()"%close); back=await until(p,"!!document.querySelector('#jp-pop.ok')",12); ck('"added" doesn\'t open over '+nm+', and comes when it is closed',not over and back,[over,bool(back)]); await p.context.close()
+    p=await app(b,(360,740)); await p.evaluate("openGuide();openGuideTopic('cpr')"); js,sel=POPS['question']; await p.evaluate("fbWatchApproval._fns=fbWatchApproval._keep||{}"); await p.evaluate(js%(INV%uid('Cat'),uid('Cat'))); await p.wait_for_timeout(2500); over=await p.evaluate("!!document.querySelector('%s')"%sel); await p.evaluate("document.querySelectorAll('.sheet.open').forEach(function(e){cl(e.id)})"); back=await until(p,"!!document.querySelector('%s')"%sel,20); ck('"is waiting for your yes" doesn\'t open over first aid either, and comes afterwards',not over and back,[over,bool(back)]); await p.context.close()
     p=await app(b,(360,740)); await p.evaluate("openCircles()"); await p.wait_for_timeout(600); await p.evaluate("jpAdded(%s)"%(PAIR%uid('Ben'))); ck('over My SHOMERs it does open: that is where a yes is given',await until(p,"!!document.querySelector('#jp-pop.ok')",6)); await p.context.close()
 async def go():
     start_server()

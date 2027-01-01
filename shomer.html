@@ -3431,6 +3431,8 @@ body.otp-active .ob-steps{display:none!important;}
 .jp-glow{position:absolute;left:50%;top:50%;width:340px;height:340px;margin:-170px;border-radius:50%;background:radial-gradient(closest-side,rgba(245,200,64,.5),rgba(224,168,40,.17) 52%,transparent);z-index:0;pointer-events:none}
 .jp.ok .jp-star{filter:brightness(1.07) drop-shadow(0 0 9px rgba(245,200,64,.6))}
 .jp-sh{opacity:0}
+/* SOS inside the card, always in sight while the rest scrolls */
+.jp-sos{flex:none;position:sticky;bottom:0;z-index:6;width:100%;min-height:60px;margin-top:10px;border:3px solid #fff;border-radius:16px;background:radial-gradient(circle at 50% 35%,#FF3B4E 0%,#E8182C 45%,#B01220 100%);color:#fff;font-size:28px;font-weight:900;letter-spacing:1px;line-height:1;cursor:pointer;box-shadow:0 0 0 8px #0A1628}
 /* the code field and the other states of the invite screen */
 .jp .gd-code-wrap{margin:0 0 10px;padding:10px 12px;border-radius:14px;background:rgba(6,15,30,.6);border:1px solid rgba(224,168,40,.5)}.jp .gd-code-lbl{font-size:16px;line-height:1.35;color:#F0F4FF}.jp .gd-code-st{font-size:15px}
 #gd-accept .msg-only{display:none}#gd-accept[data-k] .ask-only{display:none!important}#gd-accept[data-k] .jp-who{background:none;border:0;padding:0}#gd-accept[data-k] .jp-who .nm{font-size:27px;font-weight:900;color:#F5C840;line-height:1.2;text-wrap:balance;display:block}#gd-accept[data-k] .jp-who .ph{display:block;margin:4px 0 0}#gd-accept[data-k] .jp-who small{font-size:17px!important;line-height:1.45!important;color:#F0F4FF!important;margin:8px 0 12px;font-weight:600}
@@ -3522,6 +3524,8 @@ function jpPlace(el){ try{ if(!el||!el.isConnected) return; var bd=el.querySelec
   if(b&&!sheet&&b.top>H*.5){ var cx=b.left+b.width/2, cy=b.top+b.height/2, r=Math.min(Math.max(b.width,b.height)/2+20,110); el.style.setProperty('--jb',Math.max(0,Math.round(H-b.top+14))+'px');
     if(bd) bd.style.clipPath='path(evenodd,"M0 0H'+W+'V'+H+'H0Z M'+(cx-r)+' '+cy+'a'+r+' '+r+' 0 1 0 '+(2*r)+' 0a'+r+' '+r+' 0 1 0 '+(-2*r)+' 0Z")'; }
   else { el.style.setProperty('--jb','0px'); if(bd) bd.style.clipPath=''; }
+  var own=!!(b&&!sheet&&b.top<=H*.5), sb=el.querySelector('.jp-sos'), card=el.querySelector('.jp-card');   /* the app's button stands high (simple mode, a phone lying down): the card covers it, so it carries one of its own */
+  if(own&&!sb&&card){ sb=document.createElement('button'); sb.type='button'; sb.className='jp-sos'; sb.textContent='SOS'; sb.onclick=function(){ if(simpleOn()) simpleSosTap(); else onSosTap(); }; card.appendChild(sb); } else if(!own&&sb) sb.remove();
   el.classList.toggle('big',jpScale()>1.12);
   if(el.classList.contains('ok')){ var q=el.querySelector('.jp-card'); el.classList.remove('scr'); el.classList.toggle('scr',q.scrollHeight>q.clientHeight+4); }
   if(el.querySelector('.jp-sm')){ el.classList.remove('long','end','mid'); var c=el.querySelector('.jp-card'), i=el.querySelector('.jp-in'), ov=function(){ return i.scrollHeight>i.clientHeight+4; }, lng=ov(); if(lng){ el.classList.add('mid'); lng=ov(); } el.classList.toggle('long',lng); if(lng){ var f=function(){ el.classList.toggle('end',c.scrollTop+c.clientHeight>=c.scrollHeight-24); }; c.onscroll=f; f(); } }
@@ -3541,7 +3545,7 @@ function jpOpen(o){ var old=document.getElementById('jp-pop'); if(old) old.remov
 /* seen = the person closed it. Otherwise (an SOS, an invite on top) an "added" comes back later */
 function jpClose(seen){ var d=document.getElementById('jp-pop'); if(!d) return false; var o=d._o||{}; d.remove(); if(seen&&o.kind==='ok'){ SS.jpNew=(SS.jpNew||[]).filter(function(x){ return x.id!==o.pid; }); saveStore(); }
   try{ if(seen&&d._back&&d._back.isConnected&&d._back!==document.body) d._back.focus({preventScroll:true}); }catch(e){} setTimeout(function(){ try{ shHistDrop(); }catch(e){} },60); if(seen) setTimeout(jpNext,500); return true; }
-function jpWait(p){ try{ if(!p||!p.awaitConfirm||_emergencyBusy()||(gdState().pairs||[]).indexOf(p)<0) return; var n=p.name||'', e=ESC(n||jpSender());
+function jpWait(p){ try{ if(!p||!p.awaitConfirm||jpSosOn()||(gdState().pairs||[]).indexOf(p)<0) return; var n=p.name||'', e=ESC(n||jpSender());
   jpOpen({kind:'wait',pid:p.id,pair:jpPair(invName(),n||jpSender(),1,0),title:gaT('מחכים לאישור<br>של '+e,'بانتظار تأكيد<br>'+e,'Waiting for '+e+'<br>to confirm'),
     sub:[gaT('הבקשה נשלחה, אבל עוד לא מחוברים.','أُرسل طلبك، لكنكما غير متصلين بعد.','Your request was sent, but you are not connected yet.'),gaT('SOS יישלח ביניכם רק אחרי האישור.','يُرسل SOS بينكما فقط بعد التأكيد.','An SOS goes between you only after the yes.')],
     go:n?gaT('תזכורת '+jpL(n)+' בוואטסאפ','تذكير '+e+' عبر واتساب','Remind '+e+' on WhatsApp'):gaT('תזכורת בוואטסאפ','تذكير عبر واتساب','Remind them on WhatsApp'),no:gaT('סגירה','إغلاق','Close'),onGo:function(){ pairNudge(p.ph); return false; }}); }catch(e){} }
@@ -3554,10 +3558,12 @@ function jpOkShow(p){ var n=p.name||'', e=ESC(n||gaT('השומר/ת','الحار
 function jpAdded(p){ try{ if(!p||p.demo||(p.srvTs&&Date.now()-p.srvTs>864e5)) return; if(!(SS.jpNew||[]).some(function(x){ return x.id===p.id; })){ SS.jpNew=(SS.jpNew||[]).slice(-19).concat({id:p.id,t:Date.now()}); saveStore(); }
   if(p.initiator&&document.hidden) pushNotify('SHOMER',gaT('✓ '+(p.name||'השומר/ת')+' ואת/ה מחוברים','✓ أنت و'+(p.name||'الحارس')+' متصلان','✓ You and '+(p.name||'your SHOMER')+' are connected'),'gd-pair'); jpNext(); }catch(e){} }
 /* my own SOS, or somebody else's that just arrived on this phone */
-function jpSosOn(){ try{ return _emergencyBusy()||!!document.querySelector('.in-sos,#ga-ov'); }catch(e){ return false; } }
+function jpSosOn(){ try{ return (typeof sosActive!=='undefined'&&!!sosActive)||(typeof sosPhase!=='undefined'&&!!sosPhase&&sosPhase!=='idle')||!!document.querySelector('.in-sos,#ga-ov'); }catch(e){ return false; } }   /* a safety timer that only runs is not an SOS: an invite opened meanwhile was closed a moment later */
+/* somebody is in the middle of something that may save a life: nothing opens over it */
+function jpHelpOpen(){ try{ return !!(document.querySelector('#sh-guide.open,#sh-em.open,#sh-rep.open,#rep-sheet,#fc-ov')); }catch(e){ return false; } }
 setInterval(function(){ try{ if((document.getElementById('jp-pop')||document.getElementById('invconf-bar')||jpVis('gd-accept'))&&jpSosOn()) jpSos(); }catch(e){} },250);
 function jpVis(id){ var e=document.getElementById(id); return !!(e&&e.getAttribute('aria-hidden')==='false'); }
-function jpBusy(){ try{ if(document.hidden||jpSosOn()||document.body.classList.contains('otp-active')||document.querySelector('.tour-ov.on')) return true; var ob=document.getElementById('ob'); if(window._obInv||window._obAge||(ob&&getComputedStyle(ob).display!=='none')) return true;
+function jpBusy(){ try{ if(document.hidden||_emergencyBusy()||jpSosOn()||jpHelpOpen()||document.querySelector('.sheet.open:not(#sh-circles):not(#sh-prof),#vol-test,#council-ask')||document.body.classList.contains('otp-active')||document.querySelector('.tour-ov.on')) return true; var ob=document.getElementById('ob'); if(window._obInv||window._obAge||(ob&&getComputedStyle(ob).display!=='none')) return true;
   var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.offsetWidth) return true; if(typeof ageAskIsOpen==='function'&&ageAskIsOpen()) return true;
   return !!(document.getElementById('invconf-bar')||document.getElementById('upd-modal')||document.getElementById('rep-sheet')||document.getElementById('invname-bar')||document.getElementById('invwho-bar')||jpVis('gd-consent')||(jpVis('gd-accept')&&!/^(waiting|already)$/.test(gdInviteMsg._kind||''))); }catch(e){ return true; } }
 function jpNext(){ try{ var d=document.getElementById('jp-pop'), G=gdState().pairs||[];
@@ -3572,9 +3578,9 @@ function jpNext(){ try{ var d=document.getElementById('jp-pop'), G=gdState().pai
 setInterval(jpNext,2500); document.addEventListener('visibilitychange',function(){ if(!document.hidden) setTimeout(jpNext,600); });
 /* an SOS starts: every one of these steps aside at once, nothing is lost, and the question comes back afterwards */
 function jpSos(){ try{ jpClose(false); var b=document.getElementById('invconf-bar'); if(b){ var t=b.getAttribute('data-tok'); b.remove(); if(fbWatchApproval._busy) delete fbWatchApproval._busy[t]; (function w(){ setTimeout(function(){ if(jpSosOn()) return w(); try{ fbWatchApproval._recheck(t); }catch(e){} },4000); })(); }
-  if(jpVis('gd-accept')){ if(gdAcceptInvite._tok&&!gdInviteMsg._kind){ gdInviteKeep(); (function w(){ setTimeout(function(){ if(jpSosOn()||popupTypingOrSetup()) return w(); gdInviteBack(); },4000); })(); } gdAcceptInvite._tok=null; gdClose('gd-accept'); } }catch(e){} }
+  if(jpVis('gd-accept')){ if(gdAcceptInvite._tok&&/^(|loading|net)$/.test(gdInviteMsg._kind||'')){ gdInviteKeep(true); (function w(){ setTimeout(function(){ if(jpSosOn()||popupTypingOrSetup()) return w(); gdInviteBack(); },4000); })(); } gdAcceptInvite._tok=null; gdClose('gd-accept'); } }catch(e){} }
 /* ── "you were invited": decide later ── the X is not a no. The invite waits on this phone (a week, like the link) and is shown again at the next opening */
-function gdInviteKeep(){ try{ var b=(gdAcceptInvite._batch||[]).join('.'); localStorage.setItem('shomer_later_invite',JSON.stringify({tok:gdAcceptInvite._tok,nm:gdAcceptInvite._nm||'',code:gdFillIdentity._code||gdFillIdentity._autoCode||'',gb:b||(gdAcceptInvite._isBatch?gdAcceptInvite._tok:''),ts:gdAcceptInvite._ts||Date.now(),n:(gdAcceptInvite._n||0)+1})); }catch(e){} }
+function gdInviteKeep(free){ try{ var b=(gdAcceptInvite._batch||[]).join('.'); localStorage.setItem('shomer_later_invite',JSON.stringify({tok:gdAcceptInvite._tok,nm:gdAcceptInvite._nm||'',code:gdFillIdentity._code||gdFillIdentity._autoCode||'',gb:b||(gdAcceptInvite._isBatch?gdAcceptInvite._tok:''),ts:gdAcceptInvite._ts||Date.now(),n:(gdAcceptInvite._n||0)+(free?0:1)})); }catch(e){} }
 function gdInviteBack(){ try{ var r=localStorage.getItem('shomer_later_invite'); if(!r) return false; localStorage.removeItem('shomer_later_invite'); var p=JSON.parse(r); if(!p||!p.tok||p.n>3||Date.now()-p.ts>7*864e5) return false; gdInviteBack._k=p; localStorage.setItem('shomer_pending_invite',JSON.stringify({tok:p.tok,nm:p.nm,code:p.code,gb:p.gb,ts:Date.now()})); gdCheckInviteParam(); return true; }catch(e){ return false; } }
 function gdInviteLater(){ if(gdAcceptInvite._tok&&!gdInviteMsg._kind){ gdInviteKeep(); toast(gaT('ההזמנה מחכה לך. נציג אותה שוב כשתפתחו את SH✡MER, או דרך הקישור.','الدعوة بانتظارك. سنعرضها مجددًا عند فتح SH✡MER، أو عبر الرابط.','The invite waits for you. We show it again when you open SH✡MER, or use the link.'),'amb'); }
   else if(gdAcceptInvite._tok&&/^(loading|net)$/.test(gdInviteMsg._kind||'')) gdInviteKeep();
@@ -16836,7 +16842,7 @@ function gdConfirmNext(){ var q=gdConfirmNext._q||[], t;
 function gdConfirmAcceptance(p, inv, token, theirUid, codeOk){
   var he=currentLang==='he';
   fbWatchApproval._busy=fbWatchApproval._busy||{}; if(fbWatchApproval._busy[token]) return;
-  if(jpSosOn()){ setTimeout(function(){ try{ fbWatchApproval._recheck(token); }catch(e){} },8000); return; }   /* v485: this question lay over the Stop button of a running SOS */
+  if(_emergencyBusy()||jpSosOn()||jpHelpOpen()){ setTimeout(function(){ try{ fbWatchApproval._recheck(token); }catch(e){} },8000); return; }   /* v485: this question lay over the Stop button of a running SOS */
   fbWatchApproval._busy[token]=1;
   var ph=String(inv.acceptedPhone||'').replace(/\D/g,'');
   var show=function(verified){
