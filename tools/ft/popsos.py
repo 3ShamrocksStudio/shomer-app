@@ -79,6 +79,34 @@ async def t_screens(b):
         p=await app(b,(360,740)); await p.evaluate(js); await p.wait_for_timeout(600); await p.evaluate("jpAdded(%s)"%(PAIR%uid('Ben'))); await p.wait_for_timeout(4000); over=await p.evaluate("!!document.getElementById('jp-pop')"); await p.screenshot(path=f"{OUT}/{L}-over-{nm.replace(' ','_')}.png"); await p.evaluate("(function(){%s})()"%close); back=await until(p,"!!document.querySelector('#jp-pop.ok')",12); ck('"added" doesn\'t open over '+nm+', and comes when it is closed',not over and back,[over,bool(back)]); await p.context.close()
     p=await app(b,(360,740)); await p.evaluate("openGuide();openGuideTopic('cpr')"); js,sel=POPS['question']; await p.evaluate("fbWatchApproval._fns=fbWatchApproval._keep||{}"); await p.evaluate(js%(INV%uid('Cat'),uid('Cat'))); await p.wait_for_timeout(2500); over=await p.evaluate("!!document.querySelector('%s')"%sel); await p.evaluate("document.querySelectorAll('.sheet.open').forEach(function(e){cl(e.id)})"); back=await until(p,"!!document.querySelector('%s')"%sel,20); ck('"is waiting for your yes" doesn\'t open over first aid either, and comes afterwards',not over and back,[over,bool(back)]); await p.context.close()
     p=await app(b,(360,740)); await p.evaluate("openCircles()"); await p.wait_for_timeout(600); await p.evaluate("jpAdded(%s)"%(PAIR%uid('Ben'))); ck('over My SHOMERs it does open: that is where a yes is given',await until(p,"!!document.querySelector('#jp-pop.ok')",6)); await p.context.close()
+LONG={'he':'אלכסנדרה מרקוביץ-כהן','en':'Alexandra Markovich-Cohen','ar':'عبدالرحمن محمد العبدالله'}[L][:24]
+ASK={   # name, phone, code right, the inviter's own side
+ 'question':('Cat','972500000002',True,''),'a number I already have':('Cat','972500000001',True,''),'a long name':(LONG,'972500000002',True,"p.name='Alexandra';"),
+ 'a long name, no code, a number I already have':(LONG,'972500000001',False,''),'opened from another number':('Cat','972500000002',True,"p.toPh='zzz';"),'invited':None,'invited by a long name':None}
+VIS="(s)=>{var e=document.querySelector(s); if(!e) return false; var r=e.getBoundingClientRect(),n=0; [[.5,.5],[.1,.5],[.9,.5],[.5,.15],[.5,.85]].forEach(function(d){var t=document.elementFromPoint(r.left+r.width*d[0],r.top+r.height*d[1]); if(t&&(t===e||e.contains(t))) n++}); return n===5}"
+async def ask(p,k):
+    if k.startswith('invited'):
+        db('invites/tokinv','PUT',{'fromUid':uid('Dan'),'ts':int(time.time()*1000),'name':await p.evaluate("(n)=>packInvite(n,'972500000004','1234')",LONG if 'long' in k else 'Dan')}); await p.evaluate(POPS['invited'][0]); ok=await until(p,"!gdInviteMsg._kind&&document.getElementById('gd-accept-yes').offsetHeight>40",10); sel,yes='#gd-accept','#gd-accept-yes'
+    else:
+        a,ph,code,js=ASK[k]; await p.evaluate("fbWatchApproval._fns=fbWatchApproval._keep||{}"); await p.evaluate("([a,ph,u,code,ben])=>{var p=gdPairByToken('tokcat'); gdState().pairs.forEach(function(x){if(x.partnerUid===ben)x.ph='972500000001'}); %s gdConfirmAcceptance(p,{acceptedBy:u,acceptedName:a,acceptedPhone:ph,acceptedPh:%s,ts:Date.now()},'tokcat',u,code)}"%(js,"'yyy'" if js.startswith('p.toPh') else 'undefined'),[a,ph,uid('Cat'),code,uid('Ben')]); ok=await until(p,"!!document.getElementById('invconf-yes')",8); sel,yes='#invconf-bar','#invconf-yes'
+    await p.wait_for_timeout(900); return bool(ok),sel,yes
+async def t_buttons(b):
+    """Yes and Join are in view on every ordinary phone, also with a warning or a long name. Where a card can't fit (very small phone), a clear "there is more" leads to them"""
+    BIG=[('phone',390,844),('android',360,740)]; SMALL=[('low android',360,640),('small iPhone',375,667),('very small',320,568)]
+    async def one(nm,w,h,simple,k,big):
+        p=await app(b,(w,h),simple); tag='%s%s, %s'%(nm,' simple mode' if simple else '',k); ok,sel,yes=await ask(p,k); v=await p.evaluate(VIS,yes); st_=await p.evaluate("(s)=>{var j=document.querySelector(s),c=j&&j.querySelector('.jp-card'); return j?[j.className,c.clientHeight,c.scrollHeight,innerHeight]:null}",sel)
+        await p.screenshot(path=f"{OUT}/{L}-ask-{tag.replace(', ','-').replace(' ','_')}.png")
+        if big: ck(tag+': the button is in view without scrolling',ok and v,[ok,v,st_])
+        else:
+            n=0; sign=v or await p.evaluate(VIS,sel+' .jp-more')
+            while not v and n<6 and await p.evaluate(VIS,sel+' .jp-more'): await tap(p,sel+' .jp-more'); await p.wait_for_timeout(700); n+=1; v=await p.evaluate(VIS,yes)
+            ck(tag+': the button is in view, or "there is more" is, and leads to it',ok and sign and v,[ok,sign,v,n,st_])
+            if n: note(tag+': needs a scroll',[n,st_])
+        await p.context.close()
+    jobs=[(n,w,h,s,k,S is BIG) for S in (BIG,SMALL) for n,w,h in S for s in (False,True) for k in ASK]; sem=asyncio.Semaphore(4)
+    async def go(j):
+        async with sem: await one(*j)
+    await asyncio.gather(*[go(j) for j in jobs])
 async def go():
     start_server()
     async with async_playwright() as pw:
