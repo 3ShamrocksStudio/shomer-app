@@ -48,6 +48,7 @@ async def screen(b,name,sem,res):
         try:
             p,err=await openp(b,name); roots=await p.evaluate(ROOTJS,p.base) if name not in('map',) and not S[name].startswith('@new') else []
             opened=bool(roots) or name in('map','past-event','legend','legend-emergency-places','add-defibrillator','sos-how-did-it-end') or S[name].startswith('@new') or bool(await toasts(p))
+            opened=opened or await p.evaluate("!!document.querySelector('.sheet.open')")
             if not opened: opened=(await p.evaluate('__ft.snap()'))!=p.s0; note('no new layer, something on the screen changed: '+name) if opened else None
             ck(f'open {name}',opened and not err and not p.errs,None if opened and not err and not p.errs else {'opened':roots,'error':err,'page errors':p.errs})
             iss=await p.evaluate("(l)=>{ var R=(window.__roots&&__roots.length)?__roots:[document.body]; return [].concat.apply([],R.map(function(r){return __ft.audit(r,l);})); }",L)

@@ -345,7 +345,12 @@ jobs:
           R=shomer-android/android/app/src/main; D=android/app/src/main; mkdir -p $D/java/il/co/shomerapp $D/res/raw $D/res/drawable; cp $R/java/il/co/shomerapp/*.java $D/java/il/co/shomerapp/; cp $R/res/raw/* $D/res/raw/ || true; cp $R/res/drawable/ic_stat_shomer.xml $D/res/drawable/ || true; cp android-config/google-services.json android/app/ || true
           for d in xml values values-iw values-ar drawable-nodpi font; do mkdir -p $D/res/$d; cp $R/res/$d/shomer_* $D/res/$d/ 2>/dev/null || true; done
           SHOMER_PLAYSAFE=1 node scripts/apply-manifest.js
-          (cd android && ./gradlew -q assembleDebug) && cp android/app/build/outputs/apk/debug/app-debug.apk /tmp/real.apk; sha256sum /tmp/real.apk; ls -la /tmp/real.apk
+          python3 - <<'P' > /tmp/play-strip.sh
+          import yaml
+          print([x['run'] for j in yaml.safe_load(open('../../_live/.github/workflows/android-build.yml'))['jobs'].values() for x in j.get('steps',[]) if x.get('name','').startswith('Play build only')][0])
+          P
+          (cd android && bash -e /tmp/play-strip.sh)   # the very same step that makes the Google Play file: no permission here that the real app doesn't have
+          (cd android && ./gradlew -q assembleDebug) && cp android/app/build/outputs/apk/debug/app-debug.apk /tmp/real.apk; A2=$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1)aapt2; $A2 dump permissions /tmp/real.apk; if $A2 dump permissions /tmp/real.apk | grep -E 'BATTERY_OPTIM|BACKGROUND_LOCATION|SCHEDULE_EXACT'; then echo 'a permission the Play app does not have'; exit 1; fi; sha256sum /tmp/real.apk; ls -la /tmp/real.apk
           # the same again, against the emulator on this machine: only this one is ever started here
           page; python3 ../../tools/ft/phonetest/build.py .. www $U "gci$(openssl rand -hex 4)" ci; cp -r www /tmp/www_ci; npx cap sync android >/dev/null; N=$D/res/xml/shomer_network_security_config.xml; cat $N; sed -i 's#https://securetoken.googleapis.com/v1/token#http://localhost:8870/v1/token#' $D/java/il/co/shomerapp/BeatTask.java; grep -c 'localhost:8870/v1/token' $D/java/il/co/shomerapp/BeatTask.java; sed -i 's#</network-security-config>#<domain-config cleartextTrafficPermitted="true"><domain includeSubdomains="false">localhost</domain></domain-config></network-security-config>#' $N; (cd android && ./gradlew -q assembleDebug) && cp android/app/build/outputs/apk/debug/app-debug.apk /tmp/ci.apk
       - name: KVM and the wall
