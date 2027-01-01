@@ -65,6 +65,9 @@ async def t_running(b):
     r=await tap(p,'.strobe-stop'); off=await until(p,"sosPhase==='idle'",10); ck('a running SOS: no pop-up opens over it, Stop is free',on and not seen_ and r=='ok' and off,[on,seen_,r,off]); await p.context.close()
     for kind in POPS:
         p=await app(b,(360,740)); ok,sel=await show(p,kind); await p.evaluate("showIncomingSOS('%s','Ben',{name:'Ben',active:true,lat:31.905,lng:35.012},0)"%uid('Ben')); t0=time.time(); g=await until(p,gone(sel),3); dt=round(time.time()-t0,2); r=await tap(p,'.in-sos .go'); ck(kind+': somebody\'s SOS arrives: the pop-up is gone and "I am coming" is free',ok and g and dt<1 and r=='ok',[ok,g,dt,r]); await p.context.close()
+async def t_broken(b):
+    """the pop-up part of the page is missing or broken: SOS doesn't need it"""
+    p=await app(b,(360,740)); await p.evaluate("jpSos=window.jpSos=function(){ throw new Error('broken') }; jpClose=window.jpClose=undefined"); r=await tap(p,'#sos-btn'); s=await until(p,"sosPhase==='countdown'",3); a=await until(p,"sosPhase==='active'",15); ck('the pop-up part is broken: SOS starts and goes out all the same',r=='ok' and s and a,[r,s,a]); await p.context.close()
 async def t_timer(b):
     """a safety timer that runs is not an SOS: an invite can be read and answered, and after joining the person is told"""
     p=await app(b,(360,740)); await p.evaluate("startDMS()"); ok,sel=await show(p,'invited'); await p.wait_for_timeout(3000); ck('a safety timer runs: the invite stays open',ok and await p.evaluate("!!document.querySelector('%s')"%sel),ok); await p.evaluate("gdAcceptInvite._tok=null; gdClose('gd-accept')")

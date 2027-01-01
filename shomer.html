@@ -3526,6 +3526,7 @@ function jpPlace(el){ try{ if(!el||!el.isConnected) return; var bd=el.querySelec
   else { el.style.setProperty('--jb','0px'); if(bd) bd.style.clipPath=''; }
   var own=!!(b&&!sheet&&b.top<=H*.5), sb=el.querySelector('.jp-sos'), card=el.querySelector('.jp-card');   /* the app's button stands high (simple mode, a phone lying down): the card covers it, so it carries one of its own */
   if(own&&!sb&&card){ sb=document.createElement('button'); sb.type='button'; sb.className='jp-sos'; sb.textContent='SOS'; sb.onclick=function(){ if(simpleOn()) simpleSosTap(); else onSosTap(); }; card.appendChild(sb); } else if(!own&&sb) sb.remove();
+  el._sos=(b&&!sheet&&!own)?document.getElementById(simpleOn()?'smp-sos':'sos-btn'):null; (el.getAttribute('aria-modal')?el:card).setAttribute('aria-modal',el._sos?'false':'true');   /* a screen reader and the Tab key reach the SOS button too */
   el.classList.toggle('big',jpScale()>1.12);
   if(el.classList.contains('ok')){ var q=el.querySelector('.jp-card'); el.classList.remove('scr'); el.classList.toggle('scr',q.scrollHeight>q.clientHeight+4); }
   if(el.querySelector('.jp-sm')){ el.classList.remove('long','end','mid'); var c=el.querySelector('.jp-card'), i=el.querySelector('.jp-in'), ov=function(){ return i.scrollHeight>i.clientHeight+4; }, lng=ov(); if(lng){ el.classList.add('mid'); lng=ov(); } el.classList.toggle('long',lng); if(lng){ var f=function(){ el.classList.toggle('end',c.scrollTop+c.clientHeight>=c.scrollHeight-24); }; c.onscroll=f; f(); } }
@@ -3534,7 +3535,7 @@ function jpMoreBtn(){ return '<button type="button" class="jp-more" tabindex="-1
 function jpReady(el,focus){ var m=el.querySelector('.jp-more'); if(m) m.onclick=function(){ var c=el.querySelector('.jp-card'); c.scrollBy({top:c.clientHeight*.8,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'}); };
   jpPlace(el); setTimeout(function(){ jpPlace(el); },350); if(focus!==false){ var c=el.querySelector('.jp-card'); c.setAttribute('tabindex','-1'); try{ c.focus({preventScroll:true}); }catch(e){} }
   if(!el._k){ el._k=1; el.addEventListener('keydown',function(ev){ if(ev.key==='Escape'){ ev.stopPropagation(); var x=el.querySelector('.jp-x')||el.querySelector('.jp-no')||el.querySelector('.jp-go'); if(el.id==='jp-pop') jpClose(true); else if(x) x.click(); return; }
-    if(ev.key!=='Tab') return; var F=Array.prototype.filter.call(el.querySelectorAll('button:not([tabindex="-1"]),input,a[href]'),function(e){ return e.offsetWidth&&!e.disabled; }); if(!F.length) return; var a=document.activeElement, i=F.indexOf(a); if(ev.shiftKey&&i<=0){ ev.preventDefault(); F[F.length-1].focus(); } else if(!ev.shiftKey&&(i<0||i===F.length-1)){ ev.preventDefault(); F[0].focus(); } }); } }
+    if(ev.key!=='Tab') return; var F=Array.prototype.filter.call(el.querySelectorAll('button:not([tabindex="-1"]),input,a[href]'),function(e){ return e.offsetWidth&&!e.disabled; }); if(el._sos) F.push(el._sos); if(!F.length) return; var a=document.activeElement, i=F.indexOf(a); if(ev.shiftKey&&i<=0){ ev.preventDefault(); F[F.length-1].focus(); } else if(!ev.shiftKey&&(i<0||i===F.length-1)){ ev.preventDefault(); F[0].focus(); } }); } }
 addEventListener('resize',function(){ ['jp-pop','invconf-bar','gd-accept'].forEach(function(i){ var e=document.getElementById(i); if(e&&e.offsetWidth) jpPlace(e); }); });
 
 /* ── the new pop-up ── o: {kind:'wait'|'ok', pair, title, sub[], go, no, onGo, onNo, onClose} */
@@ -8309,7 +8310,7 @@ function beginSOS(trigger){
      if(_cdr && _cdr.catch) _cdr.catch(function(){ window._nativeCdFail=1; beginSOS('manual'); }); return; }catch(e){ window._nativeCdFail=1; } }
  var _fromNativeCd=(trigger==='button'); if(_fromNativeCd) trigger='manual';
  try{ popupClearLow(); }catch(e){}   // nothing may sit on top of an emergency
- jpSos();   /* v491: nor an invite or an "added" pop-up; they come back afterwards */
+ try{ jpSos(); }catch(e){}   /* v491: nor an invite or an "added" pop-up; they come back afterwards. Whatever happens in there, the SOS goes on */
  try{ tourHideForSos(); }catch(e){}   /* 1223: nor the first-use tour */
  try{ var _ns=document.getElementById('ns-line'); if(_ns) _ns.remove(); }catch(e){}   /* 1223: nor the no-SHOMERs line */
  /* v362: ...and the shake-test card is one of those things. beginSOS is the real chokepoint -
@@ -10152,7 +10153,7 @@ try{
             o=document.querySelector('.sheet.open'),
             d=document.querySelector('.dd.open, .menu.open');
         if(window.councilBack&&councilBack()) return;
-        if(jpClose(true)) return;   /* v491 */
+        try{ if(jpClose(true)) return; }catch(e){}   /* v491 */
         if(r){ r.remove(); return; }
         if(f){ if(f.id==='gd-consent'&&typeof gdConsentCancel==='function') gdConsentCancel(); else if(f.id==='gd-accept') gdInviteLater(); else gdClose(f.id); return; }
         if(o){ if(SCR_STACK.length && o.querySelector('.sh-back')) goBack(o.id); else { SCR_STACK.length=0; cl(o.id); } return; }
