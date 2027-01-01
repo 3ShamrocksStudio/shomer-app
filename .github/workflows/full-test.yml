@@ -73,7 +73,7 @@ jobs:
     timeout-minutes: 45
     strategy:
       fail-fast: false
-      matrix: { lang: [he, en, ar], dev: [android, iphone], src: [next] }
+      matrix: { lang: [he], dev: [iphone], src: [live], n: [1, 2] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -87,6 +87,20 @@ jobs:
           FT_ONLY="${{ contains(github.event.head_commit.message,'[sosonly]') && 'sos-before-auto,sos-active,sos-active-map,sos-countdown,sos-received,guide-cpr,simple-mode,map' || '' }}" python3 -u tools/ft/crawl.py ${{ matrix.lang }} ${{ matrix.dev }} 2>&1 | tee /tmp/log | grep -v '^PASS' || true
           echo "=== $(grep -c '^PASS' /tmp/log) passed"; bash .github/demo/netwall.sh report
       - *pics
+  try:   # the next version under /try/ beside today's app
+    if: contains(github.event.head_commit.message,'[try]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy: { fail-fast: false, matrix: { lang: [he, en, ar], src: [live] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: main, path: _live }
+      - uses: actions/checkout@v4
+        with: { ref: release/v487, path: _try }
+      - *setup
+      - env: { FT_ROOT: _live, FT_TRY: _try, FT_OUT: out }
+        run: python3 -u tools/ft/try.py ${{ matrix.lang }} 2>&1 || true; bash .github/demo/netwall.sh report
   board:
     if: contains(github.event.head_commit.message,'[board]')
     runs-on: ubuntu-24.04

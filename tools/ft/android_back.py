@@ -56,7 +56,12 @@ else:
     ck('the person who had practised is told',bool(c),c)
     sh('adb exec-out screencap -p > out/android-older-app-told.png'); ev("(function(){var e=document.getElementById('old-ok'); e&&e.click(); return 1})()")
 # the power button, pressed for real
-sh('adb logcat -c'); sh('adb shell input keyevent KEYCODE_SLEEP'); time.sleep(4); sh('adb shell input keyevent KEYCODE_WAKEUP'); time.sleep(4); l=sh('adb logcat -d -s ShomerLock:I'); n=len(re.findall('power press',l)); sh('adb shell wm dismiss-keyguard'); time.sleep(2)
+n=0; seen=[]
+for k in range(4):   # the phone is slow to start its listener and to sleep: pressed four times, and the page with power + shake off must stay deaf all four
+    sh('adb logcat -c'); sh('adb shell input keyevent KEYCODE_SLEEP'); time.sleep(7); off=sh("adb shell dumpsys power | grep -m1 mWakefulness=").strip(); sh('adb shell input keyevent KEYCODE_WAKEUP'); time.sleep(7); on=sh("adb shell dumpsys power | grep -m1 mWakefulness=").strip()
+    h=len(re.findall('power press',sh('adb logcat -d -s ShomerLock:I'))); n+=h; seen.append([off,on,h]); sh('adb shell wm dismiss-keyguard'); time.sleep(2)
+    if which=='live' and h: break
+print('NOTE the power button:',seen,flush=True); ck('the screen really went off and on',any('Asleep' in o or 'Dozing' in o for o,_,_ in seen) and all('Awake' in w for _,w,_ in seen),seen)
 if which=='live': ck('today: the older app listens to the power button',n>0,n)
 else: ck('with the new page it no longer listens to the power button at all',n==0,n)
 for R in (1,):
