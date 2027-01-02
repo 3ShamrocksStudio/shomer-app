@@ -73,7 +73,8 @@ async def t_sizes(b):
     """small phones, and two SOS at once: the line is in view and no button is pushed away"""
     for w,h in ((320,568),(360,640),(740,360)):
         A,(B,)=await pair(b,size=(w,h)); ok=await start(A,B); await shift(660,B); await B.wait_for_timeout(10500); l=await B.evaluate(LINE%uid('Ann')); r=[await B.evaluate("(s)=>{var e=document.querySelector(s),r=e.getBoundingClientRect(),t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2); return !!t&&(t===e||e.contains(t))&&r.bottom<=innerHeight}",'#in-sos-%s %s'%(uid('Ann'),s)) for s in ('.go','.map','.call')]
-        ck(f'{w}x{h}: the age is in view, and the three buttons are free',ok and l and l['seen'] and l['stale'] and not l['cut'] and all(r),[l,r]); await B.screenshot(path=f'{OUT}/{L}-place-{w}.png'); await close(A,B)
+        ck(f'{w}x{h}: the age is in view, and the three buttons are free',ok and l and l['seen'] and l['stale'] and not l['cut'] and all(r),[l,r])
+        d=await B.evaluate("(s)=>{var e=document.querySelector(s),r=e.getBoundingClientRect(); return e.textContent&&r.height>0&&r.bottom<=innerHeight}",'#in-sos-%s .in-sos-dist'%uid('Ann')); ck(f'{w}x{h}: the way to them is still in view under the buttons',d); await B.screenshot(path=f'{OUT}/{L}-place-{w}.png'); await close(A,B)
     B=None; db('','DELETE'); s=st(L,**linked('Ben',['Ann','Dan'])); B=await phone(b,L,me='Ben',state=s,size=(360,740)); await ready(B)
     await B.evaluate("([a,d])=>{ onPartnerSOS(a,{active:true,name:'Ann',lat:31.9,lng:35.01,ts:Date.now(),la:5},'bus'); onPartnerSOS(d,{active:true,name:'Dan',lat:31.91,lng:35.02,ts:Date.now(),la:720},'bus'); }",[uid('Ann'),uid('Dan')]); await B.wait_for_timeout(900)
     for _ in range(3): await tap(B,'#sos-tko .tk-b'); await B.wait_for_timeout(500)
