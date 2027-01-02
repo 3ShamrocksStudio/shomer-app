@@ -93,9 +93,10 @@ def svc():
 def reads():
     """location requests of the app that are active now, per provider"""
     o=sh('adb shell dumpsys location'); o=re.split(r'\n\s*(?:Event Log|Historical Records|Historical Aggregate|Last Known|Location Events)',o)[0]
-    return sorted(set(re.findall(r'\d+/%s/(?:\S+/)?[0-9A-F]+(?= Request\[)'%re.escape(P),o)) | set(x.strip() for x in re.findall(r'(?m)^ +(UpdateRecord\[\w+ \d+/%s )'%re.escape(P),o)))   # Android 12 and later: every listener has a name; before: per provider
-BASE=[[]]   # what the page itself reads while SHOMER is on the screen, without an SOS
-def extra(): x=reads(); return [i for i in x if i not in BASE[0]] if API>=31 else x if len(x)>len(BASE[0]) else []
+    return [re.sub(r'\s+',' ',x.strip())[:130] for x in o.splitlines() if P in x and re.search(r'Request\[|UpdateRecord',x) and 'ProviderRequest' not in x and 'com.google' not in x]
+def extra():
+    """the readings of the service: every 5 or 15 seconds. The page on the screen asks without a pause (0), as it always did; that isn't counted"""
+    return [x for x in reads() if not re.search(r'@0[ ,\]]|interval=0 ',x)]
 def state_of_screen(): return sh('adb shell dumpsys power | grep -m1 mWakefulness=').strip().split('=')[-1]
 def tracklog(n=400): return [x.split('ShomerTrack: ')[-1].strip() for x in sh('adb logcat -d -s ShomerTrack:I | tail -%d'%n).splitlines() if 'ShomerTrack: ' in x]
 def notice():
@@ -145,7 +146,7 @@ async def app(**k):
     await evw("typeof FB!=='undefined'&&FB._authReady&&SS.onboarded&&gdState().pairs.length===1&&!!FB.uid",60); await asyncio.sleep(6); u=await A(ev,"FB.uid"); me[0]=u
     for x,y in((uid('Ann'),uid('Ben')),(uid('Ben'),uid('Ann'))): db('pairs/%s/%s'%(x,y),'DELETE')
     for x,y in((u,uid('Ben')),(uid('Ben'),u)): db('pairs/%s/%s'%(x,y),'PUT',{'name':'x','token':'tok','ts':1})
-    await evw("FB._pairedUids&&Object.keys(FB._pairedUids).length===1&&(window._volNativeVer||0)>=459&&userLat!=null",40); BASE[0]=await A(reads); return u
+    await evw("FB._pairedUids&&Object.keys(FB._pairedUids).length===1&&(window._volNativeVer||0)>=459&&userLat!=null",40); return u
 async def ben(b):
     s=json.loads(json.dumps(st(L,**linked('Ben',['Ann']))).replace(uid('Ann'),me[0])); db('pairs/'+uid('Ann'),'DELETE'); db('pairs/%s/%s'%(uid('Ben'),uid('Ann')),'DELETE'); db('pairs/%s/%s'%(uid('Ben'),me[0]),'PUT',{'name':'x','token':'tok','ts':1})
     B=await phone(b,L,me='Ben',state=s,geo=('ok',31.9040,35.0200,0)); await ready(B); return B
@@ -175,7 +176,7 @@ async def drive(B,n,secs,v=15,limit=35):
 async def t_locked(b):
     """the main case: SOS in the app, phone locked, in a car"""
     speed(0); await app(); B=await ben(b); x=await A(reads); ck('before an SOS: no service, no notice',not (await A(svc))['there'] and not notice(),x); await press(); await wait(lambda: svc()['fg'],10,.3); z=await A(svc); y=await A(tracklog); ck('during the countdown: the service waits, and it has not asked for the location',z['fg'] and 'up, waiting for the countdown' in y and not any('reading the place' in i for i in y),[z,y[-3:]])
-    sid=await active(); ck('the SOS runs',bool(sid),sid); got=await until(B,"!!document.getElementById('in-sos-%s')"%me[0],30); ck('the SHOMER has it',got); u=await wait(lambda: any('SOS handed over' in i for i in tracklog()),20); z=await A(svc); ck('the service runs, with the location type only',u is not None and z['fg'] and (API<35 or z['type'] and int(z['type'],16)==8),[z,await A(tracklog)]); q=await wait(SOUND,10); ck('the siren sounds as before',q is not None,None if q is not None else [x.strip()[:160] for x in sh('adb shell dumpsys audio').splitlines() if 'state:' in x][:6])
+    sid=await active(); ck('the SOS runs',bool(sid),sid); got=await until(B,"!!document.getElementById('in-sos-%s')"%me[0],30); ck('the SHOMER has it',got); u=await wait(lambda: any('SOS handed over' in i for i in tracklog()),20); z=await A(svc); x=await wait(extra,10); ck('it reads the place now, and this test can see that',x is not None,await A(reads)); ck('the service runs, with the location type only',u is not None and z['fg'] and (API<35 or z['type'] and int(z['type'],16)==8),[z,await A(tracklog)]); q=await wait(SOUND,10); ck('the siren sounds as before',q is not None,None if q is not None else [x.strip()[:160] for x in sh('adb shell dumpsys audio').splitlines() if 'state:' in x][:6])
     n=await A(notice); W={'he':'המיקום פועל.','en':'Location is on.','ar':'الموقع يعمل.'}[L]; ck('the notice: quiet, hidden on a locked screen, no word about an SOS, no button',bool(n) and n['text']==W and 'SOS' not in str(n['title']) and n['vis'] in('SECRET','-1') and n['actions'] in('0',None) and n['sound'] in('null',''),n); sh('adb shell cmd statusbar expand-notifications'); await asyncio.sleep(2); await A(cap,'notice'); sh('adb shell cmd statusbar collapse')
     await A(lock); ck('locked, screen off',not awake() and locked(),[state_of_screen(),locked()]); await drive(B,'locked',120); p,v=await seenpin(B); ck('after 2 km the pin is still on the SHOMER\'s screen, under the card',v,p); d=await shown(B); ck('the age under the SOS is fresh, on the card and in the record',d['age'] is not None and d['age']<=35 and rec().get('la',99)<=35,[d,rec().get('la')]); ck('the pin on the map has moved too',d['map'] is not None and abs(d['map']-d['lng'])*MLNG<600,d); await B.screenshot(path=f'{OUT}/{L}-shomer-moving.png')
     sh('adb shell input keyevent KEYCODE_WAKEUP'); await asyncio.sleep(1.5); await A(cap,'lockscreen'); await A(lock)
@@ -203,7 +204,7 @@ async def t_show(b):
     await A(unlock); openapp(); await asyncio.sleep(2); await stopcode(); await B.context.close()
 async def t_swiped(b):
     """swiped away behind the lock; then ended from the server, with no page alive on the phone"""
-    speed(0); await app(); B=await ben(b); await press(); ck('swiped: the SOS runs',await active()); await wait(lambda: any('SOS handed over' in i for i in tracklog()),20); await asyncio.sleep(14); sh('adb shell input keyevent KEYCODE_HOME'); await asyncio.sleep(1); g=await A(swipe); await A(lock); x=str(await A(ev,'1',1)); ck('swiped: the app is swiped away, its page is dead',g and x.startswith('no page'),[g,x]); k=set((db('') or {}).keys()); await drive(B,'swiped away and locked',90); r=rec(); ck('swiped: still the same live SOS, and only the same records are written',r.get('resolved') is False and set((db('') or {}).keys())==k,[k,set((db('') or {}).keys())])
+    speed(0); await app(); B=await ben(b); await press(); ck('swiped: the SOS runs',await active()); await wait(lambda: any('SOS handed over' in i for i in tracklog()),20); await asyncio.sleep(14); sh('adb shell input keyevent KEYCODE_HOME'); await asyncio.sleep(1); g=await A(swipe); await A(lock); x=str(await A(ev,'1',1)); ck('swiped: the app is swiped away, its page is dead',g and x.startswith('no page'),[g,x]); k=set((db('') or {}).keys()); await drive(B,'swiped away and locked',90); r=rec(); ck('swiped: still the same live SOS, and only the same records are written',r.get('resolved') is False and set((db('') or {}).keys())==k,[sorted(k),sorted((db('') or {}).keys())])
     o=json.dumps(rec()); ck('swiped: a stranger cannot read the place, the linked SHOMER can',rd('sos/'+me[0],uid('Eve')) in(401,403) and rd('sos/'+me[0],uid('Ben'))==200,[rd('sos/'+me[0],uid('Eve')),rd('sos/'+me[0],uid('Ben'))])
     await A(unlock); openapp(); await asyncio.sleep(1); q=await active(60); ck('swiped: opened again, the page shows the SOS that is still on',q); await drive(B,'swiped: and the place goes on with the page back',30); sh('adb shell input keyevent KEYCODE_HOME'); await asyncio.sleep(1); await A(swipe); db('sos/'+me[0],'PATCH',{'resolved':True}); a=await wait(lambda: not svc()['fg'],90); ck('swiped: the SOS is closed on the server: the phone stops by itself',a is not None and not await A(extra) and 'stopped: the SOS was stopped' in await A(tracklog),[a,(await A(tracklog))[-3:]]); await B.context.close()
 def rd(p,u):
@@ -218,7 +219,9 @@ async def t_cancel(b):
     """cancelled in the countdown, again and again: never read, never sent, nothing stays"""
     speed(15); await app(); B=await ben(b)
     for i,w in enumerate((.3,1,2,3.5,.1,.6)):
-        sh('adb logcat -c'); await A(countdown); await asyncio.sleep(w); sh('adb shell input keyevent KEYCODE_BACK'); a=await wait(lambda: not svc()['fg'],8,.3); y=await A(tracklog); ck(f'cancel after {w} s: nothing stays on, the location was never read',a is not None and not any('reading' in x for x in y) and not rec() and not bus().get('on') and not await A(extra),[a,y,await A(extra)])
+        sh('adb logcat -c'); await A(countdown); await wait(lambda: 'SosCountdownActivity' in sh('adb shell dumpsys activity activities | grep -m1 -E "(top|m)ResumedActivity"'),6,.1); await asyncio.sleep(w); sh('adb shell input keyevent KEYCODE_BACK'); await asyncio.sleep(.8)
+        if 'SosCountdownActivity' in sh('adb shell dumpsys window | grep -m1 mCurrentFocus'): note('the first Back came before the window was ready, once more'); sh('adb shell input keyevent KEYCODE_BACK')
+        a=await wait(lambda: not svc()['fg'],8,.3); y=await A(tracklog); ck(f'cancel after {w} s: nothing stays on, the location was never read',a is not None and not any('reading' in x for x in y) and not rec() and not bus().get('on') and not await A(extra),[a,y,await A(extra)])
     await asyncio.sleep(12); ck('cancelled: no SOS reached anybody',not await B.evaluate("!!document.getElementById('in-sos-%s')"%me[0]) and not (await A(svc))['there']); await B.context.close()
 async def t_races(b):
     """Stop while a place is on its way, on a slow connection: many times. An SOS that comes back to life, or a phone that stays on, is the worst fault there is"""
