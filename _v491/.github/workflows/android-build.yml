@@ -1,0 +1,385 @@
+name: Build SHOMER Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish_play:
+        description: 'Also upload this build to the Google Play INTERNAL testing track'
+        type: boolean
+        default: false
+      playsafe:
+        description: 'PLAY-SAFE build: no AccessibilityService in the manifest (no Play accessibility declaration needed)'
+        type: boolean
+        default: false
+      version_code:
+        description: 'Rebuild with this versionCode instead of the run number (e.g. a fixed rebuild of the same release)'
+        type: string
+        default: ''
+      stash_aab:
+        description: 'Branch builds only: also push the AAB to the private play-aab branch (for a hand upload to Play)'
+        type: boolean
+        default: false
+  push:
+    tags:
+      - 'android-*'
+    # The APK only ever rebuilt when someone remembered to dispatch it by hand, so
+    # the download on the site drifted behind the live app again and again - v309
+    # against v311, then v311 against v332, then v332 against v334. Anyone who
+    # downloaded in between got an app weeks old. Rebuild whenever the app itself
+    # changes, so the download can never fall behind the site again.
+    branches:
+      - main
+      - 'gate-trial/**'   # only shows what would happen: nothing is built or published from there
+    paths:
+      - 'shomer.html'
+      - 'sw.js'
+      - 'version.json'
+      - 'native/**'
+
+# One build at a time. Two runs raced here and the SLOWER one, built from the older commit,
+# pushed its APK last - so the website served a build whose native version was behind the web
+# layer, which then refused every shake because it demands a minimum plugin version. Queue
+# instead of cancelling: each run publishes an APK, and dropping one mid-flight loses that build.
+# GitHub keeps only ONE pending run per group, so a middle commit's APK can still be dropped -
+# the newest always wins, which is what matters here, but it is not "every build publishes".
+concurrency:
+  group: android-build-${{ github.ref }}   # each branch its own line: a test build must not push a waiting main build out
+  cancel-in-progress: false
+
+jobs:
+  # Nothing is built for users unless every release test passed for exactly these files (tools/release-gate.js). A build from a branch that
+  # publishes nothing (workflow_dispatch without the two upload boxes) stays possible for testing.
+  allowed:
+    name: Did every release test pass for these files?
+    runs-on: ubuntu-24.04
+    permissions: { contents: read, actions: read }
+    steps:
+      - uses: actions/checkout@v4
+      - name: The proof of the release gate
+        env: { GITHUB_TOKEN: "${{ github.token }}", TEST_BUILD: "${{ github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main' && !inputs.publish_play && !inputs.stash_aab }}" }
+        run: if [ "$TEST_BUILD" = true ]; then echo "A test build. It is not published anywhere."; else node tools/release-gate.js check --no-apk; fi
+  trial:
+    needs: allowed
+    if: startsWith(github.ref, 'refs/heads/gate-trial/')
+    runs-on: ubuntu-24.04
+    steps: [ { run: 'echo "TRIAL: on main this would now build and publish SHOMER.apk. Nothing was built."' } ]
+  build-android:
+    needs: allowed
+    if: ${{ !startsWith(github.ref, 'refs/heads/gate-trial/') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs: { published: "${{ steps.apk.outputs.published }}" }
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java (JDK 21)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '21'
+
+      - name: Install Capacitor dependencies
+        working-directory: native
+        run: npm install
+
+      - name: Copy live web app into native shell (with native CSP patch)
+        working-directory: native
+        run: node scripts/copy-web.js
+
+      - name: Add Android platform
+        working-directory: native
+        run: npx cap add android
+
+      - name: Patch SDK levels + Gradle/AGP for Play (minSdk24, target/compile 36)
+        working-directory: native/android
+        run: |
+          sed -i -E 's/minSdkVersion *= *[0-9]+/minSdkVersion = 24/' variables.gradle
+          sed -i -E 's/compileSdkVersion *= *[0-9]+/compileSdkVersion = 36/' variables.gradle
+          sed -i -E 's/targetSdkVersion *= *[0-9]+/targetSdkVersion = 36/' variables.gradle
+          echo "--- variables.gradle ---"; cat variables.gradle
+          sed -i -E 's#com\.android\.tools\.build:gradle:[0-9.]+#com.android.tools.build:gradle:8.11.1#' build.gradle
+          echo "--- build.gradle (AGP) ---"; grep -n "com.android.tools.build:gradle" build.gradle || true
+          sed -i -E 's#gradle-[0-9.]+-all\.zip#gradle-8.13-all.zip#' gradle/wrapper/gradle-wrapper.properties
+          VC="${{ inputs.version_code }}"; [ -n "$VC" ] || VC=${GITHUB_RUN_NUMBER}
+          sed -i -E "s/versionCode [0-9]+/versionCode ${VC}/" app/build.gradle
+          sed -i -E "s/versionName \"[^\"]*\"/versionName \"1.0.${VC}\"/" app/build.gradle
+          echo "--- app/build.gradle version ---"; grep -nE "versionCode|versionName" app/build.gradle
+          echo "--- gradle wrapper ---"; cat gradle/wrapper/gradle-wrapper.properties
+
+      - name: Generate branded app icons + splash
+        working-directory: native
+        run: |
+          npm install @capacitor/assets --save-dev
+          npm install sharp --save-dev
+          npx capacitor-assets generate --android || echo "asset gen fallback"
+
+
+      - name: Force correct adaptive-icon resolutions (108dp)
+        working-directory: native
+        run: |
+          node - <<'EOF'
+          /* Android adaptive icons are 108dp. capacitor-assets emits the LEGACY 48dp
+             sizes (48/72/96/144/192), so launchers upscale the foreground into a 432px
+             slot and the icon looks blurry. Regenerate foreground + background at the
+             correct 108dp sizes from the full-resolution 2048px sources. */
+          const sharp = require('sharp');
+          const fs = require('fs'), path = require('path');
+          const RES = 'android/app/src/main/res';
+          const SIZES = { mdpi:108, hdpi:162, xhdpi:216, xxhdpi:324, xxxhdpi:432 };
+          const LEGACY = { mdpi:48, hdpi:72, xhdpi:96, xxhdpi:144, xxxhdpi:192 };
+          (async () => {
+            for (const [d, px] of Object.entries(SIZES)) {
+              const dir = path.join(RES, 'mipmap-' + d);
+              fs.mkdirSync(dir, { recursive: true });
+              /* Dave 13 Dec 2026: the badge read tiny. Launchers show only the middle 72 of 108dp, so the
+                 badge is sized to 112% of that visible circle: star tips stay in, the badge reads big. */
+              const bs = Math.round(px * 0.75), pad = Math.floor((px - bs) / 2);
+              await sharp(await sharp('assets/icon-fg-src.png').trim().resize(bs, bs, { fit:'contain',
+                background:{r:0,g:0,b:0,alpha:0} }).png().toBuffer())
+                .extend({ top:pad, bottom:px-bs-pad, left:pad, right:px-bs-pad, background:{r:0,g:0,b:0,alpha:0} })
+                .png().toFile(path.join(dir,'ic_launcher_foreground.png'));
+              await sharp('assets/icon-bg-src.png').resize(px, px).png()
+                .toFile(path.join(dir,'ic_launcher_background.png'));
+              const lp = LEGACY[d];
+              const lb = Math.round(lp * 1.12);   /* legacy icons: same big badge on the navy ground, edges bleed */
+              const fgL = await sharp('assets/icon-fg-src.png').trim().resize(lb, lb, { fit:'contain', background:{r:0,g:0,b:0,alpha:0} }).png().toBuffer();
+              const legacy = await sharp('assets/icon-bg-src.png').resize(lp, lp)
+                .composite([{ input: await sharp(fgL).extract({ left:Math.floor((lb-lp)/2), top:Math.floor((lb-lp)/2), width:lp, height:lp }).toBuffer() }]).png().toBuffer();
+              await sharp(legacy).toFile(path.join(dir,'ic_launcher.png'));
+              await sharp(legacy).toFile(path.join(dir,'ic_launcher_round.png'));
+              console.log(d + ': adaptive ' + px + 'px, legacy ' + lp + 'px');
+            }
+          })();
+          EOF
+
+      - name: Sync Capacitor
+        working-directory: native
+        run: npx cap sync android
+
+      - name: Copy SHOMER native sources into the generated project
+        working-directory: native
+        run: |
+          # `npx cap add android` regenerates native/android from Capacitor's template,
+          # so SHOMER's own plugin and services were never compiled in. Copy them.
+          SRC=shomer-android/android/app/src/main/java/il/co/shomerapp
+          DST=android/app/src/main/java/il/co/shomerapp
+          if [ -d "$SRC" ]; then
+            mkdir -p "$DST"
+            cp -v "$SRC"/*.java "$DST"/ || true
+            ls -la "$DST"
+          else
+            echo "no SHOMER native sources found at $SRC"
+          fi
+          # AlarmForegroundService references R.raw.sos_alarm. Copy ONLY res/raw —
+          # mipmap/drawable are produced by capacitor-assets and must not be clobbered.
+          RAW=shomer-android/android/app/src/main/res/raw
+          if [ -d "$RAW" ]; then
+            mkdir -p android/app/src/main/res/raw
+            cp -v "$RAW"/* android/app/src/main/res/raw/ || true
+            ls -la android/app/src/main/res/raw
+          fi
+          # Copy SHOMER's own notification small icon (white Magen David) — additive, named
+          # ic_stat_shomer so it never collides with capacitor-assets launcher/splash output.
+          DRW=shomer-android/android/app/src/main/res/drawable
+          for d in xml values values-iw values-ar drawable-nodpi font; do mkdir -p android/app/src/main/res/$d; cp -v shomer-android/android/app/src/main/res/$d/shomer_* android/app/src/main/res/$d/ 2>/dev/null || true; done   # v455: a11y service config + strings
+          if [ -f "$DRW/ic_stat_shomer.xml" ]; then
+            mkdir -p android/app/src/main/res/drawable
+            cp -v "$DRW/ic_stat_shomer.xml" android/app/src/main/res/drawable/ || true
+          fi
+          # google-services.json — WITHOUT this, app/build.gradle silently skips the
+          # google-services plugin and FCM never initialises, so PushNotifications.register()
+          # never fires 'registration', /tokens stays empty and no guardian is ever pushed to.
+          # That is exactly what happened: 30 users, 28 pairings, 26 SOS events, 0 tokens.
+          GS=android-config/google-services.json
+          if [ -f "$GS" ]; then
+            cp -v "$GS" android/app/google-services.json
+          else
+            echo "::error::android-config/google-services.json missing — push notifications will not work"
+            exit 1
+          fi
+
+      - name: Merge Android manifest additions (permissions)
+        working-directory: native
+        env:
+          SHOMER_PLAYSAFE: ${{ inputs.playsafe && '1' || '0' }}
+        run: node scripts/apply-manifest.js || echo "manifest merge optional"
+
+      - name: Strip ineligible USE_EXACT_ALARM permission (Play policy — app is not calendar/alarm-clock)
+        working-directory: native/android
+        run: |
+          M=app/src/main/AndroidManifest.xml
+          grep -q 'xmlns:tools' "$M" || sed -i 's#<manifest #<manifest xmlns:tools="http://schemas.android.com/tools" #' "$M"
+          sed -i '/android.permission.USE_EXACT_ALARM/d' "$M"
+          sed -i 's#<application#    <uses-permission android:name="android.permission.USE_EXACT_ALARM" tools:node="remove" />\n    <application#' "$M"
+          echo "--- EXACT_ALARM lines after patch ---"; grep -n "EXACT_ALARM" "$M" || true
+
+      - name: Decode upload keystore
+        working-directory: native/android
+        run: echo "${{ secrets.ANDROID_KEYSTORE_B64 }}" | base64 -d > app/shomer-upload.jks
+
+      # The website APK used to be a DEBUG build, signed with a throwaway key that is
+      # regenerated on every CI run - so no update could ever install over the previous
+      # one ("App not installed") and App Links could never verify. Sign it with the
+      # same upload key as the Play bundle: stable identity, updates install in place.
+      - name: Build signed release APK (website)
+        working-directory: native/android
+        run: |
+          chmod +x ./gradlew
+          ./gradlew assembleRelease --stacktrace \
+            -Pandroid.injected.signing.store.file=$(pwd)/app/shomer-upload.jks \
+            -Pandroid.injected.signing.store.password="${{ secrets.ANDROID_KEYSTORE_PW }}" \
+            -Pandroid.injected.signing.key.alias="${{ secrets.ANDROID_KEY_ALIAS }}" \
+            -Pandroid.injected.signing.key.password="${{ secrets.ANDROID_KEYSTORE_PW }}"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ github.ref == 'refs/heads/main' && 'shomer-android-release' || 'UNTESTED-apk' }}
+          path: native/android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: warn
+
+      - name: Play build only - strip background permissions that need Play policy declarations
+        # The website APK above keeps every native feature. The Play bundle still drops background
+        # location, exact alarms and the battery-optimisation request. Shake-to-SOS (foreground
+        # services, full-screen intent, boot restart) is KEPT - it must work on a locked phone.
+        # Both builds load https://www.shomer-app.co.il.
+        working-directory: native/android
+        run: |
+          M=app/src/main/AndroidManifest.xml
+          grep -q 'xmlns:tools' "$M" || sed -i 's#<manifest #<manifest xmlns:tools="http://schemas.android.com/tools" #' "$M"
+          # KEPT in the Play build (owner requirement - shake must fire an SOS on a locked phone):
+          #   FOREGROUND_SERVICE, FOREGROUND_SERVICE_SPECIAL_USE (ShakeService AND, since the 17 Dec crash fix,
+          #   AlarmForegroundService: Android 15 forbids mediaPlayback after boot), WAKE_LOCK.
+          #   204: USE_FULL_SCREEN_INTENT back (alarm-style SOS countdown, big Cancel on the lock screen).
+          for P in ACCESS_BACKGROUND_LOCATION FOREGROUND_SERVICE_LOCATION SCHEDULE_EXACT_ALARM REQUEST_IGNORE_BATTERY_OPTIMIZATIONS HIGH_SAMPLING_RATE_SENSORS; do
+            sed -i "/android.permission.$P\"/d" "$M"
+            sed -i "s#<application#    <uses-permission android:name=\"android.permission.$P\" tools:node=\"remove\" />\n    <application#" "$M"
+          done
+          python3 - "$M" <<'PY'
+          import re,sys
+          m=sys.argv[1]; s=open(m).read()
+          # drop SHOMER/plugin service + boot receiver blocks, then force-remove them from merged libraries
+          s=re.sub(r'\s*<service[^>]*(BackgroundGeolocationService)[^>]*?(/>|>.*?</service>)','',s,flags=re.S)
+          rm=''.join('\n        <%s android:name="%s" tools:node="remove" />'%(t,n) for t,n in [
+            ('service','com.equimaps.capacitor_background_geolocation.BackgroundGeolocationService')])
+          s=re.sub(r'(<application[^>]*>)',lambda x:x.group(1)+rm,s,count=1)
+          open(m,'w').write(s)
+          PY
+          echo "--- Play manifest permissions ---"; grep -n "uses-permission\|<service\|<receiver" "$M"
+
+      - name: Build signed release AAB (Google Play)
+        working-directory: native/android
+        run: |
+          ./gradlew bundleRelease --stacktrace \
+            -Pandroid.injected.signing.store.file=$(pwd)/app/shomer-upload.jks \
+            -Pandroid.injected.signing.store.password="${{ secrets.ANDROID_KEYSTORE_PW }}" \
+            -Pandroid.injected.signing.key.alias="${{ secrets.ANDROID_KEY_ALIAS }}" \
+            -Pandroid.injected.signing.key.password="${{ secrets.ANDROID_KEYSTORE_PW }}"
+
+      - name: Verify the merged manifest (play-safe = no accessibility service)
+        working-directory: native/android
+        run: |
+          A2=$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1)aapt2
+          $A2 dump xmltree --file AndroidManifest.xml app/build/outputs/apk/release/app-release.apk > merged-manifest.txt
+          echo "BIND_ACCESSIBILITY_SERVICE lines: $(grep -c BIND_ACCESSIBILITY_SERVICE merged-manifest.txt || true)"
+          echo "USE_FULL_SCREEN_INTENT lines: $(grep -c USE_FULL_SCREEN_INTENT merged-manifest.txt || true)"
+          if ! grep -q USE_FULL_SCREEN_INTENT merged-manifest.txt; then echo "::error::USE_FULL_SCREEN_INTENT is missing (204 full-screen countdown)"; exit 1; fi
+          echo "media session / media button lines: $(grep -c -E 'MediaSession|MEDIA_BUTTON|MediaBrowserService' merged-manifest.txt || true)"
+          if grep -q -E 'MediaSession|MEDIA_BUTTON|MediaBrowserService' merged-manifest.txt; then echo "::error::a media session or media button entry is declared"; exit 1; fi
+          echo "VolumeA11yService lines: $(grep -c VolumeA11yService merged-manifest.txt || true)"
+          grep -E "versionCode|versionName" merged-manifest.txt | head -2
+          if [ "${{ inputs.playsafe }}" = "true" ] && grep -q -E "BIND_ACCESSIBILITY_SERVICE|VolumeA11yService" merged-manifest.txt; then echo "::error::play-safe build still has the accessibility service"; exit 1; fi
+
+      - name: The proof that this app was built here, from files that passed
+        if: ${{ github.ref == 'refs/heads/main' }}
+        id: proof
+        run: cp native/android/app/build/outputs/apk/release/app-release.apk SHOMER.apk; git hash-object SHOMER.apk > apk-proof.txt; echo "blob=$(cat apk-proof.txt)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: ${{ github.ref == 'refs/heads/main' }}
+        with: { name: "apk-proof-${{ steps.proof.outputs.blob }}", path: apk-proof.txt, if-no-files-found: error, overwrite: true, retention-days: 90 }
+
+      - name: Publish signed APK to website (SHOMER.apk)
+        id: apk
+        # v457: only a build of main publishes. A branch build (e.g. v456) used to rebase onto main and
+        # push, which would have shipped the whole branch, web layer included, to the live site.
+        if: ${{ github.ref == 'refs/heads/main' }}
+        run: |
+          set -e
+          git fetch -q origin main; if ! git diff --quiet HEAD origin/main -- shomer.html native; then echo "main has a newer version, and its own build publishes the app. Nothing was published here."; exit 0; fi
+          cp native/android/app/build/outputs/apk/release/app-release.apk SHOMER.apk
+          ls -la SHOMER.apk
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add SHOMER.apk
+          VC="${{ inputs.version_code }}"; [ -n "$VC" ] || VC=${GITHUB_RUN_NUMBER}
+          git commit -m "Auto-publish SHOMER.apk to website (build ${VC}, v1.0.${VC})" || { echo "no APK change"; exit 0; }
+          # v385: retry the push. A lost push leaves the website on an older APK, and the web
+          # layer refuses a shake from an app older than it - so a dropped push is not cosmetic.
+          for i in 1 2 3 4 5; do
+            git rebase --abort 2>/dev/null || true
+            git pull --rebase --autostash origin main || true
+            git push origin HEAD:main && { echo "published=yes" >> "$GITHUB_OUTPUT"; exit 0; }
+            echo "push attempt $i failed, retrying"; sleep 5
+          done
+          echo "could not publish the APK after 5 attempts"; exit 1
+
+      - name: Upload AAB artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ (github.ref == 'refs/heads/main' || inputs.publish_play || inputs.stash_aab) && 'shomer-release-aab' || 'UNTESTED-aab' }}
+          path: native/android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: warn
+
+      # 209: the artifact zip cannot be fetched from every environment, and a hand upload to Play needs
+      # the bare .aab. A branch build can put it on the play-aab branch, which is never served (only
+      # main is the website). Main never runs this.
+      - name: Stash the AAB on the play-aab branch
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.stash_aab && github.ref != 'refs/heads/main' }}
+        run: |
+          set -e
+          VC="${{ inputs.version_code }}"; [ -n "$VC" ] || VC=${GITHUB_RUN_NUMBER}
+          D=$(mktemp -d); cp native/android/app/build/outputs/bundle/release/app-release.aab "$D/shomer-${VC}.aab"
+          cd "$D"; git init -q; git checkout -q -b play-aab
+          git config user.name "github-actions[bot]"; git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add "shomer-${VC}.aab"; git commit -q -m "AAB build ${VC} for the Play upload"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:play-aab
+
+      # The AAB was built on every run and then only ever kept as a GitHub artifact, so Play only
+      # ever had whatever was last uploaded by hand. Testers on Play therefore sat on an old shell
+      # while the website APK moved with every commit - and the in-app warning told them to
+      # "update from Google Play", where there was nothing newer to get.
+      #
+      # Deliberately NOT automatic. This touches Dave's real Play account, so it runs only when a
+      # dispatch explicitly asks for it, and only to the INTERNAL track - never production, and
+      # never the closed test, whose 14-day continuous-testing clock a surprise release could
+      # disturb. Skips cleanly when the service-account secret is absent.
+      - name: Check Play credentials
+        id: playcred
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_play }}
+        run: |
+          if [ -n "${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}" ]; then echo "ok=yes" >> $GITHUB_OUTPUT
+          else echo "ok=no" >> $GITHUB_OUTPUT; echo "::warning::PLAY_SERVICE_ACCOUNT_JSON is not set - skipping the Play upload."; fi
+
+      - name: Upload to Play (internal track)
+        if: ${{ steps.playcred.outputs.ok == 'yes' }}
+        uses: r0adkll/upload-google-play@935ef9c68bb393a8e6116b1575626a7f5be3a7fb  # v1.1.3
+        with:
+          serviceAccountPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.shamrocks.shomer
+          releaseFiles: native/android/app/build/outputs/bundle/release/app-release.aab
+          track: internal
+          status: completed
+
+  # a push made by this workflow starts no other workflow, so the site is published from here. It asks for the proof again.
+  site:
+    needs: build-android
+    if: ${{ needs.build-android.outputs.published == 'yes' }}
+    permissions: { contents: read, actions: read, pages: write, id-token: write }
+    uses: ./.github/workflows/site.yml

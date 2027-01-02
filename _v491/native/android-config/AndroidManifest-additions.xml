@@ -1,0 +1,148 @@
+<!-- ═══════════════════════════════════════════════════════════════════
+     SH✡MER — AndroidManifest additions
+     Merge these into native/android/app/src/main/AndroidManifest.xml
+     after running `npx cap add android`.
+     ═══════════════════════════════════════════════════════════════════ -->
+
+<!-- ── PERMISSIONS (place inside <manifest>, before <application>) ── -->
+<uses-permission android:name="android.permission.INTERNET" />
+<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+<uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+<uses-permission android:name="android.permission.WAKE_LOCK" />
+<uses-permission android:name="android.permission.VIBRATE" />
+<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+<uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+<!-- 204: the SOS countdown opens full screen (alarm-style) so its big Cancel is on the lock screen -->
+<uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+<uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+<uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+<uses-permission android:name="android.permission.HIGH_SAMPLING_RATE_SENSORS" />
+<!-- Theft-protection selfie (front camera via getUserMedia in the WebView) -->
+<uses-permission android:name="android.permission.CAMERA" />
+<uses-permission android:name="android.permission.READ_CONTACTS" />
+<!-- v279: @capacitor-community/contacts requests READ+WRITE as one alias; without WRITE Android refused every pick -->
+<uses-permission android:name="android.permission.WRITE_CONTACTS" />
+<!-- v279: speech plugin needs RECORD_AUDIO, which makes Play assume a microphone is required. It is optional (typed fallback). -->
+<uses-feature android:name="android.hardware.microphone" android:required="false" />
+
+<!-- v453: the volume-SOS practice screen speaks its instruction (TextToSpeech). Android 11+
+     hides the speech engine from an app that does not declare it here. -->
+<queries>
+    <intent>
+        <action android:name="android.intent.action.TTS_SERVICE" />
+    </intent>
+</queries>
+
+<!-- ── BACKGROUND GEOLOCATION SERVICE (place inside <application>) ── -->
+<service
+    android:name="com.equimaps.capacitor_background_geolocation.BackgroundGeolocationService"
+    android:foregroundServiceType="location"
+    android:enabled="true"
+    android:exported="false" />
+
+<!-- ── SH✡MER native services (copied into the generated project by CI) ── -->
+<!-- v455: specialUse, NOT mediaPlayback.
+     Android 15 forbids a BOOT_COMPLETED receiver from launching a mediaPlayback foreground
+     service (dataSync, camera, mediaPlayback, phoneCall, mediaProjection, microphone all throw
+     ForegroundServiceStartNotAllowedException). Play Console flagged THIS service under that
+     rule, and SHOMER does restart from boot: BootReceiver starts ShakeService, which starts
+     this one when an SOS fires (LockSos and the plugin start it too).
+     Whether the later start also threw is not something we have a crash log for; what is
+     certain is that Google flagged it and that specialUse is allowed both from boot and from
+     an already-running service. A siren is also simply not media playback.
+     Keep this type in step with AlarmForegroundService.startForeground, or it throws. -->
+<service
+    android:name="il.co.shomerapp.AlarmForegroundService"
+    android:exported="false"
+    android:foregroundServiceType="specialUse">
+    <property
+        android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+        android:value="Un-silenceable SOS emergency alarm for a personal-safety app: after the user triggers an SOS it sounds the siren on the alarm stream, and falls back to the media stream when a Do Not Disturb policy holds the alarm stream at zero" />
+</service>
+<service
+    android:name="il.co.shomerapp.ShakeService"
+    android:exported="false"
+    android:foregroundServiceType="specialUse">
+    <property
+        android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+        android:value="Background SOS emergency trigger (one power-button press then a hard shake, lock-screen SOS button) for a personal-safety app" />
+</service>
+
+<!-- v454: the 5-second SOS countdown opened by the lock-screen "SOS" button. showWhenLocked and
+     turnScreenOn are declared HERE, not only in code: SystemUI reads them to decide that a tap on the
+     notification may open it over the lock screen without asking for the PIN. Not exported: only
+     SHOMER's own immutable PendingIntent can start it. configChanges: a rotation must not restart
+     the countdown. -->
+<activity
+    android:name="il.co.shomerapp.SosCountdownActivity"
+    android:exported="false"
+    android:showWhenLocked="true"
+    android:turnScreenOn="true"
+    android:excludeFromRecents="true"
+    android:launchMode="singleTask"
+    android:taskAffinity="il.co.shomerapp.sos"
+    android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection"
+    android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+
+<!-- v455: "Volume SOS anywhere" - opt-in accessibility service that only watches the volume keys
+     (res/xml/shomer_a11y.xml: key-event filtering, no window content). The system binds it only after
+     the user switches it on in Android's accessibility settings, after SHOMER's in-app disclosure. -->
+<service
+    android:name="il.co.shomerapp.VolumeA11yService"
+    android:exported="true"
+    android:label="@string/shomer_a11y_label"
+    android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+    <intent-filter>
+        <action android:name="android.accessibilityservice.AccessibilityService" />
+    </intent-filter>
+    <meta-data
+        android:name="android.accessibilityservice"
+        android:resource="@xml/shomer_a11y" />
+</service>
+
+<!-- v460: Quick Settings tile "SOS": opens the countdown over the lock screen (no unlock needed). -->
+<service
+    android:name="il.co.shomerapp.SosTileService"
+    android:exported="true"
+    android:label="SOS"
+    android:icon="@drawable/ic_stat_shomer"
+    android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+    <intent-filter>
+        <action android:name="android.service.quicksettings.action.QS_TILE" />
+    </intent-filter>
+    <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="false" />
+</service>
+
+<!-- v459: "Cancel, I'm OK" on the SOS countdown notification (a broadcast, not exported). -->
+<receiver android:name="il.co.shomerapp.CountdownCancelReceiver" android:exported="false" />
+
+<!-- ── Resume guarding after a reboot ── -->
+<receiver
+    android:name="il.co.shomerapp.BootReceiver"
+    android:enabled="true"
+    android:exported="true">
+    <intent-filter android:priority="1000">
+        <action android:name="android.intent.action.BOOT_COMPLETED" />
+        <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+        <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
+        <!-- 206: also after a Play update, which stops the service until the app is opened -->
+        <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+    </intent-filter>
+</receiver>
+
+<!-- shomer-invite-links: invite links open the installed app (verified App Links).
+     Injected into MainActivity by scripts/apply-manifest.js. -->
+<intent-filter android:autoVerify="true">
+    <action android:name="android.intent.action.VIEW" />
+    <category android:name="android.intent.category.DEFAULT" />
+    <category android:name="android.intent.category.BROWSABLE" />
+    <data android:scheme="https" android:host="www.shomer-app.co.il" android:pathPrefix="/i" />
+    <!-- apex shomer-app.co.il removed: it 301-redirects to www, so Android/Play
+         can't verify it (assetlinks must be served without redirects). The app
+         only ever generates www invite links. -->
+</intent-filter>

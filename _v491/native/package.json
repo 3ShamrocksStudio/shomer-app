@@ -1,0 +1,34 @@
+{
+  "name": "shomer-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SH\u2721MER \u2014 Citizens for Citizens. Community safety app.",
+  "scripts": {
+    "sync:web": "node scripts/copy-web.js",
+    "build": "npm run sync:web && npx cap sync",
+    "android": "npm run build && npx cap open android",
+    "ios": "npm run build && npx cap open ios",
+    "apk": "npm run build && cd android && ./gradlew assembleRelease",
+    "bundle": "npm run build && cd android && ./gradlew bundleRelease"
+  },
+  "dependencies": {
+    "@capacitor-community/background-geolocation": "^1.2.20",
+    "@capacitor-community/contacts": "^6.0.0",
+    "@capacitor-community/speech-recognition": "^6.0.1",
+    "@capacitor-community/text-to-speech": "^5.1.0",
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/app": "^6.0.1",
+    "@capacitor/core": "^6.1.2",
+    "@capacitor/geolocation": "^6.0.1",
+    "@capacitor/haptics": "^6.0.1",
+    "@capacitor/ios": "^6.1.2",
+    "@capacitor/local-notifications": "^6.1.0",
+    "@capacitor/push-notifications": "^6.0.2",
+    "@capacitor/splash-screen": "^6.0.2",
+    "@capacitor/status-bar": "^6.0.1"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^6.1.2"
+  }
+}
