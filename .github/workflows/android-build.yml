@@ -257,8 +257,9 @@ jobs:
           # KEPT in the Play build (owner requirement - shake must fire an SOS on a locked phone):
           #   FOREGROUND_SERVICE, FOREGROUND_SERVICE_SPECIAL_USE (ShakeService AND, since the 17 Dec crash fix,
           #   AlarmForegroundService: Android 15 forbids mediaPlayback after boot), WAKE_LOCK.
+          #   FOREGROUND_SERVICE_LOCATION: SosTrackService, during a live SOS only (2 Jan 2027). The plugin's own location service stays out.
           #   204: USE_FULL_SCREEN_INTENT back (alarm-style SOS countdown, big Cancel on the lock screen).
-          for P in ACCESS_BACKGROUND_LOCATION FOREGROUND_SERVICE_LOCATION SCHEDULE_EXACT_ALARM REQUEST_IGNORE_BATTERY_OPTIMIZATIONS HIGH_SAMPLING_RATE_SENSORS; do
+          for P in ACCESS_BACKGROUND_LOCATION SCHEDULE_EXACT_ALARM REQUEST_IGNORE_BATTERY_OPTIMIZATIONS HIGH_SAMPLING_RATE_SENSORS; do
             sed -i "/android.permission.$P\"/d" "$M"
             sed -i "s#<application#    <uses-permission android:name=\"android.permission.$P\" tools:node=\"remove\" />\n    <application#" "$M"
           done

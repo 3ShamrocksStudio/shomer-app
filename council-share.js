@@ -57,13 +57,16 @@ function push(){
 /* what still has to be deleted: {key of the SOS: when}. SOS over, consent withdrawn, another council chosen, another SOS started:
    the point goes, and it is asked for again until it is really gone. After a day our server has deleted it. */
 function keys(){ try{ return SS.councilKeys||(SS.councilKeys={}); }catch(e){ return {}; } }
-function end(but){ var K=keys(), now=Date.now(); try{ if(!FB._authReady) return; }catch(e){ return; }
+function end(but){ var K=keys(), now=Date.now(), Q=window.nativeSosQuiet; try{ if(!FB._authReady) return; }catch(e){ return; }
   Object.keys(K).forEach(function(k){ if(k===but||C.del[k]||(C.wait[k]&&now<C.wait[k].t)) return;
     if(now-K[k]>9e7){ delete K[k]; if(!C.gone) save(); return; }
     C.del[k]=1; if(C.sent&&C.sent.k===k) C.sent=null;
-    fbRestWrite('DELETE','councilsos/'+k).then(function(){ delete C.del[k]; delete C.wait[k]; delete keys()[k]; if(!C.gone) save(); },   /* after a reset or a deleted account nothing is written back */
+    Promise.resolve(Q&&Q()).then(function(){ return fbRestWrite('DELETE','councilsos/'+k); }).then(function(){ delete C.del[k]; delete C.wait[k]; delete keys()[k]; if(!C.gone) save(); },   /* after a reset or a deleted account nothing is written back */
       function(){ delete C.del[k]; var w=C.wait[k]||(C.wait[k]={n:0}); w.t=Date.now()+Math.min(60000,2000*Math.pow(2,w.n++)); }); }); }
 window.councilEnd=function(){ C.wait={}; tick(); };
+/* for the phone part, which goes on behind the lock: the same consent, the same key, and the key is written down here first, so it is deleted like the others */
+window.councilNative=function(){ var s=consent(), k=key(); if(C.gone||!s||!byId(s.id)||!live()||!SS.sosLive.fkOk||(SOSBUS&&SOSBUS.hbOff)) return null; var K=keys(); if(!K[k]){ K[k]=Date.now(); save(); }
+  var o={k:k,c:s.id,type:/^[a-z_]{1,24}$/.test(String(curSosType||''))?String(curSosType):'sos',t0:SS.sosLive.fkTs||K[k]}, F=floor(); if(F.fs&&C.fix){ o.fs=F.fs; o.fk=F.fk; o.lat=+C.fix.lat.toFixed(4); o.lng=+C.fix.lng.toFixed(4); } return o; };
 /* a person who stands still gives no new fix by himself: ask the phone again, so the board can tell "still here" from "no signal" */
 function refresh(){ var f=C.fix, now=Date.now(); if((f&&now-f.ts<20000)||(C.asked&&now-C.asked<15000)||!navigator.geolocation) return; C.asked=now;
   navigator.geolocation.getCurrentPosition(function(p){ councilFix(p.coords.latitude,p.coords.longitude,p.coords.accuracy,p.timestamp); },function(){},{enableHighAccuracy:true,maximumAge:5000,timeout:14000}); }
@@ -98,7 +101,7 @@ function ask(c){ if(!c||document.getElementById('council-ask')) return; var t=te
   el.querySelectorAll('[data-a]').forEach(function(b){ b.onclick=function(){ var y=b.getAttribute('data-a')==='yes'; if(mono()-born<1000) return;   /* it opened under the finger: that tap was meant for something else */ close(); if(y) set(c.id); paint(); }; }); }
 window.councilAsk=function(id){ ask(byId(id)); };
 window.councilBack=function(popped){ var e=document.getElementById('council-ask'); if(!e) return false; if(popped) e.remove(); else close(); return true; };   /* the phone's Back button = not now */
-function set(id){ SS.settings=SS.settings||{}; if(id) SS.settings.council={id:id,v:CONSENT_V,ts:Date.now()}; else delete SS.settings.council; save(); tick(); paint();
+function set(id){ SS.settings=SS.settings||{}; if(id) SS.settings.council={id:id,v:CONSENT_V,ts:Date.now()}; else delete SS.settings.council; save(); try{ if(window.nativeSosSync) nativeSosSync(); }catch(e){} tick(); paint();
   try{ toast(id?T('✓ צוות הביטחון של '+nm(byId(id))+' יראה את המיקום המדויק שלכם, והקומה והדירה אם שמרתם, רק בזמן SOS','✓ سيرى فريق الأمن في '+nm(byId(id))+' موقعكم الدقيق، والطابق والشقة إن حفظتموهما، أثناء SOS فقط','✓ The security team of '+nm(byId(id))+' will see your exact place, and your floor and apartment if you saved them, only during an SOS'):T('השיתוף עם המועצה כבוי','المشاركة مع المجلس متوقفة','Sharing with the council is off'),id?'grn':''); }catch(e){}
   try{ var h=smpPlace('home'); if(id&&!(h&&isFinite(h.lat)&&(h.floor||h.apt))) setTimeout(function(){ if(!busy()) toast(T('גרים בבניין? שמרו קומה ודירה, כדי שידעו לאן לעלות. לחצו כאן.','تسكنون في عمارة؟ احفظوا الطابق والشقة ليعرفوا إلى أين يصعدون. اضغطوا هنا.','Live in a building? Save your floor and apartment, so they know where to go up. Tap here.'),'',function(){ try{ simpleOpenPlaces(); }catch(e){} }); },4500); }catch(e){} }
 window.councilSet=set;

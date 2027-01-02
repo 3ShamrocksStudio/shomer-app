@@ -55,7 +55,7 @@ final class BeatTask {
   static void configure(Context c, JSONObject o) {
     final Context ctx = c.getApplicationContext();
     final SharedPreferences sp = ctx.getSharedPreferences(P, Context.MODE_PRIVATE);
-    if (o.optBoolean("wipe", false)) { sp.edit().clear().commit(); idTok = null; return; }   // account deleted: forget everything
+    if (o.optBoolean("wipe", false)) { sp.edit().clear().commit(); idTok = null; SosTrackService.stop(ctx, "account deleted", null); return; }   // account deleted: forget everything
     final String oldKey = sp.getString("key", null);
     final boolean oldNative = sp.getBoolean("nativeKey", false);
     final String newKey = o.optString("key", null);
@@ -69,6 +69,36 @@ final class BeatTask {
     if (oldNative && oldKey != null && newKey != null && !oldKey.equals(newKey)) {
       new Thread(() -> { try { String t = token(ctx); if (t != null) { rest(ctx, "DELETE", "dashfeed/" + oldKey, null, t); rest(ctx, "DELETE", "dashown/" + oldKey, null, t); } } catch (Throwable x) {} }).start();
     }
+  }
+
+  /* ── for SosTrackService: the same sign-in and the same database ── */
+  /** The sign-in the page hands over with an SOS. Touches nothing of the heartbeat. */
+  static void creds(Context c, JSONObject o) {
+    SharedPreferences sp = c.getSharedPreferences(P, Context.MODE_PRIVATE);
+    String uid = o.optString("uid", ""); if (uid.isEmpty() || o.optString("rt", "").isEmpty()) return;
+    if (!uid.equals(sp.getString("uid", null))) dropToken();
+    SharedPreferences.Editor e = sp.edit();
+    for (String k : new String[]{"uid", "rt", "apiKey", "db"}) { String v = o.optString(k, ""); if (v.length() > 0) e.putString(k, v); }
+    e.commit();
+  }
+  /** A token for this very account, or null (no connection, or the phone has another account by now). */
+  static String tokenFor(Context c, String uid) { return uid.equals(c.getSharedPreferences(P, Context.MODE_PRIVATE).getString("uid", null)) ? token(c) : null; }
+  static synchronized void dropToken() { idTok = null; idTokExp = 0; }
+  /** {status, body}. Status -1 = no answer. */
+  static Object[] call(Context c, String method, String path, String json, String tok) {
+    HttpURLConnection k = null;
+    try {
+      String db = c.getSharedPreferences(P, Context.MODE_PRIVATE).getString("db", "https://shomergency-default-rtdb.firebaseio.com");
+      k = (HttpURLConnection) new URL(db + "/" + path + ".json?auth=" + URLEncoder.encode(tok, "UTF-8")).openConnection();
+      k.setRequestMethod(method); k.setUseCaches(false); k.setConnectTimeout(10000); k.setReadTimeout(10000);
+      if (json != null) {
+        k.setDoOutput(true); k.setRequestProperty("Content-Type", "application/json");
+        try (OutputStream os = k.getOutputStream()) { os.write(json.getBytes("UTF-8")); }
+      }
+      int code = k.getResponseCode(); String b = null;
+      if (code / 100 == 2) try (InputStream is = k.getInputStream()) { b = read(is); }
+      return new Object[]{code, b};
+    } catch (Throwable e) { return new Object[]{-1, null}; } finally { if (k != null) k.disconnect(); }
   }
 
   private static void tick() {
