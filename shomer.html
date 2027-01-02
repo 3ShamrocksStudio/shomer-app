@@ -13575,7 +13575,10 @@ function respondToSOS(lat,lng,label,opt){
 function respFollowTarget(key,lat,lng){
   if(!respTarget||respTarget.key!==key) return; lat=+lat; lng=+lng; if(!isFinite(lat)||!isFinite(lng)) return;
   if(respTarget.lat===lat&&respTarget.lng===lng) return;
+  var _was=[respTarget.lat,respTarget.lng];
   respTarget.lat=lat; respTarget.lng=lng; updateResponderDistance(); respMaybeReroute();
+  /* 2 Jan 2027: their pin moves at once (the route is asked for again and may take seconds), and the map goes along when it would leave the screen. Not when I moved the map away from them myself */
+  try{ if(respRouteLayers[3]) respRouteLayers[3].setLatLng([lat,lng]); if(MAP&&MAP.getBounds().contains(_was)){ var _c=document.getElementById('in-sos-'+String(key).slice(4)); MAP.panInside([lat,lng],{paddingTopLeft:[50,_c?Math.round(_c.getBoundingClientRect().bottom)+50:90],paddingBottomRight:[50,160]}); } }catch(e){}
 }
 var respStaleUid=null;
 function stopResponderNav(){
