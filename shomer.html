@@ -17848,7 +17848,8 @@ async function sosRotateSalt(){
   /* actively wipe any SOS sitting on the OLD channel so a removed SHOMER can never read
      a lingering broadcast - belt and suspenders on top of them not knowing the new salt */
   if(oldSalt){ try{ await fbRestWrite('PUT','invites/'+sosChan(FB.uid, oldSalt),
-    {fromUid:FB.uid, ts:Date.now(), name:packSOS(false,'',null,null,FB.uid)}); }catch(e){} }
+    {fromUid:FB.uid, ts:Date.now(), name:packSOS(false,'',null,null,FB.uid)}); }catch(e){}
+    try{ if(window.nativeSosTracking&&nativeSosTracking()){ nativeSosSync(); Promise.resolve(nativeSosQuiet()).then(function(){ return fbRestWrite('PUT','invites/'+sosChan(FB.uid, oldSalt),{fromUid:FB.uid, ts:Date.now(), name:packSOS(false,'',null,null,FB.uid)}); }).catch(function(){}); } }catch(e){} }   /* the phone part may just have written there: once more after it moved */
   var g=gdState();
   var me=(SS.user&&SS.user.name)||'';
   await Promise.all((g.pairs||[]).filter(function(p){return !p.pending && p.partnerUid;}).map(function(p){

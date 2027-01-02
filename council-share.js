@@ -64,8 +64,8 @@ function end(but){ var K=keys(), now=Date.now(), Q=window.nativeSosQuiet; try{ i
     Promise.resolve(Q&&Q()).then(function(){ return fbRestWrite('DELETE','councilsos/'+k); }).then(function(){ delete C.del[k]; delete C.wait[k]; delete keys()[k]; if(!C.gone) save(); },   /* after a reset or a deleted account nothing is written back */
       function(){ delete C.del[k]; var w=C.wait[k]||(C.wait[k]={n:0}); w.t=Date.now()+Math.min(60000,2000*Math.pow(2,w.n++)); }); }); }
 window.councilEnd=function(){ C.wait={}; tick(); };
-/* for the phone part, which goes on behind the lock: the same consent, the same key, and the key is written down here first, so it is deleted like the others */
-window.councilNative=function(){ var s=consent(), k=key(); if(C.gone||!s||!byId(s.id)||!live()||!SS.sosLive.fkOk||(SOSBUS&&SOSBUS.hbOff)) return null; var K=keys(); if(!K[k]){ K[k]=Date.now(); save(); }
+/* for the phone part, which goes on behind the lock. Only for who agreed to exactly that (s.lock): a yes from before said "while the app is open", and so it stays for them: the same consent, the same key, and the key is written down here first, so it is deleted like the others */
+window.councilNative=function(){ var s=consent(), k=key(); if(C.gone||!s||!s.lock||!byId(s.id)||!live()||!SS.sosLive.fkOk||(SOSBUS&&SOSBUS.hbOff)) return null; var K=keys(); if(!K[k]){ K[k]=Date.now(); save(); }
   var o={k:k,c:s.id,type:/^[a-z_]{1,24}$/.test(String(curSosType||''))?String(curSosType):'sos',t0:SS.sosLive.fkTs||K[k]}, F=floor(); if(F.fs&&C.fix){ o.fs=F.fs; o.fk=F.fk; o.lat=+C.fix.lat.toFixed(4); o.lng=+C.fix.lng.toFixed(4); } return o; };
 /* a person who stands still gives no new fix by himself: ask the phone again, so the board can tell "still here" from "no signal" */
 function refresh(){ var f=C.fix, now=Date.now(); if((f&&now-f.ts<20000)||(C.asked&&now-C.asked<15000)||!navigator.geolocation) return; C.asked=now;
@@ -79,9 +79,13 @@ function tick(){ try{
 window.councilTick=tick;
 
 /* ── the choice ── */
+function LOCK(){ return typeof window.nativeSosTracking==='function'; }   /* this Android app goes on behind the lock (native-bridge.js) */
 function text(c){ var n=nm(c); return {
   h:T('שיתוף המיקום המדויק עם '+n,'مشاركة الموقع الدقيق مع '+n,'Share your exact place with '+n),
-  b:T('אם תפעילו SOS באזור של '+n+', צוות הביטחון של '+n+' יראה בלוח שלו את המיקום המדויק שלכם בזמן ההפעלה, ועדכונים כל עוד האפליקציה פתוחה על המסך, עד סוף ה-SOS. כשהטלפון ננעל, העדכון יכול להיפסק.',
+  b:LOCK()?T('אם תפעילו SOS באזור של '+n+', צוות הביטחון של '+n+' יראה בלוח שלו את המיקום המדויק שלכם, ועדכונים גם כשהטלפון נעול, עד סוף ה-SOS.',
+      'إذا شغّلتم SOS في منطقة '+n+'، سيرى فريق الأمن في '+n+' موقعكم الدقيق على لوحته، مع تحديثات حتى عندما يكون الهاتف مقفلًا، حتى انتهاء SOS.',
+      'If you start an SOS in the area of '+n+', its security team sees on its board your exact place, and updates also when the phone is locked, until the SOS ends.')
+   :T('אם תפעילו SOS באזור של '+n+', צוות הביטחון של '+n+' יראה בלוח שלו את המיקום המדויק שלכם בזמן ההפעלה, ועדכונים כל עוד האפליקציה פתוחה על המסך, עד סוף ה-SOS. כשהטלפון ננעל, העדכון יכול להיפסק.',
       'إذا شغّلتم SOS في منطقة '+n+'، سيرى فريق الأمن في '+n+' موقعكم الدقيق على لوحته، حتى انتهاء SOS.',
       'If you start an SOS in the area of '+n+', its security team sees on its board your exact place when it starts, and updates while the app is open on the screen, until the SOS ends. When the phone locks, updates can stop.'),
   l:[T('גם הקומה והדירה ששמרתם לבית או לעבודה, אם אתם לידם, והערכת קומה אם הטלפון יודע לתת. הכתובת והדירה יכולות להראות מי אתם.','وكذلك الطابق والشقة اللذان حفظتموهما للبيت أو العمل إن كنتم بقربه، وتقدير للطابق إن استطاع الهاتف تقديره. قد يكشف العنوان والشقة مَن أنتم.','Also the floor and apartment you saved for home or work, if you are near it, and a floor estimate if the phone can give one. The address and apartment can show who you are.'),
@@ -101,7 +105,7 @@ function ask(c){ if(!c||document.getElementById('council-ask')) return; var t=te
   el.querySelectorAll('[data-a]').forEach(function(b){ b.onclick=function(){ var y=b.getAttribute('data-a')==='yes'; if(mono()-born<1000) return;   /* it opened under the finger: that tap was meant for something else */ close(); if(y) set(c.id); paint(); }; }); }
 window.councilAsk=function(id){ ask(byId(id)); };
 window.councilBack=function(popped){ var e=document.getElementById('council-ask'); if(!e) return false; if(popped) e.remove(); else close(); return true; };   /* the phone's Back button = not now */
-function set(id){ SS.settings=SS.settings||{}; if(id) SS.settings.council={id:id,v:CONSENT_V,ts:Date.now()}; else delete SS.settings.council; save(); try{ if(window.nativeSosSync) nativeSosSync(); }catch(e){} tick(); paint();
+function set(id){ SS.settings=SS.settings||{}; if(id) SS.settings.council={id:id,v:CONSENT_V,ts:Date.now()}, LOCK()&&(SS.settings.council.lock=1); else delete SS.settings.council; save(); try{ if(window.nativeSosSync) nativeSosSync(); }catch(e){} tick(); paint();
   try{ toast(id?T('✓ צוות הביטחון של '+nm(byId(id))+' יראה את המיקום המדויק שלכם, והקומה והדירה אם שמרתם, רק בזמן SOS','✓ سيرى فريق الأمن في '+nm(byId(id))+' موقعكم الدقيق، والطابق والشقة إن حفظتموهما، أثناء SOS فقط','✓ The security team of '+nm(byId(id))+' will see your exact place, and your floor and apartment if you saved them, only during an SOS'):T('השיתוף עם המועצה כבוי','المشاركة مع المجلس متوقفة','Sharing with the council is off'),id?'grn':''); }catch(e){}
   try{ var h=smpPlace('home'); if(id&&!(h&&isFinite(h.lat)&&(h.floor||h.apt))) setTimeout(function(){ if(!busy()) toast(T('גרים בבניין? שמרו קומה ודירה, כדי שידעו לאן לעלות. לחצו כאן.','تسكنون في عمارة؟ احفظوا الطابق والشقة ليعرفوا إلى أين يصعدون. اضغطوا هنا.','Live in a building? Save your floor and apartment, so they know where to go up. Tap here.'),'',function(){ try{ simpleOpenPlaces(); }catch(e){} }); },4500); }catch(e){} }
 window.councilSet=set;
