@@ -74,6 +74,7 @@ async def phone(b,lang,me=None,state=None,ua=None,url=None,init='',geo=('ok',31.
         try: await d.dismiss()
         except Exception: pass
     p.on('dialog',dlg)
+    p.on('framenavigated',lambda f:p.nav.append([round(time.time()%100000,1),f.url[:120]]) if f==p.main_frame else None); p.on('crash',lambda *_:p.nav.append([round(time.time()%100000,1),'CRASH']))
     async def g(r):
         u=r.request.url
         if p.block and re.search(p.block,u): return await r.abort('internetdisconnected')
