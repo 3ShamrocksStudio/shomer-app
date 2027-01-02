@@ -13578,7 +13578,7 @@ function respFollowTarget(key,lat,lng){
   var _was=[respTarget.lat,respTarget.lng];
   respTarget.lat=lat; respTarget.lng=lng; updateResponderDistance(); respMaybeReroute();
   /* 2 Jan 2027: their pin moves at once (the route is asked for again and may take seconds), and the map goes along when it would leave the screen. Not when I moved the map away from them myself */
-  try{ if(respRouteLayers[3]) respRouteLayers[3].setLatLng([lat,lng]); if(MAP&&!(MAP.dragging&&MAP.dragging.moving&&MAP.dragging.moving())){ var _c=document.getElementById('in-sos-'+String(key).slice(4)), _t=_c?Math.round(_c.getBoundingClientRect().bottom)+50:90, _p=MAP.latLngToContainerPoint(_was), _z=MAP.getSize(); if(_p.x>30&&_p.x<_z.x-30&&_p.y>_t-20&&_p.y<_z.y-140) MAP.panInside([lat,lng],{paddingTopLeft:[50,_t],paddingBottomRight:[50,160]}); } }catch(e){}
+  try{ if(respRouteLayers[3]) respRouteLayers[3].setLatLng([lat,lng]); if(MAP&&!(MAP.dragging&&MAP.dragging.moving&&MAP.dragging.moving())){ var _c=document.getElementById('in-sos-'+String(key).slice(4)), _t=_c?Math.round(_c.getBoundingClientRect().bottom)+90:130, _p=MAP.latLngToContainerPoint(_was), _z=MAP.getSize(); if(_p.x>30&&_p.x<_z.x-30&&_p.y>_t-60&&_p.y<_z.y-140) MAP.panInside([lat,lng],{paddingTopLeft:[80,_t],paddingBottomRight:[80,190]}); } }catch(e){}
 }
 var respStaleUid=null;
 function stopResponderNav(){
@@ -14227,8 +14227,11 @@ function gdSimWalk(){
 }
 
 /* ── Pair position helpers (live coords if fresh, else simulated) ── */
-function gdIsLive(p){ return !!p.live && (Date.now()-(p.ts||0)<GD_FRESH); }
-function gdPos(p){ if(p.lat!=null&&p.lng!=null) return posShowable(p.lat,p.lng,p.ts)?[p.lat,p.lng]:null; if(p.demo&&p.simLat!=null) return [p.simLat,p.simLng]; return null; }   /* v280: own, recent, precise - or nothing */
+/* 2 Jan 2027: during their SOS the dot with their name stands where the SOS says they are, not where their phone was locked: two places for one person send help the wrong way. Only while the SOS runs, nothing of it is kept */
+function gdSosAt(p){ try{ var v=p&&p.partnerUid&&SOSBUS.mine[p.partnerUid]&&SOSBUS.lastV&&SOSBUS.lastV[p.partnerUid]; return v&&isFinite(v.lat)&&isFinite(v.lng)&&v.at>(p.ts||0)?v:null; }catch(e){ return null; } }
+function gdSosMove(puid){ setTimeout(function(){ try{ gdState().pairs.forEach(function(p){ if(p.partnerUid===puid) gdUpdateMarker(p); }); }catch(e){} },0); }
+function gdIsLive(p){ var v=gdSosAt(p); if(v) return Date.now()-v.at<GD_FRESH; return !!p.live && (Date.now()-(p.ts||0)<GD_FRESH); }
+function gdPos(p){ var v=gdSosAt(p); if(v) return [+v.lat,+v.lng]; if(p.lat!=null&&p.lng!=null) return posShowable(p.lat,p.lng,p.ts)?[p.lat,p.lng]:null; if(p.demo&&p.simLat!=null) return [p.simLat,p.simLng]; return null; }   /* v280: own, recent, precise - or nothing */
 
 /* ── Map markers ── */
 /* v432.1: the ask ring was built into circleIcon only - but a linked SHOMER is drawn HERE, and a
@@ -14245,7 +14248,7 @@ function guardianIcon(p,live){
  return window.L.divIcon({className:'shomer-marker',
  /* v423: same gold beaming dot as circleIcon. The ring is CSS-hidden when not .live, so a stale
     position shows a quiet grey dot with no beam - "last seen here", not "here now". */
- html:`<div class="mk-circle mk-oth${live?' live':''}${_ask?' asking':''}">${live?'<div class="tag">LIVE</div>':(p.ts?'<div class="tag stale">'+ESC((currentLang==='he'?'נראה ':'seen ')+agoTxt(p.ts,currentLang==='he'))+'</div>':'')}<span class="oth-ring" aria-hidden="true"></span><div class="oth-dot"></div>${_ask?('<span class="ask-ring" aria-hidden="true"></span><span class="ask-bdg">'+ESC(assistWhyShort(_ask.why))+'</span>'):''}<div class="nm">${ESC(p.name||(currentLang==='he'?'שומר/ת':'SHOMER'))}</div></div>`,
+ html:`<div class="mk-circle mk-oth${live?' live':''}${_ask?' asking':''}">${live?'<div class="tag">LIVE</div>':(p.ts||gdSosAt(p)?'<div class="tag stale">'+ESC((currentLang==='he'?'נראה ':'seen ')+agoTxt((gdSosAt(p)||{}).at||p.ts,currentLang==='he'))+'</div>':'')}<span class="oth-ring" aria-hidden="true"></span><div class="oth-dot"></div>${_ask?('<span class="ask-ring" aria-hidden="true"></span><span class="ask-bdg">'+ESC(assistWhyShort(_ask.why))+'</span>'):''}<div class="nm">${ESC(p.name||(currentLang==='he'?'שומר/ת':'SHOMER'))}</div></div>`,
  iconSize:[38,38],iconAnchor:[19,19],popupAnchor:[0,-20]});
 }
 /* v393: find the SHOMERs-list member behind a pair, so the card's switch and the map agree. */
@@ -18339,7 +18342,7 @@ function onPartnerSOS(puid, v, src){
   SOSBUS.lastV=SOSBUS.lastV||{};
   v.at=(typeof v.la==='number'&&v.la>=0&&v.ts&&isFinite(v.lat))?v.ts-v.la*1000:0;   /* v493: when the place was measured. 0 = an older app that doesn't say */
   if(src!=='rec'||!SOSBUS.lastV[puid]||(!isFinite(SOSBUS.lastV[puid].lat)&&isFinite(v.lat))||v.at>(SOSBUS.lastV[puid].at||0)) SOSBUS.lastV[puid]=v;   /* position updates while the alert is open (the bus has the freshest; a located record beats an unlocated one) */
-  try{ sosIncomingAgeSync(puid); }catch(e){}
+  try{ sosIncomingAgeSync(puid); }catch(e){} gdSosMove(puid);
   try{ sosIncomingLocSync(puid); }catch(e){}   /* v348: "location pending" on the card turns into the route the moment a fix arrives */
   if(src==='rec'){ SOSBUS.floor=SOSBUS.floor||{}; SOSBUS.floor[puid]=(typeof v.floor==='string'&&v.floor&&v.floor.length<=20)?v.floor+((v.floor.charAt(0)!=='~'&&/^~-?\d{1,2}$/.test(v.floorE||''))?'&'+v.floorE:''):'?'; try{ sosIncomingFloorSync(puid); }catch(e){} }   /* v355: floor / apartment */
   try{ var _lv=SOSBUS.lastV[puid]; if(_lv) respFollowTarget('sos:'+puid, _lv.lat, _lv.lng); }catch(e){}   /* v280: my route follows them */
@@ -18369,7 +18372,7 @@ function onPartnerSOSClear(puid, src){
   var sm=(SOSBUS.src=SOSBUS.src||{})[puid]; if(sm){ delete sm[src||'bus']; if(Object.keys(sm).length) return; }
   delete SOSBUS.mine[puid]; if(SOSBUS.floor) delete SOSBUS.floor[puid];   /* the next SOS may be somewhere else */ try{updBdg();}catch(e){}
   try{ var _sc=document.getElementById('sh-circles'); if(_sc&&_sc.classList.contains('open')) renderCircles(); }catch(e){}
-  var el=document.getElementById('in-sos-'+puid); if(el) el.remove();
+  var el=document.getElementById('in-sos-'+puid); if(el) el.remove(); gdSosMove(puid);
   try{ if(SS.rpFor===puid) setTimeout(function(){ try{ if(SS.rpFor!==puid||SOSBUS.mine[puid]||!FB._authReady) return; delete SS.rpFor; saveStore(); clearInterval(_rpTrackT); _rpTrackT=null; busWrite('rp_'+FB.uid,{fromUid:FB.uid,ts:Date.now(),name:packSOS(false,'',null,null,'')}); }catch(e){} },6000); }catch(e){}   /* I was on my way to this one, and it is over: my answer must not stand for their next SOS */
   try{ if(respTarget&&respTarget.key==='sos:'+puid) stopResponderNav(); }catch(e){}   /* their SOS ended - route goes with it */
 }
