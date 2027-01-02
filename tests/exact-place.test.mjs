@@ -30,7 +30,7 @@ export class DB {
 
 /* ── a phone: the app's own functions cut out of shomer.html, and council-share.js as it is ── */
 const APP = fs.readFileSync('shomer.html', 'utf8'), cut = (n) => { const m = APP.match(new RegExp('^function ' + n + '\\(.*(?:\\n(?!\\}).*)*(?:\\n\\})?', 'm')); assert(m, n); const one = m[0].split('\n')[0]; try { new vm.Script(one); return one; } catch { return m[0]; } };
-const CODE = ['fbRlMode', 'fbRlForget', 'fbRlPoint', 'fbSosWrite', 'fbDashKey', 'fbDevTag', 'fbDashInit', 'fbDashSos', 'fbPublishSOS', 'fbResolveSOS', 'fbRestWrite', 'sosEnded', 'sosRealLive', 'sosStopAdd'].map(cut).join('\n');
+const CODE = 'var _posAt=null;\n'+['_myPos','posFix','posAt','posAge','fbRlMode', 'fbRlForget', 'fbRlPoint', 'fbSosWrite', 'fbDashKey', 'fbDevTag', 'fbDashInit', 'fbDashSos', 'fbPublishSOS', 'fbResolveSOS', 'fbRestWrite', 'sosEnded', 'sosRealLive', 'sosStopAdd'].map(cut).join('\n');
 const LIST = { v: 1, councils: [{ id: 'kfar-test', name: { he: 'כפר הבדיקה', en: 'Test Village' } }, { id: 'other', name: { he: 'יישוב אחר' } }] };
 function phone(db, uid, { consent = 'kfar-test', list = LIST, practice = false, review = false } = {}) {
   let off = false; const store = {}, timers = [];

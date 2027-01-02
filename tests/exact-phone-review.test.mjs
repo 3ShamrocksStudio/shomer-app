@@ -20,4 +20,9 @@ console.log('after Stop, 300 ms, no timer ran: phase',S.sosPhase,'sosLive',S.SS.
 assert.equal(exact(db).length,0); console.log('ok Stop deletes the exact place at the tap itself, with no timer'); S.councilTick(); await tick(40); console.log('after one councilTick:',exact(db).length); 
 
 }
+{
+// v493: the SOS record says how old the place is, and the rules take it
+const db=new DB(), p=phone(db,'u1'); await p.load(); p.gps(P0.lat,P0.lng,6); p.S.posFix(Date.now()-420000); await p.sos(); const r=db.t.sos.u1;
+assert(r.la>=420&&r.la<=425,'the age of the place: '+r.la); assert(Math.abs(Date.now()-r.ts)<5000); console.log('ok a place measured 7 minutes ago goes out with its age:',r.la,'seconds'); p.stop();
+}
 console.log('all good'); process.exit(0);
