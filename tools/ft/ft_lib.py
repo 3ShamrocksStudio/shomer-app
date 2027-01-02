@@ -67,16 +67,18 @@ GEO="""(function(){ var G={mode:'%s',lat:%f,lng:%f,delay:%d}; window.__geo=G; va
  Object.defineProperty(navigator,'geolocation',{value:g,configurable:true}); })();"""
 async def phone(b,lang,me=None,state=None,ua=None,url=None,init='',geo=('ok',31.90,35.01,0),plugin=False,size=(390,844),tz='Asia/Jerusalem',sw='block',webdriver=False):
     c=await b.new_context(viewport={'width':size[0],'height':size[1]},device_scale_factor=2,locale=LOC[lang],service_workers=sw,timezone_id=tz,has_touch=True,**({'user_agent':ua} if ua else {}))
-    p=await c.new_page(); p.errs=[]; p.cons=[]; p.dead=False; p.lang=lang; p.me=me; p.dialogs=[]; p.nav=[]; p.block=None; p.hang=None
+    p=await c.new_page(); p.errs=[]; p.cons=[]; p.dead=False; p.lang=lang; p.me=me; p.dialogs=[]; p.nav=[]; p.block=None; p.hang=None; p.stall=None; p.stalled=None
     p.on('pageerror',lambda e:p.errs.append(str(e)[:240])); p.on('console',lambda m:p.cons.append(m.text[:240]) if m.type=='error' else None)
     async def dlg(d):
         p.dialogs.append(d.type+': '+d.message[:200])
         try: await d.dismiss()
         except Exception: pass
     p.on('dialog',dlg)
+    p.on('framenavigated',lambda f:p.nav.append([round(time.time()%100000,1),f.url[:120]]) if f==p.main_frame else None); p.on('crash',lambda *_:p.nav.append([round(time.time()%100000,1),'CRASH']))
     async def g(r):
         u=r.request.url
         if p.block and re.search(p.block,u): return await r.abort('internetdisconnected')
+        if p.stall and re.search(p.stall,u) and r.request.method=='GET' and r.request.resource_type=='fetch': p.stall=None; p.stalled=u; await asyncio.sleep(90); return await r.abort()   # one single answer that never comes, everything else works
         if p.hang and re.search(p.hang,u) and r.request.method!='GET': await asyncio.sleep(60); return await r.abort()   # connected, but nothing comes back
         if me and 'accounts:signUp' in u:
             i=uid(me); return await r.fulfill(status=200,content_type='application/json',headers={'Access-Control-Allow-Origin':'*'},body=json.dumps({'idToken':tok(i),'refreshToken':i,'expiresIn':'3600','localId':i}))
