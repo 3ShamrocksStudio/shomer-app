@@ -38,7 +38,7 @@
   function publish(loc) {
     try {
       if (!sosLive()) { stopBackground(); return; }        // SOS over → no more location, not even one tick
-      if (typeof userLat !== 'undefined') { userLat = loc.latitude; userLng = loc.longitude; }
+      if (typeof userLat !== 'undefined') { userLat = loc.latitude; userLng = loc.longitude; if (window.posFix) window.posFix(loc.time); }   // v493: with the time it was measured
       if (typeof sosMaybeResendPos === 'function') sosMaybeResendPos();   // the SOS channel only
       if (window.floorFix) window.floorFix(loc.latitude, loc.longitude, loc.accuracy, loc.time);   // how good this place is, for the floor
       if (window.councilFix) window.councilFix(loc.latitude, loc.longitude, loc.accuracy, loc.time);   // exact place for my council, with consent only

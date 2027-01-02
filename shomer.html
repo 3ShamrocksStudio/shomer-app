@@ -4355,6 +4355,13 @@ let userLat=null, userLng=null;
 /* My current position for reports / SOS bus / responders, or null when unknown. (These
    call sites used to read an undefined `myPos`, so every SOS reached guardians WITHOUT a
    location and every community report failed with "location needed".) */
+/* v493: WHEN my place was measured. An SOS is re-sent every 4 minutes with a new time so my SHOMERs know it is alive, but the place may be old (a locked
+   phone in the Google Play app gives no new one). The place keeps its own time and is never renewed by a re-send. */
+var _posAt=null;
+function posFix(ts){ var n=Date.now(); _posAt={k:userLat+','+userLng,t:(typeof ts==='number'&&ts>n-864e5)?Math.min(ts,n):n}; }
+window.posFix=posFix;
+function posAt(){ if(!_myPos()) return 0; if(!_posAt||_posAt.k!==userLat+','+userLng) posFix(); return _posAt.t; }   /* a place that came in by another way is new the moment it is different */
+function posAge(now){ var t=posAt(); return t?Math.min(999999,Math.max(0,Math.round((now-t)/1000))):0; }
 function _myPos(){ return (typeof userLat==='number'&&typeof userLng==='number'&&isFinite(userLat)&&isFinite(userLng))?{lat:userLat,lng:userLng}:null; }
 let obCurStep=0;
 let shakeCount=0, shakeLastT=0;
@@ -6515,7 +6522,7 @@ function _requestGeoWeb(){
  if(!navigator.geolocation){showGeoResult(false,T('geo_err'));return;}
  navigator.geolocation.getCurrentPosition(
  pos=>{
- userLat=pos.coords.latitude; userLng=pos.coords.longitude;
+ userLat=pos.coords.latitude; userLng=pos.coords.longitude; posFix(pos.timestamp);
  try{ccSyncFromGeo();}catch(e){}
  const box=document.getElementById('geo-box');
  box.className='geo-box geo-ok';
@@ -6725,7 +6732,7 @@ function nudgeAskGeo(){
  try{ if(typeof ensureNativeGeo==='function'){ ensureNativeGeo().then(function(){ _nudgeGeoNow(); }); } else { _nudgeGeoNow(); } }catch(e){ _nudgeGeoNow(); }
 }
 function _nudgeGeoNow(){
- try{ navigator.geolocation.getCurrentPosition(function(p){ userLat=p.coords.latitude; userLng=p.coords.longitude; try{ccSyncFromGeo&&ccSyncFromGeo();}catch(e){} try{moveUserDot(userLat,userLng);}catch(e){} try{startGeoWatch();}catch(e){} try{ if(MAP) MAP.setView([userLat,userLng], Math.max(MAP.getZoom?MAP.getZoom():16,16)); }catch(e){} }, function(){}, {enableHighAccuracy:true,timeout:15000,maximumAge:0}); }catch(e){}
+ try{ navigator.geolocation.getCurrentPosition(function(p){ userLat=p.coords.latitude; userLng=p.coords.longitude; posFix(p.timestamp); try{ccSyncFromGeo&&ccSyncFromGeo();}catch(e){} try{moveUserDot(userLat,userLng);}catch(e){} try{startGeoWatch();}catch(e){} try{ if(MAP) MAP.setView([userLat,userLng], Math.max(MAP.getZoom?MAP.getZoom():16,16)); }catch(e){} }, function(){}, {enableHighAccuracy:true,timeout:15000,maximumAge:0}); }catch(e){}
 }
 function nudgeMaybeShow(){
  try{ if(simpleBlocksCards()) return; }catch(e){}   /* v355 */
@@ -9524,7 +9531,7 @@ function locMe(){ try{ setTimeout(essRefreshNear, 900); }catch(e){}
  navigator.geolocation.getCurrentPosition(
  pos=>{
  if(fab)fab.classList.remove('locating');
- userLat=pos.coords.latitude; userLng=pos.coords.longitude;
+ userLat=pos.coords.latitude; userLng=pos.coords.longitude; posFix(pos.timestamp);
  moveUserDot(userLat,userLng);
  if(MAP)MAP.setView([userLat,userLng],15,{animate:true});
  toast(' '+T('loc_ok').replace(' ',''),'grn');
@@ -9563,7 +9570,7 @@ function _startGeoWatchNow(){
  try{
  geoWatchId=navigator.geolocation.watchPosition(
  pos=>{
- userLat=pos.coords.latitude; userLng=pos.coords.longitude;
+ userLat=pos.coords.latitude; userLng=pos.coords.longitude; posFix(pos.timestamp);
  try{ if(window.councilFix) councilFix(userLat,userLng,pos.coords.accuracy,pos.timestamp); }catch(e){}   /* exact place for my council: only in a live SOS, only with my consent (council-share.js) */
  try{ccSyncFromGeo();}catch(e){}
  try{ floorFix(userLat,userLng,pos.coords.accuracy,pos.timestamp); floorRefMaybe(pos.coords.accuracy,pos.coords.speed); }catch(e){}   /* v355: barometer reference (Android app, walking outside) */
@@ -10023,7 +10030,7 @@ function getRepLoc(){
  if(!navigator.geolocation){document.getElementById('rep-loc-txt').textContent=(user.city||'ישראל')+' ✓';return;}
  navigator.geolocation.getCurrentPosition(
  p=>{
- userLat=p.coords.latitude; userLng=p.coords.longitude;
+ userLat=p.coords.latitude; userLng=p.coords.longitude; posFix(p.timestamp);
  document.getElementById('rep-loc-txt').textContent=`${p.coords.latitude.toFixed(5)}, ${p.coords.longitude.toFixed(5)} ✓`;
  moveUserDot(userLat,userLng);
  toast(' '+T('loc_ok').replace(' ',''),'grn');
@@ -15354,7 +15361,7 @@ try{ hydrateIcons(document); }catch(e){}
 /* Loaded-build version - shown in the diagnostic panel so a phone can prove
    whether it's on the latest build or a STALE cached one. Keep in lock-step
    with sw.js SW_VERSION on every deploy. */
-var APP_VER='v491';
+var APP_VER='v493';
 var FB={ready:false,uid:null,db:null,_presTimer:null,connected:false,listening:false,pushState:'default',near:0,swVer:'?',
   authState:'connecting',sdkLoaded:false,persist:'',permErr:null,err:null,wsProbe:'',csp:''};
 /* Always log connection diagnostics to the console so the real failure can be SEEN in Chrome. */
@@ -16374,7 +16381,7 @@ function fbPublishSOS(){ if(!FB.ready||!curSosId)return; try{ if(window._sosPrac
   if(userLat==null||userLng==null){ FB._sosNeedsLoc=true; fbLog('SOS map pin waits for a location fix (never a made-up one)'); return; }
   /* sos/<myUid> - ONE live record per person, readable only by me and the people I paired
      with (rules), and no name in it: my SHOMERs already know my private invite name. */
-  var _rec={uid:FB.uid,id:curSosId,lat:userLat,lng:userLng,type:curSosType||'unknown',typeState:'self',ts:Date.now(),resolved:false};
+  var _rec={uid:FB.uid,id:curSosId,lat:userLat,lng:userLng,type:curSosType||'unknown',typeState:'self',ts:Date.now(),la:posAge(Date.now()),resolved:false};
   if(window._sosRepeated) _rec.repeated=true;
   try{ var _fl=sosFloorValue(); if(_fl) _rec.floor=_fl; window._sosFloorSent=_fl||''; window._sosFloorESent=null; }catch(e){}   /* v355: floor / apartment - sos/<uid> only, never dashfeed */
   try{ fbSosWrite(_rec).then(function(){ if(sosEnded(_rec.id)){ try{ if(sosRealLive()) fbPublishSOS(); else { sosStopAdd({ids:[_rec.id]}); sosStopFlush(); } }catch(e){} return; } fbTriggerPush(curSosId); try{ fbDashSos(curSosType||'sos',(userLat!=null?userLat:null),(userLng!=null?userLng:null)); }catch(e){} },function(e){ FB.permErr=(e&&e.code)||'sos-denied'; fbLog('SOS write denied:', FB.permErr); renderFbStatus();
@@ -16460,7 +16467,7 @@ function fbSosProcess(baselineOnly){
     Object.keys(FB._sosPeer).forEach(function(puid){
       var r=FB._sosPeer[puid].rec;
       var live=r&&r.uid===puid&&!r.resolved&&r.lat!=null;   /* v266: an old one still shows - as "older SOS, check on them", no siren (onPartnerSOS) */
-      if(live) onPartnerSOS(puid,{active:true,name:'',lat:r.lat,lng:r.lng,ts:r.ts,floor:r.floor,floorE:r.floorE},'rec');
+      if(live) onPartnerSOS(puid,{active:true,name:'',lat:r.lat,lng:r.lng,ts:r.ts,la:r.la,floor:r.floor,floorE:r.floorE},'rec');
       else {
         /* v337: they pressed "Stop - I'm OK" - say so, once, if I saw this SOS live */
         try{ if(r&&r.uid===puid&&r.resolved&&r.safe&&r.id&&FB._alerted&&FB._alerted[r.id]&&(!r.resolvedTs||(Date.now()-r.resolvedTs)<15*60000)){
@@ -16553,6 +16560,7 @@ function openLiveSosDetail(sosId){
       +'<div class="ev-fact"><span class="ev-k">'+(he?'מי דיווח':ar?'من أبلغ':'Reported by')+'</span><span class="ev-v ev-who"></span></div>'
       +'<div class="ev-fact"><span class="ev-k">'+(he?'מתי':ar?'متى':'When')+'</span><span class="ev-v ev-when2"></span></div>'
       +'<div class="ev-fact"><span class="ev-k">'+(he?'מרחק ממך':ar?'المسافة':'Distance')+'</span><span class="ev-v ev-dist"></span></div>'
+      +(typeof s.la==='number'&&s.ts?'<div class="ev-fact"><span class="ev-k">'+(he?'מיקום אחרון ידוע':ar?'آخر موقع معروف':'Last-known location')+'</span><span class="ev-v ev-pt">'+ESC(agoTxt(s.ts-s.la*1000,he))+'</span></div>':'')   /* v493: "when" is the last sign of life, this is the place's own time */
     +'</div>'
     +'<div id="ev-resp-live" class="ev-resp-live mb16">'+respLiveHtml(mine?1:0, mine?[{name:invName()||(SS.user&&SS.user.name)||''}]:[])+'</div>'
     +'<button class="dcta pr" style="width:100%;margin-bottom:8px;background:linear-gradient(135deg,#0E8840,#14A857)" onclick="navFromLive(\''+sosId+'\')"><svg class="ic" viewBox="0 0 24 24" style="width:18px;height:18px;vertical-align:-3px;margin-inline-end:6px" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8-8-2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>'+(he?'נווט לאירוע · מסלול חי':ar?'التوجّه · مسار مباشر':'Navigate · live route')+'</button>'
@@ -17874,17 +17882,17 @@ function unpackInvite(s){
   var p=String(s||'').split('|');
   return { name:p[0]||'', phone:p[1]||'', code:p[2]||'', salt:p[3]||'' };
 }
-/* sos / responder → "1|name|lat|lng|forTag"
+/* sos / responder → "1|name|lat|lng|forTag" and, in my own SOS, "|seconds since the place was measured" (v493; older apps don't read it)
    The rules ALSO cap the invite KEY at ~40 chars, so resp_<uid>_<uid> (62) is rejected.
    The responder writes to rp_<theirUid> and stamps WHO they are coming for inside the value. */
 function uidTag(u){ return String(u||'').slice(0,8); }
 function packSOS(active, nm, lat, lng, forUid){
-  return packFit((active?'1':'0')+'|'+cut(nm,12)+'|'+co(lat)+'|'+co(lng)+'|'+uidTag(forUid));
+  return packFit((active?'1':'0')+'|'+cut(nm,12)+'|'+co(lat)+'|'+co(lng)+'|'+uidTag(forUid)+(active&&lat!=null&&forUid&&forUid===FB.uid?'|'+posAge(Date.now()):''));
 }
 function unpackSOS(s){
   var p=String(s||'').split('|');
   return { active:p[0]==='1', name:p[1]||'',
-           lat:parseFloat(p[2]), lng:parseFloat(p[3]), forTag:p[4]||'' };
+           lat:parseFloat(p[2]), lng:parseFloat(p[3]), forTag:p[4]||'', la:/^\d{1,6}$/.test(p[5]||'')?+p[5]:null };
 }
 /* ══ SOS BUS - the actual emergency broadcast ══
    THE BUG THIS FIXES: pressing SOS sounded an alarm and drew a local pin, but never told a
@@ -18026,7 +18034,7 @@ async function sosBroadcast(sosId, type){ try{ if(window._sosPractice||isReviewA
       if(!window._sosSilent) toast(he?'\u26A0 ההתרעה טרם נשלחה - אין חיבור. ננסה שוב אוטומטית. התקשר/י 100 עכשיו':'\u26A0 Alert not sent yet - no connection. Retrying automatically. Call 100 now','sos'); return false; }
   }
   /* No fix yet? Ask for one (max 4s) - an SOS without a location can't be navigated to. */
-  if(!_myPos()){ try{ await new Promise(function(res){ var t=setTimeout(res,4000); navigator.geolocation.getCurrentPosition(function(pp){ userLat=pp.coords.latitude; userLng=pp.coords.longitude; clearTimeout(t); res(); },function(){ clearTimeout(t); res(); },{enableHighAccuracy:true,timeout:4000,maximumAge:60000}); }); }catch(e){} }
+  if(!_myPos()){ try{ await new Promise(function(res){ var t=setTimeout(res,4000); navigator.geolocation.getCurrentPosition(function(pp){ userLat=pp.coords.latitude; userLng=pp.coords.longitude; posFix(pp.timestamp); clearTimeout(t); res(); },function(){ clearTimeout(t); res(); },{enableHighAccuracy:true,timeout:4000,maximumAge:60000}); }); }catch(e){} }
   if(sosEnded(sosId)) return false;   /* and stopped while we waited for a location */
   var p=_myPos();
   var payload={
@@ -18078,7 +18086,9 @@ function sosHeartbeat(force){ try{ if(isReviewAccount()) return; }catch(_rv){}
   try{
     if(sosPhase!=='active'||window._sosPractice||!FB._authReady||!FB.uid) return;
     if(SOSBUS.hbOff && !force) return;
-    var now=Date.now(); if(!force && (now-(SOSBUS.hbAt||SOSBUS.sentAt||0))<240000) return;
+    var now=Date.now(), _since=now-(SOSBUS.hbAt||SOSBUS.sentAt||0);
+    if(!force && _since>200000 && _since<240000 && userLat!=null && now-posAt()>20000 && navigator.geolocation) navigator.geolocation.getCurrentPosition(function(g){ userLat=g.coords.latitude; userLng=g.coords.longitude; posFix(g.timestamp); sosMaybeResendPos(); },function(){},{enableHighAccuracy:true,maximumAge:5000,timeout:14000});   /* v493: standing still gives no new place by itself. Ask just before the re-send, so "still here" is not shown as an old place (the council's exact place does the same) */
+    if(!force && _since<240000) return;
     SOSBUS.hbAt=now; SOSBUS.live=true; SOSBUS.hbOff=false;
     var p=_myPos();
     var _hb=busWrite(sosChan(FB.uid, sosSalt()), {fromUid:FB.uid, ts:now, name:packSOS(true,invName()||(SS.user&&SS.user.name)||'',p?p.lat:null,p?p.lng:null,FB.uid)});
@@ -18087,8 +18097,8 @@ function sosHeartbeat(force){ try{ if(isReviewAccount()) return; }catch(_rv){}
       if(sosEnded(_hid)){ if(!sosRealLive()){ sosStopAdd({ids:[_hid],ch:[sosChan(FB.uid,sosSalt())]}); sosStopFlush(); } return; }   /* landed after Stop: take it back */
       sosGot(); if(window._sosNotSent) sosStripNet(true); });
     SOSBUS.chan=sosChan(FB.uid, sosSalt());
-    var up={ts:now, resolved:false}; if(p){ up.lat=p.lat; up.lng=p.lng; }
-    fbRestGet('sos/'+FB.uid).then(function(sn){ var r=sn&&sn.val(); if(r&&r.uid===FB.uid&&r.id===curSosId) return fbRestWrite('PATCH','sos/'+FB.uid, up); if(p&&curSosId){ return fbSosWrite({uid:FB.uid,id:curSosId,lat:p.lat,lng:p.lng,type:curSosType||'unknown',typeState:'self',ts:now,resolved:false}); } }).catch(function(){});
+    var up={ts:now, resolved:false}; if(p){ up.lat=p.lat; up.lng=p.lng; up.la=posAge(now); }
+    fbRestGet('sos/'+FB.uid).then(function(sn){ var r=sn&&sn.val(); if(r&&r.uid===FB.uid&&r.id===curSosId) return fbRestWrite('PATCH','sos/'+FB.uid, up); if(p&&curSosId){ return fbSosWrite({uid:FB.uid,id:curSosId,lat:p.lat,lng:p.lng,type:curSosType||'unknown',typeState:'self',ts:now,la:posAge(now),resolved:false}); } }).catch(function(){});
     if(SS.sosLive){ SS.sosLive.ts=now; saveStore(); }
     return _hb;
   }catch(e){}
@@ -18321,7 +18331,9 @@ function onPartnerSOS(puid, v, src){
   try{ assistClearAsking(puid); }catch(e){}
   SOSBUS.src=SOSBUS.src||{}; (SOSBUS.src[puid]=SOSBUS.src[puid]||{})[src||'bus']=1;
   SOSBUS.lastV=SOSBUS.lastV||{};
-  if(src!=='rec'||!SOSBUS.lastV[puid]||(!isFinite(SOSBUS.lastV[puid].lat)&&isFinite(v.lat))) SOSBUS.lastV[puid]=v;   /* position updates while the alert is open (the bus has the freshest; a located record beats an unlocated one) */
+  v.at=(typeof v.la==='number'&&v.la>=0&&v.ts&&isFinite(v.lat))?v.ts-v.la*1000:0;   /* v493: when the place was measured. 0 = an older app that doesn't say */
+  if(src!=='rec'||!SOSBUS.lastV[puid]||(!isFinite(SOSBUS.lastV[puid].lat)&&isFinite(v.lat))||v.at>(SOSBUS.lastV[puid].at||0)) SOSBUS.lastV[puid]=v;   /* position updates while the alert is open (the bus has the freshest; a located record beats an unlocated one) */
+  try{ sosIncomingAgeSync(puid); }catch(e){}
   try{ sosIncomingLocSync(puid); }catch(e){}   /* v348: "location pending" on the card turns into the route the moment a fix arrives */
   if(src==='rec'){ SOSBUS.floor=SOSBUS.floor||{}; SOSBUS.floor[puid]=(typeof v.floor==='string'&&v.floor&&v.floor.length<=20)?v.floor+((v.floor.charAt(0)!=='~'&&/^~-?\d{1,2}$/.test(v.floorE||''))?'&'+v.floorE:''):'?'; try{ sosIncomingFloorSync(puid); }catch(e){} }   /* v355: floor / apartment */
   try{ var _lv=SOSBUS.lastV[puid]; if(_lv) respFollowTarget('sos:'+puid, _lv.lat, _lv.lng); }catch(e){}   /* v280: my route follows them */
@@ -18355,6 +18367,12 @@ function onPartnerSOSClear(puid, src){
   try{ if(SS.rpFor===puid) setTimeout(function(){ try{ if(SS.rpFor!==puid||SOSBUS.mine[puid]||!FB._authReady) return; delete SS.rpFor; saveStore(); clearInterval(_rpTrackT); _rpTrackT=null; busWrite('rp_'+FB.uid,{fromUid:FB.uid,ts:Date.now(),name:packSOS(false,'',null,null,'')}); }catch(e){} },6000); }catch(e){}   /* I was on my way to this one, and it is over: my answer must not stand for their next SOS */
   try{ if(respTarget&&respTarget.key==='sos:'+puid) stopResponderNav(); }catch(e){}   /* their SOS ended - route goes with it */
 }
+/* v493: how old the place is, on the card itself: an SOS can be alive while the place stands still. From 5 minutes on (one re-send was missed) the line is marked */
+function sosPlaceAge(at){ var he=currentLang==='he'; return (he?'מיקום אחרון ידוע · ':currentLang==='ar'?'آخر موقع معروف · ':'Last-known location · ')+agoTxt(at,he); }
+function sosIncomingAgeSync(puid){ var c=document.getElementById('in-sos-'+puid), e=c&&c.querySelector('.in-sos-pt'); if(!e) return;
+  var at=((SOSBUS.lastV&&SOSBUS.lastV[puid])||{}).at||0; e.hidden=!at; if(!at) return;
+  var t=sosPlaceAge(at); if(e.textContent!==t) e.textContent=t; e.classList.toggle('stale',Date.now()-at>=300000); }
+try{ setInterval(function(){ try{ document.querySelectorAll('.in-sos').forEach(function(c){ sosIncomingAgeSync(c.id.slice(7)); }); }catch(e){} },10000); }catch(e){}
 /* v348: an SOS sent before the sender had GPS reaches the guardian with no location. The card says
    "location pending" (never a made-up spot) and updates itself - route + distance - when the fix lands. */
 function sosIncomingLocSync(puid, nm){
@@ -18408,6 +18426,7 @@ function showIncomingSOS(puid, nm, v, oldTs){
    +'<div class="in-sos-h">'+(oldTs?(he?'SOS ישן':ar?'SOS قديم':'OLDER SOS'):(he?'התרעת SOS':ar?'تنبيه SOS':'SOS ALERT'))+'</div>'
    +'<div class="in-sos-n">'+ESC(nm)+'</div>'
    +'<div class="in-sos-s">'+(oldTs?(he?('נשלח לפני '+_om+' דק׳ ולא עודכן - בדוק/י מה שלומם'):ar?('أُرسل قبل '+_om+' دقيقة ولم يُحدَّث - اطمئن عليه'):('sent '+_om+' min ago, not updated - check on them')):(he?'זקוק/ה לעזרה - עכשיו':ar?'بحاجة إلى مساعدة - الآن':'needs help - right now'))+'</div>'
+   +'<div class="in-sos-pt" hidden></div>'
    +'<div class="in-sos-fl" hidden></div>'
    +'<div class="in-sos-btns">'
    +'<button class="in-b go">'+(he?'אני בדרך':ar?'أنا في الطريق':'I am coming')+'</button>'
@@ -18424,6 +18443,7 @@ function showIncomingSOS(puid, nm, v, oldTs){
   route();
   try{ sosIncomingLocSync(puid, nm); }catch(e){}
   try{ sosIncomingFloorSync(puid); }catch(e){}   /* v355 */
+  try{ sosIncomingAgeSync(puid); }catch(e){}   /* v493 */
 
   function shrink(){
     /* Once you have committed, the banner must SHRINK and get out of the way - it used to
@@ -21466,6 +21486,10 @@ body.simple-on #sh-set .sh-ttl{font-size:24px}
 /* the guardian's SOS card: floor line */
 .in-sos-fl{display:inline-block;font-size:15px;font-weight:900;color:#fff;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.4);border-radius:10px;padding:5px 10px;margin:-4px 0 10px}
 .in-sos-fl[hidden],.in-sos.many .in-sos-fl.unk{display:none}
+.in-sos-pt{font-size:13px;font-weight:800;color:#fff;margin:-4px 0 10px}
+.in-sos-pt[hidden]{display:none}
+.in-sos-pt.stale{display:table;color:#FFD54A;background:rgba(0,0,0,.28);border-radius:8px;padding:3px 8px}
+.in-sos.many .in-sos-pt{margin:4px 0 0;font-size:12px}
 .in-sos-fl.unk{font-weight:700}
 </style>
 
@@ -21694,7 +21718,7 @@ function simpleMapClose(quiet){
 }
 function simpleMapMe(){
   try{ navigator.geolocation.getCurrentPosition(function(p){
-      try{ userLat=p.coords.latitude; userLng=p.coords.longitude; moveUserDot(userLat,userLng); }catch(e){}
+      try{ userLat=p.coords.latitude; userLng=p.coords.longitude; posFix(p.timestamp); moveUserDot(userLat,userLng); }catch(e){}
       try{ MAP.setView([p.coords.latitude,p.coords.longitude],15,{animate:true}); }catch(e){}
       simpleMapText(); },
     function(){ try{ toast(smpT('אין גישה למיקום. אפשר לאשר מיקום בהגדרות הטלפון.','No access to location. You can allow it in the phone settings.','لا وصول إلى الموقع. يمكن السماح به في إعدادات الهاتف.'),'amb'); }catch(e){} },
@@ -21964,9 +21988,9 @@ function placeRender(keepInputs){
 }
 </script>
 
-<script src="native-bridge.js?v=489"></script>
+<script src="native-bridge.js?v=493"></script>
 <script src="danger-zones.js?v=452"></script>
-<script src="council-share.js?v=1"></script>
+<script src="council-share.js?v=2"></script>
 <script src="ev-dedupe.js?v=461"></script>
 <script src="cpr4f.js?v=469"></script>
 <script>window.SHOMER_FA_EXT='.webp?p=1222';</script>

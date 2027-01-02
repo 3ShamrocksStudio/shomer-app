@@ -8,7 +8,7 @@
 // (a) uses network-first for navigations so a stale shell can never trap the
 // user, and (b) deletes every cache it does not own on activate.
 
-const CACHE_NAME = 'shomer-ctapad-cache-v491';   // what connected people see is said plainly before joining
+const CACHE_NAME = 'shomer-ctapad-cache-v493';   // what connected people see is said plainly before joining
 // Derived from CACHE_NAME so the two can never drift apart (a hard-coded 'v247' made every
 // page load think its worker was stale and fire a self-heal reload mid-connect).
 const SW_VERSION = CACHE_NAME.replace(/^.*-(v\d+)$/, '$1');
@@ -25,7 +25,7 @@ const urlsToCache = [
   'SHOMER_logo_big.png',
   'SHOMER-bg.jpg',
   'ev-dedupe.js?v=461',
-  'council-share.js?v=1',   // exact place for my council, only with consent
+  'council-share.js?v=2',   // exact place for my council, only with consent
   'danger-zones.js?v=452','zones/danger-zones.json',   // v452: danger-zone warning works offline
   // Emergency-guide topic illustrations â precached so the (offline-capable) guide shows
   // its pictograms with no network.

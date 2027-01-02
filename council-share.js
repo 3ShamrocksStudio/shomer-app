@@ -78,9 +78,9 @@ window.councilTick=tick;
 /* ── the choice ── */
 function text(c){ var n=nm(c); return {
   h:T('שיתוף המיקום המדויק עם '+n,'مشاركة الموقع الدقيق مع '+n,'Share your exact place with '+n),
-  b:T('אם תפעילו SOS באזור של '+n+', צוות הביטחון של '+n+' יראה בלוח שלו את המיקום המדויק שלכם, מתעדכן כל כמה שניות, עד סוף ה-SOS.',
-      'إذا شغّلتم SOS في منطقة '+n+'، سيرى فريق الأمن في '+n+' موقعكم الدقيق على لوحته، محدَّثًا كل بضع ثوانٍ، حتى انتهاء SOS.',
-      'If you start an SOS in the area of '+n+', its security team sees your exact place on its board, updated every few seconds, until the SOS ends.'),
+  b:T('אם תפעילו SOS באזור של '+n+', צוות הביטחון של '+n+' יראה בלוח שלו את המיקום המדויק שלכם בזמן ההפעלה, ועדכונים כל עוד האפליקציה פתוחה על המסך, עד סוף ה-SOS. כשהטלפון ננעל, העדכון יכול להיפסק.',
+      'إذا شغّلتم SOS في منطقة '+n+'، سيرى فريق الأمن في '+n+' موقعكم الدقيق على لوحته، حتى انتهاء SOS.',
+      'If you start an SOS in the area of '+n+', its security team sees on its board your exact place when it starts, and updates while the app is open on the screen, until the SOS ends. When the phone locks, updates can stop.'),
   l:[T('גם הקומה והדירה ששמרתם לבית או לעבודה, אם אתם לידם, והערכת קומה אם הטלפון יודע לתת. הכתובת והדירה יכולות להראות מי אתם.','وكذلك الطابق والشقة اللذان حفظتموهما للبيت أو العمل إن كنتم بقربه، وتقدير للطابق إن استطاع الهاتف تقديره. قد يكشف العنوان والشقة مَن أنتم.','Also the floor and apartment you saved for home or work, if you are near it, and a floor estimate if the phone can give one. The address and apartment can show who you are.'),
      T('בלי שם ובלי מספר טלפון. מחוץ ל-SOS הצוות לא מקבל מיקום מדויק.','بلا اسم وبلا رقم هاتف. في غير وقت SOS لا يتلقى الفريق موقعًا دقيقًا.','No name and no phone number. Outside an SOS the team gets no exact place.'),
      T('בסוף ה-SOS אנחנו מוחקים את המיקום. אם הטלפון נכבה או נשאר בלי קליטה, הוא נמחק תוך 24 שעות.','عند انتهاء SOS نحذف الموقع. إذا انطفأ الهاتف أو بقي بلا شبكة، يُحذف خلال 24 ساعة.','When the SOS ends we delete the place. If the phone dies or stays offline, it is deleted within 24 hours.'),
