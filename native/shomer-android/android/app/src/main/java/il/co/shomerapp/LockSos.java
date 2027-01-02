@@ -230,6 +230,7 @@ final class LockSos {
     log("FIRE (" + reason + ")");
     try { ShakeService.markFired(); } catch (Throwable e) {}   // shake/volume re-fire guard
     try { VolumeSos.broadcastDone(); } catch (Throwable e) {}   // v455: no second SOS for 15 s
+    try { SosTrackService.fired(c); } catch (Throwable e) {}   // 2 Jan 2027: the place goes on moving behind the lock. Never in the way of the siren
     try {
       if (!AlarmForegroundService.isPlaying() && !AlarmPlayer.isPlayingSos()) {
         Intent a = new Intent(c, AlarmForegroundService.class);

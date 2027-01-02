@@ -5,7 +5,7 @@
    PWA and a native app. One codebase, two shells.
 
    What native buys us (and what the PWA fundamentally cannot do):
-     • BACKGROUND LOCATION — during a live SOS only (v351). A web page can only
+     • BACKGROUND LOCATION — during a live SOS only (v351; from 2027 by SosTrackService, without the "Always" permission). A web page can only
        read GPS while visible; the native plugin keeps the SOS location going to
        that SOS's SHOMERs with the screen off, and stops when the SOS ends.
      • Real push notifications when the app is closed.
@@ -49,6 +49,7 @@
   function silent() { try { return !!window._sosSilent; } catch (e) { return false; } }
   var watchdog = null;
   function startBackground() {
+    if (PL) { setTimeout(placeSync, 0); return; }         // this Android app follows a live SOS itself, also with the phone locked
     if (watcherId || !BG || !sosLive()) return;           // no live SOS → no tracking
     BG.addWatcher(
       {
@@ -78,10 +79,91 @@
   }
 
   function stopBackground() {
+    if (PL) { placeSync(); return; }
     if (watchdog) { clearInterval(watchdog); watchdog = null; }
     if (!watcherId) return;
     var id = watcherId; watcherId = null;
     try { BG.removeWatcher({ id: id }).catch(function () {}); } catch (e) {}
+  }
+
+  /* 2 Jan 2027: THE PLACE OF A LIVE SOS BEHIND THE LOCK (SosTrackService.java, in Play files from 2027 on). The page only says which SOS is live
+     and when it is over; the phone part reads the place and sends it to the same two records this page writes. It is asked here every 4 seconds
+     what it should be doing, so nothing can keep it running: no live SOS on this phone = it stops. An older app doesn't have it: all as before. */
+  var PL = (function () { var n = Cap.Plugins.ShomerNative; return n && typeof n.sosTrackStart === 'function' && typeof n.sosTrackState === 'function' && hasMethod('sosTrackStart') ? n : null; })();
+  function hasMethod(m) { try { var h = Cap.PluginHeaders; if (!h) return true; return h.some(function (p) { return p.name === 'ShomerNative' && (p.methods || []).some(function (x) { return x.name === m; }); }); } catch (e) { return false; } }
+  var pl = { sig: null, sid: null, on: false, at: 0, busy: false, lost: 0, chan: null };
+  function placeSes() {   // the live SOS of this phone, in a practice too if a real one waits behind it
+    try {
+      var l = SS.sosLive; if (!l || !l.id || (typeof isReviewAccount === 'function' && isReviewAccount()) || !FB._authReady || !FB.uid) return null;
+      var rt = (FB.authUser && FB.authUser.refreshToken) || ''; if (!rt) return null;
+      var c = null; try { c = window.councilNative ? window.councilNative() : null; } catch (e) {}
+      return { sid: String(l.id), t0: +((/^s(\d{13})$/.exec(String(l.id)) || [])[1]) || +l.ts || Date.now(),   /* the start of the SOS is in its own name */
+        uid: FB.uid, chan: sosChan(FB.uid, sosSalt()), name: cut(invName() || (SS.user && SS.user.name) || '', 12), tag: uidTag(FB.uid),
+        council: c, rt: rt, apiKey: (window.SHOMER_FB && window.SHOMER_FB.apiKey) || '', db: (window.SHOMER_FB && window.SHOMER_FB.databaseURL) || '' };
+    } catch (e) { return null; }
+  }
+  function placeEnd() {
+    var sid = pl.sid, chan = pl.chan; pl.sig = pl.sid = pl.chan = null; pl.on = false; pl.lost = 0;
+    pl.ending = PL.sosTrackStop({ sid: sid || '' }).then(function (r) {   // a place that was on its way while Stop was pressed may have landed after it: taken back
+      if (r && r.late && sid) try { if (!sosRealLive()) { sosStopAdd({ ids: [sid], ch: [chan] }); sosStopFlush(); } else sosReassert(); } catch (e) {}
+    }, function () {});
+    return pl.ending;
+  }
+  function placeSync() {
+    try {
+      var live = null; try { live = SS.sosLive && SS.sosLive.id; } catch (e) { return; }
+      if (!live) {
+        var practice = false; try { practice = sosPhase === 'active' && !!window._sosPractice; } catch (e) {}
+        if (practice && !pl.sid) { if (pl.pr === curSosId) return; pl.pr = curSosId; }   // the countdown came from the phone, and the page made it a practice
+        else if (!pl.sid) return;
+        placeEnd(); return;
+      }
+      if (pl.busy) { pl.more = true; return; }
+      var s = placeSes(); if (!s) return;
+      if (pl.sid !== s.sid) { pl.t0 = s.t0; pl.on = false; } s.t0 = pl.t0;
+      var sig = JSON.stringify(s), now = Date.now();
+      try { if (SOSBUS.hbOff && !pl.on) return; } catch (e) {}   // an old SOS that was reopened waits for "I still need help"
+      if (sig === pl.sig && pl.on && now - pl.at < 20000) return;
+      if (sig === pl.sig && !pl.on && document.hidden) return;   // Android allows a start only while SHOMER is on the screen
+      pl.busy = true; pl.sid = s.sid; pl.chan = s.chan; pl.sig = sig; pl.at = now;
+      var did = false, next = function (on) { if (did) return; did = true; clearTimeout(free); pl.busy = false; pl.on = on; var l = null; try { l = SS.sosLive; } catch (e) {}
+        if ((!l || l.id !== s.sid) && !pl.sid) { pl.sid = s.sid; pl.chan = s.chan; }   // stopped while it was starting: stopped once more, for certain
+        if (pl.more || (pl.sid === s.sid && (!l || l.id !== s.sid))) { pl.more = false; placeSync(); } };   // something changed meanwhile
+      var free = setTimeout(function () { next(false); }, 6000);
+      PL.sosTrackStart(s).then(function (r) { next(!!(r && r.on)); }, function () { next(false); });
+    } catch (e) {}
+  }
+  /* The newest place the phone part has, taken over into the page when it is newer than the page's own. */
+  function placeLatest() {
+    if (!PL || !pl.sid) return Promise.resolve(null);
+    return new Promise(function (ok) {
+      var t = setTimeout(function () { ok(null); }, 1500);
+      PL.sosTrackState().then(function (r) {
+        clearTimeout(t); if (!r || !r.on || r.sid !== pl.sid) { pl.on = false; ok(null); return; } pl.on = true;
+        try {
+          if (typeof r.t === 'number' && typeof r.lat === 'number' && r.t > posAt()) {
+            userLat = r.lat; userLng = r.lng; window.posFix(r.t); try { moveUserDot(userLat, userLng); } catch (e) {}
+            if (window.floorFix) window.floorFix(r.lat, r.lng, r.acc, r.t); if (window.councilFix) window.councilFix(r.lat, r.lng, r.acc, r.t);
+          }
+        } catch (e) {}
+        ok(r);
+      }, function () { clearTimeout(t); ok(null); });
+    });
+  }
+  if (PL) {
+    window.nativeSosLatest = placeLatest;
+    window.nativeSosOlder = function (ts) { try { return pl.on && typeof ts === 'number' && ts < posAt() - 1500; } catch (e) { return false; } };   // a place the page got late must not push the pin back
+    window.nativeSosTracking = function () { return !!pl.sid; };
+    window.nativeSosQuiet = function () {   // first what changed is handed over (stopped, or no more consent), then whatever was on its way has landed
+      if (!pl.sid && !pl.ending) return null; placeSync(); var n = 0;
+      return Promise.resolve(pl.ending).then(function w() { return pl.busy && n++ < 60 ? new Promise(function (ok) { setTimeout(ok, 100); }).then(w) : PL.sosTrackQuiet(); }).catch(function () {}); };
+    window.nativeSosSync = function () { pl.at = 0; placeSync(); };
+    try { PL.addListener('sosPlace', function () { var n = Date.now(); if (pl.asked && n - pl.asked < 2500) return; pl.asked = n;
+      placeLatest().then(function (r) { if (r && Date.now() - (r.sent || 0) > 45000) try { sosMaybeResendPos(); } catch (e) {} }); }); } catch (e) {}   // it can't get through: the page tries its own way too
+    setInterval(placeSync, 4000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(placeSync, 300); });
+    /* after a reload: it still follows an SOS that this phone no longer knows = stop. Twice in a row, never in the first moments */
+    setInterval(function () { try { if (pl.sid || !FB._authReady || (SS.sosLive && SS.sosLive.id)) { pl.lost = 0; return; } PL.sosTrackState().then(function (r) { if (r && r.on && r.sid && !pl.sid && !(SS.sosLive && SS.sosLive.id)) { if (++pl.lost >= 2) placeEnd(); } else pl.lost = 0; }); } catch (e) {} }, 10000);
   }
 
   /* The app calls these when an SOS goes live / ends. The older names (consent + ghost toggles)

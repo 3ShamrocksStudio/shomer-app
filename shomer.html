@@ -9570,6 +9570,7 @@ function _startGeoWatchNow(){
  try{
  geoWatchId=navigator.geolocation.watchPosition(
  pos=>{
+ if(window.nativeSosOlder&&nativeSosOlder(pos.timestamp)) return;   /* a live SOS whose place the phone part already has newer */
  userLat=pos.coords.latitude; userLng=pos.coords.longitude; posFix(pos.timestamp);
  try{ if(window.councilFix) councilFix(userLat,userLng,pos.coords.accuracy,pos.timestamp); }catch(e){}   /* exact place for my council: only in a live SOS, only with my consent (council-share.js) */
  try{ccSyncFromGeo();}catch(e){}
@@ -18082,13 +18083,14 @@ function sosMaybeResendPos(){
 /* v266 HEARTBEAT: a live SOS refreshes its timestamp on both channels every ~4 min even when I
    do not move, so my SHOMERs can tell a live alert from a zombie left by a killed app. */
 var SOS_OLD_MS=30*60*1000;
-function sosHeartbeat(force){ try{ if(isReviewAccount()) return; }catch(_rv){}
+function sosHeartbeat(force,_asked){ try{ if(isReviewAccount()) return; }catch(_rv){}
   try{
     if(sosPhase!=='active'||window._sosPractice||!FB._authReady||!FB.uid) return;
     if(SOSBUS.hbOff && !force) return;
     var now=Date.now(), _since=now-(SOSBUS.hbAt||SOSBUS.sentAt||0);
     if(!force && _since>200000 && _since<240000 && userLat!=null && now-posAt()>20000 && navigator.geolocation) navigator.geolocation.getCurrentPosition(function(g){ userLat=g.coords.latitude; userLng=g.coords.longitude; posFix(g.timestamp); sosMaybeResendPos(); },function(){},{enableHighAccuracy:true,maximumAge:5000,timeout:14000});   /* v493: standing still gives no new place by itself. Ask just before the re-send, so "still here" is not shown as an old place (the council's exact place does the same) */
     if(!force && _since<240000) return;
+    if(!_asked&&window.nativeSosTracking&&nativeSosTracking()){ SOSBUS.hbAt=now; SOSBUS.live=true; SOSBUS.hbOff=false; var _aid=curSosId; return nativeSosLatest().then(function(){ return sosEnded(_aid)?undefined:sosHeartbeat(true,true); }); }   /* the page may have slept behind the lock: first the newest place of the phone part, never an old one over it */
     SOSBUS.hbAt=now; SOSBUS.sentFix=posAt(); SOSBUS.live=true; SOSBUS.hbOff=false;
     var p=_myPos();
     var _hb=busWrite(sosChan(FB.uid, sosSalt()), {fromUid:FB.uid, ts:now, name:packSOS(true,invName()||(SS.user&&SS.user.name)||'',p?p.lat:null,p?p.lng:null,FB.uid)});
