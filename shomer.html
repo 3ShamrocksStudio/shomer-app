@@ -18047,7 +18047,7 @@ async function sosBroadcast(sosId, type){ try{ if(window._sosPractice||isReviewA
   var ok=await busWrite(sosChan(FB.uid, sosSalt()), payload); clearTimeout(_slow);
   if(sosEnded(sosId)){ if(!sosRealLive()){ try{ sosStopAdd({ids:[sosId],ch:[sosChan(FB.uid,sosSalt())]}); sosStopFlush(); }catch(e){} } return false; }   /* stopped while it was on its way: take it back, never queue it */
   SOSBUS.chan=sosChan(FB.uid, sosSalt());
-  SOSBUS.active=payload.sosId; SOSBUS.live=!!ok; SOSBUS.sentPos=p; SOSBUS.sentAt=Date.now();
+  SOSBUS.active=payload.sosId; SOSBUS.live=!!ok; SOSBUS.sentPos=p; SOSBUS.sentAt=SOSBUS.hbAt=Date.now();   /* v493: the 4 minutes count from the start. They started again with every move, so for somebody who kept walking the SOS record (the pin on the map, and a SHOMER without the fast path) stayed at the first place */
   if(ok){
     sosGot(); if(window._sosNotSent) sosStripNet(true); else if(!window._sosSilent&&_alarmLoopTimer) reflectSosType();   /* now, and not before, the title may say the location was shared */
     var n=sosReachCount();
