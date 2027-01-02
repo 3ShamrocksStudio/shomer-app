@@ -336,7 +336,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
-        with: { ref: release/v489, path: _live }
+        with: { ref: fulltest-pop, path: _live }   # v491, the very files that passed all groups (the sum is checked below)
+      - uses: actions/checkout@v4
+        with: { ref: main, path: _main }
       - uses: actions/checkout@v4
         with: { ref: b209, path: _209 }
       - uses: actions/setup-node@v4
@@ -346,6 +348,7 @@ jobs:
       - name: The app of Google Play 1.0.209 under another name, with the page of the next version inside
         run: |
           git -C _209 log -1 --format='native part: %h %s'
+          test "$(sha256sum _live/shomer.html | cut -c1-16)" = 2e2a6f8fb3f8d051 || { echo 'another page than the one that passed'; exit 1; }
           mkdir _w; cp -r _live/. _w/; rm -rf _w/native _w/.git; cp -r _209/native _w/native; cp _live/native/scripts/copy-web.js _w/native/scripts/; cp _w/native-bridge.js _w/native/native-bridge.js
           cd _w/native; npm install --no-audit --no-fund >/dev/null
           page(){ node scripts/copy-web.js >/dev/null; sed -i '/var LIVE=.https:\/\/www.shomer-app.co.il\/shomer.html./d' www/index.html; echo "LIVE hops left: $(grep -c "var LIVE=" www/index.html)"; grep -o "var APP_VER='v[0-9]*'" www/index.html; sha256sum ../shomer.html | cut -c1-16; }
@@ -372,6 +375,10 @@ jobs:
           (cd android && ./gradlew -q assembleDebug) && cp android/app/build/outputs/apk/debug/app-debug.apk /tmp/real.apk; A2=$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1)aapt2; $A2 dump permissions /tmp/real.apk; if $A2 dump permissions /tmp/real.apk | grep -E 'BATTERY_OPTIM|BACKGROUND_LOCATION|SCHEDULE_EXACT'; then echo 'a permission the Play app does not have'; exit 1; fi; sha256sum /tmp/real.apk; ls -la /tmp/real.apk
           # the same again, against the emulator on this machine: only this one is ever started here
           page; python3 ../../tools/ft/phonetest/build.py .. www $U "gci$(openssl rand -hex 4)" ci; cp -r www /tmp/www_ci; npx cap sync android >/dev/null; N=$D/res/xml/shomer_network_security_config.xml; cat $N; sed -i 's#https://securetoken.googleapis.com/v1/token#http://localhost:8870/v1/token#' $D/java/il/co/shomerapp/BeatTask.java; grep -c 'localhost:8870/v1/token' $D/java/il/co/shomerapp/BeatTask.java; sed -i 's#</network-security-config>#<domain-config cleartextTrafficPermitted="true"><domain includeSubdomains="false">localhost</domain></domain-config></network-security-config>#' $N; (cd android && ./gradlew -q assembleDebug) && cp android/app/build/outputs/apk/debug/app-debug.apk /tmp/ci.apk
+          # and today's app itself, under its own name, against the same emulator: it stands next to the test app on the simulated phone
+          (cd ../../_main && tar --exclude=./native --exclude=./.git -cf - .) | tar -xf - -C ..; cp ../native-bridge.js native-bridge.js; page; python3 ../../tools/ft/phonetest/build.py .. www $U live ci; npx cap sync android >/dev/null
+          sed -i 's/applicationId "il.co.shomerapp.test"/applicationId "il.co.shomerapp"/' android/app/build.gradle; sed -i 's#<string name="\(app_name\|title_activity_main\)">[^<]*#<string name="\1">SHOMER#; s#<string name="\(package_name\|custom_url_scheme\)">[^<]*#<string name="\1">il.co.shomerapp#' android/app/src/main/res/values/strings.xml; (cd android && ./gradlew -q assembleDebug) && cp android/app/build/outputs/apk/debug/app-debug.apk /tmp/live.apk
+          for f in real ci live; do $A2 dump badging /tmp/$f.apk | grep -E "^package|^application-label:" | cut -c1-120; done
       - name: KVM and the wall
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules; sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm

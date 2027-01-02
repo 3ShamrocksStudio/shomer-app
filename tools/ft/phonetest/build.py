@@ -10,8 +10,9 @@ for d in('img','sound','zones'): shutil.copytree(src+'/'+d,www+'/'+d,dirs_exist_
 s,n=re.subn(r"<script>\(function\(\)\{var LIVE='.*?</script>",'',s,flags=re.S)   # the workflow may have taken it out already
 assert "LIVE='https://www.shomer-app.co.il" not in s
 ver=re.search(r"var APP_VER='(v\d+)'",s).group(1); ms=int(datetime.datetime.fromisoformat(until.replace('Z','+00:00')).timestamp()*1000)
-h=open(here+'/harness.js',encoding='utf8').read(); h=h[h.index('*/')+2:].replace('__UNTIL__',str(ms)).replace('__KEY__',key).replace('__LANG__','he').replace('__VER__',ver); assert '__' not in re.sub(r"pt_|__proto__",'',h) or not re.search(r'__[A-Z]+__',h)
-s,n=re.subn(r'<head([^>]*)>',lambda m:m.group(0)+'\n<script>'+h.strip()+'</script>',s,count=1); assert n==1
+if key!='live':   # 'live' = today's app as it is, only for the automatic test: the one that stands next to the test app
+    h=open(here+'/harness.js',encoding='utf8').read(); h=h[h.index('*/')+2:].replace('__UNTIL__',str(ms)).replace('__KEY__',key).replace('__LANG__','he').replace('__VER__',ver); assert '__' not in re.sub(r"pt_|__proto__",'',h) or not re.search(r'__[A-Z]+__',h)
+    s,n=re.subn(r'<head([^>]*)>',lambda m:m.group(0)+'\n<script>'+h.strip()+'</script>',s,count=1); assert n==1
 if ci:
     for a,b in((r"databaseURL: '[^']+'","databaseURL: 'http://localhost:9000'"),(r'const TWILIO_BASE="[^"]+"','const TWILIO_BASE="http://localhost:8870"'),(r'const INVITE_BASE="[^"]+"','const INVITE_BASE="http://localhost:8870"'),
       (r'window\.firebase\.initializeApp\(window\.SHOMER_FB\);',"{ window.firebase.initializeApp(window.SHOMER_FB); window.firebase.auth().useEmulator('http://localhost:8870',{disableWarnings:true}); }")):
