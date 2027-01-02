@@ -58,7 +58,7 @@ public class SosTrackService extends Service {
   /* What is wanted. Written by the callers, read by the service: a start that is refused leaves nothing behind. */
   private static final Object L = new Object();
   private static int want = OFF;
-  private static long armedUntil, liveSince;
+  private static long armedUntil, liveSince, waitUntil;   // waitUntil: until then somebody has to hand the SOS over
   private static JSONObject ses;                // the SOS as the page handed it over, null = not yet
   private static long sesAt;                    // elapsedRealtime of the first hand-over
   private static int epoch;                     // a new number with every stop: a write that began before it came too late
@@ -104,8 +104,9 @@ public class SosTrackService extends Service {
   /** The countdown ran out: from now on the location is read. Sent only after handOver. */
   static void fired(Context c) {
     synchronized (L) {
+      if (want == LIVE && ses == null) waitUntil = SystemClock.elapsedRealtime() + HANDOVER_MS;   // another one, before the last was handed over
       if ((want == LIVE && sUp) || !allowed(c)) return;
-      if (want != LIVE) { want = LIVE; liveSince = SystemClock.elapsedRealtime(); ses = null; clearPlace(); }
+      if (want != LIVE) { want = LIVE; liveSince = SystemClock.elapsedRealtime(); waitUntil = liveSince + HANDOVER_MS; ses = null; clearPlace(); }
     }
     poke(c, BeatTask.webForeground);
   }
@@ -113,6 +114,10 @@ public class SosTrackService extends Service {
   /** The page says which SOS this is: {sid, t0, uid, chan, name, tag, council?}. Starts the service if it isn't up yet. */
   static void handOver(Context c, JSONObject s) {
     String sid = s.optString("sid", ""), uid = s.optString("uid", ""), chan = s.optString("chan", "");
+    if (!sid.isEmpty() && uid.isEmpty()) {      // the page is there and has the SOS, but no connection to sign in yet: wait for it, a day at most
+      synchronized (L) { long r = SystemClock.elapsedRealtime(); if (want == LIVE && ses == null && !sid.equals(ended)) waitUntil = Math.min(r + HANDOVER_MS, liveSince + CAP_MS); }
+      return;
+    }
     if (sid.isEmpty() || uid.isEmpty() || !chan.matches("sos_[A-Za-z0-9_-]{1,60}")) return;
     long t0 = s.optLong("t0", 0), now = System.currentTimeMillis();
     if (t0 <= 0 || t0 > now) { t0 = now; try { s.put("t0", t0); } catch (Throwable e) {} }
@@ -144,7 +149,7 @@ public class SosTrackService extends Service {
       if (only >= 0 && only != epoch) return late;
       if (sid != null && !sid.isEmpty()) ended = sid;
       if (ses != null) ended = ses.optString("sid");
-      if (want == OFF && ses == null) return late;
+      if (want == OFF && ses == null) { forget(c); return late; }
       want = OFF; ses = null; epoch++; clearPlace(); forget(c);
     }
     log("stopped: " + why);
@@ -224,7 +229,7 @@ public class SosTrackService extends Service {
         else startForeground(ID, n);
         if (sUp) { log("asked again"); h.post(() -> every = 0); } else { sUp = true; log("up, " + (w == ARMED ? "waiting for the countdown" : "live")); }
       } catch (Throwable e) {
-        if (sUp) { h.post(this::step); return START_STICKY; }   // it goes on as it was
+        if (sUp) { synchronized (L) { firm = false; } h.post(this::step); return START_STICKY; }   // it goes on as it was
         /* No visible screen (Android 14+ says so here), or the location is off limits. The SOS goes on without us; the page asks
            again the moment SHOMER is on the screen. */
         log("not allowed now: " + e.getClass().getSimpleName());
@@ -241,6 +246,7 @@ public class SosTrackService extends Service {
       if (want != OFF) return;
       try {
         JSONObject s = new JSONObject(getSharedPreferences(P, MODE_PRIVATE).getString(K, ""));
+        if (ended != null && ended.equals(s.optString("sid"))) { forget(this); return; }
         long old = Math.max(0, System.currentTimeMillis() - s.optLong("t0", 0)); if (old > CAP_MS) { forget(this); return; }
         ses = s; want = LIVE; firm = false; liveSince = sesAt = SystemClock.elapsedRealtime(); capAt = sesAt + CAP_MS - old; log("brought back by Android");
       } catch (Throwable e) {}
@@ -258,7 +264,7 @@ public class SosTrackService extends Service {
     synchronized (L) {
       w = want; s = ses; e = epoch;
       if (w == ARMED && now > armedUntil) over = "the countdown never ended";
-      else if (w == LIVE && s == null && now - liveSince > HANDOVER_MS) over = "nobody handed an SOS over";
+      else if (w == LIVE && s == null && now > waitUntil) over = "nobody handed an SOS over";
       else if (w == LIVE && s != null && now > capAt) over = "24 hours";
     }
     if (over != null) { stop(this, over, null, e); return; }
@@ -356,6 +362,7 @@ public class SosTrackService extends Service {
    *  still that very write: the mark from the server makes sure that nothing of a new SOS is ever touched. */
   private void takeBack(JSONObject s, long ts, String t) {
     for (int i = 0; i < 3; i++) try {
+      synchronized (L) { if (want == LIVE && ses != null && s.getString("chan").equals(ses.optString("chan"))) return; }   // a new SOS speaks there now
       String p = "invites/" + s.getString("chan"); Object[] r = BeatTask.call(this, "GET", p, null, t, "?");
       if (code(r) / 100 == 2) {
         String b = (String) r[1], mark = (String) r[2]; if (b == null || !b.trim().startsWith("{") || mark == null) return;

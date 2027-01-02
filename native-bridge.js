@@ -120,10 +120,10 @@
       }
       if (pl.busy) { pl.more = true; return; }
       if (!pl.sid) { pl.sid = String(live); try { pl.chan = sosChan(FB.uid, sosSalt()); } catch (e) {} }   // also for an SOS that isn't handed over (yet): the phone part may still follow it from before, and Stop must reach it
-      var s = placeSes(); if (!s) return;
+      var s = placeSes(); if (!s) { try { if (!FB._authReady && sosPhase === 'active' && !window._sosPractice) PL.sosTrackStart({ sid: String(live) }).catch(function () {}); } catch (e) {} return; }   // no connection to sign in yet: the phone part waits for the hand-over
       if (pl.of !== s.sid) { pl.of = s.sid; pl.t0 = s.t0; pl.on = false; } s.t0 = pl.t0;
       var sig = JSON.stringify(s), now = Date.now();
-      try { if (SOSBUS.hbOff && !pl.on) return; } catch (e) {}   // an old SOS that was reopened waits for "I still need help"
+      try { if (!pl.on && (SOSBUS.hbOff || sosPhase !== 'active')) return; } catch (e) {}   // not back on the screen yet, or an old SOS that was reopened: it waits for "I still need help"
       if (sig === pl.sig && pl.on && now - pl.at < 20000) return;
       if (sig === pl.sig && !pl.on && document.hidden) return;   // Android allows a start only while SHOMER is on the screen
       pl.busy = true; pl.sid = s.sid; pl.chan = s.chan; pl.sig = sig; pl.at = now;
@@ -154,7 +154,7 @@
   if (PL) {
     window.nativeSosLatest = placeLatest;
     window.nativeSosOlder = function (ts) { try { return pl.on && typeof ts === 'number' && ts < posAt() - 1500 && posAt() <= Date.now() + 1000; } catch (e) { return false; } };   // a place the page got late must not push the pin back; a clock that was set back must not freeze it
-    window.nativeSosTracking = function () { return !!pl.sid; };
+    window.nativeSosTracking = function () { if (!pl.sid) placeSync(); return !!pl.sid; };
     window.nativeSosQuiet = function () {   // first what changed is handed over (stopped, or no more consent), then whatever was on its way has landed
       if (!pl.sid && !pl.ending) return null; placeSync(); var n = 0;
       return Promise.resolve(pl.ending).then(function w() { return pl.busy && n++ < 60 ? new Promise(function (ok) { setTimeout(ok, 100); }).then(w) : PL.sosTrackQuiet(); }).catch(function () {}); };

@@ -13578,7 +13578,7 @@ function respFollowTarget(key,lat,lng){
   var _was=[respTarget.lat,respTarget.lng];
   respTarget.lat=lat; respTarget.lng=lng; updateResponderDistance(); respMaybeReroute();
   /* 2 Jan 2027: their pin moves at once (the route is asked for again and may take seconds), and the map goes along when it would leave the screen. Not when I moved the map away from them myself */
-  try{ if(respRouteLayers[3]) respRouteLayers[3].setLatLng([lat,lng]); if(MAP&&MAP.getBounds().contains(_was)){ var _c=document.getElementById('in-sos-'+String(key).slice(4)); MAP.panInside([lat,lng],{paddingTopLeft:[50,_c?Math.round(_c.getBoundingClientRect().bottom)+50:90],paddingBottomRight:[50,160]}); } }catch(e){}
+  try{ if(respRouteLayers[3]) respRouteLayers[3].setLatLng([lat,lng]); if(MAP&&!(MAP.dragging&&MAP.dragging.moving&&MAP.dragging.moving())){ var _c=document.getElementById('in-sos-'+String(key).slice(4)), _t=_c?Math.round(_c.getBoundingClientRect().bottom)+50:90, _p=MAP.latLngToContainerPoint(_was), _z=MAP.getSize(); if(_p.x>30&&_p.x<_z.x-30&&_p.y>_t-20&&_p.y<_z.y-140) MAP.panInside([lat,lng],{paddingTopLeft:[50,_t],paddingBottomRight:[50,160]}); } }catch(e){}
 }
 var respStaleUid=null;
 function stopResponderNav(){

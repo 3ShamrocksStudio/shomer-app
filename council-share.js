@@ -43,6 +43,7 @@ function floor(){ var o={}; try{ var a=C.fix&&C.fix.acc, s=(a==null||a<=150)?sos
 function push(){
   var s=consent(), f=C.fix, now=Date.now(), k=key(), F=floor(), fl=JSON.stringify(F); if(!s||!byId(s.id)||!f||!live()||C.busy||C.gone||C.del[k]||(C.no&&now<C.no)) return;
   try{ if(!SS.sosLive.fkOk&&!(SS.sosLive.fkStep>1)) return; }catch(e){ return; }   /* the SOS row itself always goes first */
+  if(document.hidden&&LOCK()&&!s.lock) return;   /* who agreed to "while the app is open" only: not from behind the lock */
   try{ if(SOSBUS&&SOSBUS.hbOff) return; }catch(e){}   /* an SOS older than 30 minutes that was reopened waits for "I still need help", like everything else */
   var p=C.sent; if(p&&(p.k!==k||p.c!==s.id||p.at>now)) p=null;
   if(p){ if(now-p.at<EVERY) return;
