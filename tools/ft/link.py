@@ -228,6 +228,7 @@ async def t_back_in_countdown(b):
     D,S,i=await couple(b); st_=await S.evaluate("localStorage.getItem('shomer_state_v1')"); await S.context.close()
     async def open_():
         p=await phone(b,L,me='Son',state=json.loads(st_),init=OK,geo=('ok',31.905,35.012,0),url=U+'terms.html'); await p.goto(U+'shomer.html',wait_until='domcontentloaded'); await ready(p); await p.evaluate("window._sosLastFire=0;sosNativeCdOK=function(){return false}"); return p
+    OWN="!!document.querySelector('#sh-upd.open')"   # 0.8 s after an SOS starts the app opens this list by itself: wait for it, or it opens in the middle of the check and counts as left open
     here=lambda p:'shomer.html' in p.url
     async def back(p,n=1):
         for _ in range(n):
@@ -237,7 +238,7 @@ async def t_back_in_countdown(b):
     for name,n,js in (('once',1,"triggerSOS('manual')"),('three times',3,"triggerSOS('manual')"),('once, with a screen open before',1,"op('sh-set');cl('sh-set');triggerSOS('manual')"),('once, in the countdown the timer starts',1,"dmsActive=true;triggerSOS('dms')")):
         S=await open_(); await S.evaluate(js); await until(S,"sosPhase==='countdown'",5); await S.wait_for_timeout(900); await back(S,n); on=here(S) and bool(await until(S,"typeof sosPhase!=='undefined'&&sosPhase==='active'",16)); got=bool(await until(D,card('Son'),14)) if on else False; ck('Back pressed %s during the countdown: still here, and the SOS reaches the SHOMER'%name,on and got,[S.url,on,got])
         if on:
-            await back(S); ck('Back during the SOS (%s): still here and still on'%name,here(S) and await S.evaluate("sosPhase==='active'"),S.url)
+            await until(S,OWN,4); await back(S); ck('Back during the SOS (%s): still here and still on'%name,here(S) and await S.evaluate("sosPhase==='active'"),S.url)
             await S.evaluate("op('sh-set')"); await S.wait_for_timeout(400); await back(S); z=bool(await until(S,"!document.querySelector('.sheet.open')",3)); ck('a screen opened during the SOS (%s): Back closes it, the SOS stays on'%name,here(S) and z and await S.evaluate("sosPhase==='active'"),[S.url,z,await S.evaluate("[sosPhase,_shPopSkip,Date.now()-_shPopAt,JSON.stringify(history.state),Array.from(document.querySelectorAll('.sheet.open')).map(function(e){return e.id})]")])
             await tap(S,'.strobe-stop'); await until(S,"sosPhase==='idle'",8); await S.wait_for_timeout(1500); await S.evaluate("document.querySelectorAll('#sos-resolve').forEach(function(e){e.classList.remove('on')});document.querySelectorAll('.sheet.open').forEach(function(e){cl(e.id)})"); await S.wait_for_timeout(700)
             await back(S,4); ck('after the SOS (%s) Back leaves as always, nobody is held here'%name,not here(S),S.url)
