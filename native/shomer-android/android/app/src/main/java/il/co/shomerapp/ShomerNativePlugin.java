@@ -31,8 +31,7 @@ public class ShomerNativePlugin extends Plugin {
   /* ── the place of a live SOS behind the lock (SosTrackService) ── */
   private static volatile ShomerNativePlugin sLive;
   @Override public void load() { sLive = this; }
-  /* The service outlives the page (swiped away). Nothing may be said to a page that is gone: the old web part of Android 11 crashes on that */
-  @Override protected void handleOnDestroy() { if (sLive == this) sLive = null; super.handleOnDestroy(); }
+  /* The service outlives the page (swiped away). Nothing may be said to a page that is gone: the old web part of Android 11 crashes on that. Cleared in handleOnDestroy below */
   private static void main(Runnable r) { new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> { try { r.run(); } catch (Throwable e) {} }); }
   private void done(PluginCall call, JSObject r) { main(() -> { if (sLive == this) call.resolve(r); }); }
   /** A new place: only a nudge, without the place itself. The page asks sosTrackState for it. */
@@ -530,6 +529,7 @@ public class ShomerNativePlugin extends Plugin {
 
   @Override
   protected void handleOnDestroy() {
+    if (sLive == this) sLive = null;
     try { if (tts != null) { tts.stop(); tts.shutdown(); } } catch (Throwable e) {}
     tts = null; ttsReady = false;
     super.handleOnDestroy();
