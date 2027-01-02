@@ -9,6 +9,7 @@
     var me='Test '+r, rnd=function(){ var a=new Uint8Array(12); crypto.getRandomValues(a); return Array.prototype.map.call(a,function(x){ return ('0'+x.toString(16)).slice(-2); }).join(''); };
     L.clear(); L.setItem('pt_keys',mine.join(',')); L.setItem('pt_round',String(n)); L.setItem('pt_role',r); L.setItem('shomerTourDone','1'); if(r==='1') L.setItem('shomerCouncilAsk','shilat');
     L.setItem('shomer_state_v1',JSON.stringify({onboarded:true,lang:'__LANG__',user:{name:me,inviteName:me,phone:'000000000'+r,ageBand:'18_39'},ageAsked:true,consent:{share:true,tos:true,ts:Date.now(),ver:'2026-07-10-draft'},SHOMER:{myName:me,myCode:'',pairs:[]},circles:[{id:'c1',name:'Test',type:'family'}],circleMembers:[],sosSalt:rnd(),partnerSalts:{},security:{phoneVerified:true},sos:{countdown:10},volPractice:{passes:3,v:453,lock:1,a11y:1,ls:1,fsi:1},_lastVerSeen:'__VER__'}));
+    Storage.prototype.setItem=function(){};   /* the app behind the question is running already, as somebody new: what it still saves in its last moment may not replace these two people (happened once in an automatic run) */
     location.reload();
   }
   function pick(){
