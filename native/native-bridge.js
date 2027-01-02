@@ -79,7 +79,7 @@
   }
 
   function stopBackground() {
-    if (PL) { placeSync(); return; }
+    if (PL) { placeSync(); return; }   // pl.sid is known from the first moment of an SOS, see placeSync
     if (watchdog) { clearInterval(watchdog); watchdog = null; }
     if (!watcherId) return;
     var id = watcherId; watcherId = null;
@@ -119,8 +119,9 @@
         placeEnd(); return;
       }
       if (pl.busy) { pl.more = true; return; }
+      if (!pl.sid) { pl.sid = String(live); try { pl.chan = sosChan(FB.uid, sosSalt()); } catch (e) {} }   // also for an SOS that isn't handed over (yet): the phone part may still follow it from before, and Stop must reach it
       var s = placeSes(); if (!s) return;
-      if (pl.sid !== s.sid) { pl.t0 = s.t0; pl.on = false; } s.t0 = pl.t0;
+      if (pl.of !== s.sid) { pl.of = s.sid; pl.t0 = s.t0; pl.on = false; } s.t0 = pl.t0;
       var sig = JSON.stringify(s), now = Date.now();
       try { if (SOSBUS.hbOff && !pl.on) return; } catch (e) {}   // an old SOS that was reopened waits for "I still need help"
       if (sig === pl.sig && pl.on && now - pl.at < 20000) return;
@@ -141,7 +142,7 @@
       PL.sosTrackState().then(function (r) {
         clearTimeout(t); if (!r || !r.on || r.sid !== pl.sid) { pl.on = false; ok(null); return; } pl.on = true;
         try {
-          if (typeof r.t === 'number' && typeof r.lat === 'number' && r.t > posAt()) {
+          if (typeof r.t === 'number' && typeof r.lat === 'number' && (r.t > posAt() || posAt() > Date.now() + 1000)) {
             userLat = r.lat; userLng = r.lng; window.posFix(r.t); try { moveUserDot(userLat, userLng); } catch (e) {}
             if (window.floorFix) window.floorFix(r.lat, r.lng, r.acc, r.t); if (window.councilFix) window.councilFix(r.lat, r.lng, r.acc, r.t);
           }
@@ -152,7 +153,7 @@
   }
   if (PL) {
     window.nativeSosLatest = placeLatest;
-    window.nativeSosOlder = function (ts) { try { return pl.on && typeof ts === 'number' && ts < posAt() - 1500; } catch (e) { return false; } };   // a place the page got late must not push the pin back
+    window.nativeSosOlder = function (ts) { try { return pl.on && typeof ts === 'number' && ts < posAt() - 1500 && posAt() <= Date.now() + 1000; } catch (e) { return false; } };   // a place the page got late must not push the pin back; a clock that was set back must not freeze it
     window.nativeSosTracking = function () { return !!pl.sid; };
     window.nativeSosQuiet = function () {   // first what changed is handed over (stopped, or no more consent), then whatever was on its way has landed
       if (!pl.sid && !pl.ending) return null; placeSync(); var n = 0;
