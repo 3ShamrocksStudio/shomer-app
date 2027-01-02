@@ -63,7 +63,15 @@ async def run_lang(b, lang):
     await pg.wait_for_timeout(2500)
     await pg.evaluate("(l) => { try{ setLang(l); }catch(e){} }", lang)
     await pg.evaluate("() => { const c=document.getElementById('ob-agree-chk'); if(c) c.checked=true; try{ user.name='Tester'; }catch(e){} obFinish(); }")
+    # since v471 the invite step comes first; the age question waits until the person has chosen there ("Later")
     await pg.wait_for_timeout(2600)
+    early = await pg.evaluate("() => ageAskIsOpen()")
+    chk(f"[{tag}] new user: the age question never sits on the invite step", not early)
+    await pg.click("#ob-inv-later")
+    try: await pg.wait_for_function("() => ageAskIsOpen()", timeout=12000)
+    except Exception: pass
+    chk(f"[{tag}] new user: the first tour does not sit on the age question", not await pg.evaluate("() => !!document.querySelector('.tour-ov.on')"))
+    await pg.wait_for_timeout(300)
     q = await pg.evaluate("() => { const a=document.getElementById('age-ask'); return {on: a.classList.contains('on'), q: document.getElementById('age-q').textContent, n: a.querySelectorAll('.age-b').length, x: a.querySelector('.age-b.x').textContent}; }")
     chk(f"[{tag}] new user: age question shown after onboarding", q["on"] and q["n"] == 5, q)
     await pg.screenshot(path=f"{OUT}/{tag}-1-age-question.png")
@@ -87,10 +95,10 @@ async def run_lang(b, lang):
           navHidden: getComputedStyle(document.querySelector('.nav')).display==='none', mapCovered: !!(top && top.closest('#simple-home')),
           sosW: Math.round(sos.width), okFs: fs('smp-ok'), stFs: fs('smp-ok-st'), lineFs: fs('smp-shake'), callFs: fs('smp-call'), homeFs: fs('simple-home'),
           callTxt: document.getElementById('smp-call').textContent, okSt: document.getElementById('smp-ok-st').textContent,
-          shakeOn: SS.shake.enabled===true, dir: document.documentElement.dir,
+          shakeOn: pwrWanted()===true, dir: document.documentElement.dir,
           hscroll: document.documentElement.scrollWidth > window.innerWidth+1,
           cards: !!document.querySelector('#tp-bar,#nudge-bar,#dyk-bar') }; }""")
-    chk(f"[{tag}] Simple home: SOS, I'm OK, call; map + nav hidden; shake on", h["home"] and h["sos"] and h["ok"] and h["call"] and h["navHidden"] and h["mapCovered"] and h["shakeOn"], h)
+    chk(f"[{tag}] Simple home: SOS, I'm OK, call; map + nav hidden; power + shake not armed behind anyone's back", h["home"] and h["sos"] and h["ok"] and h["call"] and h["navHidden"] and h["mapCovered"] and not h["shakeOn"], h)
     chk(f"[{tag}] Simple home: large text (>=20px) and a huge button", min(h["okFs"], h["stFs"], h["lineFs"], h["callFs"], h["homeFs"]) >= 20 and h["sosW"] >= 240 and not h["hscroll"], {k: h[k] for k in ("okFs", "stFs", "lineFs", "callFs", "homeFs", "sosW", "hscroll")})
     chk(f"[{tag}] RTL/LTR follows the language", h["dir"] == ("ltr" if lang == "en" else "rtl"), h["dir"])
     await pg.wait_for_timeout(4200)   # the daily card / nudges must not appear in Simple mode
@@ -106,7 +114,7 @@ async def run_lang(b, lang):
     sv = await pg.evaluate("""() => { const b=document.querySelector('#sh-set .sh-body'); const kids=[...b.children].filter(e=>getComputedStyle(e).display!=='none');
         return {shown: kids.length, allKeep: kids.every(e=>e.classList.contains('sm-keep')), tog: document.getElementById('smp-tog').classList.contains('on'),
                 hour: document.getElementById('smp-hour').value, hourVis: document.getElementById('smp-hour').getBoundingClientRect().height>0 && document.getElementById('smp-tog').getBoundingClientRect().height>0,
-                shakeHidden: getComputedStyle(document.getElementById('shake-tog').closest('.set-grp')).display==='none', age: document.getElementById('smp-age-st').textContent,
+                shakeHidden: document.getElementById('pwr-row').getBoundingClientRect().height===0, age: document.getElementById('smp-age-st').textContent,
                 nmFs: parseFloat(getComputedStyle(document.querySelector('#sh-set .sm-keep .sr-nm')).fontSize), sbFs: parseFloat(getComputedStyle(document.querySelector('#sh-set .sm-keep .sr-sb')).fontSize) }; }""")
     chk(f"[{tag}] Settings in Simple mode: advanced settings hidden, switch on", sv["allKeep"] and sv["tog"] and sv["hourVis"] and sv["shakeHidden"] and sv["age"] == "75+" and sv["nmFs"] >= 20 and sv["sbFs"] >= 18, sv)
     await pg.screenshot(path=f"{OUT}/{tag}-4-simple-settings.png")
@@ -150,7 +158,7 @@ async def run_lang(b, lang):
     chk(f"[{tag}] asked only once (not again after reopening)", not again)
     # profile: the same 4 ranges in the profile
     pf = await pg.evaluate("() => { renderProfile2(); return [...document.querySelectorAll('#pf-age .prof2-b')].map(b=>b.textContent); }")
-    chk(f"[{tag}] profile age uses the same 4 ranges", pf == ["18–39", "40–64", "65–74", "75+"], pf)
+    chk(f"[{tag}] profile age uses the same 4 ranges", pf == ["18-39", "40-64", "65-74", "75+"], pf)
 
     # ── C. floor: saved place → SOS record carries it (stubbed DB, nothing leaves)
     rec = await pg.evaluate("""() => {
@@ -161,10 +169,11 @@ async def run_lang(b, lang):
         const far = sosFloorValue();
         userLat = 31.89830; userLng = 35.01060;
         window._sosPractice = false;
-        const realFB = FB; let cap = null;
-        FB = {ready:true,_authReady:true,uid:'me',db:{ref:function(){ return {set:function(r){ cap=r; return new Promise(function(){}); }, update:function(){ return Promise.resolve(); }, off:function(){} }; }}};
-        curSosId = 'sos_test'; try{ fbPublishSOS(); }catch(e){ cap = {err: String(e)}; }
-        FB = realFB; curSosId = null; window._sosPractice = true;
+        const realFB = FB, realW = fbSosWrite, realPh = sosPhase; let cap = null;
+        fbSosWrite = function(r){ cap = r; return new Promise(function(){}); };   // the record as it would be sent; it stops here
+        FB = {ready:true,_authReady:true,uid:'me',db:{ref:function(){ return {set:function(){ return new Promise(function(){}); }, update:function(){ return Promise.resolve(); }, off:function(){} }; }}};
+        curSosId = 'sos_test'; sosPhase = 'active'; try{ fbPublishSOS(); }catch(e){ cap = {err: String(e)}; }
+        FB = realFB; fbSosWrite = realW; sosPhase = realPh; curSosId = null; window._sosPractice = true;
         return {near, far, rec: cap};
     }""")
     chk(f"[{tag}] floor from saved place within 80 m, none when far", rec["near"] == "f:3|a:12" and rec["far"] == "", rec)

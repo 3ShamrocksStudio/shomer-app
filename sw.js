@@ -8,7 +8,7 @@
 // (a) uses network-first for navigations so a stale shell can never trap the
 // user, and (b) deletes every cache it does not own on activate.
 
-const CACHE_NAME = 'shomer-ctapad-cache-v485';   // 1 Jan 2027: "connected" only when both phones hold the link
+const CACHE_NAME = 'shomer-ctapad-cache-v493';   // what connected people see is said plainly before joining
 // Derived from CACHE_NAME so the two can never drift apart (a hard-coded 'v247' made every
 // page load think its worker was stale and fire a self-heal reload mid-connect).
 const SW_VERSION = CACHE_NAME.replace(/^.*-(v\d+)$/, '$1');
@@ -25,6 +25,7 @@ const urlsToCache = [
   'SHOMER_logo_big.png',
   'SHOMER-bg.jpg',
   'ev-dedupe.js?v=461',
+  'council-share.js?v=2',   // exact place for my council, only with consent
   'danger-zones.js?v=452','zones/danger-zones.json',   // v452: danger-zone warning works offline
   // Emergency-guide topic illustrations â precached so the (offline-capable) guide shows
   // its pictograms with no network.
@@ -100,8 +101,8 @@ self.addEventListener('fetch', event => {
   // ESCAPE HATCH: never touch the reset page or any ?nosw / ?fresh request. Let
   // them go straight to the network so this SW can never trap a user who is
   // trying to force the latest build. (reset.html is also never cached.)
-  if (/(^|\/)(reset|rtdb-test)\.html$/.test(url.pathname) || /(^|\/)version\.json$/.test(url.pathname) || /[?&](nosw|fresh)\b/i.test(url.search)) {
-    return; // straight to network (version.json must stay fresh for the auto-update check)
+  if (/(^|\/)(reset|rtdb-test)\.html$/.test(url.pathname) || /(^|\/)(version|councils)\.json$/.test(url.pathname) || /[?&](nosw|fresh)\b/i.test(url.search)) {
+    return; // straight to network (version.json must stay fresh for the auto-update check, councils.json so that a council that left is gone at once)
   }
 
   // Navigation requests: network-first, fall back to cached app shell.

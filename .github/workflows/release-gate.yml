@@ -1,0 +1,72 @@
+# Nothing reaches a user unless every release test passed here for exactly these files. How it works: tools/release-gate.js. The list: tools/release-gate.json.
+#   1. push the finished version to release/<version>   2. every suite runs, on simulated phones, behind the test wall   3. if all of them passed, and only
+#   then, this leaves a proof for these files   4. site.yml and android-build.yml look for that proof before they publish anything.
+# A failed test and a missing result both close the gate. Never skip, weaken or switch off a test to ship. (c) 2026-2027 3Shamrocks Studio (Dave Markovich).
+name: Release gate
+on:
+  push:
+    branches: ['fulltest-v493']
+permissions: { contents: read }
+concurrency: { group: "release-gate-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs: { suites: "${{ steps.p.outputs.suites }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: node tools/release-gate.js plan >> "$GITHUB_OUTPUT"
+  test:
+    needs: plan
+    name: "${{ matrix.s.name }}"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy: { fail-fast: false, matrix: { s: "${{ fromJSON(needs.plan.outputs.suites) }}" } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - if: startsWith(matrix.s.name, 'council-') || matrix.s.name == 'unit'   # the council screen's tests read the server's TypeScript as it is
+        uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: Browser, emulator, libraries, then the wall
+        run: |
+          if ${{ matrix.s.screen }}; then sudo apt-get update -qq; sudo apt-get install -y -qq xvfb xdotool >/dev/null; fi
+          again(){ for n in 1 2 3; do timeout 300 "$@" && return 0; echo "try $n of 3 stopped: $1 $2 $3"; sleep 5; done; return 1; }   # a download that hangs is stopped and started again; no check is ever started again
+          echo 'DPkg::Lock::Timeout "280"; Acquire::Retries "3"; Acquire::http::Timeout "20"; Acquire::https::Timeout "20";' | sudo tee /etc/apt/apt.conf.d/90wait >/dev/null   # a stopped try can leave its installer running: the next try waits for it instead of failing on its lock
+          again pip install -q playwright pillow; again python3 -m playwright install --with-deps chromium ${{ matrix.s.webkit && 'webkit' || '' }} >/dev/null
+          if ${{ startsWith(matrix.s.name, 'council-') || matrix.s.name == 'unit' }}; then again npm install --prefix /tmp/js --no-audit --no-fund --silent jsdom@31.3.0 leaflet@1.9.4 @electric-sql/pglite@0.6.4; fi
+          mkdir -p /tmp/sdk; cd /tmp/sdk
+          curl --connect-timeout 20 --max-time 180 --retry 5 --retry-all-errors --retry-delay 3 -sSfo /tmp/db.jar https://storage.googleapis.com/firebase-preview-drop/emulator/firebase-database-emulator-v4.11.2.jar
+          curl --connect-timeout 20 --max-time 180 --retry 5 --retry-all-errors --retry-delay 3 -sSfo axe.min.js https://cdn.jsdelivr.net/npm/axe-core@4.14.1/axe.min.js
+          for f in app auth; do curl --connect-timeout 20 --max-time 180 --retry 5 --retry-all-errors --retry-delay 3 -sSfO https://www.gstatic.com/firebasejs/10.12.2/firebase-$f-compat.js; done
+          for f in js css; do curl --connect-timeout 20 --max-time 180 --retry 5 --retry-all-errors --retry-delay 3 -sSfO https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.$f; done
+          cd "$GITHUB_WORKSPACE"; git show origin/main:shomer.html > shomer-old.html
+          bash .github/demo/netwall.sh on; bash .github/demo/netwall.sh check
+          (java -jar /tmp/db.jar --port 9000 >/tmp/emu.log 2>&1 &)   # a busy machine may need more than a few seconds: wait until it takes our rules, a minute at most, and stop if it never does
+          for n in $(seq 1 60); do R=$(curl -s -X PUT -H "Authorization: Bearer owner" --data-binary @database.rules.json http://127.0.0.1:9000/.settings/rules.json || true); case "$R" in *'"ok"'*) break;; esac; sleep 1; done; echo "rules after $n s: $R"; case "$R" in *'"ok"'*) ;; *) tail -20 /tmp/emu.log; exit 1;; esac
+          (python3 -m http.server 8899 --bind 127.0.0.1 >/dev/null 2>&1 &); sleep 1; node tools/gen_shake_traces.js /tmp/traces.json
+      - name: The suite
+        env: { SUITE: "${{ matrix.s.name }}" }
+        run: node tools/release-gate.js run "$SUITE"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "result-${{ matrix.s.name }}", path: result, if-no-files-found: ignore, overwrite: true }
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: "pictures-${{ matrix.s.name }}", path: out, if-no-files-found: ignore, overwrite: true, retention-days: 14 }
+  verdict:
+    needs: [plan, test]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with: { pattern: 'result-*', path: results, merge-multiple: true }
+      - name: Every suite passed, and not one result is missing
+        id: v
+        run: |
+          mkdir -p results; node tools/release-gate.js verdict results
+          [ "${{ needs.plan.result }}" = success ] && [ "${{ needs.test.result }}" = success ] || { echo "::error::A suite did not finish: the gate stays closed."; exit 1; }
+
