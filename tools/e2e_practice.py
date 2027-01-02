@@ -18,6 +18,11 @@ async def m():
             await E("__N.lock()"); await p.wait_for_timeout(away); r=await E("__N.gesture()") if hit else None; await E("__N.unlock()"); await p.wait_for_timeout(350); return r
         T="document.querySelectorAll('#pwr-cks .vp-ck.on').length"
         ck('app up, plugin seen',await E("window._pwrOK===true&&sosPhase==='idle'"))
+        # the app asks nothing on Shabbat. That rule is checked here with five fixed times; after that the suite runs as on a Wednesday,
+        # so that it says the same on every day of the week (1 Jan 2027: the run that began after candle lighting failed for that alone)
+        sh=await E("[[2026,11,30,12,0],[2027,0,1,12,0],[2027,0,1,15,0],[2027,0,2,10,0],[2027,0,2,16,30]].map(function(a){return drillShabbatNow(new Date(Date.UTC.apply(null,a)))})")
+        ck('Shabbat: off on Wednesday and Friday noon, on from Friday evening to Saturday, off again on Saturday night',sh==[False,False,True,True,False],sh)
+        await E("window.__sh=drillShabbatNow; drillShabbatNow=function(dt){return window.__sh(dt||new Date(Date.UTC(2026,11,30,12)))}")
         ck('practice is due for a user who never passed',await E("pwrStepNeeded()"))
         # 1229: power + shake is off until it has been practised, and nobody loses it quietly
         ck('never practised: power + shake is off in the app',await E("!pwrWanted()&&__N.pwr===false")); ck('so a press and a shake start nothing',(await E("__N.gesture()"))=='off')
