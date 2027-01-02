@@ -147,8 +147,9 @@ async def app(**k):
     for x,y in((uid('Ann'),uid('Ben')),(uid('Ben'),uid('Ann'))): db('pairs/%s/%s'%(x,y),'DELETE')
     for x,y in((u,uid('Ben')),(uid('Ben'),u)): db('pairs/%s/%s'%(x,y),'PUT',{'name':'x','token':'tok','ts':1})
     await evw("FB._pairedUids&&Object.keys(FB._pairedUids).length===1&&(window._volNativeVer||0)>=459&&userLat!=null",40); return u
-async def ben(b):
+async def ben(b,name=None):
     s=json.loads(json.dumps(st(L,**linked('Ben',['Ann']))).replace(uid('Ann'),me[0])); db('pairs/'+uid('Ann'),'DELETE'); db('pairs/%s/%s'%(uid('Ben'),uid('Ann')),'DELETE'); db('pairs/%s/%s'%(uid('Ben'),me[0]),'PUT',{'name':'x','token':'tok','ts':1})
+    if name: s=json.loads(json.dumps(s).replace('"name": "Ann"','"name": '+json.dumps(name)))
     B=await phone(b,L,me='Ben',state=s,geo=('ok',31.9040,35.0200,0)); await ready(B); return B
 async def press():
     """SOS on the phone's own screen: the page's button, then the phone's countdown"""
@@ -207,7 +208,7 @@ async def tiles(B):
     await B.route(re.compile(r'https://(server\.arcgisonline|[a-d]\.basemaps\.cartocdn)\.com/'),g)
 async def t_show(b):
     """the pictures for Dave: the SHOMER's screen at the start, after one and after two minutes, and the phone that sent the SOS"""
-    speed(0); await app(); B=await ben(b); await tiles(B); await B.evaluate("(function(){ try{ MAP.eachLayer(function(l){ l.redraw&&l.redraw(); }); }catch(e){} })()"); await press(); await active(); await until(B,"!!document.getElementById('in-sos-%s')"%me[0],30); await seenpin(B); await asyncio.sleep(6); await B.screenshot(path=f'{OUT}/{L}-show-0.png'); await A(lock); speed(12)
+    speed(0); ROAD['m']=0; await app(); B=await ben(b,{'he':'דנה','en':'Dana','ar':'دانا'}[L]); await tiles(B); await B.evaluate("(function(){ try{ MAP.eachLayer(function(l){ l.redraw&&l.redraw(); }); }catch(e){} })()"); await press(); await active(); await until(B,"!!document.getElementById('in-sos-%s')"%me[0],30); await seenpin(B); await until(B,"!!document.querySelector('#ga-ov .ga-code')",20); await B.evaluate("(function(){ var g=document.querySelector('#ga-ov .ga-code'); if(g){ if(!SS.security)SS.security={}; SS.security.pin='1234'; g.click(); '1234'.split('').forEach(function(d){pinDigit(d)}); } })()"); await asyncio.sleep(1); await tap(B,'.in-sos .in-b.go'); await asyncio.sleep(9); await B.screenshot(path=f'{OUT}/{L}-show-0.png'); await A(lock); speed(12)
     for i in(1,2): await asyncio.sleep(60); p,v=await seenpin(B); await asyncio.sleep(2); ck(f'picture {i}: the pin is on the screen',v,p); await B.screenshot(path=f'{OUT}/{L}-show-{i}.png')
     x=await B.evaluate("(function(){ MAP.setView([31.95,34.95],15,{animate:false}); return MAP.getCenter().lng; })()"); await asyncio.sleep(25); y=await B.evaluate('MAP.getCenter().lng'); ck('the SHOMER looked at another place on the map: it is not pulled back',abs(x-y)<1e-6,[x,y])
     await A(unlock); openapp(); await asyncio.sleep(2); await stopcode(); await B.context.close()
