@@ -160,7 +160,7 @@
       return Promise.resolve(pl.ending).then(function w() { return pl.busy && n++ < 60 ? new Promise(function (ok) { setTimeout(ok, 100); }).then(w) : PL.sosTrackQuiet(); }).catch(function () {}); };
     window.nativeSosSync = function () { pl.at = 0; placeSync(); };
     try { PL.addListener('sosPlace', function () { var n = Date.now(); if (pl.asked && n - pl.asked < 2500) return; pl.asked = n;
-      placeLatest().then(function (r) { if (r && Date.now() - (r.sent || 0) > 45000) try { sosMaybeResendPos(); } catch (e) {} }); }); } catch (e) {}   // it can't get through: the page tries its own way too
+      placeLatest().then(function (r) { if (r && (FB._sosNeedsLoc || Date.now() - (r.sent || 0) > 45000)) try { sosMaybeResendPos(); } catch (e) {} }); }); } catch (e) {}   // the SOS began before this phone knew where it was: its record is written now. Or the phone part can't get through: the page tries its own way too
     setInterval(placeSync, 4000);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(placeSync, 300); });
     /* after a reload: it still follows an SOS that this phone no longer knows = stop. Twice in a row, never in the first moments */

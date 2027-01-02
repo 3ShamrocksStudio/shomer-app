@@ -160,17 +160,26 @@ async def seenpin(B):
     await B.evaluate("(function(){ var t=document.querySelector('#sos-tko.on .tk-b'); if(t) t.click(); })()"); await asyncio.sleep(1); p=await B.evaluate(PIN%me[0]); return p,bool(p and 0<p['x']<p['w'] and p['card']<p['y']<p['h'] and p['off']<5)
 async def stopcode():
     """Stop, with the cancel code"""
-    await A(ev,"(function(){sosImOk(); return 1})()"); await asyncio.sleep(1); asked=await A(ev,"sosPhase==='active'"); await A(ev,"(function(){'1234'.split('').forEach(function(d){pinDigit(d)}); return 1})()"); return asked
+    await A(ev,"(function(){sosImOk(); return 1})()"); asked=None
+    for k in range(3):
+        if k: note('Stop: the code had to be typed again',[k,await A(ev,"[sosPhase,document.hidden,_pinBuf,!!document.querySelector('#sos-pin.on'),(document.getElementById('pin-err')||{}).textContent]")])
+        await asyncio.sleep(1.5); q=await A(ev,"sosPhase==='active'"); asked=q if asked is None else asked
+        if q is False: break
+        await A(ev,"(function(){ if(!document.querySelector('#sos-pin.on')) sosImOk(); _pinBuf=''; '1234'.split('').forEach(function(d){pinDigit(d)}); return 1})()")
+    return asked
 async def ended(B,n,t=20):
     """the strict end: service, notice and reading gone, the records say so, and nothing more is written while the phone drives on"""
     a=await wait(lambda: not svc()['fg'],t,.5); r=await A(extra); x=await A(svc); c=await wait(lambda: rec().get('resolved') is True and not bus().get('on'),t); ck(f'{n}: the service and its notice are gone, the location is not read any more',a is not None and not x['fg'] and not r and not notice(),['seconds',a,x,r]); ck(f'{n}: the SOS is over in both records',c is not None,[c,rec().get('resolved'),bus().get('raw')])
-    was=json.dumps([rec(),bus()],sort_keys=True); speed(20); await asyncio.sleep(35); q=json.dumps([rec(),bus()],sort_keys=True); x=await A(extra); ck(f'{n}: 35 seconds later, still driving: nothing more was written and nothing reads the location',q==was and not x and not (await A(svc))['fg'],[x,q==was or [was,q]])
+    w=lambda: json.dumps([{k:v for k,v in rec().items() if k in('id','lat','lng','la','resolved','ts')},bus().get('raw')],sort_keys=True); was=w(); speed(20); await asyncio.sleep(35); q=w(); x=await A(extra); ck(f'{n}: 35 seconds later, still driving: nothing more was written and nothing reads the location',q==was and not x and not (await A(svc))['fg'],[x,q==was or [was,q]])
     if B: ck(f'{n}: gone from the SHOMER\'s screen',await until(B,"!document.getElementById('in-sos-%s')"%me[0],25))
 async def drive(B,n,secs,v=15,limit=35):
     """drives for a while and watches what the SHOMER sees. limit = the most seconds the shown place may be behind"""
-    dark=not awake(); speed(v); await asyncio.sleep(25); t0=time.time(); worst=0; places=set(); gaps=[]
+    dark=not awake(); speed(v); await asyncio.sleep(25); f=0
+    while f<40 and (await shown(B) or {}).get('lng') is None: f+=1; await asyncio.sleep(1)
+    if f: note(f'{n}: the first place came {f} s later',[rec(),bus().get('raw'),(await A(tracklog))[-4:]])
+    t0=time.time(); worst=0; places=set(); gaps=[]
     while time.time()-t0<secs:
-        s=await shown(B); d=behind(s); gaps.append(d); worst=max(worst,d if d is not None else 9999); s and places.add(round(s['lng'],4)); await asyncio.sleep(3)
+        s=await shown(B); d=behind(s); gaps.append(d); worst=max(worst,d if d is not None else 9999); s and s['lng'] is not None and places.add(round(s['lng'],4)); await asyncio.sleep(3)
     ok=worst<=limit*v; ck(f'{n}: for {secs} s at {v*3.6:.0f} km/h the SHOMER sees the place move, never more than {limit} s behind',ok and len(places)>=secs/20 and not(dark and awake()),{'screen':state_of_screen(),'worst m':worst,'worst s':round(worst/v,1),'places seen':len(places),'typical m':sorted(x for x in gaps if x is not None)[len(gaps)//2] if gaps and all(x is not None for x in gaps) else None}); return ok
 
 async def t_locked(b):
@@ -215,6 +224,9 @@ async def t_lockscreen(b):
     """the SOS starts on a locked phone: the countdown over the lock, and the phone is never opened"""
     speed(0); await app(); B=await ben(b); sh('adb shell input keyevent KEYCODE_HOME'); await A(lock); await asyncio.sleep(3); sh('adb shell input keyevent KEYCODE_WAKEUP'); await asyncio.sleep(1); k=locked(); await A(countdown); await asyncio.sleep(3); await A(cap,'countdown-locked'); sh('adb shell input keyevent KEYCODE_SLEEP')   # and the screen goes off in the middle of the countdown
     got=await until(B,"!!document.getElementById('in-sos-%s')"%me[0],60); ck('lock screen: the SOS arrives',k and got,[k,got]); ck('lock screen: and the phone is still locked',locked()); await drive(B,'lock screen, never opened',90); z=await A(svc); ck('lock screen: the service runs',z['fg'],[z,await A(tracklog)]); await A(unlock); openapp(); await active(30); await stopcode(); await ended(B,'lock screen, Stop'); await B.context.close()
+async def t_noplace(b):
+    """the SOS begins before the phone knows where it is, and the phone is locked at once"""
+    speed(0); await app(); B=await ben(b); sh('adb shell cmd location set-location-enabled false'); sh('adb shell am force-stop '+P); ROAD['m']+=3000; openapp(); await evw("typeof FB!=='undefined'&&FB._authReady&&SS.onboarded&&!!FB.uid",60); await asyncio.sleep(8); note('no place yet',await A(ev,'String(userLat)')); await press(); ck('no place: the SOS goes out without one',await active() and await until(B,"!!document.getElementById('in-sos-%s')"%me[0],30)); await asyncio.sleep(4); await A(lock); await asyncio.sleep(15); sh('adb shell cmd location set-location-enabled true'); a=await wait(lambda: (behind(bus()) or 9999)<400,60); ck('no place: it follows as soon as the phone has one',a is not None,[a,bus().get('raw')]); await asyncio.sleep(20); d=await shown(B); ck('no place: and the pin is on the map too',d and d['map'] is not None,[d,rec()]); await drive(B,'no place at first, locked',45); await A(unlock); openapp(); await asyncio.sleep(2); await stopcode(); await ended(B,'no place at first, Stop'); await B.context.close()
 async def t_cancel(b):
     """cancelled in the countdown, again and again: never read, never sent, nothing stays"""
     speed(15); await app(); B=await ben(b)

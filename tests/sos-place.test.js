@@ -68,6 +68,7 @@ function page(o = {}) {
   s = page(); s.SOSBUS.hbOff = true; s.sos('s1700000000012'); await s.tick(2, 4000); ck('an old SOS that was reopened waits for "I still need help"', !s.N.on); s.SOSBUS.hbOff = false; await s.tick(1, 4000); ck('then it is followed', s.N.on);
   s = page(); s.SOSBUS.hbOff = true; s.N.on = true; s.N.sid = 's1700000000014'; s.sos('s1700000000014'); await wait(20); s.stop(); await wait(20); ck('an old SOS that the phone part still follows: Stop ends it at once, also without "I still need help"', !s.N.on && s.log.some(x => x[0] === 'stop' && x[1] === 's1700000000014'), s.log);
   s = page(); s.sos('s1700000000015'); await wait(20); s.pt = Date.now() + 36e5; ck("the phone's clock was set back: the pin is not frozen", !s.nativeSosOlder(Date.now())); s.N.place = { lat: 33, lng: 35, t: Date.now() }; await s.nativeSosLatest(); ck('and the newest place of the phone part comes in', s.userLat === 33);
+  s = page(); s.sos('s1700000000016'); await wait(20); s.N.place = { lat: 32, lng: 35, t: 9000 }; s.N.sent = Date.now(); s.FB._sosNeedsLoc = true; s.N.nudge(); await wait(20); ck('an SOS that began without a place: with the first place the page writes its record', s.log.some(x => x[0] === 'page sends'), s.log);
   s = page({ old: true }); s.sos('s1700000000013'); await wait(20); ck('an older app: the plugin as before, and none of this', s.bg.length === 1 && s.log.length === 0 && !s.nativeSosLatest && !s.nativeSosTracking, [s.bg, s.log]);
   console.log(bad ? bad + ' FAILED' : 'ALL OK'); process.exit(bad ? 1 : 0);
 })();
