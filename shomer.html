@@ -18047,7 +18047,7 @@ async function sosBroadcast(sosId, type){ try{ if(window._sosPractice||isReviewA
   var ok=await busWrite(sosChan(FB.uid, sosSalt()), payload); clearTimeout(_slow);
   if(sosEnded(sosId)){ if(!sosRealLive()){ try{ sosStopAdd({ids:[sosId],ch:[sosChan(FB.uid,sosSalt())]}); sosStopFlush(); }catch(e){} } return false; }   /* stopped while it was on its way: take it back, never queue it */
   SOSBUS.chan=sosChan(FB.uid, sosSalt());
-  SOSBUS.active=payload.sosId; SOSBUS.live=!!ok; SOSBUS.sentPos=p; SOSBUS.sentAt=SOSBUS.hbAt=Date.now();   /* v493: the 4 minutes count from the start. They started again with every move, so for somebody who kept walking the SOS record (the pin on the map, and a SHOMER without the fast path) stayed at the first place */
+  SOSBUS.active=payload.sosId; SOSBUS.live=!!ok; SOSBUS.sentPos=p; SOSBUS.sentFix=posAt(); SOSBUS.sentAt=SOSBUS.hbAt=Date.now();   /* v493: the 4 minutes count from the start. They started again with every move, so for somebody who kept walking the SOS record (the pin on the map, and a SHOMER without the fast path) stayed at the first place */
   if(ok){
     sosGot(); if(window._sosNotSent) sosStripNet(true); else if(!window._sosSilent&&_alarmLoopTimer) reflectSosType();   /* now, and not before, the title may say the location was shared */
     var n=sosReachCount();
@@ -18069,8 +18069,8 @@ function sosMaybeResendPos(){
     var p=_myPos(); if(!p) return;
     var sp=SOSBUS.sentPos, now=Date.now();
     if(sp && (now-(SOSBUS.sentAt||0))<15000) return;
-    if(sp && distMeters(sp.lat,sp.lng,p.lat,p.lng)<40) return;
-    var _first=!sp; SOSBUS.sentPos=p; SOSBUS.sentAt=now;
+    if(sp && distMeters(sp.lat,sp.lng,p.lat,p.lng)<40 && posAt()-(SOSBUS.sentFix||0)<300000) return;   /* v493: same spot, but my SHOMERs see an old time (the phone was locked): tell them at once that I am still here */
+    var _first=!sp; SOSBUS.sentPos=p; SOSBUS.sentAt=now; SOSBUS.sentFix=posAt();
     var _w=busWrite(sosChan(FB.uid, sosSalt()), {fromUid:FB.uid, ts:now, name:packSOS(true,invName()||(SS.user&&SS.user.name)||'',p.lat,p.lng,FB.uid)});
     var _pid=curSosId; if(_w&&_w.then) _w.then(function(ok){ if(ok&&sosEnded(_pid)&&!sosRealLive()){ sosStopAdd({ids:[_pid],ch:[sosChan(FB.uid,sosSalt())]}); sosStopFlush(); } });
     /* v348: the SOS went out without GPS - say so plainly once the location really reached the SHOMERs */
@@ -18089,7 +18089,7 @@ function sosHeartbeat(force){ try{ if(isReviewAccount()) return; }catch(_rv){}
     var now=Date.now(), _since=now-(SOSBUS.hbAt||SOSBUS.sentAt||0);
     if(!force && _since>200000 && _since<240000 && userLat!=null && now-posAt()>20000 && navigator.geolocation) navigator.geolocation.getCurrentPosition(function(g){ userLat=g.coords.latitude; userLng=g.coords.longitude; posFix(g.timestamp); sosMaybeResendPos(); },function(){},{enableHighAccuracy:true,maximumAge:5000,timeout:14000});   /* v493: standing still gives no new place by itself. Ask just before the re-send, so "still here" is not shown as an old place (the council's exact place does the same) */
     if(!force && _since<240000) return;
-    SOSBUS.hbAt=now; SOSBUS.live=true; SOSBUS.hbOff=false;
+    SOSBUS.hbAt=now; SOSBUS.sentFix=posAt(); SOSBUS.live=true; SOSBUS.hbOff=false;
     var p=_myPos();
     var _hb=busWrite(sosChan(FB.uid, sosSalt()), {fromUid:FB.uid, ts:now, name:packSOS(true,invName()||(SS.user&&SS.user.name)||'',p?p.lat:null,p?p.lng:null,FB.uid)});
     var _hid=curSosId; _hb.then(function(ok){
