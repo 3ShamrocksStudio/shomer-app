@@ -28,6 +28,45 @@ import com.getcapacitor.annotation.Permission;
 )
 public class ShomerNativePlugin extends Plugin {
 
+  /* ── the place of a live SOS behind the lock (SosTrackService) ── */
+  private static volatile ShomerNativePlugin sLive;
+  @Override public void load() { sLive = this; }
+  /* The service outlives the page (swiped away). Nothing may be said to a page that is gone: the old web part of Android 11 crashes on that. Cleared in handleOnDestroy below */
+  private static void main(Runnable r) { new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> { try { r.run(); } catch (Throwable e) {} }); }
+  private void done(PluginCall call, JSObject r) { main(() -> { if (sLive == this) call.resolve(r); }); }
+  /** A new place: only a nudge, without the place itself. The page asks sosTrackState for it. */
+  static void placeChanged() { if (sLive != null) main(() -> { ShomerNativePlugin p = sLive; if (p != null) p.notifyListeners("sosPlace", new JSObject()); }); }
+
+  /** {sid, t0, uid, chan, name, tag, council, rt, apiKey, db}: the page hands the live SOS over, and again whenever something in it changes.
+   *  Resolves {on}: false = Android doesn't allow it now (SHOMER isn't on the screen). The SOS itself never waits for this. */
+  @PluginMethod
+  public void sosTrackStart(final PluginCall call) {
+    final Context c = getContext().getApplicationContext();
+    new Thread(() -> {
+      JSObject r = new JSObject(); boolean on = false;
+      try {
+        org.json.JSONObject o = new org.json.JSONObject(call.getData().toString());
+        BeatTask.creds(c, o); for (String k : new String[]{"rt", "apiKey", "db"}) o.remove(k);
+        SosTrackService.handOver(c, o);
+        for (int i = 0; i < 20 && !(on = SosTrackService.up()); i++) Thread.sleep(100);
+      } catch (Throwable e) {}
+      r.put("on", on); done(call, r);
+    }).start();
+  }
+  /** The SOS is over. Resolves {late} once nothing is on its way any more: late = a place may have landed after the stop, the page clears it again. */
+  @PluginMethod
+  public void sosTrackStop(final PluginCall call) {
+    final boolean late = SosTrackService.stop(getContext().getApplicationContext(), "by the app", call.getString("sid", ""));
+    new Thread(() -> { SosTrackService.quiet(25000); JSObject r = new JSObject(); r.put("late", late); done(call, r); }).start();
+  }
+  @PluginMethod
+  public void sosTrackState(PluginCall call) {
+    try { call.resolve(JSObject.fromJSONObject(SosTrackService.state())); } catch (Throwable e) { call.resolve(new JSObject()); }
+  }
+  /** Resolves when no write that began before this call is on its way any more (the council's point is deleted after that). */
+  @PluginMethod
+  public void sosTrackQuiet(final PluginCall call) { new Thread(() -> { SosTrackService.quiet(25000); done(call, new JSObject()); }).start(); }
+
   @PluginMethod
   public void isNative(PluginCall call) {
     JSObject r = new JSObject();
@@ -490,6 +529,7 @@ public class ShomerNativePlugin extends Plugin {
 
   @Override
   protected void handleOnDestroy() {
+    if (sLive == this) sLive = null;
     try { if (tts != null) { tts.stop(); tts.shutdown(); } } catch (Throwable e) {}
     tts = null; ttsReady = false;
     super.handleOnDestroy();

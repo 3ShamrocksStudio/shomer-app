@@ -73,6 +73,13 @@
         android:value="Background SOS emergency trigger (one power-button press then a hard shake, lock-screen SOS button) for a personal-safety app" />
 </service>
 
+<!-- 2 Jan 2027: the place of a live SOS goes on moving with the phone locked. Starts only while SHOMER's own countdown or app is on the
+     screen, so it needs no ACCESS_BACKGROUND_LOCATION. Type location, in step with SosTrackService.startForeground. -->
+<service
+    android:name="il.co.shomerapp.SosTrackService"
+    android:exported="false"
+    android:foregroundServiceType="location" />
+
 <!-- v454: the 5-second SOS countdown opened by the lock-screen "SOS" button. showWhenLocked and
      turnScreenOn are declared HERE, not only in code: SystemUI reads them to decide that a tap on the
      notification may open it over the lock screen without asking for the PIN. Not exported: only

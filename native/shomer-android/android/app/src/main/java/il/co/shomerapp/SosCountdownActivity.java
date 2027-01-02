@@ -134,6 +134,15 @@ public class SosCountdownActivity extends Activity {
     tick.run();
   }
 
+  /** On the screen now: the only moment Android lets the location service start, also over the lock screen. It reads nothing until the SOS goes out. */
+  private boolean armed;
+  @Override protected void onResume() {
+    super.onResume();
+    if (armed || cd == null || cd.state() != SosCountdown.RUNNING) return;
+    armed = true;
+    try { SosTrackService.arm(getApplicationContext(), cd.SECONDS); } catch (Throwable e) {}
+  }
+
   /** 270: see LockSos.bodyIntent. Anything unclear, or the app not opening = the countdown, as before. */
   private boolean openAppInstead() {
     try {
@@ -199,6 +208,7 @@ public class SosCountdownActivity extends Activity {
     h.removeCallbacks(tick);
     if (alarm != null) alarm.stop(true);   // 204: silence first, the moment Cancel is tapped
     if (cd != null && cd.cancel()) { LockSos.log("countdown cancelled at " + (SystemClock.elapsedRealtime() - t0) + " ms, nothing sent"); LockSos.noteCancel(this); try { VolumeSos.unlock(); } catch (Throwable e) {} }
+    try { SosTrackService.disarm(getApplicationContext()); } catch (Throwable e) {}
     clearNotification();
     finish();
   }
@@ -211,6 +221,7 @@ public class SosCountdownActivity extends Activity {
     h.removeCallbacksAndMessages(null);
     if (sLive == this) sLive = null;
     if (alarm != null && cd != null && cd.state() != SosCountdown.FIRED) alarm.stop(true);
+    if (cd != null && cd.state() != SosCountdown.FIRED) try { SosTrackService.disarm(getApplicationContext()); } catch (Throwable e) {}
     clearNotification();
     try { if (Build.VERSION.SDK_INT >= 33 && backCb != null) getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback((android.window.OnBackInvokedCallback) backCb); } catch (Throwable e) {}
     try { if (wl != null && wl.isHeld()) wl.release(); } catch (Throwable e) {}

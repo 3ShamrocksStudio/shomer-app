@@ -1,0 +1,86 @@
+name: Practice run
+run-name: "Practice, never a proof. The result is the name of the last job"
+on:
+  push:
+    branches: ['practice-sosfollow-page']
+permissions: { contents: read }
+jobs:
+  plan:
+    continue-on-error: true
+    runs-on: ubuntu-24.04
+    outputs: { suites: "${{ steps.p.outputs.suites }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: node tools/release-gate.js plan >> "$GITHUB_OUTPUT"
+  test:
+    needs: plan
+    name: "${{ matrix.s.name }}"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    continue-on-error: true   # the job still goes red and says what failed; only the run as a whole does not count as failed, so nobody gets a mail
+    strategy: { fail-fast: false, matrix: { s: "${{ fromJSON(needs.plan.outputs.suites) }}" } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - if: startsWith(matrix.s.name, 'council-') || matrix.s.name == 'unit'   # the council screen's tests read the server's TypeScript as it is
+        uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: Browser, emulator, libraries, then the wall
+        run: |
+          if ${{ matrix.s.screen }}; then sudo apt-get update -qq; sudo apt-get install -y -qq xvfb xdotool >/dev/null; fi
+          again(){ for n in 1 2 3; do timeout 300 "$@" && return 0; echo "try $n of 3 stopped: $1 $2 $3"; sleep 5; done; return 1; }   # a download that hangs is stopped and started again; no check is ever started again
+          echo 'DPkg::Lock::Timeout "280"; Acquire::Retries "3"; Acquire::http::Timeout "20"; Acquire::https::Timeout "20";' | sudo tee /etc/apt/apt.conf.d/90wait >/dev/null   # a stopped try can leave its installer running: the next try waits for it instead of failing on its lock
+          again pip install -q playwright pillow; again python3 -m playwright install --with-deps chromium ${{ matrix.s.webkit && 'webkit' || '' }} >/dev/null
+          if ${{ startsWith(matrix.s.name, 'council-') || matrix.s.name == 'unit' }}; then again npm install --prefix /tmp/js --no-audit --no-fund --silent jsdom@31.3.0 leaflet@1.9.4 @electric-sql/pglite@0.6.4; fi
+          mkdir -p /tmp/sdk; cd /tmp/sdk
+          curl --connect-timeout 20 --max-time 180 --retry 5 --retry-all-errors --retry-delay 3 -sSfo /tmp/db.jar https://storage.googleapis.com/firebase-preview-drop/emulator/firebase-database-emulator-v4.11.2.jar
+          curl --connect-timeout 20 --max-time 180 --retry 5 --retry-all-errors --retry-delay 3 -sSfo axe.min.js https://cdn.jsdelivr.net/npm/axe-core@4.14.1/axe.min.js
+          for f in app auth; do curl --connect-timeout 20 --max-time 180 --retry 5 --retry-all-errors --retry-delay 3 -sSfO https://www.gstatic.com/firebasejs/10.12.2/firebase-$f-compat.js; done
+          for f in js css; do curl --connect-timeout 20 --max-time 180 --retry 5 --retry-all-errors --retry-delay 3 -sSfO https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.$f; done
+          cd "$GITHUB_WORKSPACE"; git show origin/main:shomer.html > shomer-old.html
+          bash .github/demo/netwall.sh on; bash .github/demo/netwall.sh check
+          (java -jar /tmp/db.jar --port 9000 >/tmp/emu.log 2>&1 &)   # a busy machine may need more than a few seconds: wait until it takes our rules, a minute at most, and stop if it never does
+          for n in $(seq 1 60); do R=$(curl -s -X PUT -H "Authorization: Bearer owner" --data-binary @database.rules.json http://127.0.0.1:9000/.settings/rules.json || true); case "$R" in *'"ok"'*) break;; esac; sleep 1; done; echo "rules after $n s: $R"; case "$R" in *'"ok"'*) ;; *) tail -20 /tmp/emu.log; exit 1;; esac
+          (python3 -m http.server 8899 --bind 127.0.0.1 >/dev/null 2>&1 &); sleep 1; node tools/gen_shake_traces.js /tmp/traces.json
+      - name: The suite
+        env: { SUITE: "${{ matrix.s.name }}" }
+        run: node tools/release-gate.js run "$SUITE"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "result-${{ matrix.s.name }}", path: result, if-no-files-found: ignore, overwrite: true }
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: "pictures-${{ matrix.s.name }}", path: out, if-no-files-found: ignore, overwrite: true, retention-days: 14 }
+  result:
+    needs: [plan, test]
+    if: always()
+    continue-on-error: true
+    runs-on: ubuntu-24.04
+    outputs: { title: "${{ steps.t.outputs.title }}" }
+    steps:
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with: { pattern: 'result-*', path: results, merge-multiple: true }
+      - id: t
+        env: { ASKED: "${{ needs.plan.outputs.suites }}" }
+        run: |
+          cat > r.js <<'J'
+          const fs=require('fs'); let S=[]; try{ S=JSON.parse(process.env.ASKED||'[]').map(x=>x.name); }catch(e){}
+          const bad=[], rows=[]; let n=0;
+          for(const s of S){ let r=null; try{ r=JSON.parse(fs.readFileSync('results/'+s+'.json','utf8')); }catch(e){}
+            if(r&&r.suite===s&&r.ok===true&&r.failed===0){ n+=r.pass; rows.push('| '+s+' | passed | '+r.pass+' / 0 |'); continue; }
+            bad.push(s); rows.push('| **'+s+'** | **'+(r?'FAILED':'NO RESULT')+'** | '+(r?r.pass+' / '+r.failed:'')+' |'); rows.push(...(r?[...(r.why||[]),...(r.fails||[])]:['it stopped before it could write a result']).map(x=>'| | '+String(x).replace(/[|\n]/g,' ').slice(0,300)+' | |')); }
+          const t=!S.length?'PRACTICE FAILED: no test ran':bad.length?'PRACTICE FAILED: '+bad.length+' of '+S.length+' groups: '+bad.slice(0,6).join(', ')+(bad.length>6?' and '+(bad.length-6)+' more':''):'practice passed: '+S.length+' groups, '+n+' checks, 0 failed (not a proof)';
+          const md='# '+t+'\nA practice run. It opens no gate and publishes nothing.\n\n| Group | Result | Passed / failed |\n|---|---|---|\n'+rows.join('\n')+'\n';
+          console.log(md); fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,md); fs.appendFileSync(process.env.GITHUB_OUTPUT,'title='+t+'\n');
+          J
+          node r.js
+  say:
+    needs: result
+    if: always()
+    continue-on-error: true
+    name: "${{ needs.result.outputs.title || 'PRACTICE FAILED: no result was written' }}"
+    runs-on: ubuntu-24.04
+    env: { T: "${{ needs.result.outputs.title || 'PRACTICE FAILED: no result was written' }}" }
+    steps: [ { run: 'echo "$T"' } ]

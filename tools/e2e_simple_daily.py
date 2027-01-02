@@ -1,10 +1,12 @@
 # Run: python3 -m http.server 8899 --bind 127.0.0.1  (repo root), then: python3 tools/e2e_simple_daily.py
-import asyncio, json
+import asyncio, json, time
 from playwright.async_api import async_playwright
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(args=["--no-sandbox"])
-        ctx = await b.new_context(viewport={"width":390,"height":844})
+        # the daily hour is 07:00 on the phone's own clock: a phone in a place where it is noon right now, or this fails whenever it runs between midnight and 07:00
+        h = 12 - time.gmtime().tm_hour
+        ctx = await b.new_context(viewport={"width":390,"height":844}, timezone_id="Etc/GMT%s%d" % ("-" if h>=0 else "+", abs(h)))
         pg = await ctx.new_page()
         await pg.route("**/*", lambda r: r.continue_() if r.request.url.startswith("http://127.0.0.1") else r.abort())
         st={"onboarded":True,"lang":"he","ageAsked":1,"user":{"name":"Savta","phone":"","ageBand":"75p"},"consent":{"share":False,"tos":True,"ts":1,"ver":"2026-07-10-draft"},"_lastVerSeen":"v356",
@@ -40,7 +42,7 @@ async def main():
         ok = ([(w["p"],w["v"]["level"],w["v"]["why"]) for w in pings]==[("ping/g1/me","help","daily"),("ping/g1/me","stop","daily")] and pings[0]["v"]["id"]==pings[1]["v"]["id"] and r["afterSecondTick"]==2 and r["sentWhilePractice"]==0 and len(r["miss"])==1 and r["miss"][0]["p"]=="alarms" and r["miss"][0]["v"]["toUid"]=="g1" and r["miss"][0]["v"]["tag"]=="daily-miss"
               and len(r["okMsg"])==1 and r["okMsg"][0]["v"]["tag"]=="daily-ok" and r["firstDay"]==0
               and r["profile"]==[{"m":"PUT","p":"profile/me","v":{"age":"75p","ts":r["profile"][0]["v"]["ts"]}}] and r["profileDel"][0]["m"]=="DELETE")
-        print("DAILY+PROFILE:", "PASS" if ok else "FAIL")
+        print(("PASS" if ok else "FAIL") + " daily message and profile: sent once, to the right person, only what it should hold")
         await b.close()
         return ok
 import sys; sys.exit(0 if asyncio.run(main()) else 1)
