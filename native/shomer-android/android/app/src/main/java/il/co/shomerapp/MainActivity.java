@@ -45,7 +45,7 @@ public class MainActivity extends BridgeActivity {
   }
 
   @Override
-  public void onResume() { super.onResume(); BeatTask.webForeground = true; }
+  public void onResume() { super.onResume(); BeatTask.webForeground = true; try { SosTrackService.seen(this); } catch (Throwable e) {} }
 
   @Override
   public void onPause() { BeatTask.webForeground = false; super.onPause(); }

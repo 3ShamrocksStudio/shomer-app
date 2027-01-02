@@ -65,6 +65,7 @@ public class SosTrackService extends Service {
   private static int sending;                   // writes on their way
   private static long capAt;                    // elapsedRealtime at which it ends at the latest: a clock that somebody sets changes nothing
   private static long poked;                    // elapsedRealtime of the last start that was asked for while it was already up
+  private static boolean firm;                  // started with SHOMER or the countdown on the screen: only then the location goes on behind the lock
   private static String ended;                  // an SOS that was stopped never starts again, whatever was still on its way
   private static volatile SosTrackService sInst;
   private static volatile boolean sUp;          // really in the foreground, with the location type
@@ -86,8 +87,12 @@ public class SosTrackService extends Service {
       if (want != LIVE) want = ARMED;           // LIVE but refused before: this is a moment when Android allows it
       armedUntil = SystemClock.elapsedRealtime() + seconds * 1000L + 8000L;
     }
-    poke(c);
+    poke(c, true);
   }
+
+  /** SHOMER is on the screen. An SOS whose start came from behind the lock is asked for again now: Android 11 to 13 let it start there, but give it no location
+   *  once the screen is off again. */
+  static void seen(Context c) { synchronized (L) { if (want != LIVE || firm) return; } poke(c, true); }
 
   /** The countdown was cancelled: nothing was read, nothing was sent. */
   static void disarm(Context c) {
@@ -102,7 +107,7 @@ public class SosTrackService extends Service {
       if ((want == LIVE && sUp) || !allowed(c)) return;
       if (want != LIVE) { want = LIVE; liveSince = SystemClock.elapsedRealtime(); ses = null; clearPlace(); }
     }
-    poke(c);
+    poke(c, BeatTask.webForeground);
   }
 
   /** The page says which SOS this is: {sid, t0, uid, chan, name, tag, council?}. Starts the service if it isn't up yet. */
@@ -126,7 +131,7 @@ public class SosTrackService extends Service {
       if (!same) log("SOS handed over");
       keep(c, s);
     }
-    if (start) poke(c); else { SosTrackService i = sInst; if (i != null) i.now(); }
+    if (start) poke(c, BeatTask.webForeground); else { SosTrackService i = sInst; if (i != null) i.now(); }
   }
 
   /** The SOS is over. At once, for certain, whatever runs. Returns true when a write is still on its way. */
@@ -187,7 +192,8 @@ public class SosTrackService extends Service {
 
   /* Never startForegroundService: that one promises Android a notice within seconds and crashes the app when the location type is
      refused. In the middle of an SOS nothing may crash. */
-  private static void poke(Context c) {
+  private static void poke(Context c, boolean visible) {
+    synchronized (L) { if (visible || !sUp) firm = visible; }
     try { c.getApplicationContext().startService(new Intent(c.getApplicationContext(), SosTrackService.class)); }
     catch (Throwable e) { log("start refused: " + e.getClass().getSimpleName()); synchronized (L) { if (want == ARMED || ses == null) want = OFF; } }
   }
@@ -236,7 +242,7 @@ public class SosTrackService extends Service {
       try {
         JSONObject s = new JSONObject(getSharedPreferences(P, MODE_PRIVATE).getString(K, ""));
         long old = Math.max(0, System.currentTimeMillis() - s.optLong("t0", 0)); if (old > CAP_MS) { forget(this); return; }
-        ses = s; want = LIVE; liveSince = sesAt = SystemClock.elapsedRealtime(); capAt = sesAt + CAP_MS - old; log("brought back by Android");
+        ses = s; want = LIVE; firm = false; liveSince = sesAt = SystemClock.elapsedRealtime(); capAt = sesAt + CAP_MS - old; log("brought back by Android");
       } catch (Throwable e) {}
     }
   }
@@ -412,7 +418,7 @@ public class SosTrackService extends Service {
     try { ((NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE)).cancel(ID); } catch (Throwable e) {}
     Handler x = h; h = null; if (x != null) try { th.quitSafely(); } catch (Throwable e) {}
     boolean again; synchronized (L) { again = want != OFF; }
-    if (again) poke(this);                      // a new SOS was wanted while the last one was being put away
+    if (again) poke(this, BeatTask.webForeground);   // a new SOS was wanted while the last one was being put away
     super.onDestroy();
   }
 
