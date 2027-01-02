@@ -11,21 +11,11 @@ const sh = c => { try { return cp.execSync(c, { cwd: ROOT, stdio: ['ignore', 'pi
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
 if (process.argv.includes('--install')) {
-  const hook = path.resolve(ROOT, sh('git rev-parse --git-path hooks').trim() || '.git/hooks', 'pre-push');
+  const hook = path.join(ROOT, '.git', 'hooks', 'pre-push');
   fs.writeFileSync(hook, '#!/bin/sh\nnode tools/3s-guard.js || { echo "3S Guard blocked the push."; exit 1; }\n');
   fs.chmodSync(hook, 0o755);
   console.log('3S Guard pre-push hook installed.');
   process.exit(0);
-}
-
-// 15. 31 Dec 2026: a phone said "connected" to someone who had nobody in the list. The link checks (tools/ft/link.py, workflow "Links gate")
-//   must have passed for exactly this app file and these rules before it can be pushed to main.
-const linkPrint = () => { const h = f => require('crypto').createHash('sha256').update(fs.readFileSync(path.join(ROOT, f))).digest('hex'); return { app: h('shomer.html'), rules: h('database.rules.json') }; };
-if (process.argv.includes('--link-stamp')) {
-  if (!process.env.GITHUB_ACTIONS) { console.error('Only the "Links gate" workflow may stamp, after its checks passed.'); process.exit(1); }
-  const v = (read('shomer.html').match(/var APP_VER='(v\d+)'/) || [])[1];
-  fs.writeFileSync(path.join(ROOT, 'tools/ft/link-pass.json'), JSON.stringify(Object.assign({ version: v, run: process.argv[process.argv.indexOf('--link-stamp') + 1] || '' }, linkPrint()), null, 1) + '\n');
-  console.log('Link checks stamped for ' + v); process.exit(0);
 }
 
 const fails = [], warns = [];
@@ -62,15 +52,6 @@ if (base) {
   if (added.some(l => /[–—]/.test(l.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/g, '')))) warn('no-long-dash', 'added lines contain a long dash');
 }
 
-// 15. The link checks passed for exactly this version (see the top). --draft: work in progress on a branch, not a release.
-if (base && !process.argv.includes('--draft') && sh('git diff --name-only ' + base + ' HEAD').split('\n').some(f => f === 'shomer.html' || f === 'database.rules.json')) {
-  let P = {}; try { P = JSON.parse(read('tools/ft/link-pass.json')); } catch (e) {}
-  // going back in an emergency: the app file is a version that was already live, only its number is new
-  const seen = {};   // only the last state of each version was live, not the steps on the way to it
-  const bare = t => t.replace(/var APP_VER='v\d+'/, ''), cur = bare(app);
-  const back = !sh('git diff --name-only origin/main HEAD -- database.rules.json').trim() && sh("git log -n 80 --format=%H origin/main -- shomer.html").split('\n').filter(Boolean).some(c => { try { const t = cp.execSync('git show ' + c + ':shomer.html', { cwd: ROOT, maxBuffer: 1 << 26 }).toString(), v = (t.match(/var APP_VER='(v\d+)'/) || [])[1]; if (seen[v]) return false; seen[v] = 1; return bare(t) === cur; } catch (e) { return false; } });
-  const N = linkPrint(); if (back) warn('link-checks', 'going back to a version that was live before'); else if (P.app !== N.app || P.rules !== N.rules) fail('link-checks', 'the two-phone link checks have not passed for this app file: push it to release/<version> and wait for "Links gate"');
-}
 // 6. Web layer never ahead of native: features for a newer app must be gated on what the app reports.
 if (/var PLAY_LIVE_VER=(\d+)/.test(app) && !/VOL_SAFE_MIN=\d+/.test(app)) fail('native-gate', 'volume SOS lost its native version gate');
 

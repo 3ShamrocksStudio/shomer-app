@@ -164,8 +164,7 @@ var W101={he:'חייגו',ar:'اتصل',en:'Call'};
 var FA_CALL=[8,.94];
 var FA_SCENES={
  cpr:[
-  /* 31 Dec: picture c1 read as hands on the chest at the check step; no-picture mode until the redraw (hands on the shoulders) */
-  {big:'shout',c:[{x:34,y:13,ic:'shout',a:{he:'בדקו',ar:'افحص',en:'Check'},b:{he:'תגובה',ar:'الاستجابة',en:'response'}},
+  {img:'c1',c:[{x:34,y:13,ic:'shout',a:{he:'בדקו',ar:'افحص',en:'Check'},b:{he:'תגובה',ar:'الاستجابة',en:'response'}},
                {x:34,y:57,ic:'breath',a:{he:'נושם',ar:'يتنفس',en:'Breathing'},b:{he:'כרגיל?',ar:'طبيعيًا؟',en:'normally?'},k:.9}]},
   {img:'c2',c:[{x:40,y:13,ic:'#101',p:1,a:W101,b:{he:'על רמקול',ar:'على مكبّر الصوت',en:'on speaker'}},
                {x:40,y:57,ic:'aed',a:{he:'שלחו להביא',ar:'أرسل لإحضار',en:'Send for'},b:{he:'מכשיר החייאה',ar:'جهاز الصدمات',en:'an AED'},bw:1}]},
@@ -293,8 +292,7 @@ var FA_SCENES={
   {img:'f1',c:[{x:36,y:13,ic:'dizzy',p:1,a:{he:'מרגישים עילפון?',ar:'تشعر بالإغماء؟',en:'Feeling faint?'},b:{he:'שבו או שכבו',ar:'اجلس أو استلقِ',en:'sit or lie down'},fa:8.4,fb:9}]},
   {img:'legs',c:[{x:36,y:13,ic:'legsup',p:1,a:{he:'על הגב',ar:'على ظهره',en:'On the back'},b:{he:'רגליים מורמות',ar:'الساقان مرفوعتان',en:'legs raised'},fb:8}]},
   {img:'f3',c:[{x:36,y:13,ic:'collar',a:{he:'שחררו',ar:'فكّ',en:'Loosen'},b:{he:'בגד צמוד',ar:'ملابس ضيّقة',en:'tight clothes'},fb:8.8}]},
-  /* 31 Dec: c1 shows the check for a response, not for breathing; no-picture mode until a breathing-check picture exists */
-  {big:'breath',c:[{x:34,y:13,ic:'breath',a:{he:'בדקו',ar:'افحص',en:'Check'},b:{he:'נשימה',ar:'التنفس',en:'breathing'}},
+  {img:'c1',c:[{x:34,y:13,ic:'breath',a:{he:'בדקו',ar:'افحص',en:'Check'},b:{he:'נשימה',ar:'التنفس',en:'breathing'}},
                {x:34,y:57,ic:'#101',p:1,a:{he:'אם לא,',ar:'وإلا',en:'If not,'},b:FA_TXT.cpr}]},
   {img:'f5',c:[{x:30,y:13,ic:'standup',p:1,a:{he:'קמים',ar:'انهض',en:'Get up'},b:{he:'לאט',ar:'ببطء',en:'slowly'}}]}
  ],

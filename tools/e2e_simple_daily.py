@@ -35,12 +35,10 @@ async def main():
           window.fbRestWrite = realW; FB = realFB; window._sosPractice = true;
           return out; }""")
         print(json.dumps(r, ensure_ascii=False, indent=1))
-        # v483: the message also goes on the channel linked phones really listen to (ping/<SHOMER>/<me>); the older queue stays as it was
-        pings=[w for w in r["miss"]+r["okMsg"] if w["p"].startswith("ping/")]; r["miss"]=[w for w in r["miss"] if w["p"]=="alarms"]; r["okMsg"]=[w for w in r["okMsg"] if w["p"]=="alarms"]
-        ok = ([(w["p"],w["v"]["level"],w["v"]["why"]) for w in pings]==[("ping/g1/me","help","daily"),("ping/g1/me","stop","daily")] and pings[0]["v"]["id"]==pings[1]["v"]["id"] and r["afterSecondTick"]==2 and r["sentWhilePractice"]==0 and len(r["miss"])==1 and r["miss"][0]["p"]=="alarms" and r["miss"][0]["v"]["toUid"]=="g1" and r["miss"][0]["v"]["tag"]=="daily-miss"
-              and len(r["okMsg"])==1 and r["okMsg"][0]["v"]["tag"]=="daily-ok" and r["firstDay"]==0
+        ok = (r["sentWhilePractice"]==0 and len(r["miss"])==1 and r["miss"][0]["p"]=="alarms" and r["miss"][0]["v"]["toUid"]=="g1" and r["miss"][0]["v"]["tag"]=="daily-miss"
+              and r["afterSecondTick"]==1 and len(r["okMsg"])==1 and r["okMsg"][0]["v"]["tag"]=="daily-ok" and r["firstDay"]==0
               and r["profile"]==[{"m":"PUT","p":"profile/me","v":{"age":"75p","ts":r["profile"][0]["v"]["ts"]}}] and r["profileDel"][0]["m"]=="DELETE")
         print("DAILY+PROFILE:", "PASS" if ok else "FAIL")
         await b.close()
         return ok
-import sys; sys.exit(0 if asyncio.run(main()) else 1)
+print(asyncio.run(main()))

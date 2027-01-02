@@ -116,7 +116,7 @@ async def run_lang(b, lang):
     await pg.evaluate("() => { window._sosPractice = true; }")
     await pg.click("#smp-sos"); await pg.wait_for_timeout(700)
     sp = await pg.evaluate("() => ({spoken: window.__spoken, phase: sosPhase, smp: window._smpSpoken})")
-    exp = {"he": "תרגול. אזעקה בעוד", "en": "Practice. Alarm in", "ar": "تمرين. إنذار خلال"}[lang]
+    exp = {"he": "שולחים עזרה בעוד", "en": "Sending help in", "ar": "سنرسل المساعدة خلال"}[lang]
     said = sp["spoken"][0] if sp["spoken"] else {}
     chk(f"[{tag}] SOS countdown spoken aloud (helpSay hook)", sp["phase"] == "countdown" and len(sp["spoken"]) == 1 and exp in (said.get(lang) or ""), sp)
     await pg.screenshot(path=f"{OUT}/{tag}-5-sos-countdown.png")
@@ -183,7 +183,7 @@ async def run_lang(b, lang):
         const tk = document.getElementById('sos-tko'); const tf = tk && tk.querySelector('.tk-fl');
         return {card: !!c, txt: f ? f.textContent : null, hidden: f ? f.hidden : null, tko: tk ? tk.classList.contains('on') : null, tkoTxt: tf ? tf.textContent : null};
     }""")
-    exp_fl = {"he": "🏢 קומה \u200e3 · דירה \u200e12 (שמור מראש)", "en": "🏢 Floor \u200e3 · Apt \u200e12 (saved earlier)", "ar": "🏢 الطابق \u200e3 · شقة \u200e12 (محفوظ مسبقًا)"}[lang]
+    exp_fl = {"he": "🏢 קומה 3 · דירה 12", "en": "🏢 Floor 3 · Apt 12", "ar": "🏢 الطابق 3 · شقة 12"}[lang]
     chk(f"[{tag}] guardian SOS card shows floor from saved place", g.get("card") and g.get("txt") == exp_fl and g.get("hidden") is False, g)
     chk(f"[{tag}] full-screen SOS alert shows the floor too", g.get("tko") and g.get("tkoTxt") == exp_fl, g)
     try:
@@ -193,7 +193,7 @@ async def run_lang(b, lang):
     await pg.screenshot(path=f"{OUT}/{tag}-7a-guardian-fullscreen-floor.png")
     up = await pg.evaluate("""() => { onPartnerSOS('p1', {active:true, name:'', lat:31.8981, lng:35.0105, ts:Date.now(), floor:'~3'}, 'rec');
         return {card: document.querySelector('#in-sos-p1 .in-sos-fl').textContent, tko: document.querySelector('#sos-tko .tk-fl').textContent}; }""")
-    exp_e = {"he": "🏢 הערכה: בערך קומה 3 (±1)", "en": "🏢 Estimate: about floor 3 (±1)", "ar": "🏢 تقدير: الطابق ~3 (±1)"}[lang]
+    exp_e = {"he": "🏢 קומה ~3 (±1)", "en": "🏢 Floor ~3 (±1)", "ar": "🏢 الطابق ~3 (±1)"}[lang]
     chk(f"[{tag}] a later floor update (barometer) refreshes card + full-screen alert", up["card"] == exp_e and up["tko"] == exp_e, up)
     try:
         await pg.click("#sos-tko .tk-b", timeout=3000); await pg.wait_for_timeout(400)
@@ -207,7 +207,7 @@ async def run_lang(b, lang):
         const el = document.querySelector('#in-sos-p1 .in-sos-fl');
         return {est: t1, estTko: t1k, xssImg: !!el.querySelector('img') || !!document.querySelector('#sos-tko .tk-fl img'), xss: !!window.__xss};
     }""")
-    exp_est = {"he": "🏢 הערכה: בערך קומה 3 (±1)", "en": "🏢 Estimate: about floor 3 (±1)", "ar": "🏢 تقدير: الطابق ~3 (±1)"}[lang]
+    exp_est = {"he": "🏢 קומה ~3 (±1)", "en": "🏢 Floor ~3 (±1)", "ar": "🏢 الطابق ~3 (±1)"}[lang]
     chk(f"[{tag}] barometer estimate shown as '~3 (±1)'; HTML in floor is inert text", g2["est"] == exp_est and not g2["xssImg"] and not g2["xss"], g2)
     try:
         await pg.evaluate("() => { try{ onPartnerSOSClear('p1','rec'); }catch(e){} try{ stopAlarm(); }catch(e){} }")

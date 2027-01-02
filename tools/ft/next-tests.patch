@@ -1,0 +1,445 @@
+diff --git a/tools/e2e_practice_harness.py b/tools/e2e_practice_harness.py
+index 9246d12..8fe6106 100644
+--- a/tools/e2e_practice_harness.py
++++ b/tools/e2e_practice_harness.py
+@@ -8,9 +8,9 @@ window.__sent=[];
+  var P={ setVolSosConfig:function(c){ c=JSON.parse(JSON.stringify(c)); N.calls.push(c);
+    if('pwr' in c) N.pwr=c.pwr===true;
+    if('pwrTest' in c){ N.until=c.pwrTest===true?Date.now()+180000:0; if(c.pwrTest===true) N.hits=0; }
+-   return new Promise(function(r){ setTimeout(function(){ r({ok:true,version:(N.ver||468),fsi:true,fsiAllowed:true,notif:true,lock:true,reveal:true,tile:true,tileAsk:true,samsung:false,pwr:true,pwrOn:N.pwr,cancels:N.cancels}); },5); }); },
++   return new Promise(function(r){ setTimeout(function(){ r({ok:true,version:(N.ver||470),fsi:true,fsiAllowed:true,notif:true,lock:true,reveal:true,tile:true,tileAsk:true,samsung:false,pwr:true,pwrOn:N.pwr,cancels:N.cancels}); },5); }); },
+   pwrTestStatus:function(){ return new Promise(function(r){ setTimeout(function(){ r({hits:N.hits,on:N.until>Date.now()}); },5); }); },
+-  setShakeConfig:function(c){ N.shake=c; return Promise.resolve({ok:true,version:468,btnGate:true}); },
++  setShakeConfig:function(c){ N.shake=c; return Promise.resolve({ok:true,version:(N.ver||470),btnGate:true}); },
+   openSosCountdown:function(){ N.cd=(N.cd||0)+1; return Promise.resolve(); },
+   a11yStatus:function(){ return Promise.resolve({on:false,available:false}); }, isNative:function(){ return Promise.resolve({native:true,platform:'android'}); },
+   speak:function(o){ N.said=(N.said||[]).concat(o.text); return Promise.resolve(); }, requestAddTile:function(){ N.tile=1; return Promise.resolve({result:'added'}); },
+diff --git a/tools/e2e_returning.py b/tools/e2e_returning.py
+index 47628e0..15cc7d1 100644
+--- a/tools/e2e_returning.py
++++ b/tools/e2e_returning.py
+@@ -5,7 +5,7 @@ and actually advances a returning user to phone verification.
+ Runs against a FRESH install (empty localStorage) — exactly what a user who
+ reinstalled sees. Stops before any SMS is sent.
+ """
+-import asyncio
++import asyncio, sys
+ from playwright.async_api import async_playwright
+ 
+ URL = "http://127.0.0.1:8899/shomer.html"
+@@ -47,14 +47,17 @@ async def main():
+                        const s=b.closest('.ob-panel');
+                        return s ? (s.id||'step0') : 'no-panel'; }""")
+ 
+-        # a returning user types their number and taps the link
+-        await pg.fill("#ob-phone", "0524806699")
++        # a returning user taps the link, types their number on the sign-in screen and taps Sign in (a screen of its own since v475)
++        await pg.fill("#ob-phone", "0500000222")
+         await btn.click()
++        await pg.wait_for_timeout(600)
++        r["number_carried_over"] = await pg.evaluate("() => document.getElementById('si-phone').value")
++        await pg.click("#si-submit-btn")
+         await pg.wait_for_timeout(2500)
+ 
+         r["reached_sms_screen"] = await pg.evaluate(
+-            """() => { const p=document.getElementById('ob-sms-panel');
+-                       return !!p && getComputedStyle(p).display!=='none'; }""")
++            """() => { const v=document.getElementById('ob-verify'), p=document.getElementById('ob-sms-panel');
++                       return !!(v && v.classList.contains('on')) || !!(p && p.getBoundingClientRect().height>0) || /אימות מספר טלפון/.test(document.body.innerText||''); }""")
+         r["otp_attempted"] = len(sms) > 0
+         r["name_not_required"] = await pg.evaluate(
+             "() => { const n=document.getElementById('ob-name'); return !!(n && n.value.trim()); }")
+@@ -64,6 +67,11 @@ async def main():
+             print(f"  {k:22s} {v}")
+         await pg.screenshot(path="/tmp/e2e_returning.png")
+         await b.close()
++        good = [("sign-up opens on a fresh install", r["onboarding_shown"]), ("the sign-in link is there and can be seen", r["button_exists"] and r["button_visible"]),
++                ("it is on the first screen, in Hebrew and English", r["on_first_screen"] == "step0" and "התחבר" in (r["button_text_he"] or "") and "Sign in" in (r["button_text_en"] or "")),
++                ("a number already typed goes along", r["number_carried_over"] == "0500000222"), ("Sign in moves on to the phone check", r["reached_sms_screen"] or r["otp_attempted"])]
++        for n, ok in good: print(("PASS " if ok else "FAIL ") + n)
++        return all(ok for _, ok in good)
+ 
+ 
+-asyncio.run(main())
++sys.exit(0 if asyncio.run(main()) else 1)
+diff --git a/tools/e2e_shake_cancel.py b/tools/e2e_shake_cancel.py
+index 38008bd..4f6aace 100644
+--- a/tools/e2e_shake_cancel.py
++++ b/tools/e2e_shake_cancel.py
+@@ -1,5 +1,8 @@
+ """
+-E2E (v337): shake -> 8 s pre-alarm -> cancel, siren -> "Stop - I'm OK", PIN, restart, shake test.
++E2E: shake -> 10 s pre-alarm -> cancel, siren -> "Stop - I'm OK", PIN, restart, shake test.
++Updated 1 Jan 2027 to the app as it has been since v378/v478: a shake ALONE never starts an SOS (in a browser, or from an app that
++cannot prove a button was pressed), and power + shake is off until it was practised. The pre-alarm is reached here the way the
++Android app reaches it: a shake its own button gate has approved.
+ Simulates real devicemotion events (synthetic accelerometer traces from tests/shake-traces.js,
+ replayed at 60 Hz). ALL network except the local server is blocked: nothing can reach Firebase,
+ the push worker or anyone's phone.
+@@ -36,6 +39,10 @@ REPLAY = """(tr)=>new Promise(res=>{ let i=0; const t0=tr[0][0];
+   step(); })"""
+ 
+ 
++GATED = """()=>{ window._shakeFiredAt=0; window._nativeGateSupported=true; window._nativeGateHard=true; return shakeFired('native'); }"""
++IDLE = "()=>({ph:sosPhase, pre:document.getElementById('sos-pre').classList.contains('on'), siren:_alarmLoopTimer!==null, sent:_calls.length})"
++
++
+ async def page_with(b, state):
+     ctx = await b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, locale="he-IL",
+                               geolocation={"latitude": 31.9, "longitude": 35.0}, permissions=["geolocation"])
+@@ -54,9 +61,13 @@ async def page_with(b, state):
+     await pg.goto(URL, wait_until="load", timeout=60000)
+     await pg.wait_for_timeout(5000)
+     # spies: nothing leaves, but we see what WOULD be sent
+-    await pg.evaluate("""()=>{ window._calls=[];
+-      const spy=(n)=>{ const o=window[n]; window[n]=function(){ window._calls.push([n].concat([].slice.call(arguments))); try{ return o.apply(this,arguments); }catch(e){} }; };
++    await pg.evaluate("""()=>{ window._calls=[]; window._sent=[];   // _sent: a late retry of an alarm that is over calls its function once more, which then does nothing (sosPhase is idle)
++      const spy=(n)=>{ const o=window[n]; window[n]=function(){ window._calls.push([n].concat([].slice.call(arguments))); if(n==='sosBroadcast'||sosPhase!=='idle') window._sent.push(n); try{ return o.apply(this,arguments); }catch(e){} }; };
+       ['fbResolveSOS','fbAlertPairedSafe','fbAlertPairedSos','sosBroadcast'].forEach(spy);
++      // stopped for real = the stop of this very SOS is kept, marked "safe", and tried until it arrives; or it has arrived already and nothing is left to send
++      window._ids=[]; setInterval(function(){ if(sosPhase==='active'&&curSosId&&_ids.indexOf(curSosId)<0) _ids.push(curSosId); },20);
++      window._stopKept=function(){ var S=SS.sosStop, id=_ids[_ids.length-1]; return !!(id&&S&&S.safe&&(S.ids||[]).indexOf(id)>=0&&!SS.sosLive); };
++      window._alerts=function(){ return _sent.length; };
+       try{ popupClearLow(); }catch(e){} }""")
+     return ctx, pg, errs
+ 
+@@ -68,25 +79,33 @@ async def main():
+ 
+         # 1. fresh install: shake is OFF
+         ctx, pg, errs = await page_with(b, None)   # a real fresh install: nothing saved yet
+-        s = await pg.evaluate("()=>({sh:SS.shake, tog:document.getElementById('shake-tog').classList.contains('on'), ver:APP_VER})")
+-        check("fresh user: shake off by default", s["sh"].get("enabled") is False and s["sh"].get("sens") == "medium" and not s["tog"], s)
+-        n = await pg.evaluate(REPLAY, TR["shake"])
++        s = await pg.evaluate("()=>({sh:SS.shake, pwr:pwrWanted(), ver:APP_VER})")
++        check("fresh user: power + shake is off until it was practised, and a shake needs the button", s["pwr"] is False and s["sh"].get("btnGate") is True and s["sh"].get("sens") == "medium", s)
++        await pg.evaluate(REPLAY, TR["shake"])
+         await pg.wait_for_timeout(600)
+-        st = await pg.evaluate("()=>({ph:sosPhase, pre:document.getElementById('sos-pre').classList.contains('on')})")
+-        check("fresh user: a shake does nothing while the switch is off", st["ph"] == "idle" and not st["pre"], st)
++        st = await pg.evaluate(IDLE)
++        check("fresh user: a hard shake alone does nothing", st["ph"] == "idle" and not st["pre"] and not st["siren"] and st["sent"] == 0, st)
+         await pg.evaluate("()=>{ try{ startShakeDetection(); }catch(e){} }")
+         await pg.evaluate(REPLAY, TR["shake"])
+         await pg.wait_for_timeout(400)
+-        st = await pg.evaluate("()=>({ph:sosPhase, pre:document.getElementById('sos-pre').classList.contains('on')})")
+-        check("fresh user: listener running, switch off -> still nothing", st["ph"] == "idle" and not st["pre"], st)
++        st = await pg.evaluate(IDLE)
++        check("fresh user: listener running -> still nothing", st["ph"] == "idle" and not st["pre"] and not st["siren"] and st["sent"] == 0, st)
+         check("app version", int(s["ver"].lstrip("v") or 0) >= 338, s["ver"])
+         await ctx.close()
+ 
+         # 2. existing user who had shake ON (old slider at 30 = 1.2 g): kept on, new safe level, one-time notice
+         ctx, pg, errs = await page_with(b, OLD)
+-        s = await pg.evaluate("()=>({sh:SS.shake, bar:!!document.getElementById('shake-v2-bar')})")
+-        check("existing user: shake kept on at medium, notice queued/shown",
+-              s["sh"].get("enabled") is True and s["sh"].get("sens") == "medium" and s["sh"].get("v") == 2 and (s["sh"].get("notice") == 1 or s["bar"]), s)
++        s = await pg.evaluate("()=>({sh:SS.shake})")
++        check("existing user: moved to the button gate at medium", s["sh"].get("btnGate") is True and s["sh"].get("sens") == "medium" and (s["sh"].get("v") or 0) >= 3, s)
++        await pg.evaluate("()=>{ SS.shake.enabled=true; try{ startShakeDetection(); }catch(e){} window._shakeFiredAt=0; }")
++        await pg.evaluate(REPLAY, TR["shake"])
++        await pg.wait_for_timeout(600)
++        st = await pg.evaluate(IDLE)
++        check("switch on: a hard shake without the button still starts nothing", st["ph"] == "idle" and not st["pre"] and not st["siren"] and st["sent"] == 0, st)
++        for nm, js in (("too old to check the button", "window._nativeGateSupported=false;window._nativeGateHard=true"), ("checks it only by a setting", "window._nativeGateSupported=true;window._nativeGateHard=false")):
++            got = await pg.evaluate("()=>{ window._shakeFiredAt=0; " + js + "; return shakeFired('native'); }")
++            st = await pg.evaluate(IDLE)
++            check("an app that " + nm + ": its shake is refused", got == "ok" and st["ph"] == "idle" and not st["pre"] and st["sent"] == 0, [got, st])
+ 
+         # 3. fast walking with the phone swinging in hand: the old detector fires on this exact trace, the new must not
+         await pg.evaluate(REPLAY, TR["walk"])
+@@ -95,15 +114,15 @@ async def main():
+         check("fast walk (old detector fired %dx on it): no trigger" % TR["walkOldFires"], st["ph"] == "idle" and not st["pre"], st)
+ 
+         # 4. deliberate shake -> pre-alarm, no siren, nothing sent; cancel
+-        await pg.evaluate("()=>{ window._shakeFiredAt=0; }")
+-        await pg.evaluate(REPLAY, TR["shake"])
++        got = await pg.evaluate(GATED)
++        check("a shake the app's button gate approved is taken", got == "ok", got)
+         await pg.wait_for_timeout(700)
+         st = await pg.evaluate("""()=>({ph:sosPhase, pre:document.getElementById('sos-pre').classList.contains('on'),
+             ttl:document.getElementById('sos-pre-ttl').textContent, num:document.getElementById('sos-pre-num').textContent, btn:document.getElementById('sos-pre-cancel').textContent,
+             ring:getComputedStyle(document.getElementById('sos-pre-bar')).strokeDashoffset, logo:!!document.querySelector('#sos-pre .sos-pre-badge')&&!!document.querySelector('#sos-pre-wm svg'),
+             siren:_alarmLoopTimer!==null, cd:document.getElementById('sos-cd').classList.contains('on'), sent:_calls.filter(c=>c[0]==='sosBroadcast').length})""")
+-        check("shake -> full-screen pre-alarm 'שולח SOS בעוד N…' + 'ביטול – אני בסדר'",
+-              st["pre"] and st["ph"] == "countdown" and st["ttl"] == "שולח SOS בעוד…" and st["num"] in list("12345678") and st["btn"] == "ביטול – אני בסדר", st)
++        check("shake -> full-screen pre-alarm 'שולח SOS בעוד N…' + 'ביטול - אני בסדר'",
++              st["pre"] and st["ph"] == "countdown" and st["ttl"] == "שולח SOS בעוד…" and st["num"] in ["8", "9", "10"] and st["btn"] == "ביטול - אני בסדר", st)
+         check("pre-alarm: SH✡MER badge + wordmark shown", st["logo"], st["logo"])
+         r1 = float((await pg.evaluate("()=>getComputedStyle(document.getElementById('sos-pre-bar')).strokeDashoffset")).replace("px", ""))
+         await pg.wait_for_timeout(500)
+@@ -120,8 +139,8 @@ async def main():
+         check("cancel: back to idle, overlay gone, nothing sent", st["ph"] == "idle" and not st["pre"] and not st["siren"] and st["sent"] == 0 and "שום דבר לא נשלח" in st["toast"], st)
+ 
+         # 4b. "שלח עכשיו" sends at once
+-        await pg.evaluate("()=>{ window._shakeFiredAt=0; _calls.length=0; }")
+-        await pg.evaluate(REPLAY, TR["shake"])
++        await pg.evaluate("()=>{ _calls.length=0; }")
++        await pg.evaluate(GATED)
+         await pg.wait_for_timeout(500)
+         await pg.click("#sos-pre-now")
+         await pg.wait_for_timeout(300)
+@@ -130,28 +149,28 @@ async def main():
+         await pg.evaluate("()=>sosImOk()")
+         await pg.wait_for_timeout(300)
+ 
+-        # 5. shake, no cancel -> after 8 s the siren AND the alert go out together
+-        await pg.evaluate("()=>{ window._shakeFiredAt=0; _calls.length=0; }")
+-        await pg.evaluate(REPLAY, TR["shake"])
++        # 5. shake, no cancel -> after 10 s the siren AND the alert go out together
++        await pg.evaluate("()=>{ _calls.length=0; }")
++        await pg.evaluate(GATED)
+         await pg.wait_for_timeout(4000)
+         mid = await pg.evaluate("()=>({ph:sosPhase, siren:_alarmLoopTimer!==null, sent:_calls.filter(c=>c[0]==='sosBroadcast').length})")
+         check("4 s into the pre-alarm: still no siren, nothing sent", mid["ph"] == "countdown" and not mid["siren"] and mid["sent"] == 0, mid)
+-        await pg.wait_for_timeout(5500)
++        await pg.wait_for_timeout(7500)
+         st = await pg.evaluate("""()=>({ph:sosPhase, siren:_alarmLoopTimer!==null, sent:_calls.filter(c=>c[0]==='sosBroadcast').length,
+             strip:document.getElementById('sos-strip').classList.contains('on'), lbl:document.getElementById('ss-cancel-lbl').textContent,
+             strobeBtn:(document.getElementById('strobe-stop')||{}).textContent})""")
+-        check("after 8 s: siren + alert together", st["ph"] == "active" and st["siren"] and st["sent"] == 1, st)
+-        check("stop control visible: 'עצור – אני בסדר'", st["strip"] and st["lbl"] == "עצור – אני בסדר", st)
++        check("after 10 s: siren + alert together", st["ph"] == "active" and st["siren"] and st["sent"] == 1, st)
++        check("stop control visible: 'עצור - אני בסדר'", st["strip"] and st["lbl"] == "עצור - אני בסדר", st)
+         await pg.evaluate("()=>{ var b=document.getElementById('callpol-bar'); if(b) b.remove(); }")
+         await pg.screenshot(path=SHOT + "v2-siren-stop-390.png")
+         vis = await pg.evaluate("()=>{const s=document.getElementById('sos-strobe'); return !!(s&&getComputedStyle(s).display!=='none')}")
+         await pg.click("#strobe-stop" if vis else "#ss-cancel")
+         await pg.wait_for_timeout(300)
+-        st = await pg.evaluate("""()=>({ph:sosPhase, siren:_alarmLoopTimer!==null, calls:_calls.map(c=>c[0]+':'+(c[2]===true?'safe':'')),
++        st = await pg.evaluate("""()=>({stop:_stopKept(), ph:sosPhase, siren:_alarmLoopTimer!==null, calls:_calls.map(c=>c[0]+':'+(c[2]===true?'safe':'')),
+             strip:document.getElementById('sos-strip').classList.contains('on'), resolveOpen:document.getElementById('sos-resolve').classList.contains('on'),
+             toast:[...document.querySelectorAll('#toasts .t-tx')].map(e=>e.textContent).join('|')})""")
+-        check("'עצור – אני בסדר' (no code set): siren off, SOS closed, SHOMERs told 'false alarm'",
+-              st["ph"] == "idle" and not st["siren"] and not st["strip"] and "fbResolveSOS:safe" in st["calls"] and "fbAlertPairedSafe:" in st["calls"] and not st["resolveOpen"], st)
++        check("'עצור - אני בסדר' (no code set): siren off, SOS closed, SHOMERs told 'false alarm'",
++              st["ph"] == "idle" and not st["siren"] and not st["strip"] and st["stop"] and "fbAlertPairedSafe:" in st["calls"] and not st["resolveOpen"], st)
+ 
+         # 6. with a cancel code: the siren stops at once, the code closes the SOS
+         await pg.evaluate("()=>{ SS.security.pin='1234'; _calls.length=0; beginSOS('manual'); }")
+@@ -168,8 +187,8 @@ async def main():
+         check("with a code: siren stops instantly, code pad opens", q["ph"] == "active" and not q["siren"] and q["pin"], q)
+         await pg.evaluate("()=>{ ['1','2','3','4'].forEach(d=>pinDigit(d)); }")
+         await pg.wait_for_timeout(500)
+-        q = await pg.evaluate("()=>({ph:sosPhase, calls:_calls.map(c=>c[0]+':'+(c[2]===true?'safe':''))})")
+-        check("with a code: correct code closes it + 'false alarm' to SHOMERs", q["ph"] == "idle" and "fbResolveSOS:safe" in q["calls"] and "fbAlertPairedSafe:" in q["calls"], q)
++        q = await pg.evaluate("()=>({stop:_stopKept(), ph:sosPhase, calls:_calls.map(c=>c[0]+':'+(c[2]===true?'safe':''))})")
++        check("with a code: correct code closes it + 'false alarm' to SHOMERs", q["ph"] == "idle" and q["stop"] and "fbAlertPairedSafe:" in q["calls"], q)
+ 
+         # 7. notification button / service-worker message stops a live SOS
+         await pg.evaluate("()=>{ SS.security.pin=''; _calls.length=0; beginSOS('manual'); activateSOS(); }")
+@@ -177,35 +196,38 @@ async def main():
+         await pg.evaluate("()=>{ navigator.serviceWorker.dispatchEvent(new MessageEvent('message',{data:{type:'shomer-sos-stop'}})); }")
+         await pg.wait_for_timeout(300)
+         q = await pg.evaluate("()=>({ph:sosPhase, siren:_alarmLoopTimer!==null})")
+-        check("notification 'עצור – אני בסדר' (SW message) stops it", q["ph"] == "idle" and not q["siren"], q)
++        check("notification 'עצור - אני בסדר' (SW message) stops it", q["ph"] == "idle" and not q["siren"], q)
+ 
+         # 8. after an app restart: restored SOS shows the same stop; a stop tapped while closed is applied
+         await pg.evaluate("()=>{ _calls.length=0; sosRestore('s'+Date.now(), Date.now()-60000); }")
+         await pg.wait_for_timeout(300)
+         q = await pg.evaluate("()=>({ph:sosPhase, btn:(document.getElementById('sosr-cancel')||{}).textContent, lbl:document.getElementById('ss-cancel-lbl').textContent})")
+-        check("restored SOS after restart: 'עצור – אני בסדר' shown", q["ph"] == "active" and q["btn"] == "עצור – אני בסדר", q)
++        check("restored SOS after restart: 'עצור - אני בסדר' shown", q["ph"] == "active" and q["btn"] == "עצור - אני בסדר", q)
+         await pg.click("#sosr-cancel")
+         await pg.wait_for_timeout(300)
+-        q = await pg.evaluate("()=>({ph:sosPhase, calls:_calls.map(c=>c[0]+':'+(c[2]===true?'safe':''))})")
+-        check("restored SOS: stop closes it + tells SHOMERs", q["ph"] == "idle" and "fbResolveSOS:safe" in q["calls"], q)
++        q = await pg.evaluate("()=>({stop:_stopKept(), ph:sosPhase, calls:_calls.map(c=>c[0]+':'+(c[2]===true?'safe':''))})")
++        check("restored SOS: stop closes it + tells SHOMERs", q["ph"] == "idle" and q["stop"], q)
+         await pg.evaluate("()=>{ window._sosStopPending=Date.now(); sosRestore('s'+Date.now(), Date.now()-60000); }")
+         await pg.wait_for_timeout(400)
+         q = await pg.evaluate("()=>({ph:sosPhase})")
+         check("stop tapped while the app was closed (?sosstop / native) is applied on restore", q["ph"] == "idle", q)
+ 
+-        # 9. shake test never sends anything
+-        await pg.evaluate("()=>{ _calls.length=0; window._shakeFiredAt=0; shakeTestOpen(); }")
++        # 9. shake test never sends anything; in a browser it says plainly that it needs the Android app
++        await pg.evaluate("()=>{ _calls.length=0; _sent.length=0; window._shakeFiredAt=0; shakeTestOpen(); }")
+         await pg.evaluate(REPLAY, TR["shake"])
+         await pg.wait_for_timeout(400)
+-        q = await pg.evaluate("()=>({ph:sosPhase, st:(document.getElementById('shk-st')||{}).textContent, calls:_calls.length})")
+-        check("shake test: detected, no SOS, nothing sent", q["ph"] == "idle" and "זוהה" in (q["st"] or "") and q["calls"] == 0, q)
++        q = await pg.evaluate("()=>({ph:sosPhase, st:(document.getElementById('shk-st')||{}).textContent, calls:_alerts()})")
++        check("shake test in a browser: says it is not available here, no SOS, nothing sent", q["ph"] == "idle" and "לא זמין בדפדפן" in (q["st"] or "") and q["calls"] == 0, q)
++        await pg.evaluate("()=>{ shakeFired('native'); }")
++        q = await pg.evaluate("()=>({ph:sosPhase, st:(document.getElementById('shk-st')||{}).textContent, calls:_alerts()})")
++        check("shake test: a shake the app reports is shown, no SOS, nothing sent", q["ph"] == "idle" and "זוהה" in (q["st"] or "") and q["calls"] == 0, q)
+         await pg.screenshot(path=SHOT + "v2-shake-test-390.png")
+         await pg.evaluate("()=>shakeTestClose()")
+ 
+         # 10. settings: Low / Medium / High
+         await pg.evaluate("()=>{ setShakeSens('high'); }")
+-        q = await pg.evaluate("()=>({s:SS.shake.sens, on:[...document.querySelectorAll('#shake-sens .chip.on')].map(c=>c.dataset.sens), hint:document.getElementById('shake-sens-hint').textContent})")
+-        check("sensitivity chips Low/Medium/High", q["s"] == "high" and q["on"] == ["high"], q)
++        q = await pg.evaluate("()=>({s:SS.shake.sens, kept:JSON.parse(localStorage.getItem('shomer_state_v1')).shake.sens})")
++        check("sensitivity is kept", q["s"] == "high" and q["kept"] == "high", q)
+         await pg.evaluate("()=>{ setShakeSens('medium'); try{ openSettings&&openSettings(); }catch(e){} }")
+ 
+         # 11. Dead Man's Switch is automatic too -> pre-alarm with its own line
+diff --git a/tools/e2e_signin_mode.py b/tools/e2e_signin_mode.py
+index f6c9511..0d40aaf 100644
+--- a/tools/e2e_signin_mode.py
++++ b/tools/e2e_signin_mode.py
+@@ -2,6 +2,8 @@
+ Reproduces what Dave actually did: tap the returning-user link FIRST, with an empty
+ form. The previous test filled the phone before clicking, which is why it passed
+ while the real flow was broken.
++Updated 1 Jan 2027: signing in is a screen of its own now (#step-signin), not a mode of the sign-up
++form. Everything is read from what is really on the screen.
+ """
+ import asyncio
+ from playwright.async_api import async_playwright
+@@ -30,19 +32,16 @@ async def main():
+         await pg.wait_for_timeout(3500)
+ 
+         async def snap():
+-            return await pg.evaluate("""() => ({
+-                title: (document.getElementById('ob-h0')||{}).textContent,
+-                cta:   (document.getElementById('ob-cta0-t')||{}).textContent,
+-                link:  (document.getElementById('ob-returning')||{}).textContent,
+-                nameVisible: (()=>{const w=document.querySelector('#step0 .name-field-wrap');
+-                                   return !!w && getComputedStyle(w).display!=='none';})(),
+-                onStep0: (()=>{const p=document.getElementById('step0');
+-                               return !!p && p.classList.contains('active');})()
+-            })""")
++            return await pg.evaluate("""() => { const seen=(e)=>{ if(!e) return false; const r=e.getBoundingClientRect(); return r.width>0&&r.height>0&&getComputedStyle(e).visibility!=='hidden'; };
++                const pick=(...ids)=>ids.map((i)=>document.getElementById(i)).find(seen), tx=(e)=>e?e.textContent.trim():null;
++                return { title: tx(pick('ob-h0','si-h')), cta: tx(pick('ob-cta0-t','si-cta-t')), link: tx(pick('ob-returning','si-back')),
++                  nameVisible: seen(document.getElementById('ob-name')), phones: ['ob-phone','si-phone'].filter((i)=>seen(document.getElementById(i))) }; }""")
+ 
+         print("1. FRESH INSTALL")
+-        for k, v in (await snap()).items():
++        f = await snap()
++        for k, v in f.items():
+             print(f"     {k:12s} {v}")
++        assert f["nameVisible"] and f["phones"] == ["ob-phone"], "FAIL: a fresh install does not open on sign-up"
+ 
+         print("\n2. TAP THE LINK — nothing typed yet (this is what was broken)")
+         await pg.click("#ob-returning")
+@@ -52,10 +51,11 @@ async def main():
+             print(f"     {k:12s} {v}")
+         assert not a["nameVisible"], "FAIL: name field still showing in sign-in mode"
+         assert "כניסה" in (a["title"] or ""), "FAIL: title did not switch to sign-in"
++        assert a["phones"] == ["si-phone"], "FAIL: not exactly one phone field on the sign-in screen"
+ 
+         print("\n3. TYPE PHONE, SUBMIT")
+-        await pg.fill("#ob-phone", "0524806699")
+-        await pg.click("#ob-submit-btn")
++        await pg.fill("#si-phone", "0500000222")
++        await pg.click("#si-submit-btn")
+         await pg.wait_for_timeout(2500)
+         sms = await pg.evaluate(
+             """() => {
+@@ -70,25 +70,28 @@ async def main():
+             }""")
+         print(f"     verify screen open : {sms}")
+         print(f"     OTP requested      : {len(otp) > 0}")
++        assert sms or otp, "FAIL: the number was typed and nothing happened"
+ 
+         print("\n4. RELOAD, TAP LINK TWICE — should return to sign-up")
+         await pg.reload(wait_until="load"); await pg.wait_for_timeout(3000)
+         await pg.click("#ob-returning"); await pg.wait_for_timeout(300)
+-        await pg.click("#ob-returning"); await pg.wait_for_timeout(300)
++        await pg.click("#si-back"); await pg.wait_for_timeout(300)
+         bk = await snap()
+         print(f"     title              : {bk['title']}")
+         print(f"     nameVisible        : {bk['nameVisible']}")
+-        assert bk["nameVisible"], "FAIL: could not get back to sign-up"
++        assert bk["nameVisible"] and bk["phones"] == ["ob-phone"], "FAIL: could not get back to sign-up"
+ 
+         print("\n5. LANGUAGE SWITCH KEEPS THE MODE")
+-        await pg.evaluate("() => { _obMode='signin'; obApplyMode(); setLang('en'); }")
++        await pg.evaluate("() => { obReturningUser(); setLang('en'); }")
+         await pg.wait_for_timeout(400)
+         en = await snap()
+         print(f"     title              : {en['title']}")
+         print(f"     cta                : {en['cta']}")
+         print(f"     nameVisible        : {en['nameVisible']}")
+-        assert not en["nameVisible"], "FAIL: mode lost after language switch"
++        assert not en["nameVisible"] and en["phones"] == ["si-phone"], "FAIL: sign-in lost after language switch"
++        assert "Sign in" in (en["title"] or "") and en["cta"] == "Sign in", "FAIL: the sign-in screen did not change language"
+ 
++        print("PASS fresh install, sign-in, a number typed, back to sign-up, language change")
+         print("\nALL ASSERTIONS PASSED")
+         await b.close()
+ 
+diff --git a/tools/e2e_simple_daily.py b/tools/e2e_simple_daily.py
+index 4e3ed26..3981eac 100644
+--- a/tools/e2e_simple_daily.py
++++ b/tools/e2e_simple_daily.py
+@@ -40,7 +40,7 @@ async def main():
+         ok = ([(w["p"],w["v"]["level"],w["v"]["why"]) for w in pings]==[("ping/g1/me","help","daily"),("ping/g1/me","stop","daily")] and pings[0]["v"]["id"]==pings[1]["v"]["id"] and r["afterSecondTick"]==2 and r["sentWhilePractice"]==0 and len(r["miss"])==1 and r["miss"][0]["p"]=="alarms" and r["miss"][0]["v"]["toUid"]=="g1" and r["miss"][0]["v"]["tag"]=="daily-miss"
+               and len(r["okMsg"])==1 and r["okMsg"][0]["v"]["tag"]=="daily-ok" and r["firstDay"]==0
+               and r["profile"]==[{"m":"PUT","p":"profile/me","v":{"age":"75p","ts":r["profile"][0]["v"]["ts"]}}] and r["profileDel"][0]["m"]=="DELETE")
+-        print("DAILY+PROFILE:", "PASS" if ok else "FAIL")
++        print(("PASS" if ok else "FAIL") + " daily message and profile: sent once, to the right person, only what it should hold")
+         await b.close()
+         return ok
+ import sys; sys.exit(0 if asyncio.run(main()) else 1)
+diff --git a/tools/e2e_simple_mode.py b/tools/e2e_simple_mode.py
+index 651ccdb..534fb2e 100644
+--- a/tools/e2e_simple_mode.py
++++ b/tools/e2e_simple_mode.py
+@@ -63,7 +63,15 @@ async def run_lang(b, lang):
+     await pg.wait_for_timeout(2500)
+     await pg.evaluate("(l) => { try{ setLang(l); }catch(e){} }", lang)
+     await pg.evaluate("() => { const c=document.getElementById('ob-agree-chk'); if(c) c.checked=true; try{ user.name='Tester'; }catch(e){} obFinish(); }")
++    # since v471 the invite step comes first; the age question waits until the person has chosen there ("Later")
+     await pg.wait_for_timeout(2600)
++    early = await pg.evaluate("() => ageAskIsOpen()")
++    chk(f"[{tag}] new user: the age question never sits on the invite step", not early)
++    await pg.click("#ob-inv-later")
++    try: await pg.wait_for_function("() => ageAskIsOpen()", timeout=12000)
++    except Exception: pass
++    chk(f"[{tag}] new user: the first tour does not sit on the age question", not await pg.evaluate("() => !!document.querySelector('.tour-ov.on')"))
++    await pg.wait_for_timeout(300)
+     q = await pg.evaluate("() => { const a=document.getElementById('age-ask'); return {on: a.classList.contains('on'), q: document.getElementById('age-q').textContent, n: a.querySelectorAll('.age-b').length, x: a.querySelector('.age-b.x').textContent}; }")
+     chk(f"[{tag}] new user: age question shown after onboarding", q["on"] and q["n"] == 5, q)
+     await pg.screenshot(path=f"{OUT}/{tag}-1-age-question.png")
+@@ -87,10 +95,10 @@ async def run_lang(b, lang):
+           navHidden: getComputedStyle(document.querySelector('.nav')).display==='none', mapCovered: !!(top && top.closest('#simple-home')),
+           sosW: Math.round(sos.width), okFs: fs('smp-ok'), stFs: fs('smp-ok-st'), lineFs: fs('smp-shake'), callFs: fs('smp-call'), homeFs: fs('simple-home'),
+           callTxt: document.getElementById('smp-call').textContent, okSt: document.getElementById('smp-ok-st').textContent,
+-          shakeOn: SS.shake.enabled===true, dir: document.documentElement.dir,
++          shakeOn: pwrWanted()===true, dir: document.documentElement.dir,
+           hscroll: document.documentElement.scrollWidth > window.innerWidth+1,
+           cards: !!document.querySelector('#tp-bar,#nudge-bar,#dyk-bar') }; }""")
+-    chk(f"[{tag}] Simple home: SOS, I'm OK, call; map + nav hidden; shake on", h["home"] and h["sos"] and h["ok"] and h["call"] and h["navHidden"] and h["mapCovered"] and h["shakeOn"], h)
++    chk(f"[{tag}] Simple home: SOS, I'm OK, call; map + nav hidden; power + shake not armed behind anyone's back", h["home"] and h["sos"] and h["ok"] and h["call"] and h["navHidden"] and h["mapCovered"] and not h["shakeOn"], h)
+     chk(f"[{tag}] Simple home: large text (>=20px) and a huge button", min(h["okFs"], h["stFs"], h["lineFs"], h["callFs"], h["homeFs"]) >= 20 and h["sosW"] >= 240 and not h["hscroll"], {k: h[k] for k in ("okFs", "stFs", "lineFs", "callFs", "homeFs", "sosW", "hscroll")})
+     chk(f"[{tag}] RTL/LTR follows the language", h["dir"] == ("ltr" if lang == "en" else "rtl"), h["dir"])
+     await pg.wait_for_timeout(4200)   # the daily card / nudges must not appear in Simple mode
+@@ -106,7 +114,7 @@ async def run_lang(b, lang):
+     sv = await pg.evaluate("""() => { const b=document.querySelector('#sh-set .sh-body'); const kids=[...b.children].filter(e=>getComputedStyle(e).display!=='none');
+         return {shown: kids.length, allKeep: kids.every(e=>e.classList.contains('sm-keep')), tog: document.getElementById('smp-tog').classList.contains('on'),
+                 hour: document.getElementById('smp-hour').value, hourVis: document.getElementById('smp-hour').getBoundingClientRect().height>0 && document.getElementById('smp-tog').getBoundingClientRect().height>0,
+-                shakeHidden: getComputedStyle(document.getElementById('shake-tog').closest('.set-grp')).display==='none', age: document.getElementById('smp-age-st').textContent,
++                shakeHidden: document.getElementById('pwr-row').getBoundingClientRect().height===0, age: document.getElementById('smp-age-st').textContent,
+                 nmFs: parseFloat(getComputedStyle(document.querySelector('#sh-set .sm-keep .sr-nm')).fontSize), sbFs: parseFloat(getComputedStyle(document.querySelector('#sh-set .sm-keep .sr-sb')).fontSize) }; }""")
+     chk(f"[{tag}] Settings in Simple mode: advanced settings hidden, switch on", sv["allKeep"] and sv["tog"] and sv["hourVis"] and sv["shakeHidden"] and sv["age"] == "75+" and sv["nmFs"] >= 20 and sv["sbFs"] >= 18, sv)
+     await pg.screenshot(path=f"{OUT}/{tag}-4-simple-settings.png")
+@@ -150,7 +158,7 @@ async def run_lang(b, lang):
+     chk(f"[{tag}] asked only once (not again after reopening)", not again)
+     # profile: the same 4 ranges in the profile
+     pf = await pg.evaluate("() => { renderProfile2(); return [...document.querySelectorAll('#pf-age .prof2-b')].map(b=>b.textContent); }")
+-    chk(f"[{tag}] profile age uses the same 4 ranges", pf == ["18–39", "40–64", "65–74", "75+"], pf)
++    chk(f"[{tag}] profile age uses the same 4 ranges", pf == ["18-39", "40-64", "65-74", "75+"], pf)
+ 
+     # ── C. floor: saved place → SOS record carries it (stubbed DB, nothing leaves)
+     rec = await pg.evaluate("""() => {
+@@ -161,10 +169,11 @@ async def run_lang(b, lang):
+         const far = sosFloorValue();
+         userLat = 31.89830; userLng = 35.01060;
+         window._sosPractice = false;
+-        const realFB = FB; let cap = null;
+-        FB = {ready:true,_authReady:true,uid:'me',db:{ref:function(){ return {set:function(r){ cap=r; return new Promise(function(){}); }, update:function(){ return Promise.resolve(); }, off:function(){} }; }}};
+-        curSosId = 'sos_test'; try{ fbPublishSOS(); }catch(e){ cap = {err: String(e)}; }
+-        FB = realFB; curSosId = null; window._sosPractice = true;
++        const realFB = FB, realW = fbSosWrite, realPh = sosPhase; let cap = null;
++        fbSosWrite = function(r){ cap = r; return new Promise(function(){}); };   // the record as it would be sent; it stops here
++        FB = {ready:true,_authReady:true,uid:'me',db:{ref:function(){ return {set:function(){ return new Promise(function(){}); }, update:function(){ return Promise.resolve(); }, off:function(){} }; }}};
++        curSosId = 'sos_test'; sosPhase = 'active'; try{ fbPublishSOS(); }catch(e){ cap = {err: String(e)}; }
++        FB = realFB; fbSosWrite = realW; sosPhase = realPh; curSosId = null; window._sosPractice = true;
+         return {near, far, rec: cap};
+     }""")
+     chk(f"[{tag}] floor from saved place within 80 m, none when far", rec["near"] == "f:3|a:12" and rec["far"] == "", rec)

@@ -1,0 +1,50 @@
+name: Try of the quiet result
+run-name: "Practice, never a proof. The result is the name of the last job"
+on:
+  push:
+    branches: ['practice-quiet']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  good:
+    runs-on: ubuntu-24.04
+    continue-on-error: true   # a practice run: the job goes red, the run sends no mail
+    steps: [ { run: 'echo "PASS a good check"' } ]
+  bad:
+    runs-on: ubuntu-24.04
+    continue-on-error: true   # a practice run: the job goes red, the run sends no mail
+    steps: [ { name: The named checks, run: 'echo "PASS one"; echo "FAIL made to fail, to see that it is told"; exit 1' } ]
+  swallowed:
+    runs-on: ubuntu-24.04
+    continue-on-error: true   # a practice run: the job goes red, the run sends no mail
+    steps: [ { run: 'echo "FAIL a failure the old script let through" || true' } ]
+  quiet-result:
+    needs: [good, bad, swallowed]
+    if: always()
+    continue-on-error: true
+    runs-on: ubuntu-24.04
+    outputs: { title: "${{ steps.t.outputs.title }}" }
+    steps:
+      - id: t
+        env: { T: "${{ github.token }}" }
+        run: |
+          cat > r.js <<'J'
+          const fs=require('fs'), base=process.env.GITHUB_API_URL+'/repos/'+process.env.GITHUB_REPOSITORY, get=p=>fetch(base+p,{headers:{Authorization:'Bearer '+process.env.T}});
+          (async()=>{ let J=[]; for(let p=1;;p++){ const r=await get('/actions/runs/'+process.env.GITHUB_RUN_ID+'/jobs?per_page=100&page='+p); if(!r.ok) throw new Error('the results could not be read: '+r.status); const a=(await r.json()).jobs; J.push(...a); if(a.length<100) break; }
+            J=J.filter(j=>!/^(quiet-|PRACTICE|practice )/.test(j.name)&&!j.name.includes('needs.quiet')&&j.conclusion!=='skipped'); const bad=[], rows=[]; let pass=0;
+            for(const j of J){ const l=await get('/actions/jobs/'+j.id+'/logs').then(r=>r.ok?r.text():'').catch(()=>''), L=l.split('\n').map(x=>x.replace(/^\S+Z /,'')), F=L.filter(x=>/^\s*(FAIL|not ok|✗)(\s|:|$)/.test(x)), P=L.filter(x=>/^\s*(PASS|ok|✓)(\s|:|$)/.test(x)).length; pass+=P;
+              if(j.conclusion==='success'&&!F.length&&l){ rows.push('| '+j.name+' | passed |'); continue; }
+              bad.push(j.name); rows.push('| **'+j.name+'** | **'+(l?'FAILED':'NO LOG')+'** |',...j.steps.filter(s=>s.conclusion==='failure').map(s=>'| | step: '+s.name+' |'),...F.slice(0,60).map(x=>'| | '+x.replace(/\|/g,' ').slice(0,300)+' |')); }
+            out(!J.length?'PRACTICE FAILED: no test ran':bad.length?'PRACTICE FAILED: '+bad.length+' of '+J.length+': '+bad.slice(0,6).join(', '):'practice passed: '+J.length+' jobs, 0 failed (not a proof)',rows);
+          })().catch(e=>out('PRACTICE FAILED: '+e.message,[]));
+          function out(t,rows){ const md='# '+t+'\nA practice run. It opens no gate and publishes nothing.\n\n| Job | Result |\n|---|---|\n'+rows.join('\n')+'\n'; console.log(md); fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,md); fs.appendFileSync(process.env.GITHUB_OUTPUT,'title='+t.replace(/\n/g,' ')+'\n'); }
+          J
+          node r.js
+  quiet-say:
+    needs: quiet-result
+    if: always()
+    continue-on-error: true
+    name: "${{ needs.quiet-result.outputs.title || 'PRACTICE FAILED: no result was written' }}"
+    runs-on: ubuntu-24.04
+    steps: [ { run: 'echo see the job before this one' } ]
